@@ -3,12 +3,13 @@ import 'package:speech_to_text/speech_to_text.dart';
 class SpeechControllerService {
   final SpeechToText _speech = SpeechToText();
   bool _initialized = false;
+  void Function(String status)? _statusListener;
 
   Future<bool> initialize() async {
     if (_initialized) return true;
     _initialized = await _speech.initialize(
       onError: (_) {},
-      onStatus: (_) {},
+      onStatus: (status) => _statusListener?.call(status),
     );
     return _initialized;
   }
@@ -16,7 +17,9 @@ class SpeechControllerService {
   Future<void> startListening({
     required String localeId,
     required void Function(String text, bool isFinal) onResult,
+    void Function(String status)? onStatus,
   }) async {
+    _statusListener = onStatus;
     final ok = await initialize();
     if (!ok) return;
 
@@ -33,6 +36,7 @@ class SpeechControllerService {
   }
 
   Future<void> stopListening() async {
+    _statusListener = null;
     if (_speech.isListening) {
       await _speech.stop();
     }
