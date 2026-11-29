@@ -16,6 +16,10 @@ class CameraRecorderService {
       throw StateError('No camera is available on this device');
     }
 
+    if (_isRecordingVideo) {
+      throw StateError('Stop recording before switching cameras');
+    }
+
     final lensDirection = useFrontCamera
         ? CameraLensDirection.front
         : CameraLensDirection.back;
@@ -45,7 +49,13 @@ class CameraRecorderService {
     final ctrl = _controller;
     if (ctrl == null || !_isRecordingVideo) return null;
 
-    final video = await ctrl.stopVideoRecording();
+    late final XFile video;
+    try {
+      video = await ctrl.stopVideoRecording();
+    } catch (_) {
+      _isRecordingVideo = false;
+      rethrow;
+    }
     _isRecordingVideo = false;
 
     // Camera plugins may place recordings in temporary cache storage.
@@ -71,6 +81,13 @@ class CameraRecorderService {
   }
 
   Future<void> dispose() async {
+    if (_isRecordingVideo) {
+      try {
+        await stopVideoRecording();
+      } catch (_) {
+        _isRecordingVideo = false;
+      }
+    }
     await _controller?.dispose();
     _controller = null;
   }
