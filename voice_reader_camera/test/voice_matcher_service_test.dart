@@ -68,4 +68,25 @@ void main() {
       0,
     );
   });
+
+  test('does not match a target word found only inside another word', () {
+    final tokens = tokensFor('राम आज आए');
+    final nextIndex = matcher.matchTranscript(
+      transcript: 'परामर्श',
+      tokens: tokens,
+      currentIndex: 0,
+    );
+    expect(nextIndex, 0);
+  });
+
+  test('matches a partial word only from its beginning', () {
+    final tokens = tokensFor('नमस्ते दुनिया');
+    final nextIndex = matcher.matchTranscript(
+      transcript: 'नमस्',
+      tokens: tokens,
+      currentIndex: 0,
+    );
+    expect(nextIndex, 1);
+  });
+
 }
