@@ -10,7 +10,7 @@ A Flutter source project for a teleprompter that loads pasted text or .txt files
 - Configurable text size, read-word fade, and camera color filters.
 - Front/back camera selection and video recording with audio.
 - Recordings copied into persistent app-private documents storage.
-- Runtime camera and microphone permission requests.
+- Runtime camera and microphone permission requests.\n- Local-only persistence for the last script and reader/camera settings.\n- Speech recognition explicitly requests Android on-device mode; it does not intentionally fall back to cloud recognition. The phone must have a compatible offline recognition service and the Hindi offline language pack installed.
 
 ## Project layout
 
