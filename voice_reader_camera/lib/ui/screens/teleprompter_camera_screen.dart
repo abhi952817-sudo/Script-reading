@@ -25,67 +25,102 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen> {
   @override
   void initState() {
     super.initState();
-    _initPermissionsAndCamera();
+    _initCamera();
   }
 
-  Future<void> _initPermissionsAndCamera() async {
-    final statuses = await [
-      Permission.camera,
-      Permission.microphone,
-      Permission.speech,
-    ].request();
+  Future<void> _initCamera() async {
+    final permission = await Permission.camera.request();
+    if (!permission.isGranted) {
+      _sessionController.setStatusMessage('Camera permission is required for preview and recording');
+      return;
+    }
 
-    if (statuses[Permission.camera]?.isGranted == true) {
+    try {
       await _cameraService.initCamera(
         useFrontCamera: _sessionController.settings.isFrontCamera,
       );
       if (mounted) setState(() {});
+    } catch (error) {
+      _sessionController.setStatusMessage('Camera unavailable: $error');
     }
   }
 
+  Future<bool> _requestMicrophonePermission() async {
+    final permission = await Permission.microphone.request();
+    if (!permission.isGranted && mounted) {
+      _sessionController.setStatusMessage('Microphone permission is required for voice sync and recording audio');
+    }
+    return permission.isGranted;
+  }
+
   Future<void> _pickTxtFile() async {
-    final res = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['txt'],
     );
-    final path = res?.files.single.path;
+    if (result == null || result.files.isEmpty) return;
+
+    final path = result.files.first.path;
     if (path != null) {
       await _sessionController.loadScriptFromPath(path);
+    } else if (mounted) {
+      _sessionController.setStatusMessage('Could not access the selected file');
     }
+  }
+
+  Future<void> _startSpeechListening() async {
+    await _speechService.startListening(
+      localeId: _sessionController.settings.localeId,
+      onResult: (text, _) => _sessionController.onSpeechTranscript(text),
+      onStatus: (status) {
+        // Android/iOS speech sessions may end after a pause. Restart only
+        // after the plugin reports completion, not from every final result.
+        if (status == 'done' &&
+            mounted &&
+            _sessionController.isListening) {
+          _startSpeechListening();
+        }
+      },
+    );
   }
 
   Future<void> _toggleListen() async {
     if (_sessionController.isListening) {
-      await _speechService.stopListening();
       _sessionController.setListeningState(false, status: 'Voice paused');
-    } else {
-      _sessionController.setListeningState(true, status: 'Listening...');
-      await _speechService.startListening(
-        localeId: _sessionController.settings.localeId,
-        onResult: (text, isFinal) {
-          _sessionController.onSpeechTranscript(text);
-          if (isFinal && _sessionController.isListening) {
-            _speechService.startListening(
-              localeId: _sessionController.settings.localeId,
-              onResult: (t, _) => _sessionController.onSpeechTranscript(t),
-            );
-          }
-        },
-      );
+      await _speechService.stopListening();
+      return;
     }
+
+    if (!await _requestMicrophonePermission()) return;
+    _sessionController.setListeningState(true, status: 'Listening...');
+    await _startSpeechListening();
   }
 
   Future<void> _toggleRecord() async {
     if (_sessionController.isRecording) {
-      final savedPath = await _cameraService.stopVideoRecording();
-      _sessionController.setRecordingState(
-        false,
-        mediaPath: savedPath,
-        status: savedPath != null ? 'Saved: $savedPath' : 'Recording stopped',
-      );
-    } else {
+      try {
+        final savedPath = await _cameraService.stopVideoRecording();
+        _sessionController.setRecordingState(
+          false,
+          mediaPath: savedPath,
+          status: savedPath != null ? 'Saved: $savedPath' : 'Recording stopped',
+        );
+      } catch (error) {
+        _sessionController.setRecordingState(false, status: 'Could not stop recording: $error');
+      }
+      return;
+    }
+
+    if (!await _requestMicrophonePermission()) return;
+    try {
       await _cameraService.startVideoRecording();
-      _sessionController.setRecordingState(true, status: 'Recording video + audio...');
+      if (_cameraService.isRecordingVideo) {
+        _sessionController.setRecordingState(true, status: 'Recording video + audio...');
+      } else {
+        _sessionController.setStatusMessage('Camera is not ready. Wait for the preview, then try again.');
+      }
+    } catch (error) {
+      _sessionController.setStatusMessage('Could not start recording: $error');
     }
   }
 
@@ -97,11 +132,16 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen> {
         builder: (context, _) => SettingsFilterSheet(
           settings: _sessionController.settings,
           onChanged: (updated) async {
-            final lensChanged = updated.isFrontCamera != _sessionController.settings.isFrontCamera;
+            final lensChanged =
+                updated.isFrontCamera != _sessionController.settings.isFrontCamera;
             _sessionController.updateSettings(updated);
             if (lensChanged) {
-              await _cameraService.initCamera(useFrontCamera: updated.isFrontCamera);
-              if (mounted) setState(() {});
+              try {
+                await _cameraService.initCamera(useFrontCamera: updated.isFrontCamera);
+                if (mounted) setState(() {});
+              } catch (error) {
+                _sessionController.setStatusMessage('Could not switch camera: $error');
+              }
             }
           },
         ),
