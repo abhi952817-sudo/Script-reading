@@ -72,7 +72,11 @@ class ReaderSessionController extends ChangeNotifier {
 
   /// Persist editor text without notifying listeners; safe during screen disposal.
   Future<void> persistScriptText(String text) async {
-    await _localStorage.saveLastScript(text);
+    try {
+      await _localStorage.saveLastScript(text);
+    } catch (error) {
+      debugPrint('Could not flush pending script to local storage: $error');
+    }
   }
 
   Future<void> loadScriptFromPath(String filePath) async {
