@@ -99,6 +99,22 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen> {
     if (mounted && _running) setState(() => _running = false);
   }
 
+  Future<void> _onSettingsChanged(ReaderSettings nextSettings) async {
+    final previous = _session.settings;
+    final restart = _running &&
+        (previous.focusLineMode != nextSettings.focusLineMode ||
+            previous.autoScrollSpeed != nextSettings.autoScrollSpeed ||
+            previous.autoScrollEnabled != nextSettings.autoScrollEnabled);
+    if (restart) _pause();
+    await _session.updateSettings(nextSettings);
+    if (!mounted) return;
+    if (restart && nextSettings.autoScrollEnabled) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _start();
+      });
+    }
+  }
+
   void _settings() => showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -106,7 +122,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen> {
       animation: _session,
       builder: (context, _) => SettingsFilterSheet(
         settings: _session.settings,
-        onChanged: _session.updateSettings,
+        onChanged: _onSettingsChanged,
         showCameraSettings: false,
         showVoiceSettings: false,
       ),
