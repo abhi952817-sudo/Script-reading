@@ -28,7 +28,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen> {
     _initializeApp();
   }
 
-  Future<void> _initializeApp() async {\n    await _sessionController.initialize();\n    if (!mounted) return;\n    await _initCamera();\n  }\n\n  Future<void> _initCamera() async {
+  Future<void> _initializeApp() async {
+    await _sessionController.initialize();
+    if (!mounted) return;
+    await _initCamera();
+  }
+
+  Future<void> _initCamera() async {
     final permission = await Permission.camera.request();
     if (!permission.isGranted) {
       _sessionController.setStatusMessage('Camera permission is required for preview and recording');
@@ -68,17 +74,18 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen> {
     }
   }
 
-  Future<void> _startSpeechListening() async {
-    await _speechService.startListening(
+  Future<bool> _startSpeechListening() async {
+    return _speechService.startListening(
       localeId: _sessionController.settings.localeId,
       onResult: (text, _) => _sessionController.onSpeechTranscript(text),
       onStatus: (status) {
         // Android/iOS speech sessions may end after a pause. Restart only
         // after the plugin reports completion, not from every final result.
-        if (status == 'done' &&
-            mounted &&
-            _sessionController.isListening) {
+        if (status == 'done' && mounted && _sessionController.isListening) {
           _startSpeechListening();
+        } else if (mounted &&
+            (status.startsWith('Offline speech') || status.startsWith('Speech error:'))) {
+          _sessionController.setListeningState(false, status: status);
         }
       },
     );
@@ -92,8 +99,14 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen> {
     }
 
     if (!await _requestMicrophonePermission()) return;
-    _sessionController.setListeningState(true, status: 'Listening...');
-    await _startSpeechListening();
+    _sessionController.setListeningState(true, status: 'Starting offline voice recognition...');
+    final started = await _startSpeechListening();
+    if (!started && mounted) {
+      _sessionController.setListeningState(
+        false,
+        status: 'Offline voice recognition is not available. Check the offline Hindi language pack.',
+      );
+    }
   }
 
   Future<void> _toggleRecord() async {
