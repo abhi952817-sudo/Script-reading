@@ -60,6 +60,7 @@ void main() {
         lookAheadWindow: 12,
         autoScrollEnabled: false,
         autoScrollSpeed: 55,
+        focusLineMode: true,
       ),
     );
 
@@ -71,6 +72,7 @@ void main() {
     expect(nextLaunch.settings.lookAheadWindow, 12);
     expect(nextLaunch.settings.autoScrollEnabled, false);
     expect(nextLaunch.settings.autoScrollSpeed, 55);
+    expect(nextLaunch.settings.focusLineMode, true);
     controller.dispose();
     nextLaunch.dispose();
   });
