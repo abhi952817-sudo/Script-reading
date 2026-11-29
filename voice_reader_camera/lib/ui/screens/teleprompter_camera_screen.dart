@@ -10,6 +10,7 @@ import '../widgets/camera_background_view.dart';
 import '../widgets/scrolling_script_view.dart';
 import '../widgets/session_control_bar.dart';
 import '../widgets/settings_filter_sheet.dart';
+import 'saved_recordings_screen.dart';
 
 class TeleprompterCameraScreen extends StatefulWidget {
   const TeleprompterCameraScreen({super.key});
@@ -211,6 +212,14 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
+  Future<void> _openRecordings() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const SavedRecordingsScreen(),
+      ),
+    );
+  }
+
   void _openSettingsSheet() {
     showModalBottomSheet(
       context: context,
@@ -318,6 +327,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     onToggleListen: _toggleListen,
                     onToggleRecord: _toggleRecord,
                     onOpenSettings: _openSettingsSheet,
+                    onOpenRecordings: _openRecordings,
                   ),
                 ],
               ),
