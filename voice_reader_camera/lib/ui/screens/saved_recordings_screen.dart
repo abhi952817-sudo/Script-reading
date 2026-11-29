@@ -143,7 +143,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
                       child: ListView.separated(
                         padding: const EdgeInsets.all(12),
                         itemCount: _recordings.length,
-                        separatorBuilder: (_, __) => const Divider(),
+                        separatorBuilder: (context, index) => const Divider(),
                         itemBuilder: (context, index) {
                           final file = _recordings[index];
                           return FutureBuilder<FileStat>(
