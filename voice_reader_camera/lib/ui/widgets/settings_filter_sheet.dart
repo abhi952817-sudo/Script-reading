@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../models/reader_settings.dart';
 
 class SettingsFilterSheet extends StatelessWidget {
@@ -13,12 +13,13 @@ class SettingsFilterSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           const Text(
             'Reader & Camera Filter Settings',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -28,15 +29,48 @@ class SettingsFilterSheet extends StatelessWidget {
           Slider(
             min: 16,
             max: 42,
-            value: settings.fontSize,
+            value: settings.fontSize.clamp(16, 42).toDouble(),
             onChanged: (v) => onChanged(settings.copyWith(fontSize: v)),
           ),
           Text('Read Fade Opacity: ${settings.readFadeOpacity.toStringAsFixed(2)}'),
           Slider(
             min: 0.0,
             max: 0.6,
-            value: settings.readFadeOpacity,
+            value: settings.readFadeOpacity.clamp(0.0, 0.6).toDouble(),
             onChanged: (v) => onChanged(settings.copyWith(readFadeOpacity: v)),
+          ),
+          Text('Line Spacing: ${settings.lineHeight.toStringAsFixed(1)}'),
+          Slider(
+            min: 1.1,
+            max: 2.2,
+            value: settings.lineHeight.clamp(1.1, 2.2).toDouble(),
+            onChanged: (v) => onChanged(settings.copyWith(lineHeight: v)),
+          ),
+          Text('Voice Match Look-ahead: ${settings.lookAheadWindow} words'),
+          Slider(
+            min: 3,
+            max: 20,
+            divisions: 17,
+            value: settings.lookAheadWindow.clamp(3, 20).toDouble(),
+            onChanged: (v) => onChanged(settings.copyWith(lookAheadWindow: v.round())),
+          ),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            initialValue: settings.localeId == 'en_US' ? 'en_US' : 'hi_IN',
+            decoration: const InputDecoration(labelText: 'Speech language'),
+            items: const [
+              DropdownMenuItem(value: 'hi_IN', child: Text('Hindi (India)')),
+              DropdownMenuItem(value: 'en_US', child: Text('English (US)')),
+            ],
+            onChanged: (locale) {
+              if (locale != null) onChanged(settings.copyWith(localeId: locale));
+            },
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Use front camera'),
+            value: settings.isFrontCamera,
+            onChanged: (value) => onChanged(settings.copyWith(isFrontCamera: value)),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -50,7 +84,8 @@ class SettingsFilterSheet extends StatelessWidget {
               );
             }).toList(),
           ),
-        ],
+          ],
+        ),
       ),
     );
   }

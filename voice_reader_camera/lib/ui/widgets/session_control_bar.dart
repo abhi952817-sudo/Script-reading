@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SessionControlBar extends StatelessWidget {
   final bool isListening;
@@ -7,6 +7,7 @@ class SessionControlBar extends StatelessWidget {
   final VoidCallback onToggleListen;
   final VoidCallback onToggleRecord;
   final VoidCallback onOpenSettings;
+  final VoidCallback onOpenRecordings;
 
   const SessionControlBar({
     super.key,
@@ -16,13 +17,14 @@ class SessionControlBar extends StatelessWidget {
     required this.onToggleListen,
     required this.onToggleRecord,
     required this.onOpenSettings,
+    required this.onOpenRecordings,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      color: Colors.black.withOpacity(0.65),
+      color: Colors.black.withValues(alpha: 0.65),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
@@ -44,6 +46,11 @@ class SessionControlBar extends StatelessWidget {
             ),
             icon: Icon(isRecording ? Icons.stop : Icons.videocam),
             label: Text(isRecording ? 'Stop Rec' : 'Record'),
+          ),
+          IconButton(
+            onPressed: onOpenRecordings,
+            icon: const Icon(Icons.video_library_outlined, color: Colors.white),
+            tooltip: 'Saved recordings',
           ),
           IconButton(
             onPressed: onOpenSettings,

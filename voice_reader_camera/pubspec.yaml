@@ -1,15 +1,25 @@
 name: voice_reader_camera
-description: Voice-synced text reader with camera overlay and recording.
+description: Offline-first voice-synced teleprompter and camera recorder for Android.
 publish_to: "none"
 version: 1.0.0+1
 
 environment:
-  sdk: ">=3.3.0 <4.0.0"
+  sdk: ">=3.12.0 <4.0.0"
 
 dependencies:
   flutter:
     sdk: flutter
-  speech_to_text: ^7.0.0
-  camera: ^0.11.0+2
+  material_ui: ^1.11.1
+  speech_to_text: ^7.5.0
+  camera: ^0.12.2
   permission_handler: ^11.3.1
   file_picker: ^8.1.4
+  path_provider: ^2.1.5
+  shared_preferences: ^2.5.6
+  video_player: ^2.10.0
+  share_plus: ^12.0.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

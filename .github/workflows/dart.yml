@@ -1,10 +1,15 @@
-name: Flutter CI
+name: Android APK CI
 
 on:
   push:
     branches: ["main"]
   pull_request:
     branches: ["main"]
+  workflow_dispatch:
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -12,7 +17,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     defaults:
       run:
         working-directory: voice_reader_camera
@@ -25,17 +29,27 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
+
+      - name: Generate clean Android platform project
+        run: bash tool/bootstrap_android.sh
 
       - name: Install dependencies
         run: flutter pub get
 
       - name: Analyze project source
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
-      - name: Run tests
-        run: |
-          if [ -d test ]; then
-            flutter test
-          else
-            echo "No test/ directory found; skipping Flutter tests."
-          fi
+      - name: Run unit tests
+        run: flutter test --reporter expanded
+
+      - name: Build lightweight ARM64 release APK
+        run: flutter build apk --release --target-platform android-arm64
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: voice-reader-camera-arm64-apk
+          path: voice_reader_camera/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../models/reader_settings.dart';
 import '../../models/script_token.dart';
 
@@ -81,7 +81,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                 decoration: isCurrent
                     ? BoxDecoration(
-                        color: Colors.lightBlueAccent.withOpacity(0.25),
+                        color: Colors.lightBlueAccent.withValues(alpha: 0.25),
                         borderRadius: BorderRadius.circular(6),
                       )
                     : null,

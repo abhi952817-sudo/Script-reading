@@ -1,0 +1,67 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:voice_reader_camera/controllers/reader_session_controller.dart';
+import 'package:voice_reader_camera/models/reader_settings.dart';
+import 'package:voice_reader_camera/services/local_app_storage.dart';
+
+class FakeLocalAppStorage implements LocalAppStorage {
+  String? script;
+  ReaderSettings settings = const ReaderSettings();
+
+  @override
+  Future<String?> loadLastScript() async => script;
+
+  @override
+  Future<void> saveLastScript(String value) async {
+    script = value;
+  }
+
+  @override
+  Future<ReaderSettings> loadSettings() async => settings;
+
+  @override
+  Future<void> saveSettings(ReaderSettings value) async {
+    settings = value;
+  }
+}
+
+void main() {
+  test('restores the last script into the session controller', () async {
+    final storage = FakeLocalAppStorage()..script = 'नमस्ते दुनिया';
+    final controller = ReaderSessionController(localStorage: storage);
+    await controller.initialize();
+
+    expect(controller.lastScriptText, 'नमस्ते दुनिया');
+    expect(controller.tokens.map((token) => token.rawText).toList(),
+        ['नमस्ते', 'दुनिया']);
+    controller.dispose();
+  });
+
+  test('saves a pasted script before completing the load', () async {
+    final storage = FakeLocalAppStorage();
+    final controller = ReaderSessionController(localStorage: storage);
+
+    await controller.loadScriptFromText('Hello world');
+
+    expect(storage.script, 'Hello world');
+    expect(controller.tokens.length, 2);
+    controller.dispose();
+  });
+
+  test('persists reader settings through the storage abstraction', () async {
+    final storage = FakeLocalAppStorage();
+    final controller = ReaderSessionController(localStorage: storage);
+    await controller.initialize();
+    await controller.updateSettings(
+      const ReaderSettings(fontSize: 32, localeId: 'en_US', lookAheadWindow: 12),
+    );
+
+    final nextLaunch = ReaderSessionController(localStorage: storage);
+    await nextLaunch.initialize();
+
+    expect(nextLaunch.settings.fontSize, 32);
+    expect(nextLaunch.settings.localeId, 'en_US');
+    expect(nextLaunch.settings.lookAheadWindow, 12);
+    controller.dispose();
+    nextLaunch.dispose();
+  });
+}

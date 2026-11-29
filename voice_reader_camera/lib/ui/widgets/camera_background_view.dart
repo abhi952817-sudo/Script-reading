@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:camera/camera.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../models/reader_settings.dart';
 
 class CameraBackgroundView extends StatelessWidget {
@@ -71,7 +73,7 @@ class CameraBackgroundView extends StatelessWidget {
               child: preview,
             ),
           ),
-          Container(color: Colors.black.withOpacity(0.35)),
+          Container(color: Colors.black.withValues(alpha: 0.35)),
         ],
       ),
     );
