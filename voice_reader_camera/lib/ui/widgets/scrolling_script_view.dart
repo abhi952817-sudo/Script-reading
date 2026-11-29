@@ -48,7 +48,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     super.dispose();
   }
 
-  Widget _focusLine(int lineIndex, int currentLine, {required bool primary}) {
+  Widget _focusLine(int lineIndex, {required bool primary}) {
     final start = lineIndex * _wordsPerFocusLine;
     if (start < 0 || start >= widget.tokens.length) {
       return const SizedBox(height: 34);
@@ -92,17 +92,18 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   }
 
   Widget _buildFocusMode() {
-    final currentLine = widget.currentIndex ~/ _wordsPerFocusLine;
+    final safeCurrentIndex = widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt();
+    final currentLine = safeCurrentIndex ~/ _wordsPerFocusLine;
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
           if (currentLine > 0)
-            _focusLine(currentLine - 1, currentLine, primary: false),
-          _focusLine(currentLine, currentLine, primary: true),
+            _focusLine(currentLine - 1, primary: false),
+          _focusLine(currentLine, primary: true),
           if (currentLine + 1 < (widget.tokens.length / _wordsPerFocusLine).ceil())
-            _focusLine(currentLine + 1, currentLine, primary: false),
+            _focusLine(currentLine + 1, primary: false),
         ],
       ),
     );
