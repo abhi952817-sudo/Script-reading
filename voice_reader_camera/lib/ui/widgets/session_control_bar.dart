@@ -7,6 +7,7 @@ class SessionControlBar extends StatelessWidget {
   final VoidCallback onToggleListen;
   final VoidCallback onToggleRecord;
   final VoidCallback onOpenSettings;
+  final VoidCallback onOpenRecordings;
 
   const SessionControlBar({
     super.key,
@@ -16,6 +17,7 @@ class SessionControlBar extends StatelessWidget {
     required this.onToggleListen,
     required this.onToggleRecord,
     required this.onOpenSettings,
+    required this.onOpenRecordings,
   });
 
   @override
@@ -44,6 +46,11 @@ class SessionControlBar extends StatelessWidget {
             ),
             icon: Icon(isRecording ? Icons.stop : Icons.videocam),
             label: Text(isRecording ? 'Stop Rec' : 'Record'),
+          ),
+          IconButton(
+            onPressed: onOpenRecordings,
+            icon: const Icon(Icons.video_library_outlined, color: Colors.white),
+            tooltip: 'Saved recordings',
           ),
           IconButton(
             onPressed: onOpenSettings,
