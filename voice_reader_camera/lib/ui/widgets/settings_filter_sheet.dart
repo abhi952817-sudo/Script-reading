@@ -56,15 +56,27 @@ class SettingsFilterSheet extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
-            initialValue: settings.localeId == 'en_US' ? 'en_US' : 'hi_IN',
+            initialValue: settings.localeId,
             decoration: const InputDecoration(labelText: 'Speech language'),
             items: const [
               DropdownMenuItem(value: 'hi_IN', child: Text('Hindi (India)')),
+              DropdownMenuItem(value: 'en_IN', child: Text('English (India)')),
               DropdownMenuItem(value: 'en_US', child: Text('English (US)')),
             ],
             onChanged: (locale) {
               if (locale != null) onChanged(settings.copyWith(localeId: locale));
             },
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Allow network speech recognition'),
+            subtitle: const Text(
+              'If on-device recognition is unavailable, Android/Google Speech Services may use the internet. Audio may be sent to the speech provider.',
+            ),
+            value: settings.allowNetworkRecognition,
+            onChanged: (value) => onChanged(
+              settings.copyWith(allowNetworkRecognition: value),
+            ),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
