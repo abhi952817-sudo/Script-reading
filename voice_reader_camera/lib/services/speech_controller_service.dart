@@ -25,14 +25,14 @@ class SpeechControllerService {
     return _initialized;
   }
 
-  Future<void> startListening({
+  Future<bool> startListening({
     required String localeId,
     required void Function(String text, bool isFinal) onResult,
     void Function(String status)? onStatus,
   }) async {
     _statusListener = onStatus;
     final ok = await initialize(localeId: localeId);
-    if (!ok) return;
+    if (!ok) return false;
 
     await _speech.listen(
       listenOptions: SpeechListenOptions(
