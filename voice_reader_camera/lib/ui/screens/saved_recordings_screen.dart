@@ -1,0 +1,266 @@
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:video_player/video_player.dart';
+
+import '../../services/recording_library_service.dart';
+
+class SavedRecordingsScreen extends StatefulWidget {
+  const SavedRecordingsScreen({super.key});
+
+  @override
+  State<SavedRecordingsScreen> createState() => _SavedRecordingsScreenState();
+}
+
+class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
+  final RecordingLibraryService _library = RecordingLibraryService();
+  List<File> _recordings = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRecordings();
+  }
+
+  Future<void> _loadRecordings() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final recordings = await _library.listRecordings();
+      if (!mounted) return;
+      setState(() {
+        _recordings = recordings;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load recordings: $error';
+        _loading = false;
+      });
+    }
+  }
+
+  String _formatSize(int bytes) {
+    if (bytes < 1024 * 1024) {
+      return '${(bytes / 1024).toStringAsFixed(0)} KB';
+    }
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
+  Future<void> _deleteRecording(File file) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete recording?'),
+        content: Text('This will permanently delete ${file.uri.pathSegments.last}.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await _library.deleteRecording(file);
+      await _loadRecordings();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not delete recording: $error')),
+        );
+      }
+    }
+  }
+
+  Future<void> _playRecording(File file) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RecordingPlaybackScreen(file: file),
+      ),
+    );
+    if (mounted) await _loadRecordings();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Saved Recordings'),
+        actions: [
+          IconButton(
+            onPressed: _loadRecordings,
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Refresh recordings',
+          ),
+        ],
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(_error!, textAlign: TextAlign.center),
+                  ),
+                )
+              : _recordings.isEmpty
+                  ? const Center(
+                      child: Text('No saved recordings yet.'),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: _loadRecordings,
+                      child: ListView.separated(
+                        padding: const EdgeInsets.all(12),
+                        itemCount: _recordings.length,
+                        separatorBuilder: (_, __) => const Divider(),
+                        itemBuilder: (context, index) {
+                          final file = _recordings[index];
+                          return FutureBuilder<FileStat>(
+                            future: file.stat(),
+                            builder: (context, snapshot) {
+                              final stat = snapshot.data;
+                              final modified = stat?.modified;
+                              final details = stat == null
+                                  ? 'Loading details...'
+                                  : '${_formatSize(stat.size)} • '
+                                      '${modified?.toLocal().toString().substring(0, 16) ?? ''}';
+                              return ListTile(
+                                leading: const CircleAvatar(
+                                  child: Icon(Icons.play_arrow),
+                                ),
+                                title: Text(
+                                  file.uri.pathSegments.last,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                subtitle: Text(details),
+                                onTap: () => _playRecording(file),
+                                trailing: IconButton(
+                                  icon: const Icon(Icons.delete_outline),
+                                  tooltip: 'Delete recording',
+                                  onPressed: () => _deleteRecording(file),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ),
+    );
+  }
+}
+
+class RecordingPlaybackScreen extends StatefulWidget {
+  final File file;
+
+  const RecordingPlaybackScreen({super.key, required this.file});
+
+  @override
+  State<RecordingPlaybackScreen> createState() => _RecordingPlaybackScreenState();
+}
+
+class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
+  late final VideoPlayerController _controller;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = VideoPlayerController.file(widget.file);
+    _controller.initialize().then((_) {
+      if (mounted) setState(() {});
+    }).catchError((Object error) {
+      if (mounted) setState(() => _error = 'Video could not be opened: $error');
+    });
+  }
+
+  String _time(Duration duration) {
+    final minutes = duration.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final seconds = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final initialized = _controller.value.isInitialized;
+    final duration = initialized ? _controller.value.duration : Duration.zero;
+    final position = initialized ? _controller.value.position : Duration.zero;
+    final maxMs = duration.inMilliseconds.toDouble();
+    final currentMs = position.inMilliseconds.clamp(0, duration.inMilliseconds).toDouble();
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Play Recording')),
+      body: Center(
+        child: _error != null
+            ? Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(_error!, textAlign: TextAlign.center),
+              )
+            : !initialized
+                ? const CircularProgressIndicator()
+                : Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      AspectRatio(
+                        aspectRatio: _controller.value.aspectRatio > 0
+                            ? _controller.value.aspectRatio
+                            : 16 / 9,
+                        child: VideoPlayer(_controller),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          IconButton(
+                            onPressed: () {
+                              setState(() {
+                                if (_controller.value.isPlaying) {
+                                  _controller.pause();
+                                } else {
+                                  _controller.play();
+                                }
+                              });
+                            },
+                            icon: Icon(
+                              _controller.value.isPlaying
+                                  ? Icons.pause_circle
+                                  : Icons.play_circle,
+                            ),
+                            iconSize: 48,
+                          ),
+                          Expanded(
+                            child: Slider(
+                              min: 0,
+                              max: maxMs > 0 ? maxMs : 1,
+                              value: currentMs.clamp(0, maxMs > 0 ? maxMs : 1),
+                              onChanged: (value) => _controller.seekTo(
+                                Duration(milliseconds: value.round()),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text('${_time(position)} / ${_time(duration)}'),
+                    ],
+                  ),
+      ),
+    );
+  }
+}
