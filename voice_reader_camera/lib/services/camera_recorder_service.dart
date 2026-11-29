@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:camera/camera.dart';
-import 'package:path_provider/path_provider.dart';
+import 'recording_file_store.dart';
 
 import '../models/reader_settings.dart';
 import 'video_filter_export_service.dart';
@@ -13,6 +13,7 @@ class CameraRecorderService {
   String? lastFilterWarning;
   final VideoFilterExportService _videoFilterExportService =
       VideoFilterExportService();
+  final RecordingFileStore _recordingFileStore = RecordingFileStore();
 
   CameraController? get controller => _controller;
   bool get isRecordingVideo => _isRecordingVideo;
@@ -72,30 +73,9 @@ class CameraRecorderService {
     }
     _isRecordingVideo = false;
 
-    // Camera plugins may place recordings in temporary cache storage.
-    // Copy the result into the app's documents directory so it survives
-    // cache cleanup and remains available to the app after a restart.
-    final documentsDirectory = await getApplicationDocumentsDirectory();
-    final recordingsDirectory = Directory(
-      '${documentsDirectory.path}/recordings',
-    );
-    await recordingsDirectory.create(recursive: true);
-
-    final extension = video.path.contains('.')
-        ? video.path.substring(video.path.lastIndexOf('.'))
-        : '.mp4';
-    final timestamp = DateTime.now()
-        .toUtc()
-        .toIso8601String()
-        .replaceAll(':', '-');
-    final destination = '${recordingsDirectory.path}/recording_$timestamp$extension';
-
-    final savedFile = await File(video.path).copy(destination);
-    try {
-      await File(video.path).delete();
-    } catch (_) {
-      // Keep the successfully saved recording even if temporary cleanup fails.
-    }
+    // Persist and verify the cache output before any filter/export work.
+    // The library only lists files from this app-private documents directory.
+    final savedFile = await _recordingFileStore.persistRecording(File(video.path));
     if (filterPreset == CameraFilterPreset.none) return savedFile.path;
 
     final filteredPath = '$destination.filtered.mp4';
