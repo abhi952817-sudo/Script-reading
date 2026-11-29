@@ -33,6 +33,6 @@ To create a runnable local project safely:
 
 Use a physical Android/iOS device to validate camera, microphone, speech recognition locale availability, and video recording. Emulator or static CI checks cannot prove those hardware-dependent features.
 
-## Validation status
+## Android APK build\n\nGitHub Actions generates a clean Android platform scaffold, runs analysis and unit tests, and builds an ARM64 release APK. The APK is uploaded as a workflow artifact. The app itself runs on the phone; GitHub Actions is used only as the build machine.\n\nThe app stores the last script and settings locally. Voice recognition requests on-device mode; availability depends on the Android version, speech recognition provider, and downloaded offline language pack. No app backend or Internet permission is configured.\n\n## Validation status
 
 GitHub Actions runs dependency resolution, static analysis, and unit tests for the source project. A passing CI run does not replace a full Android/iOS platform build or physical-device testing.
