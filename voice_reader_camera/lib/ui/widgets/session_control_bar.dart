@@ -22,7 +22,7 @@ class SessionControlBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      color: Colors.black.withOpacity(0.65),
+      color: Colors.black.withValues(alpha: 0.65),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
