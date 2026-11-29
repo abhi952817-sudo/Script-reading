@@ -330,7 +330,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _speechService.stopListening();
-    _cameraService.dispose();
+    unawaited(_cameraService.dispose(
+      filterPreset: _sessionController.settings.filterPreset,
+    ));
     _pasteController.dispose();
     _sessionController.dispose();
     super.dispose();
