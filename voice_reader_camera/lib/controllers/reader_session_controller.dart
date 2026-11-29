@@ -51,13 +51,20 @@ class ReaderSessionController extends ChangeNotifier {
     }
   }
 
-  void loadScriptFromText(String text) {
+  Future<void> loadScriptFromText(String text) async {
     _lastScriptText = text;
     _tokens = _scriptLoader.parseFromString(text);
     _currentIndex = 0;
-    _statusMessage = 'Script loaded (${_tokens.length} words)';
-    unawaited(_localStorage.saveLastScript(text));
+    _statusMessage = _tokens.isEmpty
+        ? 'No words found in script'
+        : 'Script loaded (${_tokens.length} words)';
     notifyListeners();
+    try {
+      await _localStorage.saveLastScript(text);
+    } catch (error) {
+      _statusMessage = 'Script loaded but could not be saved locally: $error';
+      notifyListeners();
+    }
   }
 
   Future<void> loadScriptFromPath(String filePath) async {
@@ -75,7 +82,7 @@ class ReaderSessionController extends ChangeNotifier {
       _statusMessage = _tokens.isEmpty
           ? 'File empty'
           : 'File loaded (${_tokens.length} words)';
-      unawaited(_localStorage.saveLastScript(content));
+      await _localStorage.saveLastScript(content);
     } catch (error) {
       _statusMessage = 'Could not read selected file: $error';
     }
@@ -88,10 +95,15 @@ class ReaderSessionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updateSettings(ReaderSettings newSettings) {
+  Future<void> updateSettings(ReaderSettings newSettings) async {
     _settings = newSettings;
-    unawaited(_localStorage.saveSettings(newSettings));
     notifyListeners();
+    try {
+      await _localStorage.saveSettings(newSettings);
+    } catch (error) {
+      _statusMessage = 'Settings changed but could not be saved: $error';
+      notifyListeners();
+    }
   }
 
   void setStatusMessage(String status) {
