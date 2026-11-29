@@ -16,7 +16,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>{
  Future<void> _restart() async{if(_restarting)return;_restarting=true;try{await Future<void>.delayed(const Duration(milliseconds:250));if(mounted&&_session.isListening)await _listen();}finally{_restarting=false;}}
  Future<void> _toggle() async{if(_session.isListening){_session.setListeningState(false,status:'Voice matching paused');await _speech.stopListening();return;}final p=await Permission.microphone.request();if(!p.isGranted){_session.setStatusMessage('Microphone permission is required');return;}_session.setListeningState(true,status:'Starting voice matching…');await _listen();}
  void _settings()=>showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(_)=>AnimatedBuilder(animation:_session,builder:(c,_)=>SettingsFilterSheet(settings:_session.settings,onChanged:_session.updateSettings,showCameraSettings:false)));
- @override void dispose(){_scriptEditDebounce?.cancel();_speech.stopListening();_session.dispose();_editor.dispose();super.dispose();}
+ @override void dispose(){_scriptEditDebounce?.cancel();if(_editor.text!=_session.lastScriptText)unawaited(_session.loadScriptFromText(_editor.text));_speech.stopListening();_session.dispose();_editor.dispose();super.dispose();}
  @override Widget build(BuildContext context)=>AnimatedBuilder(animation:_session,builder:(context,_)=>Scaffold(appBar:AppBar(title:const Text('Voice Reading'),actions:[IconButton(onPressed:_settings,icon:const Icon(Icons.tune))]),
  body:SafeArea(child:Column(children:[
  Padding(padding:const EdgeInsets.all(12),child:Column(children:[
