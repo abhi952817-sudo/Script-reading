@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../controllers/reader_session_controller.dart';
+import '../../models/reader_settings.dart';
 import '../widgets/scrolling_script_view.dart';
 import '../widgets/settings_filter_sheet.dart';
 
