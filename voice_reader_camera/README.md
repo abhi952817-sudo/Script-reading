@@ -9,7 +9,7 @@ A Flutter teleprompter app for reading pasted text or imported .txt files while 
 - Hindi and other Unicode-script text normalization.
 - Adjustable text size, line spacing, read-word fade, and camera filters.
 - Front/back camera selection and video recording with audio.
-- Store recordings in app-private documents storage, browse saved videos, play them locally, and delete unwanted recordings.
+- Store recordings in app-private documents storage, browse saved videos, play them locally, delete unwanted recordings, and share a recording through Android's native share sheet.
 - Save the last script and reader settings locally on the phone.
 - Request Android on-device speech recognition without intentionally falling back to network recognition.
 
@@ -52,5 +52,5 @@ A successful CI build confirms dependency resolution, static analysis, unit test
 - Automated CI covers static analysis and unit tests for text normalization, voice matching, and local session persistence.
 - Physical-device verification is still required for camera preview, microphone permission, video/audio recording, camera switching, app background/resume, and Hindi offline recognition.
 - Camera colour filters currently affect the preview only; they are not encoded into the recorded video.
-- Recordings are stored in the app-private `Documents/recordings` directory and can be browsed, played, and deleted inside the app. Export/share controls are not implemented yet.
+- Recordings are stored in the app-private `Documents/recordings` directory and can be browsed, played, and deleted inside the app. Recordings can be shared to apps supported by Android's share sheet.
 - Script import currently supports plain-text `.txt` files only.
