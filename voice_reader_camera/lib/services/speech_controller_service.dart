@@ -5,10 +5,21 @@ class SpeechControllerService {
   bool _initialized = false;
   void Function(String status)? _statusListener;
 
-  Future<bool> initialize() async {
+  Future<bool> initialize({required String localeId}) async {
     if (_initialized) return true;
+
+    // Refuse cloud/default recognition: this app requests on-device mode only.
+    final supportsOffline = await _speech.hasOnDeviceSupport(localeId: localeId);
+    if (!supportsOffline) {
+      _statusListener?.call(
+        'Offline speech recognition is unavailable for $localeId on this phone. '
+        'Install the Hindi offline speech pack in Android language/voice settings.',
+      );
+      return false;
+    }
+
     _initialized = await _speech.initialize(
-      onError: (_) {},
+      onError: (error) => _statusListener?.call('Speech error: ${error.errorMsg}'),
       onStatus: (status) => _statusListener?.call(status),
     );
     return _initialized;
@@ -20,12 +31,13 @@ class SpeechControllerService {
     void Function(String status)? onStatus,
   }) async {
     _statusListener = onStatus;
-    final ok = await initialize();
+    final ok = await initialize(localeId: localeId);
     if (!ok) return;
 
     await _speech.listen(
       listenOptions: SpeechListenOptions(
         localeId: localeId,
+        onDevice: true,
         partialResults: true,
         listenMode: ListenMode.dictation,
       ),
