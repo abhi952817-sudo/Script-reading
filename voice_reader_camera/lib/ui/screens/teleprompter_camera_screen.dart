@@ -90,13 +90,16 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
     if (_cameraService.isRecordingVideo) {
       try {
-        final savedPath = await _cameraService.stopVideoRecording(\n          filterPreset: _sessionController.settings.filterPreset,\n        );
+        final savedPath = await _cameraService.stopVideoRecording(
+          filterPreset: _sessionController.settings.filterPreset,
+        );
         _sessionController.setRecordingState(
           false,
           mediaPath: savedPath,
-          status: savedPath == null
-              ? 'Recording stopped when app went to background'
-              : 'Recording saved: $savedPath',
+          status: _cameraService.lastFilterWarning ??
+              (savedPath == null
+                  ? 'Recording stopped when app went to background'
+                  : 'Recording saved: $savedPath'),
         );
       } catch (error) {
         _sessionController.setRecordingState(
@@ -192,11 +195,14 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   Future<void> _toggleRecord() async {
     if (_sessionController.isRecording) {
       try {
-        final savedPath = await _cameraService.stopVideoRecording(\n          filterPreset: _sessionController.settings.filterPreset,\n        );
+        final savedPath = await _cameraService.stopVideoRecording(
+          filterPreset: _sessionController.settings.filterPreset,
+        );
         _sessionController.setRecordingState(
           false,
           mediaPath: savedPath,
-          status: _cameraService.lastFilterWarning ??\n            (savedPath != null ? 'Saved: $savedPath' : 'Recording stopped'),
+          status: _cameraService.lastFilterWarning ??
+            (savedPath != null ? 'Saved: $savedPath' : 'Recording stopped'),
         );
       } catch (error) {
         _sessionController.setRecordingState(false, status: 'Could not stop recording: $error');
