@@ -90,7 +90,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
     if (_cameraService.isRecordingVideo) {
       try {
-        final savedPath = await _cameraService.stopVideoRecording();
+        final savedPath = await _cameraService.stopVideoRecording(\n          filterPreset: _sessionController.settings.filterPreset,\n        );
         _sessionController.setRecordingState(
           false,
           mediaPath: savedPath,
@@ -106,7 +106,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       }
     }
 
-    await _cameraService.dispose();
+    await _cameraService.dispose(filterPreset: _sessionController.settings.filterPreset);
   }
 
   Future<bool> _requestMicrophonePermission() async {
@@ -192,11 +192,11 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   Future<void> _toggleRecord() async {
     if (_sessionController.isRecording) {
       try {
-        final savedPath = await _cameraService.stopVideoRecording();
+        final savedPath = await _cameraService.stopVideoRecording(\n          filterPreset: _sessionController.settings.filterPreset,\n        );
         _sessionController.setRecordingState(
           false,
           mediaPath: savedPath,
-          status: savedPath != null ? 'Saved: $savedPath' : 'Recording stopped',
+          status: _cameraService.lastFilterWarning ??\n            (savedPath != null ? 'Saved: $savedPath' : 'Recording stopped'),
         );
       } catch (error) {
         _sessionController.setRecordingState(false, status: 'Could not stop recording: $error');
