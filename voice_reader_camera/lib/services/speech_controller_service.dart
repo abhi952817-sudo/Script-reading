@@ -21,8 +21,8 @@ class SpeechControllerService {
     if (!ok) return;
 
     await _speech.listen(
-      localeId: localeId,
-      listenOptions: const SpeechListenOptions(
+      listenOptions: SpeechListenOptions(
+        localeId: localeId,
         partialResults: true,
         listenMode: ListenMode.dictation,
       ),
