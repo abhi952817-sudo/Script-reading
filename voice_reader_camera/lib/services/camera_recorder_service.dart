@@ -6,11 +6,12 @@ import 'package:path_provider/path_provider.dart';
 class CameraRecorderService {
   CameraController? _controller;
   bool _isRecordingVideo = false;
+  bool _enableAudio = false;
 
   CameraController? get controller => _controller;
   bool get isRecordingVideo => _isRecordingVideo;
 
-  Future<void> initCamera({required bool useFrontCamera}) async {
+  Future<void> initCamera({required bool useFrontCamera, bool enableAudio = false}) async {
     final cameras = await availableCameras();
     if (cameras.isEmpty) {
       throw StateError('No camera is available on this device');
@@ -33,14 +34,18 @@ class CameraRecorderService {
     _controller = CameraController(
       selected,
       ResolutionPreset.high,
-      enableAudio: true,
+      enableAudio: enableAudio,
     );
+    _enableAudio = enableAudio;
     await _controller!.initialize();
   }
 
   Future<void> startVideoRecording() async {
     final ctrl = _controller;
     if (ctrl == null || !ctrl.value.isInitialized || _isRecordingVideo) return;
+    if (!_enableAudio) {
+      throw StateError('Microphone permission and audio-enabled camera initialization are required');
+    }
     await ctrl.startVideoRecording();
     _isRecordingVideo = true;
   }
