@@ -26,6 +26,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   final TextEditingController _pasteController = TextEditingController();
   bool _cameraInitializing = false;
   bool _speechRestarting = false;
+  Future<void> _cameraLifecycleQueue = Future<void>.value();
 
   @override
   void initState() {
@@ -38,7 +39,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     await _sessionController.initialize();
     if (!mounted) return;
     _pasteController.text = _sessionController.lastScriptText;
-    await _initCamera();
+    await _queueCameraLifecycle(_initCamera);
   }
 
   Future<void> _initCamera() async {
@@ -62,14 +63,20 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
+  void _queueCameraLifecycle(Future<void> Function() operation) {
+    _cameraLifecycleQueue = _cameraLifecycleQueue.then((_) => operation()).catchError((Object error) {
+      if (mounted) _sessionController.setStatusMessage('Camera lifecycle error: $error');
+    });
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
-      unawaited(_handleAppBackgrounded());
+      _queueCameraLifecycle(_handleAppBackgrounded);
     } else if (state == AppLifecycleState.resumed) {
-      unawaited(_initCamera());
+      _queueCameraLifecycle(_initCamera);
     }
   }
 
@@ -214,6 +221,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           onChanged: (updated) async {
             final lensChanged =
                 updated.isFrontCamera != _sessionController.settings.isFrontCamera;
+            if (lensChanged && _cameraService.isRecordingVideo) {
+              _sessionController.setStatusMessage('Stop recording before switching cameras');
+              return;
+            }
             await _sessionController.updateSettings(updated);
             if (lensChanged) {
               try {
