@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../controllers/reader_session_controller.dart';
-import '../../models/reader_settings.dart';
 import '../../services/camera_recorder_service.dart';
 import '../../services/speech_controller_service.dart';
 import '../widgets/camera_background_view.dart';
