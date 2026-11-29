@@ -6,6 +6,9 @@ set -euo pipefail
 rm -rf android
 flutter create --platforms=android --org com.voicereader --project-name voice_reader_camera .
 
+# flutter create generates a demo widget test for MyApp, which this app does not use.
+rm -f test/widget_test.dart
+
 python3 - <<'PY'
 from pathlib import Path
 
