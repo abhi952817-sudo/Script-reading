@@ -79,3 +79,39 @@ gradle.projectsEvaluated {
     if "fun Project.forceCompileSdk" not in text:
         root_gradle.write_text(text.rstrip() + "\n\n" + plugin_sdk_patch)
 PY
+
+
+# Install a branded, dependency-free Android launcher icon (adaptive + legacy).
+python3 - <<'PY'
+from pathlib import Path
+res = Path("android/app/src/main/res")
+for folder in ("drawable", "mipmap-anydpi-v26", "mipmap-anydpi", "values"):
+    (res / folder).mkdir(parents=True, exist_ok=True)
+
+foreground = """<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M30,20 L68,20 Q74,20 74,26 L74,82 Q74,88 68,88 L30,88 Q24,88 24,82 L24,26 Q24,20 30,20 Z"/>
+    <path android:fillColor="#0F766E"
+        android:pathData="M34,32 L64,32 L64,36 L34,36 Z M34,43 L64,43 L64,47 L34,47 Z M34,54 L52,54 L52,58 L34,58 Z"/>
+    <path android:fillColor="#0F766E"
+        android:pathData="M78,38 C78,34 81,31 85,31 C89,31 92,34 92,38 L92,56 C92,63 87,68 80,69 L80,77 L74,77 L74,69 C67,68 62,63 62,56 L62,52 L68,52 L68,56 C68,61 72,65 78,65 C84,65 88,61 88,56 L88,38 C88,36 87,35 85,35 C83,35 82,36 82,38 L82,54 L78,54 Z"/>
+</vector>"""
+(res / "drawable/ic_launcher_foreground.xml").write_text(foreground)
+(res / "mipmap-anydpi-v26/ic_launcher.xml").write_text("""<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+</adaptive-icon>""")
+(res / "mipmap-anydpi/ic_launcher.xml").write_text(foreground)
+
+colors = res / "values/colors.xml"
+existing = colors.read_text() if colors.exists() else "<resources>\n</resources>\n"
+if "ic_launcher_background" not in existing:
+    existing = existing.replace("</resources>", '    <color name="ic_launcher_background">#0B1820</color>\n</resources>')
+colors.write_text(existing)
+
+manifest = Path("android/app/src/main/AndroidManifest.xml")
+xml = manifest.read_text().replace('android:label="voice_reader_camera"', 'android:label="Voice Reader"')
+manifest.write_text(xml)
+PY
