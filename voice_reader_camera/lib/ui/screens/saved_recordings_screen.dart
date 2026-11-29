@@ -236,7 +236,22 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
     final currentMs = position.inMilliseconds.clamp(0, duration.inMilliseconds).toDouble();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Play Recording')),
+      appBar: AppBar(
+        title: const Text('Play Recording'),
+        actions: [
+          IconButton(
+            onPressed: () => SharePlus.instance.share(
+              ShareParams(
+                files: [XFile(widget.file.path)],
+                subject: 'Voice Reader recording',
+                title: 'Share recording',
+              ),
+            ),
+            icon: const Icon(Icons.share_outlined),
+            tooltip: 'Share recording',
+          ),
+        ],
+      ),
       body: Center(
         child: _error != null
             ? Padding(
