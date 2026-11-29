@@ -42,13 +42,15 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen> {
     );
     if (result == null || result.files.isEmpty) return;
     final path = result.files.first.path;
-    if (path != null) {
-      await _session.loadScriptFromPath(path);
-      _editor.text = _session.lastScriptText;
-      _pause();
-      if (_session.settings.autoScrollEnabled) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _start());
-      }
+    if (path == null) {
+      _session.setStatusMessage('Could not access the selected TXT file');
+      return;
+    }
+    await _session.loadScriptFromPath(path);
+    _editor.text = _session.lastScriptText;
+    _pause();
+    if (_session.settings.autoScrollEnabled) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _start());
     }
   }
 
