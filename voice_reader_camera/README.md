@@ -105,7 +105,7 @@ main.dart
 
 `ReaderSettings` is the common settings model. It currently covers typography, read-word fade, auto-scroll enabled/speed, Focus Line mode, voice look-ahead and locale, network-recognition opt-in, camera lens, and camera filter preset.
 
-`LocalAppStorage` uses Android app-local preferences for the last script and settings. Recordings are copied into the app-private documents directory under `Documents/recordings`. This app does not currently sync these items to a cloud account or backend. Android backup is disabled for this app so private local scripts and recordings are not included in OS cloud backup. Clearing app data or uninstalling may remove local content.
+`LocalAppStorage` uses Android app-local preferences for the last script and settings. Recordings returned by the camera plugin are copied from temporary/cache storage into the app-private documents directory under `Documents/recordings`. The copy is written as a `.partial` file, checked for non-zero size and exact byte length, then renamed to its final filename; the temporary source is deleted only after verification. If copying fails, the source is retained and the app reports a save error rather than listing an unverified path. This app does not currently sync these items to a cloud account or backend. Android backup is disabled for this app so private local scripts and recordings are not included in OS cloud backup. Clearing app data or uninstalling may remove local content.
 
 ## Android permissions and privacy
 
@@ -138,7 +138,7 @@ A successful CI run confirms that the tested commit passed those automated steps
 
 The current test suite includes:
 - Script/session restore and local settings persistence.
-- Recording-library file operations.
+- Recording-library file operations and verified cache-to-documents recording persistence.
 - Video-filter MethodChannel request, Original bypass, and native-export error propagation.
 - Text normalization.
 - Voice matching behavior.
@@ -164,7 +164,7 @@ PR #3 and PR #4 remain separate open pull requests in this audit snapshot. No me
 2. Verify Simple Reading with camera and microphone permissions denied.
 3. Test Focus Line with long Hindi and English text, narrow screens, punctuation, and end-of-script behavior on the physical handset.
 4. Test speech recognition with the actual installed Android speech provider, both on-device and after explicit network opt-in.
-5. Test camera switching, permissions, preview aspect ratio, recording start/stop, saved-file playback, sharing, deletion, and app background/resume.
+5. Test camera switching, permissions, preview aspect ratio, recording start/stop, saved-file playback, sharing, deletion, and app background/resume. Specifically verify that the app-private `Documents/recordings` path is the same path scanned by the recording library after backgrounding and relaunching, and that no `.partial` file is shown as a completed recording.
 6. Consider instrumented/widget tests for the three reading modes and permission boundaries.
 7. Verify that camera preview initializes when microphone permission is denied, and that audio capture starts only after explicit permission and recording action.
 8. Test filtered MP4 export on the target handset for all four non-Original presets, including audio preservation, orientation, playback, export failure fallback, output size, processing time, and thermal impact.
