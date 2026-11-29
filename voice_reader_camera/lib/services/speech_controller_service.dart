@@ -5,7 +5,7 @@ class SpeechControllerService {
   bool _initialized = false;
   void Function(String status)? _statusListener;
 
-  Future<bool> initialize({required String localeId}) async {
+  Future<bool> initialize() async {
     if (_initialized) return true;
 
     // onDevice: true below is strict: unsupported local recognition fails
@@ -23,7 +23,7 @@ class SpeechControllerService {
     void Function(String status)? onStatus,
   }) async {
     _statusListener = onStatus;
-    final ok = await initialize(localeId: localeId);
+    final ok = await initialize();
     if (!ok) return false;
 
     await _speech.listen(
