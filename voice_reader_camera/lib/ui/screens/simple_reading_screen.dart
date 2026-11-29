@@ -13,7 +13,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>{
  final ScrollController _scroll=ScrollController();
  Timer? _timer; bool _running=false;
  @override void initState(){super.initState();_restore();}
- Future<void> _restore() async {await _session.initialize();if(!mounted)return;_editor.text=_session.lastScriptText;setState((){});}
+ Future<void> _restore() async {await _session.initialize();if(!mounted)return;_editor.text=_session.lastScriptText;setState((){});if(_session.settings.autoScrollEnabled&&_session.tokens.isNotEmpty)WidgetsBinding.instance.addPostFrameCallback((_)=>_start());}
  Future<void> _pick() async {final r=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['txt']);if(r==null||r.files.isEmpty)return;final p=r.files.first.path;if(p!=null){await _session.loadScriptFromPath(p);_editor.text=_session.lastScriptText;_pause();if(_session.settings.autoScrollEnabled)WidgetsBinding.instance.addPostFrameCallback((_)=>_start());}}
  Future<void> _load() async {await _session.loadScriptFromText(_editor.text);_pause();if(_scroll.hasClients)_scroll.jumpTo(0);if(_session.settings.autoScrollEnabled)WidgetsBinding.instance.addPostFrameCallback((_)=>_start());}
  void _start(){if(!_scroll.hasClients||_session.tokens.isEmpty||_running)return;setState(()=>_running=true);_timer=Timer.periodic(const Duration(milliseconds:40),(_){if(!_scroll.hasClients)return;final n=_scroll.offset+_session.settings.autoScrollSpeed/25;if(n>=_scroll.position.maxScrollExtent){_scroll.jumpTo(_scroll.position.maxScrollExtent);_pause();}else{_scroll.jumpTo(n);}});}
