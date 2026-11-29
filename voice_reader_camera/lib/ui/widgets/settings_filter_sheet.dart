@@ -17,9 +17,9 @@ class SettingsFilterSheet extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           const Text(
             'Reader & Camera Filter Settings',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -29,14 +29,14 @@ class SettingsFilterSheet extends StatelessWidget {
           Slider(
             min: 16,
             max: 42,
-            value: settings.fontSize,
+            value: settings.fontSize.clamp(16, 42).toDouble(),
             onChanged: (v) => onChanged(settings.copyWith(fontSize: v)),
           ),
           Text('Read Fade Opacity: ${settings.readFadeOpacity.toStringAsFixed(2)}'),
           Slider(
             min: 0.0,
             max: 0.6,
-            value: settings.readFadeOpacity,
+            value: settings.readFadeOpacity.clamp(0.0, 0.6).toDouble(),
             onChanged: (v) => onChanged(settings.copyWith(readFadeOpacity: v)),
           ),
           Text('Line Spacing: ${settings.lineHeight.toStringAsFixed(1)}'),
@@ -84,7 +84,7 @@ class SettingsFilterSheet extends StatelessWidget {
               );
             }).toList(),
           ),
-        ],
+          ],
         ),
       ),
     );
