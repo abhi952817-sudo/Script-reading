@@ -22,7 +22,63 @@ class ScrollingScriptView extends StatefulWidget {
 
 class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   final ScrollController _scrollController = ScrollController();
-  static const int _wordsPerFocusLine = 6;
+  List<int> _lineStarts = const [];
+  List<int> _lineEnds = const [];
+  List<ScriptToken>? _cachedTokens;
+  double? _cachedWidth;
+  double? _cachedFontSize;
+
+  void _ensureFocusLines(double maxWidth) {
+    if (identical(_cachedTokens, widget.tokens) &&
+        _cachedWidth == maxWidth &&
+        _cachedFontSize == widget.settings.fontSize) {
+      return;
+    }
+
+    final starts = <int>[];
+    final ends = <int>[];
+    var start = 0;
+    var candidate = <InlineSpan>[];
+    final style = TextStyle(
+      fontSize: widget.settings.fontSize,
+      fontWeight: FontWeight.w700,
+    );
+
+    double measure(List<InlineSpan> spans) {
+      final painter = TextPainter(
+        text: TextSpan(style: style, children: spans),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    for (var i = 0; i < widget.tokens.length; i++) {
+      final word = widget.tokens[i].rawText;
+      final span = TextSpan(text: candidate.isEmpty ? word : ' $word');
+      final proposed = [...candidate, span];
+      if (candidate.isNotEmpty && measure(proposed) > maxWidth) {
+        starts.add(start);
+        ends.add(i);
+        start = i;
+        candidate = [TextSpan(text: word)];
+      } else {
+        candidate = proposed;
+      }
+    }
+    if (start < widget.tokens.length) {
+      starts.add(start);
+      ends.add(widget.tokens.length);
+    }
+
+    _lineStarts = starts;
+    _lineEnds = ends;
+    _cachedTokens = widget.tokens;
+    _cachedWidth = maxWidth;
+    _cachedFontSize = widget.settings.fontSize;
+  }
 
   @override
   void didUpdateWidget(covariant ScrollingScriptView oldWidget) {
@@ -49,11 +105,11 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   }
 
   Widget _focusLine(int lineIndex, {required bool primary}) {
-    final start = lineIndex * _wordsPerFocusLine;
-    if (start < 0 || start >= widget.tokens.length) {
-      return const SizedBox(height: 34);
+    if (lineIndex < 0 || lineIndex >= _lineStarts.length) {
+      return const SizedBox.shrink();
     }
-    final end = (start + _wordsPerFocusLine).clamp(0, widget.tokens.length);
+    final start = _lineStarts[lineIndex];
+    final end = _lineEnds[lineIndex];
     final baseSize = widget.settings.fontSize;
     final style = TextStyle(
       fontSize: primary ? baseSize : baseSize * 0.58,
@@ -66,9 +122,12 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
       final token = widget.tokens[i];
       final isCurrentWord = primary && token.index == widget.currentIndex;
       spans.add(TextSpan(
-        text: '${token.rawText}${i == end - 1 ? '' : ' '}',
+        text: '${i == start ? '' : ' '}${token.rawText}',
         style: isCurrentWord
-            ? style.copyWith(color: Colors.lightBlueAccent, backgroundColor: Colors.lightBlueAccent.withValues(alpha: 0.16))
+            ? style.copyWith(
+                color: Colors.lightBlueAccent,
+                backgroundColor: Colors.lightBlueAccent.withValues(alpha: 0.16),
+              )
             : style,
       ));
     }
@@ -80,20 +139,24 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
         opacity: primary ? 1 : 0.62,
         child: Padding(
           padding: EdgeInsets.symmetric(vertical: primary ? 16 : 9, horizontal: 12),
-          child: Text.rich(
-            TextSpan(children: spans),
-            textAlign: TextAlign.center,
-            maxLines: primary ? 2 : 1,
-            overflow: TextOverflow.ellipsis,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text.rich(
+              TextSpan(children: spans),
+              maxLines: 1,
+              softWrap: false,
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildFocusMode() {
-    final safeCurrentIndex = widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt();
-    final currentLine = safeCurrentIndex ~/ _wordsPerFocusLine;
+  Widget _buildFocusMode(double maxWidth) {
+    _ensureFocusLines((maxWidth - 24).clamp(1.0, double.infinity));
+    final safeCurrentIndex =
+        widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt();
+    final currentLine = _lineStarts.lastIndexWhere((start) => start <= safeCurrentIndex);
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -102,7 +165,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
           if (currentLine > 0)
             _focusLine(currentLine - 1, primary: false),
           _focusLine(currentLine, primary: true),
-          if (currentLine + 1 < (widget.tokens.length / _wordsPerFocusLine).ceil())
+          if (currentLine + 1 < _lineStarts.length)
             _focusLine(currentLine + 1, primary: false),
         ],
       ),
@@ -120,7 +183,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
       );
     }
 
-    if (widget.settings.focusLineMode) return _buildFocusMode();
+    if (widget.settings.focusLineMode) {\n      return LayoutBuilder(\n        builder: (context, constraints) => _buildFocusMode(constraints.maxWidth),\n      );\n    }
 
     return SingleChildScrollView(
       controller: _scrollController,
