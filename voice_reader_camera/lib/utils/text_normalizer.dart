@@ -1,5 +1,10 @@
 class TextNormalizer {
-  static final RegExp _nonWordRegex = RegExp(r'[^a-zA-Z0-9\s]');
+  // Keep letters, combining marks (matras/diacritics), numbers and whitespace
+  // from every supported script instead of stripping non-Latin characters.
+  static final RegExp _nonWordRegex = RegExp(
+    r'[^\p{L}\p{M}\p{N}\s]',
+    unicode: true,
+  );
 
   static String clean(String input) {
     return input.toLowerCase().replaceAll(_nonWordRegex, '').trim();
@@ -9,7 +14,7 @@ class TextNormalizer {
     return rawText
         .trim()
         .split(RegExp(r'\s+'))
-        .where((w) => w.trim().isNotEmpty)
+        .where((word) => word.trim().isNotEmpty)
         .toList();
   }
 }
