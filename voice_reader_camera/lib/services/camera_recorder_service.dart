@@ -106,6 +106,10 @@ class CameraRecorderService {
         outputPath: filteredPath,
         preset: filterPreset,
       );
+      final filteredFile = File(filteredPath);
+      if (!await filteredFile.exists() || await filteredFile.length() == 0) {
+        throw StateError('Filtered video export produced no usable output');
+      }
 
       // Keep the original until the filtered export is complete and ready.
       await savedFile.rename(backupPath);
