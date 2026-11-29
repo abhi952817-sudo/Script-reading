@@ -20,41 +20,45 @@ void main() {
 
   test('matches Hindi speech against a Devanagari script', () {
     final tokens = tokensFor('नमस्ते दुनिया भारत');
-
     final nextIndex = matcher.matchTranscript(
       transcript: 'नमस्ते, दुनिया।',
       tokens: tokens,
       currentIndex: 0,
     );
-
     expect(nextIndex, 2);
   });
 
   test('matches English speech after punctuation normalization', () {
     final tokens = tokensFor('Welcome to the presentation');
-
     final nextIndex = matcher.matchTranscript(
       transcript: 'Welcome, to the',
       tokens: tokens,
       currentIndex: 0,
     );
-
     expect(nextIndex, 3);
   });
 
   test('does not move when no script token matches', () {
     final tokens = tokensFor('आज मौसम अच्छा है');
-
     final nextIndex = matcher.matchTranscript(
       transcript: 'unrelated words',
       tokens: tokens,
       currentIndex: 1,
     );
-
     expect(nextIndex, 1);
   });
 
-  test('advances to the completed state after matching the last word', () {\n    final tokens = tokensFor('एक दो');\n\n    final nextIndex = matcher.matchTranscript(\n      transcript: 'एक दो',\n      tokens: tokens,\n      currentIndex: 0,\n    );\n\n    expect(nextIndex, tokens.length);\n  });\n\n  test('handles an empty script safely', () {
+  test('advances to the completed state after matching the last word', () {
+    final tokens = tokensFor('एक दो');
+    final nextIndex = matcher.matchTranscript(
+      transcript: 'एक दो',
+      tokens: tokens,
+      currentIndex: 0,
+    );
+    expect(nextIndex, tokens.length);
+  });
+
+  test('handles an empty script safely', () {
     expect(
       matcher.matchTranscript(
         transcript: 'कोई भी शब्द',
