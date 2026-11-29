@@ -40,7 +40,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     await _sessionController.initialize();
     if (!mounted) return;
     _pasteController.text = _sessionController.lastScriptText;
-    await _queueCameraLifecycle(_initCamera);
+    _queueCameraLifecycle(_initCamera);
   }
 
   Future<void> _initCamera() async {
