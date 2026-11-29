@@ -129,8 +129,12 @@ class CameraRecorderService {
       lastFilterWarning =
           'Filter export failed; the original recording was saved instead: $error';
       final backup = File(backupPath);
+      var fallbackPath = savedFile.path;
       if (!await File(destination).exists() && await backup.exists()) {
         await backup.rename(destination);
+        fallbackPath = destination;
+      } else if (await File(destination).exists()) {
+        fallbackPath = destination;
       }
       final filtered = File(filteredPath);
       if (await filtered.exists()) {
@@ -138,7 +142,7 @@ class CameraRecorderService {
           await filtered.delete();
         } catch (_) {}
       }
-      return savedFile.path;
+      return fallbackPath;
     }
   }
 
