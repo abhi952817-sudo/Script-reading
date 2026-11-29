@@ -32,7 +32,7 @@ jobs:
           rm -rf android
           flutter create --platforms=android --org com.voicereader --project-name voice_reader_camera .
 
-      - name: Configure Android permissions and minimum SDK
+      - name: Remove generated sample test\n        run: rm -f test/widget_test.dart\n\n      - name: Configure Android permissions and minimum SDK
         run: |
           python3 - <<'PY'
           from pathlib import Path
