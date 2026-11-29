@@ -1,0 +1,28 @@
+import 'dart:async';
+import 'package:file_picker/file_picker.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:permission_handler/permission_handler.dart';
+import '../../controllers/reader_session_controller.dart';
+import '../../services/speech_controller_service.dart';
+import '../widgets/scrolling_script_view.dart';
+import '../widgets/settings_filter_sheet.dart';
+class VoiceReadingScreen extends StatefulWidget{const VoiceReadingScreen({super.key});@override State<VoiceReadingScreen> createState()=>_VoiceReadingScreenState();}
+class _VoiceReadingScreenState extends State<VoiceReadingScreen>{
+ final ReaderSessionController _session=ReaderSessionController();final SpeechControllerService _speech=SpeechControllerService();final TextEditingController _editor=TextEditingController();bool _restarting=false;
+ @override void initState(){super.initState();_restore();}
+ Future<void> _restore() async{await _session.initialize();if(!mounted)return;_editor.text=_session.lastScriptText;setState((){});}
+ Future<void> _pick() async{final r=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['txt']);if(r==null||r.files.isEmpty)return;final p=r.files.first.path;if(p!=null){await _session.loadScriptFromPath(p);_editor.text=_session.lastScriptText;}}
+ Future<void> _listen() async{final ok=await _speech.startListening(localeId:_session.settings.localeId,allowNetworkRecognition:_session.settings.allowNetworkRecognition,onResult:(t,_)=>_session.onSpeechTranscript(t),onStatus:(s){if(s=='done'&&mounted&&_session.isListening)unawaited(_restart());if(mounted&&(s.startsWith('Speech error:')||s.startsWith('Speech recognition could not start')||s.startsWith('On-device recognition unavailable')))_session.setListeningState(false,status:s);});if(!ok&&mounted)_session.setListeningState(false,status:'Voice recognition unavailable. Check language and speech service.');}
+ Future<void> _restart() async{if(_restarting)return;_restarting=true;try{await Future<void>.delayed(const Duration(milliseconds:250));if(mounted&&_session.isListening)await _listen();}finally{_restarting=false;}}
+ Future<void> _toggle() async{if(_session.isListening){_session.setListeningState(false,status:'Voice matching paused');await _speech.stopListening();return;}final p=await Permission.microphone.request();if(!p.isGranted){_session.setStatusMessage('Microphone permission is required');return;}_session.setListeningState(true,status:'Starting voice matching…');await _listen();}
+ void _settings()=>showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(_)=>AnimatedBuilder(animation:_session,builder:(c,_)=>SettingsFilterSheet(settings:_session.settings,onChanged:_session.updateSettings,showCameraSettings:false)));
+ @override void dispose(){_speech.stopListening();_session.dispose();_editor.dispose();super.dispose();}
+ @override Widget build(BuildContext context)=>AnimatedBuilder(animation:_session,builder:(context,_)=>Scaffold(appBar:AppBar(title:const Text('Voice Reading'),actions:[IconButton(onPressed:_settings,icon:const Icon(Icons.tune))]),
+ body:SafeArea(child:Column(children:[
+ Padding(padding:const EdgeInsets.all(12),child:Column(children:[
+ TextField(controller:_editor,minLines:2,maxLines:3,decoration:const InputDecoration(hintText:'Paste your script here',border:OutlineInputBorder()),onChanged:(v)=>_session.loadScriptFromText(v)),
+ const SizedBox(height:8),Row(children:[OutlinedButton.icon(onPressed:_pick,icon:const Icon(Icons.file_open),label:const Text('Open TXT')),const Spacer(),FilledButton.icon(onPressed:_toggle,icon:Icon(_session.isListening?Icons.pause:Icons.mic),label:Text(_session.isListening?'Pause voice':'Start voice match'))])])),
+ Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:Text(_session.statusMessage,maxLines:2,overflow:TextOverflow.ellipsis)),
+ Expanded(child:ScrollingScriptView(tokens:_session.tokens,currentIndex:_session.currentIndex,settings:_session.settings,onTapWord:_session.jumpToIndex))
+ ]))));
+}
