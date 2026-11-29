@@ -30,6 +30,16 @@ queries = """    <queries>
 """
 if "android.speech.RecognitionService" not in content:
     content = content.replace("    <application", queries + "    <application", 1)
+# Optional hardware keeps Simple Reading installable without camera/microphone.
+if "android.hardware.camera" not in content:
+    content = content.replace("    <application", '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.microphone" android:required="false" />\n    <application', 1)
+content = content.replace('android:label="voice_reader_camera"', 'android:label="Voice Reader"')
+content = content.replace('android:label="Voice Reader Camera"', 'android:label="Voice Reader"')
+if 'android:allowBackup=' not in content:
+    content = content.replace('<application', '<application\n        android:allowBackup="false"', 1)
+else:
+    import re
+    content = re.sub(r'android:allowBackup="[^"]+"', 'android:allowBackup="false"', content, count=1)
 manifest.write_text(content)
 
 app_gradle = Path("android/app/build.gradle.kts")
