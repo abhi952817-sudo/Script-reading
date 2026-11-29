@@ -249,7 +249,7 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
                             child: Slider(
                               min: 0,
                               max: maxMs > 0 ? maxMs : 1,
-                              value: currentMs.clamp(0, maxMs > 0 ? maxMs : 1),
+                              value: currentMs.clamp(0, maxMs > 0 ? maxMs : 1).toDouble(),
                               onChanged: (value) => _controller.seekTo(
                                 Duration(milliseconds: value.round()),
                               ),
