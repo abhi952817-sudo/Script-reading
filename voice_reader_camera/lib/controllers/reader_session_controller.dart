@@ -142,22 +142,22 @@ class ReaderSessionController extends ChangeNotifier {
     }
 
     final matcher = VoiceMatcherService(lookAheadWindow: _settings.lookAheadWindow);
-    final updated = matcher.matchTranscript(
+    final matchedIndices = matcher.matchTranscriptIndices(
       transcript: transcript,
       tokens: _tokens,
       currentIndex: _currentIndex,
     );
 
-    if (updated != _currentIndex) {
+    if (matchedIndices.isNotEmpty) {
       final newLogs = List<MatchedWordLog>.from(_activeSession?.logs ?? const []);
-      for (int i = _currentIndex; i < updated && i < _tokens.length; i++) {
+      for (final index in matchedIndices) {
         newLogs.add(MatchedWordLog(
-          wordIndex: i,
-          word: _tokens[i].rawText,
+          wordIndex: index,
+          word: _tokens[index].rawText,
           timestamp: DateTime.now(),
         ));
       }
-      _currentIndex = updated;
+      _currentIndex = matchedIndices.last + 1;
       if (_activeSession != null) {
         _activeSession = _activeSession!.copyWith(logs: newLogs);
       }
