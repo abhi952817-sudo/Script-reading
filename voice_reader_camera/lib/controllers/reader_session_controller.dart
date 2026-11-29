@@ -10,8 +10,11 @@ import '../services/script_loader_service.dart';
 import '../services/voice_matcher_service.dart';
 
 class ReaderSessionController extends ChangeNotifier {
+  ReaderSessionController({LocalAppStorage? localStorage})
+      : _localStorage = localStorage ?? LocalAppStorage();
+
   final ScriptLoaderService _scriptLoader = ScriptLoaderService();
-  final LocalAppStorage _localStorage = LocalAppStorage();
+  final LocalAppStorage _localStorage;
 
   List<ScriptToken> _tokens = const [];
   int _currentIndex = 0;
