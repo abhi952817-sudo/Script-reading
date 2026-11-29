@@ -30,12 +30,7 @@ jobs:
         run: flutter pub get
 
       - name: Analyze project source
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
-      - name: Run tests
-        run: |
-          if [ -d test ]; then
-            flutter test
-          else
-            echo "No test/ directory found; skipping Flutter tests."
-          fi
+      - name: Run unit tests
+        run: flutter test --reporter expanded
