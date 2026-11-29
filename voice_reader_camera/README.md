@@ -46,7 +46,6 @@ Script-reading/
     │   │       └── session_control_bar.dart
     │   ├── utils/
     │   │   └── text_normalizer.dart              # Unicode/Hindi text normalization
-    │   └── test/                                 # Unit tests (at package root: test/)
     ├── test/
     │   ├── reader_session_controller_test.dart
     │   ├── recording_library_service_test.dart
