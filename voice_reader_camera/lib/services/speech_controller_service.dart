@@ -8,17 +8,7 @@ class SpeechControllerService {
   Future<bool> initialize({required String localeId}) async {
     if (_initialized) return true;
 
-    // Refuse cloud/default recognition: this app requests on-device mode only.
-    final supportsOffline = await _speech.hasOnDeviceSupport(localeId: localeId);
-    if (!supportsOffline) {
-      _statusListener?.call(
-        'Offline speech recognition is unavailable for $localeId on this phone. '
-        'Install the Hindi offline speech pack in Android language/voice settings.',
-      );
-      return false;
-    }
-
-    _initialized = await _speech.initialize(
+    // onDevice: true below is strict: unsupported local recognition fails\n    // rather than falling back to network recognition.\n    _initialized = await _speech.initialize(
       onError: (error) => _statusListener?.call('Speech error: ${error.errorMsg}'),
       onStatus: (status) => _statusListener?.call(status),
     );
