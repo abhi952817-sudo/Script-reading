@@ -52,7 +52,7 @@ void main() {
     final controller = ReaderSessionController(localStorage: storage);
     await controller.initialize();
     await controller.updateSettings(
-      const ReaderSettings(fontSize: 32, localeId: 'en_US', lookAheadWindow: 12),
+      const ReaderSettings(fontSize: 32, localeId: 'en_US', lookAheadWindow: 12, autoScrollEnabled: false, autoScrollSpeed: 55),
     );
 
     final nextLaunch = ReaderSessionController(localStorage: storage);
@@ -60,7 +60,7 @@ void main() {
 
     expect(nextLaunch.settings.fontSize, 32);
     expect(nextLaunch.settings.localeId, 'en_US');
-    expect(nextLaunch.settings.lookAheadWindow, 12);
+    expect(nextLaunch.settings.lookAheadWindow, 12);\n    expect(nextLaunch.settings.autoScrollEnabled, false);\n    expect(nextLaunch.settings.autoScrollSpeed, 55);
     controller.dispose();
     nextLaunch.dispose();
   });
