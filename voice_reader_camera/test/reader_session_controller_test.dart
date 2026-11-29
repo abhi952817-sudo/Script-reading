@@ -63,6 +63,18 @@ void main() {
     controller.dispose();
   });
 
+  test('flushes pending editor text without notifying disposed listeners', () async {
+    final storage = FakeLocalAppStorage();
+    final controller = ReaderSessionController(localStorage: storage);
+    await controller.initialize();
+    await controller.persistScriptText('latest unsent edit');
+    final nextLaunch = ReaderSessionController(localStorage: storage);
+    await nextLaunch.initialize();
+    expect(nextLaunch.lastScriptText, 'latest unsent edit');
+    controller.dispose();
+    nextLaunch.dispose();
+  });
+
   test('persists reader settings through the storage abstraction', () async {
     final storage = FakeLocalAppStorage();
     final controller = ReaderSessionController(localStorage: storage);
