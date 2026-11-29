@@ -9,6 +9,7 @@ A Flutter source project for a teleprompter that loads pasted text or .txt files
 - Hindi and other Unicode-script text normalization.
 - Configurable text size, read-word fade, and camera color filters.
 - Front/back camera selection and video recording with audio.
+- Recordings copied into persistent app-private documents storage.
 - Runtime camera and microphone permission requests.
 
 ## Project layout
