@@ -153,7 +153,7 @@ main_activity = source_dir / "MainActivity.kt"
 main_activity.write_text(r'''package com.voicereader.voice_reader_camera
 
 import android.net.Uri
-import androidx.annotation.OptIn
+import kotlin.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.RgbFilter
