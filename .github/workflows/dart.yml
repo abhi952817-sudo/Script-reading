@@ -91,7 +91,7 @@ jobs:
           }
           """
               if "fun Project.forceCompileSdk" not in text:
-                  root_gradle.write_text(text.rstrip() + "\\n\\n" + plugin_sdk_patch)
+                  root_gradle.write_text(text.rstrip() + "\n\n" + plugin_sdk_patch)
           PY
 
       - name: Install dependencies
