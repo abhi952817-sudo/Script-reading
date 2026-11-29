@@ -56,4 +56,20 @@ void main() {
     );
     expect(await outsideFile.exists(), isTrue);
   });
+  test('sorts recordings newest first using asynchronous file metadata', () async {
+    final directory = await service.getRecordingsDirectory();
+    final older = File('${directory.path}/older.mp4');
+    final newer = File('${directory.path}/newer.mp4');
+    await older.writeAsBytes([1]);
+    await newer.writeAsBytes([2]);
+    await older.setLastModified(DateTime.utc(2024, 1, 1));
+    await newer.setLastModified(DateTime.utc(2025, 1, 1));
+
+    final recordings = await service.listRecordings();
+
+    expect(recordings.map((file) => file.uri.pathSegments.last).toList(),
+        ['newer.mp4', 'older.mp4']);
+  });
+
+
 }
