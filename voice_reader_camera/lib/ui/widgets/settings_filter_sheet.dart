@@ -12,7 +12,7 @@ class SettingsFilterSheet extends StatelessWidget {
  SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Auto-scroll by default'),value:settings.autoScrollEnabled,onChanged:(v)=>onChanged(settings.copyWith(autoScrollEnabled:v))),
  Text('Auto-scroll speed: ${settings.autoScrollSpeed.toStringAsFixed(0)}'),
  Slider(min:5,max:100,divisions:19,value:settings.autoScrollSpeed.clamp(5,100).toDouble(),onChanged:(v)=>onChanged(settings.copyWith(autoScrollSpeed:v))),
- if(showCameraSettings)...[
+ if(showVoiceSettings)...[
  const Divider(height:28),const Text('Voice Matching',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
  Text('Word matching look-ahead: ${settings.lookAheadWindow} words'),
  Slider(min:3,max:20,divisions:17,value:settings.lookAheadWindow.clamp(3,20).toDouble(),onChanged:(v)=>onChanged(settings.copyWith(lookAheadWindow:v.round()))),
