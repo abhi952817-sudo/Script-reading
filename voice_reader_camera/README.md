@@ -91,7 +91,7 @@ main.dart
 - Camera-free script reading with optional speech-to-text matching.
 - Hindi (India), English (India), and English (US) locale choices are exposed in settings.
 - Matching uses normalized words and a configurable look-ahead window.
-- Microphone permission is requested when the user starts voice matching, not merely by opening the screen. Script edits are debounced before local parsing/persistence to avoid a storage write on every keystroke.
+- Microphone permission is requested when the user starts voice matching, not merely by opening the screen. Script edits are debounced before local parsing/persistence; pending editor text is flushed to local storage when leaving the screen.
 - On-device recognition is the default. Network-backed recognition is an explicit opt-in; actual behavior depends on the installed Android speech provider and its supported languages.
 
 ### Camera Recording
@@ -104,12 +104,12 @@ main.dart
 
 `ReaderSettings` is the common settings model. It currently covers typography, read-word fade, auto-scroll enabled/speed, Focus Line mode, voice look-ahead and locale, network-recognition opt-in, camera lens, and preview filter.
 
-`LocalAppStorage` uses Android app-local preferences for the last script and settings. Recordings are copied into the app-private documents directory under `Documents/recordings`. This app does not currently sync these items to a cloud account or backend. Clearing app data or uninstalling may remove local content.
+`LocalAppStorage` uses Android app-local preferences for the last script and settings. Recordings are copied into the app-private documents directory under `Documents/recordings`. This app does not currently sync these items to a cloud account or backend. Android backup is disabled for this app so private local scripts and recordings are not included in OS cloud backup. Clearing app data or uninstalling may remove local content.
 
 ## Android permissions and privacy
 
-- Camera and microphone are needed for Camera Recording.
-- Microphone is needed for Voice Reading only after the user explicitly starts voice matching.
+- Camera permission is requested when Camera Recording opens. Microphone permission is requested only when the user starts voice matching or starts a recording with audio.
+- Microphone access is requested for Voice Reading only after the user explicitly starts voice matching. Camera preview initializes without audio capture; Camera Recording reinitializes the camera with audio only after the user grants microphone permission and starts recording.
 - Simple Reading is designed to work without camera or microphone access.
 - On-device speech recognition is the default. If the user enables network recognition, the Android speech provider may process audio using network services; provider behavior and privacy terms are outside this app's control.
 - Camera filters are preview-only; no face/body reshaping feature is included.
@@ -163,6 +163,7 @@ PR #3 and PR #4 remain separate open pull requests in this audit snapshot. No me
 4. Test speech recognition with the actual installed Android speech provider, both on-device and after explicit network opt-in.
 5. Test camera switching, permissions, preview aspect ratio, recording start/stop, saved-file playback, sharing, deletion, and app background/resume.
 6. Consider instrumented/widget tests for the three reading modes and permission boundaries.
-7. If filters are expected in exported videos, implement and test a separate recording filter pipeline; preview-only filters do not satisfy that requirement.
+7. **Known feature gap:** filters still affect the live preview only, not saved video. A separate recording filter pipeline remains to be designed and tested without adding an unnecessarily heavy runtime dependency.
+8. Verify that a camera preview can initialize when microphone permission is denied, and that audio capture starts only after explicit permission and recording action.
 
 Physical target-device testing is still required on the intended POCO M6 5G / Android 15 / HyperOS 2 handset. Do not describe that testing as complete until the user has run the APK on the device and reported the results.
