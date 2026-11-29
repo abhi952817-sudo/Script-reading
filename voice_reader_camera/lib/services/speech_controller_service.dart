@@ -8,7 +8,9 @@ class SpeechControllerService {
   Future<bool> initialize({required String localeId}) async {
     if (_initialized) return true;
 
-    // onDevice: true below is strict: unsupported local recognition fails\n    // rather than falling back to network recognition.\n    _initialized = await _speech.initialize(
+    // onDevice: true below is strict: unsupported local recognition fails
+    // rather than falling back to network recognition.
+    _initialized = await _speech.initialize(
       onError: (error) => _statusListener?.call('Speech error: ${error.errorMsg}'),
       onStatus: (status) => _statusListener?.call(status),
     );
