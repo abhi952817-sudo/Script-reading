@@ -12,6 +12,7 @@ class LocalAppStorage {
   static const _localeKey = 'speech_locale';
   static const _filterKey = 'camera_filter';
   static const _frontCameraKey = 'front_camera';
+  static const _allowNetworkRecognitionKey = 'allow_network_speech_recognition';
 
   final SharedPreferencesAsync _preferences = SharedPreferencesAsync();
 
@@ -29,6 +30,8 @@ class LocalAppStorage {
       localeId: await _preferences.getString(_localeKey) ?? 'hi_IN',
       filterPreset: CameraFilterPreset.values[safeFilterIndex],
       isFrontCamera: await _preferences.getBool(_frontCameraKey) ?? true,
+      allowNetworkRecognition:
+          await _preferences.getBool(_allowNetworkRecognitionKey) ?? false,
     );
   }
 
@@ -40,5 +43,9 @@ class LocalAppStorage {
     await _preferences.setString(_localeKey, settings.localeId);
     await _preferences.setInt(_filterKey, settings.filterPreset.index);
     await _preferences.setBool(_frontCameraKey, settings.isFrontCamera);
+    await _preferences.setBool(
+      _allowNetworkRecognitionKey,
+      settings.allowNetworkRecognition,
+    );
   }
 }
