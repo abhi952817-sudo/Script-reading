@@ -214,7 +214,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           onChanged: (updated) async {
             final lensChanged =
                 updated.isFrontCamera != _sessionController.settings.isFrontCamera;
-            _sessionController.updateSettings(updated);
+            await _sessionController.updateSettings(updated);
             if (lensChanged) {
               try {
                 await _cameraService.initCamera(useFrontCamera: updated.isFrontCamera);
@@ -280,8 +280,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         ),
                         const SizedBox(width: 8),
                         ElevatedButton(
-                          onPressed: () {
-                            _sessionController.loadScriptFromText(_pasteController.text);
+                          onPressed: () async {
+                            await _sessionController.loadScriptFromText(_pasteController.text);
                           },
                           child: const Text('Load'),
                         ),
