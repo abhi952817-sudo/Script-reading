@@ -34,11 +34,16 @@ class RecordingLibraryService {
         })
         .toList();
 
-    files.sort((a, b) => b
-        .statSync()
-        .modified
-        .compareTo(a.statSync().modified));
-    return files;
+    final entries = <({File file, DateTime modified})>[];
+    for (final file in files) {
+      try {
+        entries.add((file: file, modified: (await file.stat()).modified));
+      } on FileSystemException {
+        // A recording may be removed while the library is refreshing.
+      }
+    }
+    entries.sort((a, b) => b.modified.compareTo(a.modified));
+    return entries.map((entry) => entry.file).toList();
   }
 
   Future<void> deleteRecording(File file) async {
