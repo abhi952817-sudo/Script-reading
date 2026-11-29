@@ -28,6 +28,29 @@ Scripts and reader preferences are kept in app-local preferences. Recordings are
 
 ## Build and validation
 
-The `.github/workflows/dart.yml` workflow generates the Android Gradle scaffold, installs Flutter dependencies, runs `flutter analyze` and unit tests, builds an ARM64 release APK, and uploads it as a GitHub Actions artifact. GitHub Actions is used only as the build machine; the app is intended to run on the Android phone.
+The `.github/workflows/dart.yml` workflow uses the same `tool/bootstrap_android.sh` script as a local build, installs Flutter dependencies, runs `flutter analyze` and unit tests, builds an ARM64 release APK, and uploads it as a GitHub Actions artifact. GitHub Actions is used only as the build machine; the app is intended to run on the Android phone.
+
+### Build locally
+
+From this `voice_reader_camera/` directory, with Flutter 3.44+ and Python 3 installed:
+
+```bash
+flutter pub get
+bash tool/bootstrap_android.sh
+flutter analyze
+flutter test
+flutter build apk --release --target-platform android-arm64
+```
+
+The bootstrap script regenerates the Android host project. Run it when you need a clean Android scaffold; it intentionally replaces the generated `android/` directory.
 
 A successful CI build confirms dependency resolution, static analysis, unit tests, and release APK compilation. It does not prove camera, microphone, video recording, or offline Hindi recognition works on every physical handset. Those features still need to be checked on the target Redmi phone, including verifying that the Hindi offline speech pack is available.
+
+
+## Current testing scope and known gaps
+
+- Automated CI covers static analysis and unit tests for text normalization, voice matching, and local session persistence.
+- Physical-device verification is still required for camera preview, microphone permission, video/audio recording, camera switching, app background/resume, and Hindi offline recognition.
+- Camera colour filters currently affect the preview only; they are not encoded into the recorded video.
+- Recordings are stored in the app-private `Documents/recordings` directory. An in-app recordings browser, playback, and export/share controls are not implemented yet.
+- Script import currently supports plain-text `.txt` files only.
