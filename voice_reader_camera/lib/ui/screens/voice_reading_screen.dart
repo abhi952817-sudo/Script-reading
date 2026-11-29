@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
-import '../../controllers/reader_session_controller.dart';
+import '../../controllers/reader_session_controller.dart';\nimport '../../models/reader_settings.dart';
 import '../../services/speech_controller_service.dart';
 import '../widgets/scrolling_script_view.dart';
 import '../widgets/settings_filter_sheet.dart';
@@ -16,7 +16,22 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>{
  Future<void> _restart() async{if(_restarting)return;_restarting=true;try{await Future<void>.delayed(const Duration(milliseconds:250));if(mounted&&_session.isListening)await _listen();}finally{_restarting=false;}}
  Future<void> _commitPendingScript() async{_scriptEditDebounce?.cancel();if(_editor.text!=_session.lastScriptText)await _session.loadScriptFromText(_editor.text);}
  Future<void> _toggle() async{await _commitPendingScript();if(_session.isListening){_session.setListeningState(false,status:'Voice matching paused');await _speech.stopListening();return;}final p=await Permission.microphone.request();if(!p.isGranted){_session.setStatusMessage('Microphone permission is required');return;}_session.setListeningState(true,status:'Starting voice matching…');await _listen();}
- void _settings()=>showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(_)=>AnimatedBuilder(animation:_session,builder:(c,_)=>SettingsFilterSheet(settings:_session.settings,onChanged:_session.updateSettings,showCameraSettings:false)));
+ Future<void> _onSettingsChanged(ReaderSettings updated) async {
+  final previous = _session.settings;
+  final restartSpeech = _session.isListening &&
+      (previous.localeId != updated.localeId ||
+       previous.allowNetworkRecognition != updated.allowNetworkRecognition);
+  if (restartSpeech) {
+    _session.setListeningState(false, status: 'Updating voice recognition settings…');
+    await _speech.stopListening();
+  }
+  await _session.updateSettings(updated);
+  if (restartSpeech && mounted) {
+    _session.setListeningState(true, status: 'Restarting voice recognition…');
+    await _listen();
+  }
+ }
+ void _settings()=>showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(_)=>AnimatedBuilder(animation:_session,builder:(c,_)=>SettingsFilterSheet(settings:_session.settings,onChanged:_onSettingsChanged,showCameraSettings:false)));
  @override void dispose(){_scriptEditDebounce?.cancel();_speech.stopListening();_session.dispose();_editor.dispose();super.dispose();}
  @override Widget build(BuildContext context)=>AnimatedBuilder(animation:_session,builder:(context,_)=>Scaffold(appBar:AppBar(title:const Text('Voice Reading'),actions:[IconButton(onPressed:_settings,icon:const Icon(Icons.tune))]),
  body:SafeArea(child:Column(children:[
