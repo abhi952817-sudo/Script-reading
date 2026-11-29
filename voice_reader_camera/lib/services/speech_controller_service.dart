@@ -26,18 +26,25 @@ class SpeechControllerService {
     final ok = await initialize();
     if (!ok) return false;
 
-    await _speech.listen(
-      listenOptions: SpeechListenOptions(
-        localeId: localeId,
-        onDevice: true,
-        partialResults: true,
-        listenMode: ListenMode.dictation,
-      ),
-      onResult: (result) {
-        onResult(result.recognizedWords, result.finalResult);
-      },
-    );
-    return true;
+    try {
+      await _speech.listen(
+        listenOptions: SpeechListenOptions(
+          localeId: localeId,
+          onDevice: true,
+          partialResults: true,
+          listenMode: ListenMode.dictation,
+        ),
+        onResult: (result) {
+          onResult(result.recognizedWords, result.finalResult);
+        },
+      );
+      return true;
+    } catch (error) {
+      // Offline recognition can be unavailable even after initialize succeeds
+      // (for example, when the Hindi on-device language pack is missing).
+      _statusListener?.call('Offline speech unavailable: $error');
+      return false;
+    }
   }
 
   Future<void> stopListening() async {
