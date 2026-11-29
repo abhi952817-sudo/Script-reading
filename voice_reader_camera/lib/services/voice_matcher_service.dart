@@ -27,9 +27,11 @@ class VoiceMatcherService {
         final target = tokens[i].normalized;
         if (target.isEmpty) continue;
 
+        // Match complete words or a recognized prefix only. Interior substring
+        // matches cause false progress (for example, 'राम' inside 'परामर्श').
         final isMatch = target == spoken ||
-            (spoken.length >= 3 && target.contains(spoken)) ||
-            (target.length >= 3 && spoken.contains(target));
+            (spoken.length >= 3 && target.startsWith(spoken)) ||
+            (target.length >= 3 && spoken.startsWith(target));
 
         if (isMatch) {
           nextIndex = i + 1;
