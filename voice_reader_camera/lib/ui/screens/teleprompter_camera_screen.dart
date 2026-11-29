@@ -25,10 +25,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen> {
   @override
   void initState() {
     super.initState();
-    _initCamera();
+    _initializeApp();
   }
 
-  Future<void> _initCamera() async {
+  Future<void> _initializeApp() async {\n    await _sessionController.initialize();\n    if (!mounted) return;\n    await _initCamera();\n  }\n\n  Future<void> _initCamera() async {
     final permission = await Permission.camera.request();
     if (!permission.isGranted) {
       _sessionController.setStatusMessage('Camera permission is required for preview and recording');
