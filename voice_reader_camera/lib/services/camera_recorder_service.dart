@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:camera/camera.dart';
+import 'package:path_provider/path_provider.dart';
 
 class CameraRecorderService {
   CameraController? _controller;
@@ -9,14 +12,16 @@ class CameraRecorderService {
 
   Future<void> initCamera({required bool useFrontCamera}) async {
     final cameras = await availableCameras();
-    if (cameras.isEmpty) return;
+    if (cameras.isEmpty) {
+      throw StateError('No camera is available on this device');
+    }
 
     final lensDirection = useFrontCamera
         ? CameraLensDirection.front
         : CameraLensDirection.back;
 
     final selected = cameras.firstWhere(
-      (cam) => cam.lensDirection == lensDirection,
+      (camera) => camera.lensDirection == lensDirection,
       orElse: () => cameras.first,
     );
 
@@ -39,9 +44,30 @@ class CameraRecorderService {
   Future<String?> stopVideoRecording() async {
     final ctrl = _controller;
     if (ctrl == null || !_isRecordingVideo) return null;
-    final file = await ctrl.stopVideoRecording();
+
+    final video = await ctrl.stopVideoRecording();
     _isRecordingVideo = false;
-    return file.path;
+
+    // Camera plugins may place recordings in temporary cache storage.
+    // Copy the result into the app's documents directory so it survives
+    // cache cleanup and remains available to the app after a restart.
+    final documentsDirectory = await getApplicationDocumentsDirectory();
+    final recordingsDirectory = Directory(
+      '${documentsDirectory.path}/recordings',
+    );
+    await recordingsDirectory.create(recursive: true);
+
+    final extension = video.path.contains('.')
+        ? video.path.substring(video.path.lastIndexOf('.'))
+        : '.mp4';
+    final timestamp = DateTime.now()
+        .toUtc()
+        .toIso8601String()
+        .replaceAll(':', '-');
+    final destination = '${recordingsDirectory.path}/recording_$timestamp$extension';
+
+    final savedFile = await File(video.path).copy(destination);
+    return savedFile.path;
   }
 
   Future<void> dispose() async {
