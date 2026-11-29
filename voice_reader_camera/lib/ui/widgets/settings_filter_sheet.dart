@@ -106,7 +106,7 @@ class SettingsFilterSheet extends StatelessWidget {
                   onChanged: (v) => onChanged(settings.copyWith(isFrontCamera: v)),
                 ),
                 const SizedBox(height: 8),
-                const Text('Preview effect'),
+                const Text('Camera effect'),
                 Wrap(
                   spacing: 8,
                   runSpacing: 6,
@@ -122,7 +122,7 @@ class SettingsFilterSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Effects currently change the camera preview only; recorded video remains unfiltered.',
+                  'The selected effect is applied to the preview and exported recording when you stop. Export may take extra time; if processing fails, the original recording is kept.',
                   style: TextStyle(fontSize: 12),
                 ),
               ],
