@@ -183,7 +183,11 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
       );
     }
 
-    if (widget.settings.focusLineMode) {\n      return LayoutBuilder(\n        builder: (context, constraints) => _buildFocusMode(constraints.maxWidth),\n      );\n    }
+    if (widget.settings.focusLineMode) {
+      return LayoutBuilder(
+        builder: (context, constraints) => _buildFocusMode(constraints.maxWidth),
+      );
+    }
 
     return SingleChildScrollView(
       controller: _scrollController,
