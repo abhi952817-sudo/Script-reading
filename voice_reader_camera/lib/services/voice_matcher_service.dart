@@ -12,13 +12,17 @@ class VoiceMatcherService {
     required int currentIndex,
   }) {
     if (tokens.isEmpty) return 0;
-    var nextIndex = currentIndex.clamp(0, tokens.length - 1).toInt();
+
+    // Allow tokens.length to represent the completed-script state.
+    var nextIndex = currentIndex.clamp(0, tokens.length).toInt();
     final spokenWords = TextNormalizer.tokenizeWords(transcript)
         .map(TextNormalizer.clean)
-        .where((w) => w.isNotEmpty);
+        .where((word) => word.isNotEmpty);
 
     for (final spoken in spokenWords) {
-      final limit = (nextIndex + lookAheadWindow).clamp(0, tokens.length).toInt();
+      final limit = (nextIndex + lookAheadWindow)
+          .clamp(0, tokens.length)
+          .toInt();
       for (int i = nextIndex; i < limit; i++) {
         final target = tokens[i].normalized;
         if (target.isEmpty) continue;
@@ -28,7 +32,7 @@ class VoiceMatcherService {
             (target.length >= 3 && spoken.contains(target));
 
         if (isMatch) {
-          nextIndex = (i + 1).clamp(0, tokens.length - 1).toInt();
+          nextIndex = i + 1;
           break;
         }
       }
