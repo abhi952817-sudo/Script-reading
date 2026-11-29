@@ -18,7 +18,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>{
  Future<void> _load() async {await _session.loadScriptFromText(_editor.text);_pause();if(_scroll.hasClients)_scroll.jumpTo(0);if(_session.settings.autoScrollEnabled)WidgetsBinding.instance.addPostFrameCallback((_)=>_start());}
  void _start(){if(!_scroll.hasClients||_session.tokens.isEmpty||_running)return;setState(()=>_running=true);_timer=Timer.periodic(const Duration(milliseconds:40),(_){if(!_scroll.hasClients)return;final n=_scroll.offset+_session.settings.autoScrollSpeed/25;if(n>=_scroll.position.maxScrollExtent){_scroll.jumpTo(_scroll.position.maxScrollExtent);_pause();}else{_scroll.jumpTo(n);}});}
  void _pause(){_timer?.cancel();_timer=null;if(mounted&&_running)setState(()=>_running=false);}
- void _settings()=>showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(_)=>AnimatedBuilder(animation:_session,builder:(c,_)=>SettingsFilterSheet(settings:_session.settings,onChanged:_session.updateSettings,showCameraSettings:false)));
+ void _settings()=>showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(_)=>AnimatedBuilder(animation:_session,builder:(c,_)=>SettingsFilterSheet(settings:_session.settings,onChanged:_session.updateSettings,showCameraSettings:false,showVoiceSettings:false)));
  @override void dispose(){_timer?.cancel();_timer=null;_session.dispose();_editor.dispose();_scroll.dispose();super.dispose();}
  @override Widget build(BuildContext context)=>AnimatedBuilder(animation:_session,builder:(context,_)=>Scaffold(appBar:AppBar(title:const Text('Simple Reading'),actions:[IconButton(onPressed:_settings,icon:const Icon(Icons.tune))]),
  body:SafeArea(child:Column(children:[
