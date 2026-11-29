@@ -48,6 +48,13 @@ class SettingsFilterSheet extends StatelessWidget {
                 value: settings.autoScrollEnabled,
                 onChanged: (v) => onChanged(settings.copyWith(autoScrollEnabled: v)),
               ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Focus Line mode'),
+                subtitle: const Text('Keep the current reading line large and clear; fade nearby lines.'),
+                value: settings.focusLineMode,
+                onChanged: (v) => onChanged(settings.copyWith(focusLineMode: v)),
+              ),
               Text('Auto-scroll speed: ${settings.autoScrollSpeed.toStringAsFixed(0)}'),
               Slider(
                 min: 5, max: 100, divisions: 19,
