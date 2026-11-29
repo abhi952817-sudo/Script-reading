@@ -66,9 +66,8 @@ jobs:
           if root_gradle.exists():
               text = root_gradle.read_text()
               plugin_sdk_patch = """
-          // Some Flutter plugins (notably file_picker) still set compileSdk 34.
-          // Force every Android app/library subproject to API 36 after evaluation,
-          // while supporting both legacy AGP and AGP 9 DSL setter names.
+          // Some Flutter plugins still set compileSdk 34 in their own Android block.
+          // Respect Gradle's evaluation order and force API 36 once plugin DSL is ready.
           fun Project.forceCompileSdk(version: Int) {
               val android = extensions.findByName("android") ?: return
               val setter = android.javaClass.methods.firstOrNull { method ->
@@ -80,14 +79,24 @@ jobs:
               setter?.invoke(android, version)
           }
 
-          subprojects {
-              afterEvaluate {
-                  if (pluginManager.hasPlugin("com.android.library") ||
-                      pluginManager.hasPlugin("com.android.application")
-                  ) {
-                      forceCompileSdk(36)
-                  }
+          fun Project.maybeForceCompileSdk36() {
+              if (pluginManager.hasPlugin("com.android.library") ||
+                  pluginManager.hasPlugin("com.android.application")
+              ) {
+                  forceCompileSdk(36)
               }
+          }
+
+          subprojects {
+              if (state.executed) {
+                  maybeForceCompileSdk36()
+              } else {
+                  afterEvaluate { maybeForceCompileSdk36() }
+              }
+          }
+
+          gradle.projectsEvaluated {
+              rootProject.subprojects.forEach { it.maybeForceCompileSdk36() }
           }
           """
               if "fun Project.forceCompileSdk" not in text:
