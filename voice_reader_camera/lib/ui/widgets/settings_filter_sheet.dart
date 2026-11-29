@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import '../../models/reader_settings.dart';
 class SettingsFilterSheet extends StatelessWidget {
- const SettingsFilterSheet({super.key,required this.settings,required this.onChanged,this.showCameraSettings=true});
- final ReaderSettings settings; final ValueChanged<ReaderSettings> onChanged; final bool showCameraSettings;
+ const SettingsFilterSheet({super.key,required this.settings,required this.onChanged,this.showCameraSettings=true,this.showVoiceSettings=true});
+ final ReaderSettings settings; final ValueChanged<ReaderSettings> onChanged; final bool showCameraSettings,showVoiceSettings;
  @override Widget build(BuildContext context)=>SafeArea(child:SingleChildScrollView(child:Padding(padding:EdgeInsets.fromLTRB(16,16,16,MediaQuery.of(context).viewInsets.bottom+20),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
  const Text('Reading Settings',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
  const SizedBox(height:12),Text('Font size: ${settings.fontSize.toStringAsFixed(0)}'),
@@ -20,7 +20,7 @@ class SettingsFilterSheet extends StatelessWidget {
  DropdownMenuItem(value:'hi_IN',child:Text('Hindi (India)')),DropdownMenuItem(value:'en_IN',child:Text('English (India)')),DropdownMenuItem(value:'en_US',child:Text('English (US)'))],
  onChanged:(v){if(v!=null)onChanged(settings.copyWith(localeId:v));}),
  SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Allow network speech recognition'),subtitle:const Text('If enabled, the speech provider may use internet and process audio remotely.'),value:settings.allowNetworkRecognition,onChanged:(v)=>onChanged(settings.copyWith(allowNetworkRecognition:v))),
- const Divider(height:28),const Text('Camera & Effects',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+ ],\n if(showCameraSettings)...[\n const Divider(height:28),const Text('Camera & Effects',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
  SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Use front camera'),value:settings.isFrontCamera,onChanged:(v)=>onChanged(settings.copyWith(isFrontCamera:v))),
  const SizedBox(height:8),const Text('Preview effect'),
  Wrap(spacing:8,runSpacing:6,children:CameraFilterPreset.values.map((p)=>ChoiceChip(label:Text(p.name.toUpperCase()),selected:settings.filterPreset==p,onSelected:(_)=>onChanged(settings.copyWith(filterPreset:p)))).toList()),
