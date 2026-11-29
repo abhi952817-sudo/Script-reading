@@ -4,7 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
-import '../../controllers/reader_session_controller.dart';
+import '../../controllers/reader_session_controller.dart';\nimport '../../models/reader_settings.dart';
 import '../../services/camera_recorder_service.dart';
 import '../../services/speech_controller_service.dart';
 import '../widgets/camera_background_view.dart';
@@ -276,6 +276,17 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               _sessionController.setStatusMessage('Stop recording before switching cameras');
               return;
             }
+            final previous = _sessionController.settings;
+            final restartSpeech = _sessionController.isListening &&
+                (previous.localeId != updated.localeId ||
+                    previous.allowNetworkRecognition != updated.allowNetworkRecognition);
+            if (restartSpeech) {
+              _sessionController.setListeningState(
+                false,
+                status: 'Updating voice recognition settings…',
+              );
+              await _speechService.stopListening();
+            }
             await _sessionController.updateSettings(updated);
             if (lensChanged) {
               try {
@@ -283,6 +294,19 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                 if (mounted) setState(() {});
               } catch (error) {
                 _sessionController.setStatusMessage('Could not switch camera: $error');
+              }
+            }
+            if (restartSpeech && mounted) {
+              _sessionController.setListeningState(
+                true,
+                status: 'Restarting voice recognition…',
+              );
+              final started = await _startSpeechListening();
+              if (!started && mounted) {
+                _sessionController.setListeningState(
+                  false,
+                  status: 'Voice recognition could not restart with the selected settings.',
+                );
               }
             }
           },
