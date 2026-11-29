@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -16,39 +18,86 @@ class TeleprompterCameraScreen extends StatefulWidget {
   State<TeleprompterCameraScreen> createState() => _TeleprompterCameraScreenState();
 }
 
-class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen> {
+class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
+    with WidgetsBindingObserver {
   final ReaderSessionController _sessionController = ReaderSessionController();
   final SpeechControllerService _speechService = SpeechControllerService();
   final CameraRecorderService _cameraService = CameraRecorderService();
   final TextEditingController _pasteController = TextEditingController();
+  bool _cameraInitializing = false;
+  bool _speechRestarting = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _initializeApp();
   }
 
   Future<void> _initializeApp() async {
     await _sessionController.initialize();
     if (!mounted) return;
+    _pasteController.text = _sessionController.lastScriptText;
     await _initCamera();
   }
 
   Future<void> _initCamera() async {
-    final permission = await Permission.camera.request();
-    if (!permission.isGranted) {
-      _sessionController.setStatusMessage('Camera permission is required for preview and recording');
-      return;
-    }
-
+    if (_cameraInitializing || !mounted) return;
+    _cameraInitializing = true;
     try {
+      final permission = await Permission.camera.request();
+      if (!permission.isGranted) {
+        _sessionController.setStatusMessage('Camera permission is required for preview and recording');
+        return;
+      }
+
       await _cameraService.initCamera(
         useFrontCamera: _sessionController.settings.isFrontCamera,
       );
       if (mounted) setState(() {});
     } catch (error) {
-      _sessionController.setStatusMessage('Camera unavailable: $error');
+      if (mounted) _sessionController.setStatusMessage('Camera unavailable: $error');
+    } finally {
+      _cameraInitializing = false;
     }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      unawaited(_handleAppBackgrounded());
+    } else if (state == AppLifecycleState.resumed) {
+      unawaited(_initCamera());
+    }
+  }
+
+  Future<void> _handleAppBackgrounded() async {
+    if (_sessionController.isListening) {
+      _sessionController.setListeningState(false, status: 'Voice sync paused while app is in background');
+      await _speechService.stopListening();
+    }
+
+    if (_cameraService.isRecordingVideo) {
+      try {
+        final savedPath = await _cameraService.stopVideoRecording();
+        _sessionController.setRecordingState(
+          false,
+          mediaPath: savedPath,
+          status: savedPath == null
+              ? 'Recording stopped when app went to background'
+              : 'Recording saved: $savedPath',
+        );
+      } catch (error) {
+        _sessionController.setRecordingState(
+          false,
+          status: 'Recording stopped on background; save error: $error',
+        );
+      }
+    }
+
+    await _cameraService.dispose();
   }
 
   Future<bool> _requestMicrophonePermission() async {
@@ -82,13 +131,31 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen> {
         // Android/iOS speech sessions may end after a pause. Restart only
         // after the plugin reports completion, not from every final result.
         if (status == 'done' && mounted && _sessionController.isListening) {
-          _startSpeechListening();
+          unawaited(_restartSpeechListening());
         } else if (mounted &&
             (status.startsWith('Offline speech') || status.startsWith('Speech error:'))) {
           _sessionController.setListeningState(false, status: status);
         }
       },
     );
+  }
+
+  Future<void> _restartSpeechListening() async {
+    if (_speechRestarting || !mounted || !_sessionController.isListening) return;
+    _speechRestarting = true;
+    try {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      if (!mounted || !_sessionController.isListening) return;
+      final started = await _startSpeechListening();
+      if (!started && mounted) {
+        _sessionController.setListeningState(
+          false,
+          status: 'Offline voice recognition stopped. Check the Hindi offline language pack.',
+        );
+      }
+    } finally {
+      _speechRestarting = false;
+    }
   }
 
   Future<void> _toggleListen() async {
@@ -164,6 +231,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _speechService.stopListening();
     _cameraService.dispose();
     _pasteController.dispose();
