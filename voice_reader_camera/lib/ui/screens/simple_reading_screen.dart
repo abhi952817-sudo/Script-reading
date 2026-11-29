@@ -219,7 +219,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen> {
                     ),
                   ),
                   IconButton(
-                    onPressed: () => _session.updateSettings(
+                    onPressed: () => _onSettingsChanged(
                       _session.settings.copyWith(
                         autoScrollSpeed: (_session.settings.autoScrollSpeed - 5)
                             .clamp(5, 100).toDouble(),
@@ -228,7 +228,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen> {
                     icon: const Icon(Icons.remove),
                   ),
                   IconButton(
-                    onPressed: () => _session.updateSettings(
+                    onPressed: () => _onSettingsChanged(
                       _session.settings.copyWith(
                         autoScrollSpeed: (_session.settings.autoScrollSpeed + 5)
                             .clamp(5, 100).toDouble(),
