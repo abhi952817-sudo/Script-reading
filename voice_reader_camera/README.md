@@ -84,14 +84,14 @@ main.dart
 - Paste text or import a plain-text `.txt` file.
 - Adjust font size and line spacing.
 - Auto-scroll is enabled by default and can be paused/resumed; speed is adjustable.
-- **Focus Line mode** presents a prominent current group with smaller/fainter neighboring groups and highlights the current word. The current implementation groups six tokens per visual group; it is not yet a true dynamically measured single-line layout.
+- **Focus Line mode** presents a prominent current group with smaller/fainter neighboring groups and highlights the current word. Focus groups are measured against the available width and rendered as a single visual line; long individual words are scaled down to fit rather than being silently cut off.
 - This mode does not request microphone permission or initialize the camera.
 
 ### Voice Reading
 - Camera-free script reading with optional speech-to-text matching.
 - Hindi (India), English (India), and English (US) locale choices are exposed in settings.
 - Matching uses normalized words and a configurable look-ahead window.
-- Microphone permission is requested when the user starts voice matching, not merely by opening the screen.
+- Microphone permission is requested when the user starts voice matching, not merely by opening the screen. Script edits are debounced before local parsing/persistence to avoid a storage write on every keystroke.
 - On-device recognition is the default. Network-backed recognition is an explicit opt-in; actual behavior depends on the installed Android speech provider and its supported languages.
 
 ### Camera Recording
@@ -159,7 +159,7 @@ PR #3 and PR #4 remain separate open pull requests in this audit snapshot. No me
 
 1. Verify all three home-screen routes and text layout on a physical Android device.
 2. Verify Simple Reading with camera and microphone permissions denied.
-3. Test Focus Line with long Hindi and English text, narrow screens, punctuation, and end-of-script behavior. The current six-token grouping can wrap or truncate differently depending on word length and screen width.
+3. Test Focus Line with long Hindi and English text, narrow screens, punctuation, and end-of-script behavior on the physical handset.
 4. Test speech recognition with the actual installed Android speech provider, both on-device and after explicit network opt-in.
 5. Test camera switching, permissions, preview aspect ratio, recording start/stop, saved-file playback, sharing, deletion, and app background/resume.
 6. Consider instrumented/widget tests for the three reading modes and permission boundaries.
