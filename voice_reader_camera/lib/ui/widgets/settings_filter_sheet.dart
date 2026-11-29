@@ -56,7 +56,7 @@ class SettingsFilterSheet extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
-            value: settings.localeId == 'en_US' ? 'en_US' : 'hi_IN',
+            initialValue: settings.localeId == 'en_US' ? 'en_US' : 'hi_IN',
             decoration: const InputDecoration(labelText: 'Speech language'),
             items: const [
               DropdownMenuItem(value: 'hi_IN', child: Text('Hindi (India)')),
