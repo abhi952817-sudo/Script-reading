@@ -153,7 +153,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   }
 
   Widget _buildFocusMode(double maxWidth) {
-    _ensureFocusLines((maxWidth - 24).clamp(1.0, double.infinity));
+    _ensureFocusLines((maxWidth - 24).clamp(1.0, double.infinity).toDouble());
     final safeCurrentIndex =
         widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt();
     final currentLine = _lineStarts.lastIndexWhere((start) => start <= safeCurrentIndex);
