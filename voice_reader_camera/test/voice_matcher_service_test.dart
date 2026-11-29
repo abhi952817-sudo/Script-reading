@@ -54,7 +54,7 @@ void main() {
     expect(nextIndex, 1);
   });
 
-  test('handles an empty script safely', () {
+  test('advances to the completed state after matching the last word', () {\n    final tokens = tokensFor('एक दो');\n\n    final nextIndex = matcher.matchTranscript(\n      transcript: 'एक दो',\n      tokens: tokens,\n      currentIndex: 0,\n    );\n\n    expect(nextIndex, tokens.length);\n  });\n\n  test('handles an empty script safely', () {
     expect(
       matcher.matchTranscript(
         transcript: 'कोई भी शब्द',
