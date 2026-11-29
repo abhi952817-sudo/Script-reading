@@ -2,7 +2,7 @@ name: Android APK CI
 
 on:
   push:
-    branches: ["main", "fix/flutter-analyzer-camera-speech"]
+    branches: ["main"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
