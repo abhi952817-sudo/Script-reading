@@ -53,6 +53,11 @@ class ReaderSessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setStatusMessage(String status) {
+    _statusMessage = status;
+    notifyListeners();
+  }
+
   void setListeningState(bool listening, {String? status}) {
     _isListening = listening;
     if (status != null) _statusMessage = status;
