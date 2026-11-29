@@ -77,6 +77,11 @@ class CameraRecorderService {
     final destination = '${recordingsDirectory.path}/recording_$timestamp$extension';
 
     final savedFile = await File(video.path).copy(destination);
+    try {
+      await File(video.path).delete();
+    } catch (_) {
+      // Keep the successfully saved recording even if temporary cleanup fails.
+    }
     return savedFile.path;
   }
 
