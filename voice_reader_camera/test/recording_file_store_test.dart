@@ -1,0 +1,67 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:voice_reader_camera/services/recording_file_store.dart';
+
+void main() {
+  late Directory root;
+  late Directory cache;
+  late RecordingFileStore store;
+
+  setUp(() async {
+    root = await Directory.systemTemp.createTemp('reader_documents_');
+    cache = await Directory.systemTemp.createTemp('reader_cache_');
+    store = RecordingFileStore(
+      documentsDirectoryProvider: () async => root,
+      timestampProvider: () => 123456789,
+    );
+  });
+
+  tearDown(() async {
+    if (await root.exists()) await root.delete(recursive: true);
+    if (await cache.exists()) await cache.delete(recursive: true);
+  });
+
+  test('copies cache recording to durable documents path and verifies bytes', () async {
+    final source = File('${cache.path}/camera_temp.mp4');
+    final bytes = List<int>.generate(4096, (index) => index % 256);
+    await source.writeAsBytes(bytes);
+
+    final saved = await store.persistRecording(source);
+
+    expect(saved.path, '${root.path}/recordings/recording_123456789.mp4');
+    expect(await saved.readAsBytes(), bytes);
+    expect(await source.exists(), isFalse);
+    expect(await File('${saved.path}.partial').exists(), isFalse);
+  });
+
+  test('uses a safe fallback extension when source has no extension', () async {
+    final source = File('${cache.path}/camera_temp');
+    await source.writeAsBytes([1, 2, 3]);
+
+    final saved = await store.persistRecording(source);
+
+    expect(saved.path.endsWith('.mp4'), isTrue);
+  });
+
+  test('does not remove or report a missing temporary recording as saved', () async {
+    final source = File('${cache.path}/missing.mp4');
+
+    await expectLater(
+      store.persistRecording(source),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(await Directory('${root.path}/recordings').exists(), isFalse);
+  });
+
+  test('rejects empty temporary recordings', () async {
+    final source = File('${cache.path}/empty.mp4');
+    await source.writeAsBytes([]);
+
+    await expectLater(
+      store.persistRecording(source),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(await source.exists(), isTrue);
+  });
+}
