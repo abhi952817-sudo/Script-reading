@@ -19,6 +19,7 @@ class ReaderSessionController extends ChangeNotifier {
   bool _isRecording = false;
   String _liveTranscript = '';
   String _statusMessage = 'Ready';
+  String _lastScriptText = '';
   ReaderSettings _settings = const ReaderSettings();
   RecordingSession? _activeSession;
 
@@ -28,6 +29,7 @@ class ReaderSessionController extends ChangeNotifier {
   bool get isRecording => _isRecording;
   String get liveTranscript => _liveTranscript;
   String get statusMessage => _statusMessage;
+  String get lastScriptText => _lastScriptText;
   ReaderSettings get settings => _settings;
   RecordingSession? get activeSession => _activeSession;
 
@@ -35,6 +37,9 @@ class ReaderSessionController extends ChangeNotifier {
     try {
       _settings = await _localStorage.loadSettings();
       final savedScript = await _localStorage.loadLastScript();
+      if (savedScript != null) {
+        _lastScriptText = savedScript;
+      }
       if (savedScript != null && savedScript.trim().isNotEmpty) {
         _tokens = _scriptLoader.parseFromString(savedScript);
         _statusMessage = 'Last script restored (${_tokens.length} words)';
@@ -47,6 +52,7 @@ class ReaderSessionController extends ChangeNotifier {
   }
 
   void loadScriptFromText(String text) {
+    _lastScriptText = text;
     _tokens = _scriptLoader.parseFromString(text);
     _currentIndex = 0;
     _statusMessage = 'Script loaded (${_tokens.length} words)';
@@ -63,6 +69,7 @@ class ReaderSessionController extends ChangeNotifier {
         return;
       }
       final content = await file.readAsString();
+      _lastScriptText = content;
       _tokens = _scriptLoader.parseFromString(content);
       _currentIndex = 0;
       _statusMessage = _tokens.isEmpty
