@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../controllers/reader_session_controller.dart';
 import '../../services/camera_recorder_service.dart';
 import '../../services/speech_controller_service.dart';
@@ -216,6 +217,43 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
+  Future<void> _saveCurrentScript() async {
+    await _sessionController.loadScriptFromText(_pasteController.text);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Script saved on this device')),
+      );
+    }
+  }
+
+  Future<void> _shareCurrentScript() async {
+    final script = _pasteController.text.trim();
+    if (script.isEmpty) {
+      _sessionController.setStatusMessage('Add a script before sharing');
+      return;
+    }
+    await SharePlus.instance.share(
+      ShareParams(text: script, subject: 'Voice Reader script', title: 'Share script'),
+    );
+  }
+
+  Future<void> _toggleCameraLens() async {
+    if (_cameraService.isRecordingVideo) {
+      _sessionController.setStatusMessage('Stop recording before switching cameras');
+      return;
+    }
+    final updated = _sessionController.settings.copyWith(
+      isFrontCamera: !_sessionController.settings.isFrontCamera,
+    );
+    await _sessionController.updateSettings(updated);
+    try {
+      await _cameraService.initCamera(useFrontCamera: updated.isFrontCamera);
+      if (mounted) setState(() {});
+    } catch (error) {
+      _sessionController.setStatusMessage('Could not switch camera: $error');
+    }
+  }
+
   Future<void> _openRecordings() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -292,6 +330,23 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
             ),
             backgroundColor: Colors.black54,
             foregroundColor: Colors.white,
+            actions: [
+              IconButton(
+                onPressed: _toggleCameraLens,
+                icon: const Icon(Icons.cameraswitch_outlined),
+                tooltip: 'Switch front / back camera',
+              ),
+              IconButton(
+                onPressed: _shareCurrentScript,
+                icon: const Icon(Icons.share_outlined),
+                tooltip: 'Share script',
+              ),
+              IconButton(
+                onPressed: _openSettingsSheet,
+                icon: const Icon(Icons.settings_outlined),
+                tooltip: 'Settings',
+              ),
+            ],
           ),
           body: Stack(
             children: [
@@ -321,11 +376,19 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                           ),
                         ),
                         const SizedBox(width: 8),
-                        ElevatedButton(
-                          onPressed: () async {
-                            await _sessionController.loadScriptFromText(_pasteController.text);
+                        IconButton.filledTonal(
+                          onPressed: _saveCurrentScript,
+                          icon: const Icon(Icons.save_outlined),
+                          tooltip: 'Save script',
+                        ),
+                        IconButton(
+                          onPressed: () {
+                            _pasteController.clear();
+                            _sessionController.loadScriptFromText('');
                           },
-                          child: const Text('Load'),
+                          icon: const Icon(Icons.clear_rounded),
+                          color: Colors.white,
+                          tooltip: 'Clear script',
                         ),
                       ],
                     ),
