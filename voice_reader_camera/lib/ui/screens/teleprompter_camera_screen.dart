@@ -206,6 +206,11 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
     if (!await _requestMicrophonePermission()) return;
     try {
+      // Enable microphone capture only after the user explicitly grants permission.
+      await _cameraService.initCamera(
+        useFrontCamera: _sessionController.settings.isFrontCamera,
+        enableAudio: true,
+      );
       await _cameraService.startVideoRecording();
       if (_cameraService.isRecordingVideo) {
         _sessionController.setRecordingState(true, status: 'Recording video + audio...');
