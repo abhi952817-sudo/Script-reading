@@ -11,7 +11,7 @@ class VideoFilterExportService {
     required String outputPath,
     required CameraFilterPreset preset,
   }) async {
-    if (preset == CameraFilterPreset.none) return;
+    if (preset == CameraFilterPreset.none) return outputPath;
 
     final exportedPath = await _channel.invokeMethod<String>('applyFilter', {
       'inputPath': inputPath,
