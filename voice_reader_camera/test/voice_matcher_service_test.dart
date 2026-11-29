@@ -13,6 +13,15 @@ List<ScriptToken> tokensFor(String script) {
       normalized: TextNormalizer.clean(words[index]),
     ),
   );
+  test('reports only the script positions that actually matched', () {
+    final tokens = tokensFor('alpha beta gamma delta');
+    final matched = matcher.matchTranscriptIndices(
+      transcript: 'alpha gamma',
+      tokens: tokens,
+      currentIndex: 0,
+    );
+    expect(matched, [0, 2]);
+  });
 }
 
 void main() {
