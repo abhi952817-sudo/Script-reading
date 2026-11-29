@@ -50,8 +50,8 @@ void main() {
     final outsideFile = File('${temporaryDirectory.path}/keep.mp4');
     await outsideFile.writeAsBytes([1]);
 
-    expect(
-      () => service.deleteRecording(outsideFile),
+    await expectLater(
+      service.deleteRecording(outsideFile),
       throwsArgumentError,
     );
     expect(await outsideFile.exists(), isTrue);
