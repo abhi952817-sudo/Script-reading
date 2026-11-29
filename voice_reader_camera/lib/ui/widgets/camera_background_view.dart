@@ -19,23 +19,23 @@ class CameraBackgroundView extends StatelessWidget {
         return null;
       case CameraFilterPreset.vivid:
         return const ColorFilter.matrix([
-          1.12, 0, 0, 0, 4,
-          0, 1.12, 0, 0, 4,
-          0, 0, 1.12, 0, 4,
+          1.12, 0, 0, 0, 0,
+          0, 1.12, 0, 0, 0,
+          0, 0, 1.12, 0, 0,
           0, 0, 0, 1, 0,
         ]);
       case CameraFilterPreset.warm:
         return const ColorFilter.matrix([
-          1.08, 0, 0, 0, 5,
-          0, 1.0, 0, 0, 1,
-          0, 0, 0.94, 0, -2,
+          1.08, 0, 0, 0, 0,
+          0, 1.0, 0, 0, 0,
+          0, 0, 0.94, 0, 0,
           0, 0, 0, 1, 0,
         ]);
       case CameraFilterPreset.cool:
         return const ColorFilter.matrix([
-          0.96, 0, 0, 0, -1,
-          0, 1.0, 0, 0, 1,
-          0, 0, 1.08, 0, 5,
+          0.96, 0, 0, 0, 0,
+          0, 1.0, 0, 0, 0,
+          0, 0, 1.08, 0, 0,
           0, 0, 0, 1, 0,
         ]);
       case CameraFilterPreset.mono:
