@@ -45,6 +45,7 @@ class SpeechControllerService {
         onResult(result.recognizedWords, result.finalResult);
       },
     );
+    return true;
   }
 
   Future<void> stopListening() async {
