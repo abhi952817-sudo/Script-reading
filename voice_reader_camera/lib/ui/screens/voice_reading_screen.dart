@@ -33,7 +33,13 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>{
   }
  }
  void _settings()=>showModalBottomSheet<void>(context:context,isScrollControlled:true,builder:(_)=>AnimatedBuilder(animation:_session,builder:(c,_)=>SettingsFilterSheet(settings:_session.settings,onChanged:_onSettingsChanged,showCameraSettings:false)));
- @override void dispose(){_scriptEditDebounce?.cancel();_speech.stopListening();_session.dispose();_editor.dispose();super.dispose();}
+ @override void dispose(){
+  _scriptEditDebounce?.cancel();
+  if (_editor.text != _session.lastScriptText) {
+   unawaited(_session.persistScriptText(_editor.text));
+  }
+  _speech.stopListening();_session.dispose();_editor.dispose();super.dispose();
+ }
  @override Widget build(BuildContext context)=>AnimatedBuilder(animation:_session,builder:(context,_)=>Scaffold(appBar:AppBar(title:const Text('Voice Reading'),actions:[IconButton(onPressed:_settings,icon:const Icon(Icons.tune))]),
  body:SafeArea(child:Column(children:[
  Padding(padding:const EdgeInsets.all(12),child:Column(children:[
