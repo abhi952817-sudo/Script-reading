@@ -49,6 +49,20 @@ void main() {
     controller.dispose();
   });
 
+  test('logs only speech-matched words when voice matching skips a token', () async {
+    final controller = ReaderSessionController(localStorage: FakeLocalAppStorage());
+    await controller.loadScriptFromText('alpha beta gamma delta');
+    controller.setRecordingState(true);
+    controller.onSpeechTranscript('alpha gamma');
+
+    expect(controller.currentIndex, 3);
+    expect(
+      controller.activeSession!.logs.map((entry) => entry.wordIndex).toList(),
+      [0, 2],
+    );
+    controller.dispose();
+  });
+
   test('persists reader settings through the storage abstraction', () async {
     final storage = FakeLocalAppStorage();
     final controller = ReaderSessionController(localStorage: storage);
