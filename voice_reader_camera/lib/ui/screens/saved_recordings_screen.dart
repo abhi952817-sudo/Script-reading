@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../services/recording_library_service.dart';
 
@@ -84,6 +85,24 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
     }
   }
 
+  Future<void> _shareRecording(File file) async {
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          subject: 'Voice Reader recording',
+          title: 'Share recording',
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not share recording: $error')),
+        );
+      }
+    }
+  }
+
   Future<void> _playRecording(File file) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -147,10 +166,20 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
                                 ),
                                 subtitle: Text(details),
                                 onTap: () => _playRecording(file),
-                                trailing: IconButton(
-                                  icon: const Icon(Icons.delete_outline),
-                                  tooltip: 'Delete recording',
-                                  onPressed: () => _deleteRecording(file),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(Icons.share_outlined),
+                                      tooltip: 'Share recording',
+                                      onPressed: () => _shareRecording(file),
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(Icons.delete_outline),
+                                      tooltip: 'Delete recording',
+                                      onPressed: () => _deleteRecording(file),
+                                    ),
+                                  ],
                                 ),
                               );
                             },
