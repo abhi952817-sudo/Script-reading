@@ -33,15 +33,16 @@ void main() {
     MethodCall? received;
     messenger.setMockMethodCallHandler(channel, (call) async {
       received = call;
-      return null;
+      return '/private/filtered.mp4';
     });
 
-    await VideoFilterExportService().applyFilter(
+    final output = await VideoFilterExportService().applyFilter(
       inputPath: '/private/recording.mp4',
       outputPath: '/private/filtered.mp4',
       preset: CameraFilterPreset.warm,
     );
 
+    expect(output, '/private/filtered.mp4');
     expect(received?.method, 'applyFilter');
     expect(received?.arguments, {
       'inputPath': '/private/recording.mp4',
