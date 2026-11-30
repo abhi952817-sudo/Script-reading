@@ -7,9 +7,7 @@ import 'package:voice_reader_camera/services/strict_line_matcher_service.dart';
 
 class FakeLocalAppStorage implements LocalAppStorage {
   String? script;
-  ReaderSettings settings = const ReaderSettings(
-    progressionMode: ReaderProgressionMode.voiceMatching,
-  );
+  ReaderSettings settings = const ReaderSettings();
 
   @override
   Future<String?> loadLastScript() async => script;
@@ -92,6 +90,9 @@ void main() {
 
   test('speed auto-scroll cannot advance in voice matching mode', () async {
     final controller = ReaderSessionController(localStorage: FakeLocalAppStorage());
+    await controller.updateSettings(
+      const ReaderSettings(progressionMode: ReaderProgressionMode.voiceMatching),
+    );
     await controller.loadScriptFromText('one two three');
 
     expect(controller.advanceByAutoScroll(), isFalse);
@@ -118,6 +119,9 @@ void main() {
 
   test('logs only speech-matched words when voice matching skips a token', () async {
     final controller = ReaderSessionController(localStorage: FakeLocalAppStorage());
+    await controller.updateSettings(
+      const ReaderSettings(progressionMode: ReaderProgressionMode.voiceMatching),
+    );
     await controller.loadScriptFromText('alpha beta gamma delta');
     controller.setRecordingState(true);
     controller.onSpeechTranscript('alpha gamma');
@@ -134,6 +138,9 @@ void main() {
 
   test('interim Hindi speech previews the match before final confirmation', () async {
     final controller = ReaderSessionController(localStorage: FakeLocalAppStorage());
+    await controller.updateSettings(
+      const ReaderSettings(progressionMode: ReaderProgressionMode.voiceMatching),
+    );
     await controller.loadScriptFromText('नमस्ते दुनिया भारत');
 
     controller.onSpeechTranscript('नमस्ते', isFinal: false);
@@ -149,6 +156,9 @@ void main() {
 
   test('does not confirm a partial word from a final speech result', () async {
     final controller = ReaderSessionController(localStorage: FakeLocalAppStorage());
+    await controller.updateSettings(
+      const ReaderSettings(progressionMode: ReaderProgressionMode.voiceMatching),
+    );
     await controller.loadScriptFromText('presentation');
 
     controller.onSpeechTranscript('pre', isFinal: true);
@@ -160,6 +170,9 @@ void main() {
 
   test('interim English corrections preview without double-advancing the confirmed cursor', () async {
     final controller = ReaderSessionController(localStorage: FakeLocalAppStorage());
+    await controller.updateSettings(
+      const ReaderSettings(progressionMode: ReaderProgressionMode.voiceMatching),
+    );
     await controller.loadScriptFromText('Welcome to the presentation');
 
     controller.onSpeechTranscript('Welcome to', isFinal: false);
