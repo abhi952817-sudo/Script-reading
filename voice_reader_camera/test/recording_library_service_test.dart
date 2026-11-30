@@ -37,6 +37,33 @@ void main() {
   });
 
 
+  test('lists clean audio exports separately and ignores non-audio files', () async {
+    final directory = await service.getRecordingsDirectory();
+    final audio = File('${directory.path}/clean_audio.m4a');
+    final wav = File('${directory.path}/voice.wav');
+    final ignored = File('${directory.path}/notes.txt');
+    final video = File('${directory.path}/matched.mp4');
+    await audio.writeAsBytes([1, 2, 3]);
+    await wav.writeAsBytes([4, 5, 6]);
+    await ignored.writeAsString('not audio');
+    await video.writeAsBytes([7, 8, 9]);
+
+    final audioFiles = await service.listAudioRecordings();
+
+    expect(audioFiles.map((file) => file.uri.pathSegments.last).toSet(),
+        {'clean_audio.m4a', 'voice.wav'});
+  });
+
+  test('deletes clean audio exports using the same private-folder guard', () async {
+    final directory = await service.getRecordingsDirectory();
+    final audio = File('${directory.path}/clean_audio.m4a');
+    await audio.writeAsBytes([1, 2, 3]);
+
+    await service.deleteRecording(audio);
+
+    expect(await audio.exists(), isFalse);
+  });
+
   test('restores the original recording after an interrupted filter export swap', () async {
     final directory = await service.getRecordingsDirectory();
     final backup = File('${directory.path}/recover.mp4.original.tmp');
