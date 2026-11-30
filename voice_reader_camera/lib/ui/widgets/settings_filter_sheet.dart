@@ -16,13 +16,11 @@ class SettingsFilterSheet extends StatelessWidget {
   final bool showCameraSettings;
   final bool showVoiceSettings;
 
-  String _focusModeLabel(FocusContentMode mode) => switch (mode) {
-        FocusContentMode.automatic => 'Auto (fit to screen)',
-        FocusContentMode.oneWord => 'One word',
-        FocusContentMode.twoWords => 'Two words',
-        FocusContentMode.oneLine => 'One line',
-        FocusContentMode.threeLines => 'Three lines',
-        FocusContentMode.paragraph => 'Full paragraph',
+  String _fontWeightLabel(ReaderFontWeight weight) => switch (weight) {
+        ReaderFontWeight.light => 'Light',
+        ReaderFontWeight.normal => 'Normal',
+        ReaderFontWeight.medium => 'Medium',
+        ReaderFontWeight.bold => 'Bold',
       };
 
   @override
@@ -60,6 +58,26 @@ class SettingsFilterSheet extends StatelessWidget {
                   style: TextStyle(fontSize: 12),
                 ),
               ),
+              DropdownButtonFormField<ReaderFontWeight>(
+                initialValue: settings.fontWeight,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Font weight',
+                  prefixIcon: Icon(Icons.format_bold),
+                ),
+                items: ReaderFontWeight.values
+                    .map((weight) => DropdownMenuItem(
+                          value: weight,
+                          child: Text(_fontWeightLabel(weight)),
+                        ))
+                    .toList(),
+                onChanged: (weight) {
+                  if (weight != null) {
+                    onChanged(settings.copyWith(fontWeight: weight));
+                  }
+                },
+              ),
+              const SizedBox(height: 8),
               _SettingLabel(
                 icon: Icons.format_line_spacing,
                 label: 'Line spacing: ${settings.lineHeight.toStringAsFixed(1)}',
@@ -88,31 +106,23 @@ class SettingsFilterSheet extends StatelessWidget {
                 value: settings.focusLineMode,
                 onChanged: (value) => onChanged(settings.copyWith(focusLineMode: value)),
               ),
-              DropdownButtonFormField<FocusContentMode>(
-                initialValue: settings.focusContentMode,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Focus content',
-                  prefixIcon: Icon(Icons.format_align_left),
+              _SettingLabel(
+                icon: Icons.center_focus_strong,
+                label: 'Focus words: ${settings.focusWordCount}',
+              ),
+              Slider(
+                min: 1,
+                max: 10,
+                divisions: 9,
+                value: settings.focusWordCount.clamp(1, 10).toDouble(),
+                onChanged: (value) => onChanged(
+                  settings.copyWith(focusWordCount: value.round()),
                 ),
-                items: FocusContentMode.values
-                    .map(
-                      (mode) => DropdownMenuItem(
-                        value: mode,
-                        child: Text(_focusModeLabel(mode)),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (mode) {
-                  if (mode != null) {
-                    onChanged(settings.copyWith(focusContentMode: mode));
-                  }
-                },
               ),
               const Padding(
-                padding: EdgeInsets.only(top: 6, bottom: 8),
+                padding: EdgeInsets.only(top: 0, bottom: 8),
                 child: Text(
-                  'Auto adjusts to font size and screen width. You can also choose one word, two words, one line, three lines or a full paragraph. This option is used in Focus Line mode.',
+                  'Choose 1–10 words for the active Focus Line group. Words wrap to fit the available width; font size and scroll speed stay independent.',
                   style: TextStyle(fontSize: 12),
                 ),
               ),
