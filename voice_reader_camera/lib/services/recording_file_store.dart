@@ -34,10 +34,18 @@ class RecordingFileStore {
 
     final extension = _safeExtension(source.path);
     final directory = await getRecordingsDirectory();
-    final destination = File(
-      '${directory.path}/recording_${_timestampProvider()}.$extension',
-    );
-    final partial = File('${destination.path}.partial');
+    final timestamp = _timestampProvider();
+    var attempt = 0;
+    late File destination;
+    late File partial;
+    do {
+      final suffix = attempt == 0 ? '' : '_$attempt';
+      destination = File(
+        '${directory.path}/recording_$timestamp$suffix.$extension',
+      );
+      partial = File('${destination.path}.partial');
+      attempt++;
+    } while (await destination.exists() || await partial.exists());
 
     try {
       await source.copy(partial.path);
