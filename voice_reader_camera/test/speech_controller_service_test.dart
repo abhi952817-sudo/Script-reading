@@ -106,20 +106,27 @@ void main() {
       );
     });
 
-    test('treats network timeout and recognizer busy as recoverable', () {
+    test('does not automatically retry network and recognizer failures', () {
       expect(
         SpeechControllerService.isRecoverableError(
           errorMessage: 'error_network_timeout',
           permanent: true,
         ),
-        isTrue,
+        isFalse,
       );
       expect(
         SpeechControllerService.isRecoverableError(
           errorMessage: 'error_busy',
           permanent: true,
         ),
-        isTrue,
+        isFalse,
+      );
+      expect(
+        SpeechControllerService.isRecoverableError(
+          errorMessage: 'error_server_disconnected',
+          permanent: true,
+        ),
+        isFalse,
       );
     });
 
