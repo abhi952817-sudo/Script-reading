@@ -459,8 +459,11 @@ The user has decided that Android findings must be handled in two top-level cate
 - AND-008: added `SpeechLocaleResolver`; the selected locale is checked against the locales actually exposed by the active speech-recognition provider. A same-language regional variant may be selected when the exact region is unavailable; the app will not silently switch to another language. Provider/locale errors are surfaced without assuming a particular vendor.
 - AND-015: centralized terminal-status normalization for `done`, `notListening` and equivalent terminal labels; added a restart cooldown in both Voice Reading and Camera/Teleprompter screens to reduce duplicate restart loops. Explicit user stop clears the status callback before stopping recognition.
 - Added `speech_controller_service_test.dart` and expanded voice-matcher/controller regression tests.
-- Android CI run: [46343575902](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46343575902), exact tested head `5ff13085a55227962f81b1aead98cf2826180441`. Flutter Analyze and unit tests passed; ARM64 APK build was still running at the time of this report update. Do not mark Phase 1 complete until the build result and real Android Hindi/English provider/session checks are recorded.
-- No merge to `main`; no branch deletion. The Phase 1 fix branch is based on the audited `feat/universal-reading-modes` candidate, so do not treat it as a clean, isolated main-branch PR or merge it wholesale.
+- Earlier CI run [46343575902](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46343575902) was superseded by the final exact-head run below.
+- Final exact-head CI: [46345240970](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46345240970), tested head `7c6406dc89a0fb4a510fcbd4f1f930074ee63852`. GitHub Actions reports `completed / success`; the job steps confirm Android project generation, dependency install, Flutter Analyze, all unit tests, ARM64 release APK build and artifact upload all passed.
+- The user subsequently confirmed that their tests passed. The exact handset/model and the individual Hindi/English/offline/network scenarios were not itemized in that confirmation; preserve this evidence distinction in future reporting rather than inventing a device matrix.
+- **Phase 1 is treated as complete for workflow progression** based on the exact-head CI success and the user's test confirmation. Reopen it only if a regression is found. Keep its fixes as the base for subsequent phases.
+- No merge to `main`; no branch deletion. The Phase 1 fix branch remains unmerged and is retained as the Phase 2 base.
 
 **Phase completion policy:** A source edit or passing unit test alone does not close a finding. Keep the issue open until its relevant regression tests and exact-head CI pass; where the finding concerns Android provider, camera, permissions or real media behavior, record the required device test separately. Proceed to the next phase only after the current phase's required gates are met. Main merges remain blocked until all Category A and Category B work is complete and the user explicitly authorizes merging.
 
@@ -478,13 +481,36 @@ This follow-up reused the existing AND-004, AND-008 and AND-015 findings. It was
 - **Cross-screen recognizer coordination:** initialization, request generation, status listener and operation queue are shared because `speech_to_text` exposes a process-wide singleton. This serializes start/stop operations across Voice Reading and Camera/Teleprompter screens.
 - **Regression coverage:** `voice_matcher_service_test.dart`, `speech_controller_service_test.dart` and `reader_session_controller_test.dart` include the new edge cases.
 
-**Latest exact-head CI evidence at report update**
+**Latest exact-head CI evidence — completed successfully**
 
 - Fix branch head: `7c6406dc89a0fb4a510fcbd4f1f930074ee63852`.
-- Workflow run: [46345240970](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46345240970).
+- Workflow run: [46345240970](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46345240970), completed with `success`.
 - Flutter Analyze: passed.
 - Flutter Unit Tests: passed.
-- ARM64 APK build: in progress at the time of this report update; artifact not yet available.
-- Physical Android verification remains pending: Hindi and English recognition, offline and network-enabled modes, short pauses/silence recovery, final-word preservation, manual pause/start, and switching between Voice Reading and Camera/Teleprompter.
+- ARM64 APK build: passed; APK artifact upload: passed.
+- The user confirmed that the tests passed. The detailed handset/model and per-scenario matrix were not provided in the confirmation, so do not claim those details as independently recorded.
 
-**Phase 1 remains open.** Do not proceed to Phase 2 or mark AND-004/008/015 closed until the exact-head APK build succeeds and the above Android-device checks are recorded. Main remains untouched; no branch was merged or deleted.
+**Phase 1 status: COMPLETE for workflow progression.** AND-004, AND-008 and AND-015 may be treated as completed based on the exact-head CI and the user's test confirmation. Reopen only if a regression is found. Main remains untouched; no branch was merged or deleted.
+
+
+### 10.9 Phase 2 start — Script fidelity and rendering (2026-11-30)
+
+Phase 1's final exact-head CI passed and the user confirmed successful testing. Phase 2 has therefore started without a repeat full audit. Reuse AND-009, AND-010 and AND-011 from the existing source audit; perform targeted inspection only where implementation or tests require it.
+
+**Phase 2 work order**
+
+1. **AND-010 — Preserve paragraph and newline boundaries first.** Keep the exact token sequence, normalized words and word indexes used by speech matching; also retain the count of newline sequences before each token. Render a single newline as a new visual line and blank lines as paragraph spacing in both normal and Focus Line modes. Cover LF, CRLF, repeated blank lines, tabs/spaces, leading whitespace, empty scripts, Hindi and English.
+2. **AND-009 — Make long scripts scalable.** Reduce eager per-token widget/GlobalKey creation; use lazy/chunked rendering while preserving word tap-to-seek and automatic current-word following. Verify memory/build cost and scrolling behavior for long single-paragraph and multi-paragraph scripts. Do not accept a performance change that breaks token highlighting, jump-to-word, or camera teleprompter rendering.
+3. **AND-011 — Make Focus Line layout text-scale aware.** Include MediaQuery text scaling and available constraints in layout measurement/cache invalidation; handle system font scale, app font size, orientation/width changes and resizing without clipping or stale line grouping.
+
+**Phase 2 branch and review record**
+
+- New branch `fix/phase-2-script-rendering` was created from the verified Phase 1 head `7c6406dc89a0fb4a510fcbd4f1f930074ee63852`.
+- First AND-010 implementation commit: `baf21442b57d87d46469d264270a5df82d17f74c`.
+- Files changed: `voice_reader_camera/lib/models/script_token.dart`, `voice_reader_camera/lib/services/script_loader_service.dart`, `voice_reader_camera/lib/ui/widgets/scrolling_script_view.dart`; added `voice_reader_camera/test/script_loader_service_test.dart`.
+- The parser now stores `lineBreaksBefore` on each `ScriptToken`, counts CRLF as one newline, ignores leading whitespace for the first token, and does not alter token indexes/order. Both normal and Focus Line renderers use this metadata for line/paragraph spacing.
+- Added parser regression cases for LF, CRLF, blank lines, spaces/tabs, leading whitespace, empty input and backward-compatible `ScriptToken` defaults.
+- Draft PR [#5](https://github.com/abhi952817-sudo/Script-reading/pull/5) is open solely to trigger the repository's pull-request CI and review the phase work. It is marked draft and must not be merged.
+- CI run [46346820186](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46346820186) was observed running after the first Phase 2 commit. Record its final result before closing AND-010.
+- AND-009 and AND-011 remain open and not yet implemented. Proceed in small sub-batches after AND-010 tests pass.
+- Main has not been changed. No branches have been merged or deleted.
