@@ -427,3 +427,39 @@ The following older branch findings are improved in `feat/universal-reading-mode
 7. **Release QA:** widget/integration/instrumentation coverage, accessibility checks, physical-device matrix and final signed release artifact.
 
 **Android audit status after this refresh:** source review expanded and backlog consolidated; no code was changed, no branch was merged or deleted, and no Android physical-device test was performed in this pass. Keep every issue above open until the relevant regression test, exact-head CI and required device test are recorded.
+
+
+### 10.7 Two-tier fix strategy and phased execution
+
+The user has decided that Android findings must be handled in two top-level categories. Do not repeatedly perform a full audit. Reuse this report and its evidence; perform only targeted inspection when a referenced file/line is missing, the branch head has changed, or a test exposes an unresolved behavior.
+
+**Category A — core functionality, correctness, integrity and release gates (fix first)**
+
+| Phase | Findings | Scope | Completion gate |
+|---|---|---|---|
+| Phase 1 — Voice matching and speech | AND-004, AND-008, AND-015 | Prevent false word matches; verify actual provider locale support; keep long speech sessions alive without restart loops. | Hindi/English regression tests, Analyze, exact-head CI/APK build, then real Android provider/device checks. |
+| Phase 2 — Script fidelity and rendering | AND-010, AND-009, AND-011 | Preserve paragraph/newline boundaries; verify long-script performance; verify Focus Line under Android text scaling. | Text-layout and performance tests plus target-device checks. |
+| Phase 3 — Camera and permissions | AND-005, AND-006, AND-007 | Lifecycle serialization/foreground guard; permission recovery; correct front/back lens selection. | Camera/permission tests, Android instrumentation and physical-device checks. |
+| Phase 4 — Recording and video export | AND-012, AND-013, AND-014 | Export recovery/temp-file cleanup; validate actual filtered media; protect recording integrity on stop/save failures. | Service tests, real MP4 playback validation, interruption/low-storage/device tests. |
+| Phase 5 — Build safety and verification | AND-016, AND-017, AND-018, AND-019 | Add missing screen/native coverage; harden generated Kotlin bridge and bootstrap; make dependencies/toolchain reproducible. | Exact-head Analyze, all tests, generated-host validation and clean Android build. |
+| Phase 6 — Release gates | AND-001, AND-002, AND-003 | Decide APK vs Play distribution; verify application ID, target SDK and protected production signing. | Release configuration and installable signed artifact verified for the chosen distribution route. |
+
+**Category B — non-blocking experience, privacy-policy and polish improvements (after Category A)**
+
+- AND-020: storage encryption and export/restore product-policy decision.
+- AND-021: consistent Hindi/English UI localization.
+- AND-022: multiline/collapsible camera script editor and unsaved-state UX.
+- AND-023: export progress and storage estimate UX.
+- AND-024: launcher/accessibility/contrast/touch-target/responsive-layout verification and polish.
+- AND-025: camera quality, thermal, storage and A/V optimization, unless device evidence shows core recording failure; any such failure must be promoted to Category A.
+
+**Phase 1 implementation record — branch `fix/phase-1-voice-speech`**
+
+- AND-004: removed the unsafe reverse-prefix match (a longer spoken word can no longer confirm a shorter script token). Partial-prefix matching is now preview-only for interim results; final results require exact normalized words. Added regression cases for `cat` vs `catalog`, short prefixes, Hindi partial previews and final partial results.
+- AND-008: added `SpeechLocaleResolver`; the selected locale is checked against the locales actually exposed by the active speech-recognition provider. A same-language regional variant may be selected when the exact region is unavailable; the app will not silently switch to another language. Provider/locale errors are surfaced without assuming a particular vendor.
+- AND-015: centralized terminal-status normalization for `done`, `notListening` and equivalent terminal labels; added a restart cooldown in both Voice Reading and Camera/Teleprompter screens to reduce duplicate restart loops. Explicit user stop clears the status callback before stopping recognition.
+- Added `speech_controller_service_test.dart` and expanded voice-matcher/controller regression tests.
+- Android CI run: [46343575902](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46343575902), exact tested head `5ff13085a55227962f81b1aead98cf2826180441`. Flutter Analyze and unit tests passed; ARM64 APK build was still running at the time of this report update. Do not mark Phase 1 complete until the build result and real Android Hindi/English provider/session checks are recorded.
+- No merge to `main`; no branch deletion. The Phase 1 fix branch is based on the audited `feat/universal-reading-modes` candidate, so do not treat it as a clean, isolated main-branch PR or merge it wholesale.
+
+**Phase completion policy:** A source edit or passing unit test alone does not close a finding. Keep the issue open until its relevant regression tests and exact-head CI pass; where the finding concerns Android provider, camera, permissions or real media behavior, record the required device test separately. Proceed to the next phase only after the current phase's required gates are met. Main merges remain blocked until all Category A and Category B work is complete and the user explicitly authorizes merging.
