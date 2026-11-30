@@ -1,0 +1,582 @@
+package com.voicereader.voice_reader_camera
+
+import android.content.Context
+import android.content.Intent
+import android.media.AudioFormat
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.ParcelFileDescriptor
+import android.os.StatFs
+import android.speech.RecognitionListener
+import android.speech.RecognitionPart
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import androidx.media3.common.Effect
+import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.Effects
+import androidx.media3.effect.RgbFilter
+import androidx.media3.effect.RgbMatrix
+import androidx.media3.transformer.Composition
+import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.EditedMediaItemSequence
+import androidx.media3.transformer.ExportException
+import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.Transformer
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.io.FileOutputStream
+import java.nio.ByteOrder
+import java.nio.ByteBuffer
+import java.util.concurrent.atomic.AtomicBoolean
+
+private data class DecodedPcm(
+    val file: File,
+    val sampleRate: Int,
+    val channelCount: Int,
+    val audioOffsetMs: Long,
+    val mediaDurationMs: Long,
+)
+
+private data class ClipWindow(val startMs: Long, val endMs: Long)
+
+class MatchedRecordingProcessor(private val context: Context) {
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    fun recognizeRecording(inputPath: String, localeId: String, result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < 34) {
+            result.error(
+                "WORD_TIMING_UNAVAILABLE",
+                "Strict Matched Clips needs Android 14 or later for word-level timing. Normal video recording remains available; the source recording was kept.",
+                null,
+            )
+            return
+        }
+        if (!SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
+            result.error(
+                "ON_DEVICE_RECOGNITION_UNAVAILABLE",
+                "This device does not report an available on-device speech recognizer. No network fallback was used; the source recording was kept.",
+                null,
+            )
+            return
+        }
+
+        val source = File(inputPath)
+        if (!source.isFile || source.length() <= 0L) {
+            result.error("SOURCE_NOT_FOUND", "The source recording is missing or empty.", null)
+            return
+        }
+
+        Thread {
+            var decoded: DecodedPcm? = null
+            try {
+                val processingDirectory = File(source.parentFile, ".processing")
+                if (!processingDirectory.exists() && !processingDirectory.mkdirs()) {
+                    throw IllegalStateException("Could not create the private processing directory.")
+                }
+                val pcmFile = File(processingDirectory, "speech_${System.nanoTime()}.pcm")
+                decoded = decodeAudioToPcm(source, pcmFile)
+                val pcm = decoded
+                mainHandler.post { startOnDeviceRecognition(pcm, localeId, result) }
+            } catch (failure: Exception) {
+                decoded?.file?.let { safeDelete(it) }
+                mainHandler.post {
+                    result.error(
+                        "AUDIO_DECODE_FAILED",
+                        "${failure.message ?: "Could not decode the source audio."} The original recording was kept.",
+                        null,
+                    )
+                }
+            }
+        }.start()
+    }
+
+    private fun getTrackTimeline(source: File, mediaType: String): Pair<Long, Long>? {
+        val extractor = MediaExtractor()
+        try {
+            extractor.setDataSource(source.absolutePath)
+            for (index in 0 until extractor.trackCount) {
+                val format = extractor.getTrackFormat(index)
+                val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
+                if (!mime.startsWith(mediaType)) continue
+                if (!format.containsKey(MediaFormat.KEY_DURATION)) continue
+                val durationUs = format.getLong(MediaFormat.KEY_DURATION)
+                extractor.selectTrack(index)
+                val firstSampleUs = extractor.sampleTime
+                val startUs = if (firstSampleUs >= 0L) firstSampleUs else 0L
+                if (durationUs > 0L) return startUs to durationUs
+            }
+            return null
+        } finally {
+            extractor.release()
+        }
+    }
+
+    private fun decodeAudioToPcm(source: File, output: File): DecodedPcm {
+        val audioTimeline = getTrackTimeline(source, "audio/")
+            ?: throw IllegalStateException("The source video contains no readable audio track.")
+        val videoTimeline = getTrackTimeline(source, "video/")
+            ?: throw IllegalStateException("The source recording contains no readable video track.")
+        val overallStartUs = minOf(audioTimeline.first, videoTimeline.first)
+        val overallEndUs = maxOf(
+            audioTimeline.first + audioTimeline.second,
+            videoTimeline.first + videoTimeline.second,
+        )
+        val mediaDurationMs = ((overallEndUs - overallStartUs).coerceAtLeast(0L) / 1000L)
+        val audioOffsetMs = ((audioTimeline.first - overallStartUs).coerceAtLeast(0L) / 1000L)
+
+        val extractor = MediaExtractor()
+        var decoder: MediaCodec? = null
+        try {
+            extractor.setDataSource(source.absolutePath)
+            var audioTrackIndex = -1
+            var inputFormat: MediaFormat? = null
+            for (index in 0 until extractor.trackCount) {
+                val format = extractor.getTrackFormat(index)
+                val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
+                if (mime.startsWith("audio/")) {
+                    audioTrackIndex = index
+                    inputFormat = format
+                    break
+                }
+            }
+            if (audioTrackIndex < 0 || inputFormat == null) {
+                throw IllegalStateException("The source audio track disappeared during decoding.")
+            }
+            val mime = inputFormat.getString(MediaFormat.KEY_MIME)
+                ?: throw IllegalStateException("The source audio codec is unknown.")
+            extractor.selectTrack(audioTrackIndex)
+            decoder = MediaCodec.createDecoderByType(mime)
+            decoder.configure(inputFormat, null, null, 0)
+            decoder.start()
+
+            val estimatedPcmBytes = mediaDurationMs * audioTimeline.sampleRate.toLong() *
+                audioTimeline.channelCount.toLong() * 2L / 1000L
+            val requiredBytes = estimatedPcmBytes + source.length() * 2L + 24L * 1024L * 1024L
+            val availableBytes = StatFs(source.parentFile?.absolutePath ?: context.filesDir.absolutePath)
+                .availableBytes
+            if (availableBytes < requiredBytes) {
+                throw IllegalStateException(
+                    "There is not enough free storage for safe local matching/export. Free space and retry; the original recording is preserved.",
+                )
+            }
+
+            var inputDone = false
+            var outputDone = false
+            var outputFormat: MediaFormat? = null
+            val bufferInfo = MediaCodec.BufferInfo()
+            FileOutputStream(output, false).use { stream ->
+                while (!outputDone) {
+                    if (!inputDone) {
+                        val inputIndex = decoder.dequeueInputBuffer(10_000)
+                        if (inputIndex >= 0) {
+                            val inputBuffer = decoder.getInputBuffer(inputIndex)
+                                ?: throw IllegalStateException("Audio decoder input buffer was unavailable.")
+                            inputBuffer.clear()
+                            val size = extractor.readSampleData(inputBuffer, 0)
+                            if (size < 0) {
+                                decoder.queueInputBuffer(
+                                    inputIndex, 0, 0, 0L, MediaCodec.BUFFER_FLAG_END_OF_STREAM,
+                                )
+                                inputDone = true
+                            } else {
+                                val presentationTimeUs = extractor.sampleTime.coerceAtLeast(0L)
+                                decoder.queueInputBuffer(inputIndex, 0, size, presentationTimeUs, 0)
+                                extractor.advance()
+                            }
+                        }
+                    }
+
+                    val outputIndex = decoder.dequeueOutputBuffer(bufferInfo, 10_000)
+                    when {
+                        outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                            outputFormat = decoder.outputFormat
+                        }
+                        outputIndex >= 0 -> {
+                            val outputBuffer = decoder.getOutputBuffer(outputIndex)
+                            if (outputBuffer != null && bufferInfo.size > 0) {
+                                val format = outputFormat ?: decoder.outputFormat
+                                val encoding = if (format.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
+                                    format.getInteger(MediaFormat.KEY_PCM_ENCODING)
+                                } else {
+                                    AudioFormat.ENCODING_PCM_16BIT
+                                }
+                                val bytes = outputBuffer.duplicate().apply {
+                                    position(bufferInfo.offset)
+                                    limit(bufferInfo.offset + bufferInfo.size)
+                                }
+                                when (encoding) {
+                                    AudioFormat.ENCODING_PCM_16BIT -> {
+                                        val chunk = ByteArray(bytes.remaining())
+                                        bytes.get(chunk)
+                                        stream.write(chunk)
+                                    }
+                                    AudioFormat.ENCODING_PCM_FLOAT -> {
+                                        val floats = bytes.order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
+                                        val pcmBytes = ByteBuffer.allocate(floats.remaining() * 2)
+                                            .order(ByteOrder.LITTLE_ENDIAN)
+                                        while (floats.hasRemaining()) {
+                                            val sample = floats.get().coerceIn(-1.0f, 1.0f)
+                                            pcmBytes.putShort((sample * Short.MAX_VALUE).toInt().toShort())
+                                        }
+                                        stream.write(pcmBytes.array())
+                                    }
+                                    else -> throw IllegalStateException(
+                                        "The audio decoder returned an unsupported PCM encoding.",
+                                    )
+                                }
+                            }
+                            if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) {
+                                outputDone = true
+                            }
+                            decoder.releaseOutputBuffer(outputIndex, false)
+                        }
+                    }
+                }
+                stream.flush()
+            }
+
+            val format = outputFormat ?: decoder.outputFormat
+            val sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+            val channelCount = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+            val pcmLength = output.length()
+            val bytesPerFrame = channelCount.toLong() * 2L
+            if (sampleRate <= 0 || channelCount !in 1..2 || pcmLength <= 0L ||
+                pcmLength % bytesPerFrame != 0L
+            ) {
+                throw IllegalStateException("Decoded audio format or duration is invalid.")
+            }
+            return DecodedPcm(
+                file = output,
+                sampleRate = sampleRate,
+                channelCount = channelCount,
+                audioOffsetMs = audioOffsetMs,
+                mediaDurationMs = mediaDurationMs,
+            )
+        } finally {
+            try { decoder?.stop() } catch (_: Exception) {}
+            try { decoder?.release() } catch (_: Exception) {}
+            extractor.release()
+        }
+    }
+
+    @RequiresApi(34)
+    private fun startOnDeviceRecognition(pcm: DecodedPcm, localeId: String, result: MethodChannel.Result) {
+        val recognizer = try {
+            SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+        } catch (failure: Exception) {
+            safeDelete(pcm.file)
+            result.error(
+                "ON_DEVICE_RECOGNIZER_START_FAILED",
+                "The on-device recognizer could not be created: ${failure.message}. The original was kept.",
+                null,
+            )
+            return
+        }
+        val descriptor = try {
+            ParcelFileDescriptor.open(pcm.file, ParcelFileDescriptor.MODE_READ_ONLY)
+        } catch (failure: Exception) {
+            recognizer.destroy()
+            safeDelete(pcm.file)
+            result.error(
+                "PCM_SOURCE_OPEN_FAILED",
+                "The local audio source could not be opened: ${failure.message}. The original was kept.",
+                null,
+            )
+            return
+        }
+
+        val completed = AtomicBoolean(false)
+        val segments = mutableListOf<List<Map<String, Any>>>()
+        val timeout = Runnable {
+            finishRecognition(
+                recognizer, descriptor, pcm, completed, segments, result,
+                "On-device recognition timed out before complete timestamped segments arrived.",
+            )
+        }
+
+        fun partsFrom(bundle: android.os.Bundle): List<Map<String, Any>> {
+            val parts = try {
+                bundle.getParcelableArrayList<RecognitionPart>(SpeechRecognizer.RECOGNITION_PARTS)
+            } catch (_: Exception) {
+                null
+            } ?: return emptyList()
+            return parts.mapNotNull { part ->
+                val text = part.text.toString().trim()
+                val timestamp = part.timestampMillis
+                if (text.isEmpty() || timestamp < 0L) null else mapOf(
+                    "text" to text,
+                    "timestampMs" to (timestamp + pcm.audioOffsetMs),
+                )
+            }
+        }
+
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, localeId)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, descriptor)
+            putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, pcm.channelCount)
+            putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
+            putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, pcm.sampleRate)
+            putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, true)
+            putExtra(RecognizerIntent.EXTRA_REQUEST_WORD_TIMING, true)
+        }
+
+        recognizer.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: android.os.Bundle?) {}
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onError(error: Int) {
+                mainHandler.removeCallbacks(timeout)
+                finishRecognition(
+                    recognizer, descriptor, pcm, completed, segments, result,
+                    "The installed on-device speech service could not provide complete timestamped segments (error $error).",
+                )
+            }
+            override fun onResults(results: android.os.Bundle?) {
+                mainHandler.removeCallbacks(timeout)
+                if (segments.isEmpty()) {
+                    val finalParts = results?.let { partsFrom(it) } ?: emptyList()
+                    if (finalParts.isNotEmpty()) segments.add(finalParts)
+                }
+                finishRecognition(recognizer, descriptor, pcm, completed, segments, result, null)
+            }
+            override fun onPartialResults(partialResults: android.os.Bundle?) {}
+            override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
+            override fun onSegmentResults(segmentResults: android.os.Bundle) {
+                val segment = partsFrom(segmentResults)
+                if (segment.isNotEmpty()) segments.add(segment)
+            }
+            override fun onEndOfSegmentedSession() {
+                mainHandler.removeCallbacks(timeout)
+                finishRecognition(recognizer, descriptor, pcm, completed, segments, result, null)
+            }
+        })
+
+        mainHandler.postDelayed(timeout, 120_000L)
+        try {
+            recognizer.startListening(intent)
+        } catch (failure: Exception) {
+            mainHandler.removeCallbacks(timeout)
+            finishRecognition(
+                recognizer, descriptor, pcm, completed, segments, result,
+                "The on-device recognizer rejected the injected local audio source: ${failure.message}",
+            )
+        }
+    }
+
+    private fun finishRecognition(
+        recognizer: SpeechRecognizer,
+        descriptor: ParcelFileDescriptor,
+        pcm: DecodedPcm,
+        completed: AtomicBoolean,
+        segments: List<List<Map<String, Any>>>,
+        result: MethodChannel.Result,
+        error: String?,
+    ) {
+        if (!completed.compareAndSet(false, true)) return
+        try { recognizer.destroy() } catch (_: Exception) {}
+        try { descriptor.close() } catch (_: Exception) {}
+        safeDelete(pcm.file)
+        if (error != null) {
+            result.error("TIMESTAMPED_RECOGNITION_FAILED", "$error The original recording was preserved.", null)
+        } else if (segments.isEmpty()) {
+            result.error(
+                "SEGMENTED_WORD_TIMING_UNAVAILABLE",
+                "The speech service did not provide timestamped segments. No approximate fallback was used; the original was preserved.",
+                null,
+            )
+        } else {
+            result.success(mapOf("segments" to segments, "durationMs" to pcm.mediaDurationMs))
+        }
+    }
+
+    fun exportMatchedClips(
+        inputPath: String,
+        rawWindows: List<Map<String, Any>>,
+        filterPreset: String,
+        retainOriginal: Boolean,
+        result: MethodChannel.Result,
+    ) {
+        val source = File(inputPath)
+        if (!source.isFile || source.length() <= 0L) {
+            result.error("SOURCE_NOT_FOUND", "The source recording is missing or empty.", null)
+            return
+        }
+        val windows = rawWindows.mapNotNull { raw ->
+            val start = (raw["startMs"] as? Number)?.toLong() ?: return@mapNotNull null
+            val end = (raw["endMs"] as? Number)?.toLong() ?: return@mapNotNull null
+            if (start < 0L || end <= start) null else ClipWindow(start, end)
+        }.sortedBy { it.startMs }
+        if (windows.isEmpty()) {
+            result.error("NO_ACCEPTED_WINDOWS", "No accepted-line clip windows were provided. The original was kept.", null)
+            return
+        }
+        for (index in 1 until windows.size) {
+            if (windows[index].startMs < windows[index - 1].endMs) {
+                result.error("OVERLAPPING_WINDOWS", "Clip windows must be merged before export. The original was kept.", null)
+                return
+            }
+        }
+
+        val parent = source.parentFile ?: context.filesDir
+        val processing = File(parent, ".processing")
+        if (!processing.exists() && !processing.mkdirs()) {
+            result.error("PROCESSING_DIRECTORY_FAILED", "Could not create the temporary export directory. The original was kept.", null)
+            return
+        }
+        val stamp = System.currentTimeMillis()
+        val videoTemp = File(processing, "matched_${stamp}.tmp.mp4")
+        val audioTemp = File(processing, "clean_audio_${stamp}.tmp.m4a")
+        val videoFinal = File(parent, "matched_${stamp}.mp4")
+        val audioFinal = File(parent, "clean_audio_${stamp}.m4a")
+
+        exportComposition(source, videoTemp, windows, audioOnly = false, filterPreset = filterPreset) { videoError ->
+            if (videoError != null) {
+                safeDelete(videoTemp, audioTemp)
+                result.error(
+                    "MATCHED_VIDEO_EXPORT_FAILED",
+                    "Matched video export failed: ${videoError.message}. The original was preserved.",
+                    null,
+                )
+                return@exportComposition
+            }
+            exportComposition(source, audioTemp, windows, audioOnly = true, filterPreset = "none") { audioError ->
+                if (audioError != null) {
+                    safeDelete(videoTemp, audioTemp)
+                    result.error(
+                        "CLEAN_AUDIO_EXPORT_FAILED",
+                        "Clean-audio export failed: ${audioError.message}. The original was preserved.",
+                        null,
+                    )
+                    return@exportComposition
+                }
+                try {
+                    if (!videoTemp.isFile || videoTemp.length() <= 0L ||
+                        !audioTemp.isFile || audioTemp.length() <= 0L
+                    ) {
+                        throw IllegalStateException("The media exporter completed without both usable outputs.")
+                    }
+                    if (!videoTemp.renameTo(videoFinal)) {
+                        throw IllegalStateException("Could not finalize the matched video file.")
+                    }
+                    if (!audioTemp.renameTo(audioFinal)) {
+                        safeDelete(videoFinal)
+                        throw IllegalStateException("Could not finalize the clean-audio file.")
+                    }
+                    if (!retainOriginal) safeDelete(source)
+                    result.success(
+                        mapOf(
+                            "status" to "success",
+                            "videoPath" to videoFinal.absolutePath,
+                            "audioPath" to audioFinal.absolutePath,
+                            "originalRetained" to source.exists(),
+                        ),
+                    )
+                } catch (failure: Exception) {
+                    safeDelete(videoTemp, audioTemp, videoFinal, audioFinal)
+                    result.error(
+                        "MATCHED_OUTPUT_FINALIZATION_FAILED",
+                        "${failure.message ?: "Could not finalize the matched outputs."} The original was preserved.",
+                        null,
+                    )
+                }
+            }
+        }
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun exportComposition(
+        source: File,
+        output: File,
+        windows: List<ClipWindow>,
+        audioOnly: Boolean,
+        filterPreset: String,
+        completion: (Exception?) -> Unit,
+    ) {
+        try {
+            output.parentFile?.mkdirs()
+            if (output.exists() && !output.delete()) {
+                throw IllegalStateException("Could not prepare the temporary export file.")
+            }
+            val items = windows.map { window ->
+                val clipping = MediaItem.ClippingConfiguration.Builder()
+                    .setStartPositionMs(window.startMs)
+                    .setEndPositionMs(window.endMs)
+                    .build()
+                val mediaItem = MediaItem.Builder()
+                    .setUri(Uri.fromFile(source))
+                    .setClippingConfiguration(clipping)
+                    .build()
+                val itemBuilder = EditedMediaItem.Builder(mediaItem).setRemoveVideo(audioOnly)
+                if (!audioOnly && filterPreset != "none") {
+                    itemBuilder.setEffects(Effects(emptyList(), listOf(createEffect(filterPreset))))
+                }
+                itemBuilder.build()
+            }
+            val sequence = EditedMediaItemSequence.Builder(items).build()
+            val composition = Composition.Builder(sequence).build()
+            val transformer = Transformer.Builder(context)
+                .addListener(object : Transformer.Listener {
+                    override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                        mainHandler.post {
+                            if (output.isFile && output.length() > 0L) {
+                                completion(null)
+                            } else {
+                                completion(IllegalStateException("Media3 finished without a usable file."))
+                            }
+                        }
+                    }
+
+                    override fun onError(
+                        composition: Composition,
+                        exportResult: ExportResult,
+                        exportException: ExportException,
+                    ) {
+                        mainHandler.post { completion(exportException) }
+                    }
+                })
+                .build()
+            transformer.start(composition, output.absolutePath)
+        } catch (failure: Exception) {
+            completion(failure)
+        }
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun createEffect(preset: String): Effect = when (preset) {
+        "mono" -> RgbFilter.createGrayscaleFilter()
+        "vivid" -> diagonalRgbMatrix(1.12f, 1.12f, 1.12f)
+        "warm" -> diagonalRgbMatrix(1.08f, 1.0f, 0.94f)
+        "cool" -> diagonalRgbMatrix(0.96f, 1.0f, 1.08f)
+        else -> throw IllegalArgumentException("Unsupported camera effect: $preset")
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun diagonalRgbMatrix(red: Float, green: Float, blue: Float): RgbMatrix =
+        object : RgbMatrix {
+            override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray =
+                floatArrayOf(
+                    red, 0f, 0f, 0f,
+                    0f, green, 0f, 0f,
+                    0f, 0f, blue, 0f,
+                    0f, 0f, 0f, 1f,
+                )
+        }
+
+    private fun safeDelete(vararg files: File) {
+        files.forEach { file ->
+            try { if (file.exists()) file.delete() } catch (_: Exception) {}
+        }
+    }
+}
