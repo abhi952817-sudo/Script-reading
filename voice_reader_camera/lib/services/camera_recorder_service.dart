@@ -4,6 +4,7 @@ import 'dart:ui' show Offset;
 
 import 'package:camera/camera.dart';
 import '../models/reader_settings.dart';
+import 'camera_lens_selection.dart';
 import 'recording_file_store.dart';
 import 'video_filter_export_service.dart';
 
@@ -104,9 +105,24 @@ class CameraRecorderService {
       final lensDirection = useFrontCamera
           ? CameraLensDirection.front
           : CameraLensDirection.back;
+      final selectedDirection = selectRequestedCameraLens(
+        cameras.map((camera) => camera.lensDirection),
+        lensDirection,
+      );
+      if (selectedDirection == null) {
+        final requestedName = useFrontCamera ? 'front' : 'rear';
+        final availableNames = cameras
+            .map((camera) => camera.lensDirection.name)
+            .toSet()
+            .join(', ');
+        throw StateError(
+          'The requested $requestedName camera is unavailable. '
+          'Available camera direction(s): ${availableNames.isEmpty ? 'none' : availableNames}. '
+          'The active camera preference was not changed.',
+        );
+      }
       final selected = cameras.firstWhere(
-        (camera) => camera.lensDirection == lensDirection,
-        orElse: () => cameras.first,
+        (camera) => camera.lensDirection == selectedDirection,
       );
 
       final previous = _controller;

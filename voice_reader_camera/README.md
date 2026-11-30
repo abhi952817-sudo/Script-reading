@@ -290,3 +290,12 @@ This round re-checked the pending-window lifecycle, word-alignment limits, nativ
 - Returning from Android App Settings re-queries both permission states. Camera preview is initialized only when camera access is actually granted; microphone permission is not requested automatically on resume.
 - Camera preview remains silent and does not require microphone access. Microphone permission is requested only when the user explicitly starts voice matching or an audio recording.
 - Automated unit coverage validates the permission-state classification. UI/system-dialog behavior and permission revocation/restore still require Android integration or physical-device verification; CI alone cannot establish those platform behaviors.
+
+
+## Phase 3 — Round 2: front/rear camera selection and safe fallback
+
+- CameraX now selects only the requested lens direction. It no longer silently substitutes the first enumerated camera when the requested front or rear lens is unavailable; the user receives an explicit availability error and the saved preference remains unchanged.
+- The screen initializes the requested lens before persisting the new preference. If hardware initialization fails after the previous controller has been released, it attempts to restore the previous lens. If the requested lens is absent, the existing controller is left untouched.
+- Settings-sheet lens changes use the same transactional switch path; unrelated settings are retained even when the lens change fails.
+- Native Strict Live Camera2 already rejects a missing requested lens with a clear error and does not silently fall back, so its selection policy remains aligned with CameraX.
+- Automated tests cover front/rear availability, missing requested lens, and devices reporting no cameras. Device-specific hardware switching, controller recovery, and UI behavior still require physical-device verification.

@@ -10,6 +10,7 @@ import '../../utils/permission_access_state.dart';
 import '../../controllers/reader_session_controller.dart';
 import '../../models/reader_settings.dart';
 import '../../services/camera_recorder_service.dart';
+import '../../services/camera_lens_selection.dart';
 import '../../services/matched_recording_processor_service.dart';
 import '../../services/live_matched_recording_service.dart';
 import '../../services/live_camera2_recording_service.dart';
@@ -999,23 +1000,59 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       _sessionController.setStatusMessage('Stop recording before switching cameras');
       return;
     }
-    final updated = _sessionController.settings.copyWith(
-      isFrontCamera: !_sessionController.settings.isFrontCamera,
+    await _switchCameraLens(
+      useFrontCamera: !_sessionController.settings.isFrontCamera,
     );
-    await _sessionController.updateSettings(updated);
-    if (!mounted) return;
-    if (updated.isFrontCamera && _torchEnabled) {
-      try { await _cameraService.setTorchEnabled(false); } catch (_) {}
-      _torchEnabled = false;
-    }
+  }
+
+  /// Changes the active CameraX lens first and persists the preference only
+  /// after the requested lens has initialized successfully. If initialization
+  /// fails after the old controller was released, restore the previous lens.
+  Future<bool> _switchCameraLens({required bool useFrontCamera}) async {
+    if (!mounted || !_foregroundState.isForeground) return false;
+    final previousIsFrontCamera = _sessionController.settings.isFrontCamera;
+    if (previousIsFrontCamera == useFrontCamera) return true;
     try {
-      await _cameraService.initCamera(useFrontCamera: updated.isFrontCamera);
+      await _cameraService.initCamera(useFrontCamera: useFrontCamera);
+      if (!mounted) return false;
+      await _sessionController.updateSettings(
+        _sessionController.settings.copyWith(isFrontCamera: useFrontCamera),
+      );
       _torchEnabled = false;
       _zoomLevel = _cameraService.zoomLevel;
       _exposureOffset = _cameraService.exposureOffset;
       if (mounted) setState(() {});
+      _sessionController.setStatusMessage(
+        useFrontCamera ? 'Front camera selected' : 'Rear camera selected',
+      );
+      return true;
     } catch (error) {
-      _sessionController.setStatusMessage('Could not switch camera: $error');
+      var restoreError;
+      // An unavailable lens is detected before releasing the old controller.
+      // If a hardware initialization failed after release, re-open the prior lens.
+      if (_cameraService.controller == null && mounted &&
+          _foregroundState.isForeground) {
+        try {
+          await _cameraService.initCamera(
+            useFrontCamera: previousIsFrontCamera,
+          );
+          _zoomLevel = _cameraService.zoomLevel;
+          _exposureOffset = _cameraService.exposureOffset;
+        } catch (failure) {
+          restoreError = failure;
+        }
+      }
+      if (!mounted) return false;
+      _sessionController.setStatusMessage(
+        restoreError == null
+            ? 'Could not switch camera. The previous camera preference was kept. $error'
+            : 'Camera switch failed and the previous camera could not be restored. '
+                'Reopen the camera preview. Switch error: $error; restore error: $restoreError',
+      );
+      if (restoreError != null) {
+        setState(() => _torchEnabled = false);
+      }
+      return false;
     }
   }
 
@@ -1077,18 +1114,15 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               );
               await _speechService.stopListening();
             }
-            await _sessionController.updateSettings(updated);
+            // Persist unrelated settings immediately, but do not save a
+            // requested lens until its camera controller initializes.
+            final settingsBeforeLensSwitch = lensChanged
+                ? updated.copyWith(isFrontCamera: previous.isFrontCamera)
+                : updated;
+            await _sessionController.updateSettings(settingsBeforeLensSwitch);
             if (!mounted) return;
             if (lensChanged && _foregroundState.isForeground) {
-              try {
-                await _cameraService.initCamera(useFrontCamera: updated.isFrontCamera);
-                _torchEnabled = false;
-                _zoomLevel = _cameraService.zoomLevel;
-                _exposureOffset = _cameraService.exposureOffset;
-                if (mounted) setState(() {});
-              } catch (error) {
-                _sessionController.setStatusMessage('Could not switch camera: $error');
-              }
+              await _switchCameraLens(useFrontCamera: updated.isFrontCamera);
             }
             if (restartSpeech && mounted) {
               _sessionController.setListeningState(
