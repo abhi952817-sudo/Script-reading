@@ -284,3 +284,77 @@ class MainActivity : FlutterActivity() {
 }
 ''')
 PY
+
+
+# Install the checked-in strict matched-recording Android implementation after
+# flutter create regenerates the platform project.
+native_dir="android/app/src/main/kotlin/com/voicereader/voice_reader_camera"
+mkdir -p "$native_dir"
+cp "tool/android/MatchedRecordingProcessor.kt" "$native_dir/MatchedRecordingProcessor.kt"
+
+python3 - <<'PY'
+from pathlib import Path
+
+main_activity = Path(
+    "android/app/src/main/kotlin/com/voicereader/voice_reader_camera/MainActivity.kt"
+)
+content = main_activity.read_text()
+
+property_anchor = "    private val activeTransformers = ConcurrentHashMap<String, Transformer>()"
+if property_anchor not in content:
+    raise SystemExit("Matched recording bootstrap could not find MainActivity transformer property.")
+if "MatchedRecordingProcessor(applicationContext)" not in content:
+    content = content.replace(
+        property_anchor,
+        property_anchor + "\n    private val matchedRecordingProcessor by lazy { MatchedRecordingProcessor(applicationContext) }",
+        1,
+    )
+
+channel_anchor = """                exportFilteredVideo(inputPath, outputPath, preset, result)
+            }
+    }
+
+    @OptIn(UnstableApi::class)
+"""
+channel_replacement = """                exportFilteredVideo(inputPath, outputPath, preset, result)
+            }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.voicereader/matched_recording"
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "recognizeRecording" -> {
+                    val inputPath = call.argument<String>("inputPath")
+                    val localeId = call.argument<String>("localeId")
+                    if (inputPath.isNullOrBlank() || localeId.isNullOrBlank()) {
+                        result.error("INVALID_ARGUMENT", "Source path and language are required", null)
+                    } else {
+                        matchedRecordingProcessor.recognizeRecording(inputPath, localeId, result)
+                    }
+                }
+                "exportMatchedClips" -> {
+                    val inputPath = call.argument<String>("inputPath")
+                    val windows = call.argument<List<Map<String, Any>>>("windows")
+                    val filterPreset = call.argument<String>("filterPreset") ?: "none"
+                    val retainOriginal = call.argument<Boolean>("retainOriginalRecording") ?: true
+                    if (inputPath.isNullOrBlank() || windows.isNullOrEmpty()) {
+                        result.error("INVALID_ARGUMENT", "Source path and accepted clip windows are required", null)
+                    } else {
+                        matchedRecordingProcessor.exportMatchedClips(
+                            inputPath, windows, filterPreset, retainOriginal, result
+                        )
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    @OptIn(UnstableApi::class)
+"""
+if channel_anchor not in content:
+    raise SystemExit("Matched recording bootstrap could not find MainActivity channel insertion point.")
+content = content.replace(channel_anchor, channel_replacement, 1)
+main_activity.write_text(content)
+PY
