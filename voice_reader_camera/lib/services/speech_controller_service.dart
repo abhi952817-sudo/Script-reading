@@ -95,7 +95,7 @@ class SpeechControllerService {
       if (generation != _requestGeneration) return false;
       if (resolvedLocale == null) {
         _statusListener?.call(
-          'selected language ($localeId) is not available in the installed speech-recognition services. Install its language pack or choose another supported language.',
+          'Speech recognition unavailable: selected language ($localeId) is not available in the installed speech-recognition services. Install its language pack or choose another supported language.',
         );
         return false;
       }
