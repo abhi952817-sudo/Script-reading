@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:speech_to_text/speech_to_text.dart';
 
 class SpeechControllerService {
@@ -5,7 +7,20 @@ class SpeechControllerService {
   bool _initialized = false;
   Future<bool>? _initializing;
   int _requestGeneration = 0;
+  Future<void> _operationQueue = Future<void>.value();
   void Function(String status)? _statusListener;
+
+  Future<T> _serialize<T>(Future<T> Function() operation) {
+    final completer = Completer<T>();
+    _operationQueue = _operationQueue.then((_) async {
+      try {
+        completer.complete(await operation());
+      } catch (error, stackTrace) {
+        completer.completeError(error, stackTrace);
+      }
+    });
+    return completer.future;
+  }
 
   Future<bool> initialize() {
     if (_initialized) return Future<bool>.value(true);
@@ -40,26 +55,27 @@ class SpeechControllerService {
     }
 
     try {
-      await _speech.listen(
-        listenOptions: SpeechListenOptions(
-          localeId: localeId,
-          // Local-only is the privacy-preserving default. When the user
-          // explicitly enables this setting, Android's speech provider may
-          // use its network-backed recognizer when local recognition is absent.
-          onDevice: !allowNetworkRecognition,
-          partialResults: true,
-          listenMode: ListenMode.dictation,
-        ),
-        onResult: (result) {
-          if (generation == _requestGeneration) {
-            onResult(result.recognizedWords, result.finalResult);
-          }
-        },
-      );
-      if (generation != _requestGeneration) {
-        if (_speech.isListening) await _speech.stop();
-        return false;
-      }
+      final started = await _serialize(() async {
+        if (generation != _requestGeneration) return false;
+        await _speech.listen(
+          listenOptions: SpeechListenOptions(
+            localeId: localeId,
+            // Local-only is the privacy-preserving default. When the user
+            // explicitly enables this setting, Android's speech provider may
+            // use its network-backed recognizer when local recognition is absent.
+            onDevice: !allowNetworkRecognition,
+            partialResults: true,
+            listenMode: ListenMode.dictation,
+          ),
+          onResult: (result) {
+            if (generation == _requestGeneration) {
+              onResult(result.recognizedWords, result.finalResult);
+            }
+          },
+        );
+        return true;
+      });
+      if (!started || generation != _requestGeneration) return false;
       _statusListener?.call(
         allowNetworkRecognition
             ? 'Voice recognition started (network use allowed by setting)'
@@ -81,8 +97,10 @@ class SpeechControllerService {
   Future<void> stopListening() async {
     _requestGeneration++;
     _statusListener = null;
-    if (_speech.isListening) {
-      await _speech.stop();
-    }
+    await _serialize(() async {
+      if (_speech.isListening) {
+        await _speech.stop();
+      }
+    });
   }
 }
