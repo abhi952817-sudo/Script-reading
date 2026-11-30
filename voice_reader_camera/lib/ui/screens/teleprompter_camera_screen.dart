@@ -136,6 +136,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _pickTxtFile() async {
+    if (_sessionController.isRecording || _isFinalizingRecording) {
+      _sessionController.setStatusMessage(
+        'Stop recording and finish saving the matched clips before loading another script.',
+      );
+      return;
+    }
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['txt'],
@@ -743,6 +749,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
 
   Future<void> _saveCurrentScript() async {
+    if (_sessionController.isRecording || _isFinalizingRecording) {
+      _sessionController.setStatusMessage(
+        'The script is locked while recording so live matching stays on the original script.',
+      );
+      return;
+    }
     await _sessionController.loadScriptFromText(_pasteController.text);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -909,21 +921,22 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         builder: (context, _) => SettingsFilterSheet(
           settings: _sessionController.settings,
           onChanged: (updated) async {
-            final lensChanged =
-                updated.isFrontCamera != _sessionController.settings.isFrontCamera;
-            if (lensChanged && _cameraService.isRecordingVideo) {
-              _sessionController.setStatusMessage('Stop recording before switching cameras');
-              return;
-            }
             final previous = _sessionController.settings;
+            final recordingActive = _sessionController.isRecording ||
+                _liveCamera2Service.isActive ||
+                _cameraService.isRecordingVideo;
+            final lensChanged = updated.isFrontCamera != previous.isFrontCamera;
             final recordingConfigurationChanged =
                 previous.matchedRecordingMode != updated.matchedRecordingMode ||
                 previous.preRollSeconds != updated.preRollSeconds ||
                 previous.postRollSeconds != updated.postRollSeconds ||
-                previous.retainOriginalRecording != updated.retainOriginalRecording;
-            if (_cameraService.isRecordingVideo && recordingConfigurationChanged) {
+                previous.retainOriginalRecording != updated.retainOriginalRecording ||
+                previous.filterPreset != updated.filterPreset;
+            final recognitionConfigurationChanged = previous.localeId != updated.localeId;
+            if (recordingActive &&
+                (lensChanged || recordingConfigurationChanged || recognitionConfigurationChanged)) {
               _sessionController.setStatusMessage(
-                'Stop recording before changing matched-recording options.',
+                'Stop recording before changing camera, language, effect, or matched-clip settings. Reading display and scroll settings may still be adjusted.',
               );
               return;
             }
@@ -989,8 +1002,17 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _sessionController,
+    return PopScope<Object?>(
+      canPop: !_sessionController.isRecording && !_isFinalizingRecording,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && (_sessionController.isRecording || _isFinalizingRecording)) {
+          _sessionController.setStatusMessage(
+            'Recording is still active or saving. Stop recording and wait for finalization before leaving this screen.',
+          );
+        }
+      },
+      child: AnimatedBuilder(
+        animation: _sessionController,
       builder: (context, _) {
         final camera2 = _liveCamera2Capabilities;
         final minimumZoom = camera2?.minimumZoom ?? _cameraService.minimumZoomLevel;
@@ -1129,6 +1151,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         Expanded(
                           child: TextField(
                             controller: _pasteController,
+                            readOnly: _sessionController.isRecording || _isFinalizingRecording,
                             style: const TextStyle(color: Colors.white),
                             decoration: InputDecoration(
                               hintText: 'Paste text here...',
@@ -1143,15 +1166,19 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         ),
                         const SizedBox(width: 8),
                         IconButton.filledTonal(
-                          onPressed: _saveCurrentScript,
+                          onPressed: (_sessionController.isRecording || _isFinalizingRecording)
+                              ? null
+                              : _saveCurrentScript,
                           icon: const Icon(Icons.save_outlined),
                           tooltip: 'Save script',
                         ),
                         IconButton(
-                          onPressed: () {
-                            _pasteController.clear();
-                            _sessionController.loadScriptFromText('');
-                          },
+                          onPressed: (_sessionController.isRecording || _isFinalizingRecording)
+                              ? null
+                              : () {
+                                  _pasteController.clear();
+                                  _sessionController.loadScriptFromText('');
+                                },
                           icon: const Icon(Icons.clear_rounded),
                           color: Colors.white,
                           tooltip: 'Clear script',
@@ -1256,8 +1283,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               ),
             ],
           ),
-        );
+        ),
       },
-    );
-  }
+    ),
+  );
 }
