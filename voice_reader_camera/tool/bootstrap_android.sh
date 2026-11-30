@@ -108,8 +108,8 @@ foreground = """<vector xmlns:android="http://schemas.android.com/apk/res/androi
 (res / "mipmap-anydpi/ic_launcher.xml").write_text(foreground)
 
 colors = res / "values/colors.xml"
-existing = colors.read_text() if colors.exists() else "<resources>\\n</resources>\\n"
+existing = colors.read_text() if colors.exists() else "<resources>\n</resources>\n"
 if "ic_launcher_background" not in existing:
-    existing = existing.replace("</resources>", '    <color name="ic_launcher_background">#0B1820</color>\\n</resources>')
+    existing = existing.replace("</resources>", '    <color name="ic_launcher_background">#0B1820</color>\n</resources>')
 colors.write_text(existing)
 PY
