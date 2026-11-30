@@ -1,10 +1,20 @@
 enum CameraFilterPreset { none, vivid, warm, cool, mono }
 
+enum FocusContentMode {
+  automatic,
+  oneWord,
+  twoWords,
+  oneLine,
+  threeLines,
+  paragraph,
+}
+
 class ReaderSettings {
   final double fontSize, lineHeight, readFadeOpacity, autoScrollSpeed;
   final int lookAheadWindow;
   final String localeId;
   final CameraFilterPreset filterPreset;
+  final FocusContentMode focusContentMode;
   final bool isFrontCamera, allowNetworkRecognition, autoScrollEnabled;
   final bool focusLineMode;
 
@@ -15,6 +25,7 @@ class ReaderSettings {
     this.autoScrollSpeed = 32.0,
     this.autoScrollEnabled = true,
     this.focusLineMode = false,
+    this.focusContentMode = FocusContentMode.automatic,
     this.lookAheadWindow = 8,
     this.localeId = 'hi_IN',
     this.filterPreset = CameraFilterPreset.none,
@@ -22,7 +33,6 @@ class ReaderSettings {
     this.allowNetworkRecognition = false,
   });
 
-  /// Returns safe values for settings restored from older or corrupted storage.
   ReaderSettings sanitized() {
     double bounded(double value, double fallback, double min, double max) =>
         value.isFinite ? value.clamp(min, max).toDouble() : fallback;
@@ -38,6 +48,7 @@ class ReaderSettings {
       autoScrollSpeed: bounded(autoScrollSpeed, 32, 5, 100),
       autoScrollEnabled: autoScrollEnabled,
       focusLineMode: focusLineMode,
+      focusContentMode: focusContentMode,
       lookAheadWindow: lookAheadWindow.clamp(3, 20),
       localeId: safeLocale,
       filterPreset: filterPreset,
@@ -54,6 +65,7 @@ class ReaderSettings {
     int? lookAheadWindow,
     String? localeId,
     CameraFilterPreset? filterPreset,
+    FocusContentMode? focusContentMode,
     bool? isFrontCamera,
     bool? allowNetworkRecognition,
     bool? autoScrollEnabled,
@@ -65,6 +77,7 @@ class ReaderSettings {
     autoScrollSpeed: autoScrollSpeed ?? this.autoScrollSpeed,
     autoScrollEnabled: autoScrollEnabled ?? this.autoScrollEnabled,
     focusLineMode: focusLineMode ?? this.focusLineMode,
+    focusContentMode: focusContentMode ?? this.focusContentMode,
     lookAheadWindow: lookAheadWindow ?? this.lookAheadWindow,
     localeId: localeId ?? this.localeId,
     filterPreset: filterPreset ?? this.filterPreset,

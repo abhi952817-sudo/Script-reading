@@ -21,45 +21,100 @@ class ScrollingScriptView extends StatefulWidget {
   State<ScrollingScriptView> createState() => _ScrollingScriptViewState();
 }
 
+class _FocusLine {
+  const _FocusLine({
+    required this.start,
+    required this.end,
+    this.blankRowsBefore = 0,
+  });
+
+  final int start;
+  final int end;
+  final int blankRowsBefore;
+}
+
+class _FocusBlock {
+  const _FocusBlock({required this.lines});
+
+  final List<_FocusLine> lines;
+
+  int get start => lines.first.start;
+  int get blankRowsBefore => lines.first.blankRowsBefore;
+}
+
 class _ScrollingScriptViewState extends State<ScrollingScriptView> {
+  static const int _normalChunkSize = 40;
+  static const int _focusChunkSize = 8;
+
   final ScrollController _scrollController = ScrollController();
   final ScrollController _focusScrollController = ScrollController();
-  List<GlobalKey> _wordKeys = const [];
-  List<GlobalKey> _lineKeys = const [];
-  int? _lastRevealedFocusLine;
 
-  void _ensureWordKeys() {
-    if (_wordKeys.length != widget.tokens.length) {
-      _wordKeys = List<GlobalKey>.generate(widget.tokens.length, (_) => GlobalKey());
-    }
-  }
-
-  void _revealCurrentWord() {
-    if (widget.settings.focusLineMode || widget.tokens.isEmpty) return;
-    _ensureWordKeys();
-    final index = widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt();
-    final targetContext = _wordKeys[index].currentContext;
-    if (targetContext == null) return;
-    Scrollable.ensureVisible(
-      targetContext,
-      alignment: 0.42,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOutCubic,
-    );
-  }
+  List<GlobalKey> _normalChunkKeys = const [];
+  List<GlobalKey> _focusChunkKeys = const [];
+  int? _lastRevealedFocusChunk;
 
   List<int> _lineStarts = const [];
   List<int> _lineEnds = const [];
   List<int> _lineBlankRowsBefore = const [];
+  List<_FocusBlock> _focusBlocks = const [];
+
   List<ScriptToken>? _cachedTokens;
   double? _cachedWidth;
   double? _cachedFontSize;
+  double? _cachedScaledFontSize;
+  TextDirection? _cachedTextDirection;
+  FocusContentMode? _cachedContentMode;
 
-  void _ensureFocusLines(double maxWidth) {
+  void _ensureKeys(
+    List<GlobalKey> keys,
+    int count,
+    void Function(List<GlobalKey>) assign,
+  ) {
+    if (keys.length != count) {
+      assign(List<GlobalKey>.generate(count, (_) => GlobalKey()));
+    }
+  }
+
+  void _revealCurrentChunk() {
+    if (widget.settings.focusLineMode || widget.tokens.isEmpty) return;
+    final safeIndex = widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt();
+    final chunkIndex = safeIndex ~/ _normalChunkSize;
+    if (chunkIndex >= _normalChunkKeys.length) return;
+    final targetContext = _normalChunkKeys[chunkIndex].currentContext;
+    if (targetContext == null) return;
+    Scrollable.ensureVisible(
+      targetContext,
+      alignment: 0.42,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeInOutCubic,
+    );
+  }
+
+  void _revealFocusChunk(int chunkIndex) {
+    if (chunkIndex < 0 || chunkIndex >= _focusChunkKeys.length) return;
+    final targetContext = _focusChunkKeys[chunkIndex].currentContext;
+    if (targetContext == null) return;
+    Scrollable.ensureVisible(
+      targetContext,
+      alignment: 0.42,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeInOutCubic,
+    );
+  }
+
+  bool _ensureFocusLines({
+    required double maxWidth,
+    required TextScaler textScaler,
+    required TextDirection textDirection,
+  }) {
+    final scaledFontSize = textScaler.scale(widget.settings.fontSize);
     if (identical(_cachedTokens, widget.tokens) &&
         _cachedWidth == maxWidth &&
-        _cachedFontSize == widget.settings.fontSize) {
-      return;
+        _cachedFontSize == widget.settings.fontSize &&
+        _cachedScaledFontSize == scaledFontSize &&
+        _cachedTextDirection == textDirection &&
+        _cachedContentMode == widget.settings.focusContentMode) {
+      return false;
     }
 
     final starts = <int>[];
@@ -67,48 +122,47 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     final blankRowsBefore = <int>[];
     var start = 0;
     var currentBlankRowsBefore = 0;
-    var candidate = <InlineSpan>[];
+    var candidateWords = <String>[];
+
     final style = TextStyle(
       fontSize: widget.settings.fontSize,
       fontWeight: FontWeight.w700,
     );
 
-    double measure(List<InlineSpan> spans) {
+    double measure(List<String> words) {
       final painter = TextPainter(
-        text: TextSpan(style: style, children: spans),
-        textDirection: TextDirection.ltr,
+        text: TextSpan(text: words.join(' '), style: style),
+        textDirection: textDirection,
+        textScaler: textScaler,
         maxLines: 1,
       )..layout();
-      final width = painter.width;
+      final textWidth = painter.width;
       painter.dispose();
-      return width;
+      return textWidth + (words.length * 8) + ((words.length - 1) * 8);
     }
 
     for (var i = 0; i < widget.tokens.length; i++) {
       final token = widget.tokens[i];
-      final word = token.rawText;
-
-      if (token.lineBreaksBefore > 0 && candidate.isNotEmpty) {
+      if (token.lineBreaksBefore > 0 && candidateWords.isNotEmpty) {
         starts.add(start);
         ends.add(i);
         blankRowsBefore.add(currentBlankRowsBefore);
         start = i;
         currentBlankRowsBefore = token.lineBreaksBefore - 1;
-        candidate = [TextSpan(text: word)];
+        candidateWords = [token.rawText];
         continue;
       }
 
-      final span = TextSpan(text: candidate.isEmpty ? word : ' $word');
-      final proposed = [...candidate, span];
-      if (candidate.isNotEmpty && measure(proposed) > maxWidth) {
+      final proposed = [...candidateWords, token.rawText];
+      if (candidateWords.isNotEmpty && measure(proposed) > maxWidth) {
         starts.add(start);
         ends.add(i);
         blankRowsBefore.add(currentBlankRowsBefore);
         start = i;
         currentBlankRowsBefore = 0;
-        candidate = [TextSpan(text: word)];
+        candidateWords = [token.rawText];
       } else {
-        candidate = proposed;
+        candidateWords = proposed;
       }
     }
 
@@ -124,33 +178,129 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     _cachedTokens = widget.tokens;
     _cachedWidth = maxWidth;
     _cachedFontSize = widget.settings.fontSize;
+    _cachedScaledFontSize = scaledFontSize;
+    _cachedTextDirection = textDirection;
+    _cachedContentMode = widget.settings.focusContentMode;
+    return true;
+  }
+
+  List<_FocusBlock> _createFocusBlocks() {
+    final mode = widget.settings.focusContentMode;
+
+    if (mode == FocusContentMode.oneWord) {
+      return List<_FocusBlock>.generate(widget.tokens.length, (index) {
+        final token = widget.tokens[index];
+        return _FocusBlock(
+          lines: [
+            _FocusLine(
+              start: index,
+              end: index + 1,
+              blankRowsBefore:
+                  token.lineBreaksBefore > 0 ? token.lineBreaksBefore - 1 : 0,
+            ),
+          ],
+        );
+      });
+    }
+
+    if (mode == FocusContentMode.twoWords) {
+      final blocks = <_FocusBlock>[];
+      var start = 0;
+      for (var i = 1; i <= widget.tokens.length; i++) {
+        final atEnd = i == widget.tokens.length;
+        final explicitNewLine = !atEnd && widget.tokens[i].lineBreaksBefore > 0;
+        final reachedTwoWords = i - start >= 2;
+        if (atEnd || explicitNewLine || reachedTwoWords) {
+          final firstToken = widget.tokens[start];
+          blocks.add(
+            _FocusBlock(
+              lines: [
+                _FocusLine(
+                  start: start,
+                  end: i,
+                  blankRowsBefore: firstToken.lineBreaksBefore > 0
+                      ? firstToken.lineBreaksBefore - 1
+                      : 0,
+                ),
+              ],
+            ),
+          );
+          start = i;
+        }
+      }
+      return blocks;
+    }
+
+    final lines = List<_FocusLine>.generate(
+      _lineStarts.length,
+      (index) => _FocusLine(
+        start: _lineStarts[index],
+        end: _lineEnds[index],
+        blankRowsBefore: _lineBlankRowsBefore[index],
+      ),
+    );
+
+    if (mode == FocusContentMode.threeLines) {
+      final blocks = <_FocusBlock>[];
+      var group = <_FocusLine>[];
+      for (final line in lines) {
+        if (line.blankRowsBefore > 0 && group.isNotEmpty) {
+          blocks.add(_FocusBlock(lines: List.unmodifiable(group)));
+          group = [];
+        }
+        group.add(line);
+        if (group.length == 3) {
+          blocks.add(_FocusBlock(lines: List.unmodifiable(group)));
+          group = [];
+        }
+      }
+      if (group.isNotEmpty) blocks.add(_FocusBlock(lines: List.unmodifiable(group)));
+      return blocks;
+    }
+
+    if (mode == FocusContentMode.paragraph) {
+      final blocks = <_FocusBlock>[];
+      var group = <_FocusLine>[];
+      for (final line in lines) {
+        if (line.blankRowsBefore > 0 && group.isNotEmpty) {
+          blocks.add(_FocusBlock(lines: List.unmodifiable(group)));
+          group = [];
+        }
+        group.add(line);
+      }
+      if (group.isNotEmpty) blocks.add(_FocusBlock(lines: List.unmodifiable(group)));
+      return blocks;
+    }
+
+    return lines
+        .map((line) => _FocusBlock(lines: [line]))
+        .toList(growable: false);
   }
 
   @override
   void didUpdateWidget(covariant ScrollingScriptView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.tokens != widget.tokens) {
-      _wordKeys = const [];
+    if (!identical(oldWidget.tokens, widget.tokens)) {
+      _normalChunkKeys = const [];
+      _focusChunkKeys = const [];
+      _cachedTokens = null;
+      _lastRevealedFocusChunk = null;
     }
+
     if (!widget.settings.focusLineMode &&
         (oldWidget.currentIndex != widget.currentIndex ||
             oldWidget.settings.focusLineMode != widget.settings.focusLineMode)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _revealCurrentWord();
+        if (mounted) _revealCurrentChunk();
       });
     }
-  }
 
-  void _revealFocusLine(int lineIndex) {
-    if (lineIndex < 0 || lineIndex >= _lineKeys.length) return;
-    final targetContext = _lineKeys[lineIndex].currentContext;
-    if (targetContext == null) return;
-    Scrollable.ensureVisible(
-      targetContext,
-      alignment: 0.5,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOutCubic,
-    );
+    if (widget.settings.focusLineMode &&
+        (oldWidget.currentIndex != widget.currentIndex ||
+            oldWidget.settings.focusLineMode != widget.settings.focusLineMode ||
+            oldWidget.settings.focusContentMode != widget.settings.focusContentMode)) {
+      _lastRevealedFocusChunk = null;
+    }
   }
 
   @override
@@ -160,65 +310,46 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     super.dispose();
   }
 
-  Widget _focusLine(int lineIndex, {required bool primary}) {
-    if (lineIndex < 0 || lineIndex >= _lineStarts.length) {
-      return const SizedBox.shrink();
-    }
-    final start = _lineStarts[lineIndex];
-    final end = _lineEnds[lineIndex];
-    final baseSize = widget.settings.fontSize;
-    final currentLine = _lineStarts.lastIndexWhere(
-      (lineStart) => lineStart <= widget.currentIndex,
-    );
-    final distance = (lineIndex - currentLine).abs();
-    final adjacent = distance == 1;
-    final style = TextStyle(
-      fontSize: primary ? baseSize : baseSize * (adjacent ? 0.58 : 0.42),
-      height: primary ? widget.settings.lineHeight : 1.15,
-      color: primary
-          ? Colors.white
-          : Colors.white.withValues(alpha: adjacent ? 0.32 : 0.12),
-      fontWeight: primary ? FontWeight.w700 : FontWeight.w400,
-    );
-    final spans = <InlineSpan>[];
-    for (var i = start; i < end; i++) {
-      final token = widget.tokens[i];
-      final isCurrentWord = primary && token.index == widget.currentIndex;
-      spans.add(
-        TextSpan(
-          text: '${i == start ? '' : ' '}${token.rawText}',
-          style: isCurrentWord
-              ? style.copyWith(
-                  color: Colors.lightBlueAccent,
-                  backgroundColor: Colors.lightBlueAccent.withValues(alpha: 0.16),
-                )
-              : style,
-        ),
-      );
-    }
-    final blankRows = _lineBlankRowsBefore[lineIndex];
-    final normalVerticalPadding = primary ? 16.0 : 9.0;
+  Widget _wordWidget(
+    ScriptToken token, {
+    required double fontSize,
+    required bool focusStyle,
+  }) {
+    final isCurrent = token.index == widget.currentIndex;
+    final isRead = token.index < widget.currentIndex;
     return GestureDetector(
-      key: _lineKeys.length > lineIndex ? _lineKeys[lineIndex] : null,
-      behavior: HitTestBehavior.opaque,
-      onTap: () => widget.onTapWord?.call(start),
+      onTap: () => widget.onTapWord?.call(token.index),
       child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 220),
-        opacity: primary ? 1 : (adjacent ? 0.62 : 0.20),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            12,
-            normalVerticalPadding +
-                (blankRows * baseSize * widget.settings.lineHeight),
-            12,
-            normalVerticalPadding,
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text.rich(
-              TextSpan(children: spans),
-              maxLines: 1,
-              softWrap: false,
+        duration: const Duration(milliseconds: 180),
+        opacity: focusStyle
+            ? 1
+            : isRead
+                ? widget.settings.readFadeOpacity
+                : isCurrent
+                    ? 1
+                    : 0.88,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+          decoration: isCurrent
+              ? BoxDecoration(
+                  color: Colors.lightBlueAccent.withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(6),
+                )
+              : null,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width - 48,
+            ),
+            child: Text(
+              token.rawText,
+              softWrap: true,
+              style: TextStyle(
+                fontSize: fontSize,
+                height: widget.settings.lineHeight,
+                color: isCurrent ? Colors.lightBlueAccent : Colors.white,
+                fontWeight: isCurrent ? FontWeight.bold : FontWeight.w500,
+                shadows: const [Shadow(blurRadius: 6, color: Colors.black87)],
+              ),
             ),
           ),
         ),
@@ -226,30 +357,148 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     );
   }
 
-  Widget _buildFocusMode(double maxWidth) {
-    _ensureFocusLines((maxWidth - 24).clamp(1.0, double.infinity).toDouble());
+  Widget _buildNormalMode() {
+    final chunkCount = (widget.tokens.length / _normalChunkSize).ceil();
+    _ensureKeys(
+      _normalChunkKeys,
+      chunkCount,
+      (keys) => _normalChunkKeys = keys,
+    );
+
+    return ListView.builder(
+      controller: _scrollController,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 36),
+      itemCount: chunkCount,
+      itemBuilder: (context, chunkIndex) {
+        final start = chunkIndex * _normalChunkSize;
+        final end = (start + _normalChunkSize).clamp(0, widget.tokens.length);
+        return Padding(
+          key: _normalChunkKeys[chunkIndex],
+          padding: const EdgeInsets.only(bottom: 12),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final children = <Widget>[];
+              for (var i = start; i < end; i++) {
+                final token = widget.tokens[i];
+                if (token.lineBreaksBefore > 0) {
+                  children.add(
+                    SizedBox(
+                      width: constraints.maxWidth,
+                      height: (token.lineBreaksBefore - 1) *
+                          widget.settings.fontSize *
+                          widget.settings.lineHeight,
+                    ),
+                  );
+                }
+                children.add(
+                  _wordWidget(
+                    token,
+                    fontSize: widget.settings.fontSize,
+                    focusStyle: false,
+                  ),
+                );
+              }
+              return Wrap(spacing: 8, runSpacing: 8, children: children);
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildFocusBlock(int blockIndex, int activeBlockIndex) {
+    final block = _focusBlocks[blockIndex];
+    final primary = blockIndex == activeBlockIndex;
+    final distance = (blockIndex - activeBlockIndex).abs();
+    final adjacent = distance == 1;
+    final baseSize = widget.settings.fontSize;
+    final blockFontSize = primary
+        ? baseSize
+        : baseSize * (adjacent ? 0.58 : 0.42);
+
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 220),
+      opacity: primary ? 1 : (adjacent ? 0.62 : 0.20),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          12,
+          (primary ? 14 : 8) +
+              (block.blankRowsBefore * baseSize * widget.settings.lineHeight),
+          12,
+          primary ? 14 : 8,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final line in block.lines)
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  for (var i = line.start; i < line.end; i++)
+                    _wordWidget(
+                      widget.tokens[i],
+                      fontSize: blockFontSize,
+                      focusStyle: true,
+                    ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFocusMode(BoxConstraints constraints) {
+    final textScaler = MediaQuery.textScalerOf(context);
+    final textDirection = Directionality.of(context);
+    final availableWidth =
+        (constraints.maxWidth - 24).clamp(1.0, double.infinity).toDouble();
+
+    final layoutChanged = _ensureFocusLines(
+      maxWidth: availableWidth,
+      textScaler: textScaler,
+      textDirection: textDirection,
+    );
+    _focusBlocks = _createFocusBlocks();
+
+    final chunkCount = (_focusBlocks.length / _focusChunkSize).ceil();
+    if (layoutChanged || _focusChunkKeys.length != chunkCount) {
+      _focusChunkKeys =
+          List<GlobalKey>.generate(chunkCount, (_) => GlobalKey());
+      _lastRevealedFocusChunk = null;
+    }
+
     final safeCurrentIndex =
         widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt();
-    final currentLine =
-        _lineStarts.lastIndexWhere((start) => start <= safeCurrentIndex);
-    if (_lineKeys.length != _lineStarts.length) {
-      _lineKeys = List<GlobalKey>.generate(_lineStarts.length, (_) => GlobalKey());
-      _lastRevealedFocusLine = null;
-    }
-    if (_lastRevealedFocusLine != currentLine) {
-      _lastRevealedFocusLine = currentLine;
+    var activeBlockIndex =
+        _focusBlocks.lastIndexWhere((block) => block.start <= safeCurrentIndex);
+    if (activeBlockIndex < 0) activeBlockIndex = 0;
+
+    final activeChunkIndex = activeBlockIndex ~/ _focusChunkSize;
+    if (_lastRevealedFocusChunk != activeChunkIndex) {
+      _lastRevealedFocusChunk = activeChunkIndex;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _revealFocusLine(currentLine);
+        if (mounted) _revealFocusChunk(activeChunkIndex);
       });
     }
+
     return ListView.builder(
       controller: _focusScrollController,
-      padding: const EdgeInsets.symmetric(vertical: 72, horizontal: 12),
-      itemCount: _lineStarts.length,
-      itemBuilder: (context, index) => _focusLine(
-        index,
-        primary: index == currentLine,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: 72),
+      itemCount: chunkCount,
+      itemBuilder: (context, chunkIndex) {
+        final start = chunkIndex * _focusChunkSize;
+        final end = (start + _focusChunkSize).clamp(0, _focusBlocks.length);
+        return Column(
+          key: _focusChunkKeys[chunkIndex],
+          children: [
+            for (var blockIndex = start; blockIndex < end; blockIndex++)
+              _buildFocusBlock(blockIndex, activeBlockIndex),
+          ],
+        );
+      },
     );
   }
 
@@ -266,66 +515,10 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
 
     if (widget.settings.focusLineMode) {
       return LayoutBuilder(
-        builder: (context, constraints) => _buildFocusMode(constraints.maxWidth),
+        builder: (context, constraints) => _buildFocusMode(constraints),
       );
     }
 
-    _ensureWordKeys();
-    return SingleChildScrollView(
-      controller: _scrollController,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 36),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final token in widget.tokens) ...[
-            if (token.lineBreaksBefore > 0)
-              SizedBox(
-                width: double.infinity,
-                height: (token.lineBreaksBefore - 1) *
-                    widget.settings.fontSize *
-                    widget.settings.lineHeight,
-              ),
-            GestureDetector(
-              key: _wordKeys[token.index],
-              onTap: () => widget.onTapWord?.call(token.index),
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 250),
-                opacity: token.index < widget.currentIndex
-                    ? widget.settings.readFadeOpacity
-                    : token.index == widget.currentIndex
-                        ? 1.0
-                        : 0.88,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  decoration: token.index == widget.currentIndex
-                      ? BoxDecoration(
-                          color: Colors.lightBlueAccent.withValues(alpha: 0.25),
-                          borderRadius: BorderRadius.circular(6),
-                        )
-                      : null,
-                  child: Text(
-                    token.rawText,
-                    style: TextStyle(
-                      fontSize: widget.settings.fontSize,
-                      height: widget.settings.lineHeight,
-                      color: token.index == widget.currentIndex
-                          ? Colors.lightBlueAccent
-                          : Colors.white,
-                      fontWeight: token.index == widget.currentIndex
-                          ? FontWeight.bold
-                          : FontWeight.w500,
-                      shadows: const [
-                        Shadow(blurRadius: 6, color: Colors.black87),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
+    return _buildNormalMode();
   }
 }

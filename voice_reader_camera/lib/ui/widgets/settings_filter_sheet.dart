@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../models/reader_settings.dart';
 
 class SettingsFilterSheet extends StatelessWidget {
@@ -14,6 +15,15 @@ class SettingsFilterSheet extends StatelessWidget {
   final ValueChanged<ReaderSettings> onChanged;
   final bool showCameraSettings;
   final bool showVoiceSettings;
+
+  String _focusModeLabel(FocusContentMode mode) => switch (mode) {
+        FocusContentMode.automatic => 'Auto (fit to screen)',
+        FocusContentMode.oneWord => 'One word',
+        FocusContentMode.twoWords => 'Two words',
+        FocusContentMode.oneLine => 'One line',
+        FocusContentMode.threeLines => 'Three lines',
+        FocusContentMode.paragraph => 'Full paragraph',
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -39,8 +49,16 @@ class SettingsFilterSheet extends StatelessWidget {
               Slider(
                 min: 16,
                 max: 42,
+                divisions: 26,
                 value: settings.fontSize.clamp(16, 42).toDouble(),
-                onChanged: (v) => onChanged(settings.copyWith(fontSize: v)),
+                onChanged: (value) => onChanged(settings.copyWith(fontSize: value)),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'The Android system text-size setting is respected too.',
+                  style: TextStyle(fontSize: 12),
+                ),
               ),
               _SettingLabel(
                 icon: Icons.format_line_spacing,
@@ -49,28 +67,53 @@ class SettingsFilterSheet extends StatelessWidget {
               Slider(
                 min: 1.1,
                 max: 2.2,
+                divisions: 11,
                 value: settings.lineHeight.clamp(1.1, 2.2).toDouble(),
-                onChanged: (v) => onChanged(settings.copyWith(lineHeight: v)),
+                onChanged: (value) => onChanged(settings.copyWith(lineHeight: value)),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 secondary: const Icon(Icons.swap_vert),
                 title: const Text('Auto-scroll by default'),
                 value: settings.autoScrollEnabled,
-                onChanged: (v) => onChanged(
-                  settings.copyWith(autoScrollEnabled: v),
-                ),
+                onChanged: (value) => onChanged(settings.copyWith(autoScrollEnabled: value)),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 secondary: const Icon(Icons.center_focus_strong),
                 title: const Text('Focus Line mode'),
                 subtitle: const Text(
-                  'Keep the current reading line large and clear; fade nearby lines.',
+                  'Keep the current reading position clear and fade nearby content.',
                 ),
                 value: settings.focusLineMode,
-                onChanged: (v) => onChanged(
-                  settings.copyWith(focusLineMode: v),
+                onChanged: (value) => onChanged(settings.copyWith(focusLineMode: value)),
+              ),
+              DropdownButtonFormField<FocusContentMode>(
+                initialValue: settings.focusContentMode,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Focus content',
+                  prefixIcon: Icon(Icons.format_align_left),
+                ),
+                items: FocusContentMode.values
+                    .map(
+                      (mode) => DropdownMenuItem(
+                        value: mode,
+                        child: Text(_focusModeLabel(mode)),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (mode) {
+                  if (mode != null) {
+                    onChanged(settings.copyWith(focusContentMode: mode));
+                  }
+                },
+              ),
+              const Padding(
+                padding: EdgeInsets.only(top: 6, bottom: 8),
+                child: Text(
+                  'Auto adjusts to font size and screen width. You can also choose one word, two words, one line, three lines or a full paragraph. This option is used in Focus Line mode.',
+                  style: TextStyle(fontSize: 12),
                 ),
               ),
               _SettingLabel(
@@ -82,16 +125,11 @@ class SettingsFilterSheet extends StatelessWidget {
                 max: 100,
                 divisions: 19,
                 value: settings.autoScrollSpeed.clamp(5, 100).toDouble(),
-                onChanged: (v) => onChanged(
-                  settings.copyWith(autoScrollSpeed: v),
-                ),
+                onChanged: (value) => onChanged(settings.copyWith(autoScrollSpeed: value)),
               ),
               if (showVoiceSettings) ...[
                 const Divider(height: 28),
-                const _SectionLabel(
-                  icon: Icons.graphic_eq,
-                  label: 'Voice Matching',
-                ),
+                const _SectionLabel(icon: Icons.graphic_eq, label: 'Voice Matching'),
                 _SettingLabel(
                   icon: Icons.manage_search,
                   label: 'Word matching look-ahead: ${settings.lookAheadWindow} words',
@@ -101,8 +139,8 @@ class SettingsFilterSheet extends StatelessWidget {
                   max: 20,
                   divisions: 17,
                   value: settings.lookAheadWindow.clamp(3, 20).toDouble(),
-                  onChanged: (v) => onChanged(
-                    settings.copyWith(lookAheadWindow: v.round()),
+                  onChanged: (value) => onChanged(
+                    settings.copyWith(lookAheadWindow: value.round()),
                   ),
                 ),
                 DropdownButtonFormField<String>(
@@ -112,23 +150,12 @@ class SettingsFilterSheet extends StatelessWidget {
                     prefixIcon: Icon(Icons.language),
                   ),
                   items: const [
-                    DropdownMenuItem(
-                      value: 'hi_IN',
-                      child: Text('Hindi (India)'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'en_IN',
-                      child: Text('English (India)'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'en_US',
-                      child: Text('English (US)'),
-                    ),
+                    DropdownMenuItem(value: 'hi_IN', child: Text('Hindi (India)')),
+                    DropdownMenuItem(value: 'en_IN', child: Text('English (India)')),
+                    DropdownMenuItem(value: 'en_US', child: Text('English (US)')),
                   ],
-                  onChanged: (v) {
-                    if (v != null) {
-                      onChanged(settings.copyWith(localeId: v));
-                    }
+                  onChanged: (value) {
+                    if (value != null) onChanged(settings.copyWith(localeId: value));
                   },
                 ),
                 SwitchListTile(
@@ -139,8 +166,8 @@ class SettingsFilterSheet extends StatelessWidget {
                     'If enabled, the speech provider may use internet and process audio remotely.',
                   ),
                   value: settings.allowNetworkRecognition,
-                  onChanged: (v) => onChanged(
-                    settings.copyWith(allowNetworkRecognition: v),
+                  onChanged: (value) => onChanged(
+                    settings.copyWith(allowNetworkRecognition: value),
                   ),
                 ),
               ],
@@ -155,8 +182,8 @@ class SettingsFilterSheet extends StatelessWidget {
                   secondary: const Icon(Icons.cameraswitch_outlined),
                   title: const Text('Use front camera'),
                   value: settings.isFrontCamera,
-                  onChanged: (v) => onChanged(
-                    settings.copyWith(isFrontCamera: v),
+                  onChanged: (value) => onChanged(
+                    settings.copyWith(isFrontCamera: value),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -199,21 +226,16 @@ class _SectionLabel extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        children: [
-          Icon(icon, size: 20),
-          const SizedBox(width: 10),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Row(
+      children: [
+        Icon(icon, size: 20),
+        const SizedBox(width: 10),
+        Text(label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      ],
+    ),
+  );
 }
 
 class _SettingLabel extends StatelessWidget {
@@ -223,13 +245,11 @@ class _SettingLabel extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, size: 18),
-        const SizedBox(width: 10),
-        Expanded(child: Text(label)),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Row(
+    children: [
+      Icon(icon, size: 18),
+      const SizedBox(width: 10),
+      Expanded(child: Text(label)),
+    ],
+  );
 }
