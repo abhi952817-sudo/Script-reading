@@ -19,6 +19,7 @@ class SpeechControllerService {
         );
     return const {
       'done',
+      'notlistening',
       'completed',
       'ended',
       'sessionended',
