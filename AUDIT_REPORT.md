@@ -650,3 +650,45 @@ The user requires two selectable, independent ways to advance the reading focus.
 - No GitHub Actions run was returned for the new branch at head `4819dea550fe26d80e8ad3ad1d2d4c2624969933` when checked; therefore no test, analyzer or APK-build pass is claimed for these new commits.
 - No physical Android device test has been performed for the new matched-clip foundation.
 - Continue implementation on `feature/unified-reading-recording-modes`; do not merge into `main` without exact-head CI, Android device verification and explicit user approval.
+
+
+---
+
+## Unified reading / matched recording implementation update — 2026-11-30
+
+### Branch identity and safety
+- The implementation branch is `feature/unified-reading-recording-modes`; the earlier technical audit note remains in this report on `docs/audit-report-2026-11-30`.
+- Current implementation head at this update: `4c937c9b1620e8b07195c1f91f00fe6a95e685d9`.
+- `main` remains at `0dd564c05c4c4f35a706bcde12edc6577c1200ff`; no merge or main-branch edit was performed.
+- The earlier `feature/matched-audio-video-recording` branch remains separate and untouched.
+
+### Implemented on the continuation branch
+- Exposed Camera Recording modes: `Normal Video` and `Strict Matched Clips`.
+- Added settings UI and persistence for 0–5 second pre-roll and post-roll (3 seconds by default) and original full-recording retention (ON by default).
+- Strict capture uses one saved camera+audio source file. It does not run the Flutter speech plugin as a second simultaneous microphone consumer.
+- Before strict recording starts, current teleprompter editor text is committed to the shared session so the matcher does not accidentally use stale script text.
+- Added Android-native processor under `voice_reader_camera/tool/android/MatchedRecordingProcessor.kt`, installed into the generated Android host by `tool/bootstrap_android.sh`.
+- Native path decodes source audio to disk-backed PCM, asks Android's on-device recognizer for timestamped segmented results via injected audio, and returns word timing segments. It does not create/use a new speech model and has no online fallback.
+- Added `MatchedLineAlignmentService`, which reuses the existing `StrictLineMatcherService`: complete exact lines are accepted; changed/extra/reordered attempts are rejected; incomplete attempts remain pending.
+- Added timestamp ranges for rejected/pending attempts and enhanced `MatchedClipPlanner` to expand accepted lines by pre/post-roll, merge overlapping windows, then subtract rejected/pending ranges even when they fall inside the context buffers.
+- Added Media3 Transformer export from the same source and same selected windows into (1) matched MP4 with corresponding audio and (2) a separate clean-audio M4A. The original is preserved by default and is removed only after both output files are checked and finalized when the user opts out.
+- Recording Library lists clean audio separately; users can play/seek, share and delete it.
+- Added regression tests for exact timed line alignment, pending/rejected word handling, rejected-range exclusion from buffers, and audio-library operations.
+- Updated `voice_reader_camera/README.md` with branch status, device/API constraints and verification checklist.
+
+### Important implementation boundary — do not overstate buffering
+- This implementation is **disk-backed post-capture processing**, not a live circular/ring buffer. The full source recording is retained on disk while recognition and export run; the final output is cut to accepted-line windows. This reduces video RAM use but uses more temporary storage than a bounded live ring buffer.
+- Strict matching and clip generation occur **after the user stops recording**. There is no live accept/reject progress UI during capture.
+- Android 14 / API 34+ and an installed on-device recognizer that supports injected PCM, segmented results and word-level timestamps are required. Android/provider capabilities vary; if unavailable, the processor fails closed and keeps the original recording rather than using online or approximate transcript timing.
+- Android's word timestamp is a word-start offset, not a guaranteed phoneme/word-end duration. Current code uses a bounded 500 ms tail after the last recognized word start before applying post-roll. Exact zero-post-roll word endings therefore require handset/provider validation or a better end-of-speech boundary source; do not claim sample-accurate cuts from unit tests alone.
+- A successful Flutter test/CI build is not proof of real A/V sync, recognizer segment support, clip-boundary quality, storage behavior or camera behavior on the target Android device.
+
+### Latest exact-head automated verification
+- CI run: [46365864419](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46365864419), exact head `4c937c9b1620e8b07195c1f91f00fe6a95e685d9`.
+- At the time of this report update: Android project generation succeeded; Flutter Analyze succeeded; all unit tests succeeded; ARM64 release APK build was still in progress; APK artifact upload had not yet run.
+- Do not mark native APK build as passed until that exact-head run completes successfully.
+- Physical Android verification remains outstanding: check Hindi and English on-device language packs, injected local audio/timestamp segment behavior, full-line accept/reject/retry cases, pre/post-roll, rejected-range removal, A/V sync, audio-only playback, low storage, long recordings, and app lifecycle interruptions.
+
+### Current disposition
+- Implementation is substantially integrated on `feature/unified-reading-recording-modes`, but **not ready to merge** while the ARM64 build and physical-device checks remain incomplete.
+- `main` remains unchanged. Do not merge or delete branches without explicit user approval.
