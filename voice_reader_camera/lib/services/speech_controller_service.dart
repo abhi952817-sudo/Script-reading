@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:speech_to_text/speech_to_text.dart';
 
+import '../utils/speech_locale_resolver.dart';
+
 class SpeechControllerService {
   final SpeechToText _speech = SpeechToText();
   bool _initialized = false;
@@ -9,6 +11,20 @@ class SpeechControllerService {
   int _requestGeneration = 0;
   Future<void> _operationQueue = Future<void>.value();
   void Function(String status)? _statusListener;
+
+  static bool isSessionEndedStatus(String status) {
+    final normalized = status.trim().toLowerCase().replaceAll(
+          RegExp(r'[^a-z]'),
+          '',
+        );
+    return const {
+      'done',
+      'completed',
+      'ended',
+      'sessionended',
+      'speechended',
+    }.contains(normalized);
+  }
 
   Future<T> _serialize<T>(Future<T> Function() operation) {
     final completer = Completer<T>();
@@ -26,7 +42,9 @@ class SpeechControllerService {
     if (_initialized) return Future<bool>.value(true);
     return _initializing ??= _speech
         .initialize(
-          onError: (error) => _statusListener?.call('Speech error: ${error.errorMsg}'),
+          onError: (error) => _statusListener?.call(
+            'Speech error: ${error.errorMsg}',
+          ),
           onStatus: (status) => _statusListener?.call(status),
         )
         .then((ready) {
@@ -36,33 +54,60 @@ class SpeechControllerService {
         .whenComplete(() => _initializing = null);
   }
 
+  Future<String?> _resolveAvailableLocale(String preferredLocaleId) async {
+    final locales = await _speech.locales();
+    final systemLocale = await _speech.systemLocale();
+    return SpeechLocaleResolver.resolve(
+      preferredLocaleId: preferredLocaleId,
+      availableLocaleIds: locales.map((locale) => locale.localeId).toList(),
+      systemLocaleId: systemLocale?.localeId,
+    );
+  }
+
   Future<bool> startListening({
     required String localeId,
     required bool allowNetworkRecognition,
     required void Function(String text, bool isFinal) onResult,
     void Function(String status)? onStatus,
   }) async {
-    // A newer start/stop request invalidates any older asynchronous startup.
     final generation = ++_requestGeneration;
     _statusListener = onStatus;
-    final ready = await initialize();
+
+    bool ready;
+    try {
+      ready = await initialize();
+    } catch (error) {
+      if (generation == _requestGeneration) {
+        _statusListener?.call('Speech service initialization failed: $error');
+      }
+      return false;
+    }
     if (generation != _requestGeneration) return false;
     if (!ready) {
       _statusListener?.call(
-        'Speech service unavailable. Check that Google Speech Services is enabled.',
+        'Speech recognition is unavailable. Check microphone permission and the device speech service.',
       );
       return false;
     }
 
     try {
+      final resolvedLocale = await _resolveAvailableLocale(localeId);
+      if (generation != _requestGeneration) return false;
+      if (resolvedLocale == null) {
+        _statusListener?.call(
+          'The selected language ($localeId) is not available in the installed speech-recognition services. Install its language pack or choose another supported language.',
+        );
+        return false;
+      }
+
       final started = await _serialize(() async {
         if (generation != _requestGeneration) return false;
         await _speech.listen(
           listenOptions: SpeechListenOptions(
-            localeId: localeId,
+            localeId: resolvedLocale,
             // Local-only is the privacy-preserving default. When the user
-            // explicitly enables this setting, Android's speech provider may
-            // use its network-backed recognizer when local recognition is absent.
+            // explicitly enables network recognition, the provider may use
+            // its network-backed recognizer if available.
             onDevice: !allowNetworkRecognition,
             partialResults: true,
             listenMode: ListenMode.dictation,
@@ -87,7 +132,7 @@ class SpeechControllerService {
         _statusListener?.call(
           allowNetworkRecognition
               ? 'Speech recognition could not start: $error'
-              : 'On-device recognition unavailable. Enable network recognition or install the Hindi offline language pack.',
+              : 'On-device recognition is unavailable for $localeId. Enable network recognition or install the language pack.',
         );
       }
       return false;
