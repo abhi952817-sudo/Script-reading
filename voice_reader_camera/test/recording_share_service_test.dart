@@ -30,7 +30,7 @@ void main() {
     ShareParams? captured;
     final service = RecordingShareService(shareAction: (params) async { captured = params; });
     await service.share(file, subject: 'Voice Reader recording', title: 'Share recording');
-    expect(captured!.files.single.path, file.path);
+    expect(captured!.files!.single.path, file.path);
     expect(captured!.subject, 'Voice Reader recording');
     expect(captured!.title, 'Share recording');
   });
