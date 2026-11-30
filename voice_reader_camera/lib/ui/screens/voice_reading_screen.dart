@@ -8,9 +8,14 @@ import '../../services/speech_controller_service.dart';
 import '../widgets/scrolling_script_view.dart';
 import '../widgets/settings_filter_sheet.dart';
 class VoiceReadingScreen extends StatefulWidget{const VoiceReadingScreen({super.key});@override State<VoiceReadingScreen> createState()=>_VoiceReadingScreenState();}
-class _VoiceReadingScreenState extends State<VoiceReadingScreen>{
+class _VoiceReadingScreenState extends State<VoiceReadingScreen> with WidgetsBindingObserver{
  final ReaderSessionController _session=ReaderSessionController();final SpeechControllerService _speech=SpeechControllerService();final TextEditingController _editor=TextEditingController();bool _restarting=false;Timer? _scriptEditDebounce;
- @override void initState(){super.initState();_restore();}
+ @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);_restore();}
+ @override void didChangeAppLifecycleState(AppLifecycleState state){
+  if(state==AppLifecycleState.inactive||state==AppLifecycleState.paused||state==AppLifecycleState.hidden){
+   if(_session.isListening){_session.setListeningState(false,status:'Voice matching paused while app is in background');unawaited(_speech.stopListening());}
+  }
+ }
  Future<void> _restore() async{await _session.initialize();if(!mounted)return;_editor.text=_session.lastScriptText;setState((){});}
  Future<void> _pick() async{final r=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['txt']);if(r==null||r.files.isEmpty)return;final p=r.files.first.path;if(p==null){_session.setStatusMessage('Could not access the selected TXT file');return;}await _commitPendingScript();await _session.loadScriptFromPath(p);_editor.text=_session.lastScriptText;}
  Future<void> _listen() async{final ok=await _speech.startListening(localeId:_session.settings.localeId,allowNetworkRecognition:_session.settings.allowNetworkRecognition,onResult:(t,_)=>_session.onSpeechTranscript(t),onStatus:(s){if(s=='done'&&mounted&&_session.isListening)unawaited(_restart());if(mounted&&(s.startsWith('Speech error:')||s.startsWith('Speech recognition could not start')||s.startsWith('On-device recognition unavailable')))_session.setListeningState(false,status:s);});if(!ok&&mounted)_session.setListeningState(false,status:'Voice recognition unavailable. Check language and speech service.');}
