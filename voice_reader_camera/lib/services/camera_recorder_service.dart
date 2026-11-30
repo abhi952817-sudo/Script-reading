@@ -121,7 +121,12 @@ class CameraRecorderService {
     final destination = savedFile.path;
     if (filterPreset == CameraFilterPreset.none) return destination;
 
-    final filteredPath = '$destination.filtered.mp4';
+    // Keep in-progress exports outside the library's top-level scan so a
+    // process interruption cannot make an incomplete MP4 look like a saved video.
+    final processingDirectory = Directory('${savedFile.parent.path}/.processing');
+    await processingDirectory.create(recursive: true);
+    final filteredPath =
+        '${processingDirectory.path}/${savedFile.uri.pathSegments.last}.filtered.mp4';
     final backupPath = '$destination.original.tmp';
     try {
       await _videoFilterExportService.applyFilter(
