@@ -7,6 +7,7 @@ import '../models/recording_session.dart';
 import '../models/script_token.dart';
 import '../services/local_app_storage.dart';
 import '../services/script_loader_service.dart';
+import '../services/strict_line_matcher_service.dart';
 import '../services/voice_matcher_service.dart';
 
 class ReaderSessionController extends ChangeNotifier {
@@ -15,6 +16,7 @@ class ReaderSessionController extends ChangeNotifier {
 
   final ScriptLoaderService _scriptLoader = ScriptLoaderService();
   final LocalAppStorage _localStorage;
+  final StrictLineMatcherService _strictLineMatcher = const StrictLineMatcherService();
 
   List<ScriptToken> _tokens = const [];
   int _currentIndex = 0;
@@ -219,6 +221,52 @@ class ReaderSessionController extends ChangeNotifier {
     }
     _notifyIfAlive();
   }
+
+  /// Strict complete-line recognition path for matched-recording sessions.
+  /// This is deliberately separate from progressive Voice Reading matching.
+  StrictLineMatchResult onStrictLineTranscript(
+    String transcript, {
+    bool isFinal = true,
+  }) {
+    _liveTranscript = transcript;
+    final result = _strictLineMatcher.matchNextLine(
+      transcript: transcript,
+      tokens: _tokens,
+      currentIndex: _currentIndex,
+      isFinal: isFinal,
+    );
+
+    if (_disposed) return result;
+    _isLiveMatchPreview = false;
+
+    if (result.status == StrictLineMatchStatus.accepted) {
+      final now = DateTime.now();
+      final newLogs = List<MatchedWordLog>.from(_activeSession?.logs ?? const []);
+      for (var index = result.lineStartIndex; index < result.lineEndIndex; index++) {
+        newLogs.add(MatchedWordLog(
+          wordIndex: index,
+          word: _tokens[index].rawText,
+          timestamp: now,
+        ));
+      }
+      _currentIndex = result.lineEndIndex;
+      _displayIndex = result.lineEndIndex > 0 ? result.lineEndIndex - 1 : 0;
+      if (_activeSession != null) {
+        _activeSession = _activeSession!.copyWith(logs: newLogs);
+      }
+      _statusMessage = 'Complete line matched';
+    } else if (result.status == StrictLineMatchStatus.rejected) {
+      _displayIndex = result.lineStartIndex;
+      _statusMessage = 'Line not accepted. Read the complete line again.';
+    } else if (result.status == StrictLineMatchStatus.pending) {
+      _displayIndex = result.lineStartIndex;
+      _statusMessage = 'Waiting for the complete line match…';
+    }
+
+    _notifyIfAlive();
+    return result;
+  }
+
   @override
   void dispose() {
     if (_disposed) return;
