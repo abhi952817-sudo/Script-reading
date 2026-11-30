@@ -12,16 +12,19 @@ class SimpleReadingScreen extends StatefulWidget {
   State<SimpleReadingScreen> createState() => _SimpleReadingScreenState();
 }
 
-class _SimpleReadingScreenState extends State<SimpleReadingScreen>\n    with WidgetsBindingObserver {
+class _SimpleReadingScreenState extends State<SimpleReadingScreen>
+    with WidgetsBindingObserver {
   final ReaderSessionController _session = ReaderSessionController();
   final TextEditingController _editor = TextEditingController();
   final ScrollController _scroll = ScrollController();
   Timer? _timer;
-  bool _running = false;\n  bool _resumeAfterBackground = false;
+  bool _running = false;
+  bool _resumeAfterBackground = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _restore();
   }
 
@@ -149,6 +152,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>\n    with Wid
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _session.dispose();
     _editor.dispose();
