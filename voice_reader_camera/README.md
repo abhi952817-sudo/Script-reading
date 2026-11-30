@@ -200,3 +200,28 @@ Physical target-device testing is still required on the intended POCO M6 5G / An
 - Camera Recording is stopped and saved when the camera screen receives a background lifecycle event. Camera preview is disposed and reinitialized on resume.
 - Camera plugin output is treated as temporary cache data. `RecordingFileStore` verifies the copied byte length in the app-private `Documents/recordings` directory before exposing the final path or deleting the temporary source. Partial copies are not listed as recordings.
 - Android may terminate an app process without delivering a final lifecycle callback. A recording interrupted by process death cannot be guaranteed recoverable by Dart lifecycle handling; physical-device tests must verify the actual camera plugin/device behavior.
+
+## Phase 2 progress ledger — Script Fidelity and Rendering (2026-11-30)
+
+This section records the Phase 2 work inherited and present on `feature/unified-reading-recording-modes`. It does not replace the detailed historical audit in `docs/audit-report-2026-11-30`.
+
+### Implemented in the current branch
+
+- **AND-010 — Paragraph/newline preservation:** script tokens retain newline metadata (including CRLF handling); normal and Focus Line rendering preserve line and paragraph spacing without changing token order/indexes. Parser regression tests cover newline and whitespace cases.
+- **AND-009 — Long-script rendering:** normal reading and Focus Line use lazy/chunked rendering rather than eagerly creating a widget/key for every word. Focus blocks are cached and the active block is located efficiently, while preserving current-word following and tap-to-seek behavior.
+- **AND-011 — Focus layout and controls (implemented portions):** layout measurement accounts for available width and Android text scaling; settings support a persisted 1–10 Focus Word Count, independent font size and font weight; active-word emphasis uses text styling rather than a filled background. Regression tests cover settings independence, focus rendering and strict-line matching foundations.
+- Existing reading/session token indexing and the shared settings persistence path are retained.
+
+### Phase 2 work still open — do not mark the phase complete
+
+- The explicit, persisted choice between **Voice Matching progression** and **speed-based Auto-scroll progression** must be checked and completed if absent. The two mechanisms must be mutually exclusive; selecting Voice Matching must never silently fall back to timer-based scrolling when speech is paused, unavailable or unmatched.
+- Add/confirm regression coverage for confirmed speech advancing, interim/unmatched speech not advancing, paused matching staying stationary, speed mode advancing without speech, and switching modes without resetting Focus Word Count, font size or scroll speed.
+- Physical Android verification remains pending for long Hindi/English scripts, paragraph fidelity, 1–10 focus words, system font scaling, narrow/wide layouts, orientation changes, tap-to-seek, auto-scroll and voice-driven progression on the target POCO M6 5G / Android 15 / HyperOS 2. CI does not replace these device checks.
+
+### Exact-head automated verification
+
+- Current branch head at this update: `5c50d8c9c11dde41f8ff0fe5eb08b49164df4521`.
+- GitHub Actions run [46424330237](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46424330237) completed with **success** on that exact head. Flutter analysis, unit tests, ARM64 release APK build and artifact upload passed.
+- This is automated CI evidence only; it is not evidence of physical-device verification.
+- Main remains unchanged; this work stays on `feature/unified-reading-recording-modes`.
+
