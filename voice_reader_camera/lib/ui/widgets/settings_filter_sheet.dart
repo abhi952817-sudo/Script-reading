@@ -16,6 +16,11 @@ class SettingsFilterSheet extends StatelessWidget {
   final bool showCameraSettings;
   final bool showVoiceSettings;
 
+  String _progressionModeLabel(ReaderProgressionMode mode) => switch (mode) {
+        ReaderProgressionMode.voiceMatching => 'Voice Matching',
+        ReaderProgressionMode.speedAutoScroll => 'Speed-based Auto-scroll',
+      };
+
   String _fontWeightLabel(ReaderFontWeight weight) => switch (weight) {
         ReaderFontWeight.light => 'Light',
         ReaderFontWeight.normal => 'Normal',
@@ -88,6 +93,32 @@ class SettingsFilterSheet extends StatelessWidget {
                 divisions: 11,
                 value: settings.lineHeight.clamp(1.1, 2.2).toDouble(),
                 onChanged: (value) => onChanged(settings.copyWith(lineHeight: value)),
+              ),
+              DropdownButtonFormField<ReaderProgressionMode>(
+                initialValue: settings.progressionMode,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Reading progression mode',
+                  prefixIcon: Icon(Icons.play_circle_outline),
+                ),
+                items: ReaderProgressionMode.values
+                    .map((mode) => DropdownMenuItem(
+                          value: mode,
+                          child: Text(_progressionModeLabel(mode)),
+                        ))
+                    .toList(),
+                onChanged: (mode) {
+                  if (mode != null) {
+                    onChanged(settings.copyWith(progressionMode: mode));
+                  }
+                },
+              ),
+              const Padding(
+                padding: EdgeInsets.only(top: 6, bottom: 8),
+                child: Text(
+                  'Voice Matching advances only on confirmed speech matches. Speed-based Auto-scroll advances independently of the microphone.',
+                  style: TextStyle(fontSize: 12),
+                ),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,

@@ -250,6 +250,7 @@ void main() {
         focusLineMode: true,
         focusWordCount: 8,
         fontWeight: ReaderFontWeight.bold,
+        progressionMode: ReaderProgressionMode.voiceMatching,
       ),
     );
 
@@ -264,6 +265,7 @@ void main() {
     expect(nextLaunch.settings.focusLineMode, true);
     expect(nextLaunch.settings.focusWordCount, 8);
     expect(nextLaunch.settings.fontWeight, ReaderFontWeight.bold);
+    expect(nextLaunch.settings.progressionMode, ReaderProgressionMode.voiceMatching);
     controller.dispose();
     nextLaunch.dispose();
   });

@@ -19,6 +19,7 @@ class LocalAppStorage {
   static const _focusWordCountKey = 'focus_word_count';
   static const _fontWeightKey = 'reader_font_weight';
   static const _matchedRecordingModeKey = 'matched_recording_mode';
+  static const _progressionModeKey = 'reader_progression_mode';
   static const _preRollSecondsKey = 'matched_recording_pre_roll_seconds';
   static const _postRollSecondsKey = 'matched_recording_post_roll_seconds';
   static const _retainOriginalRecordingKey = 'retain_original_recording';
@@ -46,6 +47,10 @@ class LocalAppStorage {
     final recordingModeIndex = await _preferences.getInt(_matchedRecordingModeKey) ?? 0;
     final safeRecordingModeIndex = recordingModeIndex
         .clamp(0, MatchedRecordingMode.values.length - 1).toInt();
+    final progressionModeIndex = await _preferences.getInt(_progressionModeKey) ??
+        ReaderProgressionMode.speedAutoScroll.index;
+    final safeProgressionModeIndex = progressionModeIndex
+        .clamp(0, ReaderProgressionMode.values.length - 1).toInt();
     final fontWeightIndex = await _preferences.getInt(_fontWeightKey) ?? 1;
     final safeFontWeightIndex =
         fontWeightIndex.clamp(0, ReaderFontWeight.values.length - 1).toInt();
@@ -60,6 +65,7 @@ class LocalAppStorage {
       focusContentMode: legacyFocusMode,
       focusWordCount: focusWordCount,
       matchedRecordingMode: MatchedRecordingMode.values[safeRecordingModeIndex],
+      progressionMode: ReaderProgressionMode.values[safeProgressionModeIndex],
       preRollSeconds: await _preferences.getInt(_preRollSecondsKey) ?? 3,
       postRollSeconds: await _preferences.getInt(_postRollSecondsKey) ?? 3,
       retainOriginalRecording:
@@ -84,6 +90,7 @@ class LocalAppStorage {
     await _preferences.setInt(_focusContentModeKey, settings.focusContentMode.index);
     await _preferences.setInt(_focusWordCountKey, settings.focusWordCount);
     await _preferences.setInt(_matchedRecordingModeKey, settings.matchedRecordingMode.index);
+    await _preferences.setInt(_progressionModeKey, settings.progressionMode.index);
     await _preferences.setInt(_preRollSecondsKey, settings.preRollSeconds);
     await _preferences.setInt(_postRollSecondsKey, settings.postRollSeconds);
     await _preferences.setBool(

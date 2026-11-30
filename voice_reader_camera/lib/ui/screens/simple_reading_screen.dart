@@ -84,7 +84,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   }
 
   void _start() {
-    if (_session.tokens.isEmpty || _running) return;
+    if (_session.tokens.isEmpty || _running ||
+        _session.settings.progressionMode != ReaderProgressionMode.speedAutoScroll) return;
     if (!_session.settings.focusLineMode && !_scroll.hasClients) return;
     setState(() => _running = true);
 
@@ -126,6 +127,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     final previous = _session.settings;
     final restart = _running &&
         (previous.focusLineMode != nextSettings.focusLineMode ||
+            previous.progressionMode != nextSettings.progressionMode ||
             previous.autoScrollSpeed != nextSettings.autoScrollSpeed ||
             previous.autoScrollEnabled != nextSettings.autoScrollEnabled);
     if (restart) _pause();

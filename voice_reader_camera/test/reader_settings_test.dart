@@ -91,6 +91,25 @@ void main() {
     expect(safe.focusWordCount, 7);
   });
 
+  test('progression mode copies independently of display and recording preferences', () {
+    const original = ReaderSettings(
+      fontSize: 34,
+      autoScrollSpeed: 61,
+      focusWordCount: 7,
+      matchedRecordingMode: MatchedRecordingMode.strictMatchedClips,
+    );
+    final voice = original.copyWith(
+      progressionMode: ReaderProgressionMode.voiceMatching,
+    );
+    expect(voice.progressionMode, ReaderProgressionMode.voiceMatching);
+    expect(voice.fontSize, 34);
+    expect(voice.autoScrollSpeed, 61);
+    expect(voice.focusWordCount, 7);
+    expect(voice.matchedRecordingMode, MatchedRecordingMode.strictMatchedClips);
+    expect(voice.copyWith(progressionMode: ReaderProgressionMode.speedAutoScroll)
+        .progressionMode, ReaderProgressionMode.speedAutoScroll);
+  });
+
   test('normal video remains the backwards-compatible default', () {
     const settings = ReaderSettings();
     expect(settings.matchedRecordingMode, MatchedRecordingMode.normalVideo);
