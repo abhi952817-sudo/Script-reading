@@ -17,11 +17,11 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen> with WidgetsBin
   }
  }
  Future<void> _restore() async{await _session.initialize();if(!mounted)return;_editor.text=_session.lastScriptText;setState((){});}
- Future<void> _pick() async{final r=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['txt']);if(r==null||r.files.isEmpty)return;final p=r.files.first.path;if(p==null){_session.setStatusMessage('Could not access the selected TXT file');return;}await _commitPendingScript();await _session.loadScriptFromPath(p);_editor.text=_session.lastScriptText;}
+ Future<void> _pick() async{final r=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['txt']);if(!mounted||r==null||r.files.isEmpty)return;final p=r.files.first.path;if(p==null){_session.setStatusMessage('Could not access the selected TXT file');return;}await _commitPendingScript();if(!mounted)return;await _session.loadScriptFromPath(p);if(!mounted)return;_editor.text=_session.lastScriptText;}
  Future<void> _listen() async{final ok=await _speech.startListening(localeId:_session.settings.localeId,allowNetworkRecognition:_session.settings.allowNetworkRecognition,onResult:(t,isFinal)=>_session.onSpeechTranscript(t,isFinal:isFinal),onStatus:(s){if(s=='done'&&mounted&&_session.isListening)unawaited(_restart());if(mounted&&(s.startsWith('Speech error:')||s.startsWith('Speech recognition could not start')||s.startsWith('On-device recognition unavailable')))_session.setListeningState(false,status:s);});if(!ok&&mounted)_session.setListeningState(false,status:'Voice recognition unavailable. Check language and speech service.');}
  Future<void> _restart() async{if(_restarting)return;_restarting=true;try{await Future<void>.delayed(const Duration(milliseconds:250));if(mounted&&_session.isListening)await _listen();}finally{_restarting=false;}}
  Future<void> _commitPendingScript() async{_scriptEditDebounce?.cancel();if(_editor.text!=_session.lastScriptText)await _session.loadScriptFromText(_editor.text);}
- Future<void> _toggle() async{await _commitPendingScript();if(_session.isListening){_session.setListeningState(false,status:'Voice matching paused');await _speech.stopListening();return;}final p=await Permission.microphone.request();if(!p.isGranted){_session.setStatusMessage('Microphone permission is required');return;}_session.setListeningState(true,status:'Starting voice matching…');await _listen();}
+ Future<void> _toggle() async{await _commitPendingScript();if(!mounted)return;if(_session.isListening){_session.setListeningState(false,status:'Voice matching paused');await _speech.stopListening();return;}final p=await Permission.microphone.request();if(!p.isGranted){_session.setStatusMessage('Microphone permission is required');return;}_session.setListeningState(true,status:'Starting voice matching…');await _listen();}
  Future<void> _onSettingsChanged(ReaderSettings updated) async {
   final previous = _session.settings;
   final restartSpeech = _session.isListening &&
@@ -54,7 +54,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen> with WidgetsBin
  if(_session.liveTranscript.isNotEmpty)
   Padding(padding:const EdgeInsets.fromLTRB(12,4,12,8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
    Text('Heard: ${_session.liveTranscript}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:13)),
-   Text(_session.currentIndex>0?'${_session.isLiveMatchPreview?'Live match':'Matched'}: ${_session.tokens[_session.currentIndex-1].rawText}':'No script word matched yet',maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12,color:Colors.lightBlueAccent)),
+   Text((_session.isLiveMatchPreview||_session.confirmedIndex>0)?'${_session.isLiveMatchPreview?'Live match':'Matched'}: ${_session.tokens[_session.currentIndex].rawText}':'No script word matched yet',maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12,color:Colors.lightBlueAccent)),
   ])),
  Expanded(child:ScrollingScriptView(tokens:_session.tokens,currentIndex:_session.currentIndex,settings:_session.settings,onTapWord:_session.jumpToIndex))
  ]))));
