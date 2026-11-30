@@ -12,17 +12,32 @@ class SimpleReadingScreen extends StatefulWidget {
   State<SimpleReadingScreen> createState() => _SimpleReadingScreenState();
 }
 
-class _SimpleReadingScreenState extends State<SimpleReadingScreen> {
+class _SimpleReadingScreenState extends State<SimpleReadingScreen>\n    with WidgetsBindingObserver {
   final ReaderSessionController _session = ReaderSessionController();
   final TextEditingController _editor = TextEditingController();
   final ScrollController _scroll = ScrollController();
   Timer? _timer;
-  bool _running = false;
+  bool _running = false;\n  bool _resumeAfterBackground = false;
 
   @override
   void initState() {
     super.initState();
     _restore();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _resumeAfterBackground = _running;
+      _pause();
+    } else if (state == AppLifecycleState.resumed && _resumeAfterBackground) {
+      _resumeAfterBackground = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _start();
+      });
+    }
   }
 
   Future<void> _restore() async {
