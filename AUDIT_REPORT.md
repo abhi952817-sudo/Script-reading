@@ -569,3 +569,15 @@ The user clarified that Focus Line must provide a **word-count range adjuster**,
 - Scope this as a Phase 2 AND-011 enhancement. Do not change voice matching semantics or scoring/other unrelated features.
 - Implementation is not yet complete; do not mark AND-011 complete until code review, regression tests, CI on the exact head, and required Android device verification are done.
 
+
+
+### Additional confirmed scrolling-mode requirement — Phase 2
+The user requires two selectable, independent ways to advance the reading focus. Add a clear mode selector/toggle in the reading controls/settings and persist the selected mode through the existing settings storage:
+1. **Voice Matching mode:** the current focus/highlight and reading position advance only after a confirmed speech-to-script match. While speech is unmatched, paused, unavailable, or only an interim/unconfirmed recognition result, do not advance the focus automatically. Preserve the existing voice matcher, token-index semantics, and confirmed/final-result behavior. The user must explicitly enable this mode; request microphone permission only when they start voice matching.
+2. **Speed-based Auto-scroll mode:** advance according to the user's configured auto-scroll speed, independently of speech recognition. It must work without microphone permission or speech recognition.
+- Switching modes must not reset the selected Focus Word Count (1–10), font size, or auto-scroll speed.
+- Keep ordinary Play/Pause behavior clear. Do not run the timer-based auto-scroll concurrently with voice-matched progression; the two advancement mechanisms must be mutually exclusive.
+- If voice matching is selected but the user has not started matching or microphone/speech recognition is unavailable, keep the current focus stationary and show a clear status/control to start or resume matching; never silently fall back to speed-based scrolling.
+- Include tests for confirmed match advancement, unmatched/interim result not advancing, pause/no-match staying stationary, speed mode advancing without speech, and switching modes without resetting other settings.
+- This requirement is part of Phase 2, coordinated with AND-011 and the reading-session controls. It is a requirement only at this point; implementation and verification remain pending.
+
