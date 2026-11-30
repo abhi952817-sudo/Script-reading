@@ -88,6 +88,69 @@ void main() {
     });
   });
 
+  group('Recoverable speech errors', () {
+    test('treats no-match and speech timeout as recoverable Android session errors', () {
+      expect(
+        SpeechControllerService.isRecoverableError(
+          errorMessage: 'error_no_match',
+          permanent: true,
+        ),
+        isTrue,
+      );
+      expect(
+        SpeechControllerService.isRecoverableError(
+          errorMessage: 'error_speech_timeout',
+          permanent: true,
+        ),
+        isTrue,
+      );
+    });
+
+    test('treats network timeout and recognizer busy as recoverable', () {
+      expect(
+        SpeechControllerService.isRecoverableError(
+          errorMessage: 'error_network_timeout',
+          permanent: true,
+        ),
+        isTrue,
+      );
+      expect(
+        SpeechControllerService.isRecoverableError(
+          errorMessage: 'error_busy',
+          permanent: true,
+        ),
+        isTrue,
+      );
+    });
+
+    test('keeps permission and unsupported-language errors fatal', () {
+      expect(
+        SpeechControllerService.isRecoverableError(
+          errorMessage: 'error_permission',
+          permanent: true,
+        ),
+        isFalse,
+      );
+      expect(
+        SpeechControllerService.isRecoverableError(
+          errorMessage: 'error_language_unavailable',
+          permanent: true,
+        ),
+        isFalse,
+      );
+    });
+
+    test('honors a platform-marked transient error', () {
+      expect(
+        SpeechControllerService.isRecoverableError(
+          errorMessage: 'error_retry',
+          permanent: false,
+        ),
+        isTrue,
+      );
+    });
+  });
+
   group('Speech session completion status', () {
     test('recognizes the plugin completion status after final results', () {
       expect(SpeechControllerService.isSessionCompletedStatus('done'), isTrue);
