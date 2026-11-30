@@ -168,8 +168,10 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 class MainActivity : FlutterActivity() {
+    private val activeTransformers = ConcurrentHashMap<String, Transformer>()
     companion object {
         private const val CHANNEL = "com.voicereader/video_filter"
     }
@@ -238,6 +240,7 @@ class MainActivity : FlutterActivity() {
                         composition: Composition,
                         exportResult: ExportResult
                     ) {
+                        activeTransformers.remove(output.absolutePath)
                         runOnUiThread { result.success(output.absolutePath) }
                     }
 
@@ -246,6 +249,7 @@ class MainActivity : FlutterActivity() {
                         exportResult: ExportResult,
                         exportException: ExportException
                     ) {
+                        activeTransformers.remove(output.absolutePath)
                         runOnUiThread {
                             result.error(
                                 "EXPORT_FAILED",
@@ -256,8 +260,10 @@ class MainActivity : FlutterActivity() {
                     }
                 })
                 .build()
+            activeTransformers[output.absolutePath] = transformer
             transformer.start(editedItem, output.absolutePath)
         } catch (error: Exception) {
+            activeTransformers.remove(output.absolutePath)
             result.error("EXPORT_START_FAILED", error.message ?: "Could not start video export", null)
         }
     }
