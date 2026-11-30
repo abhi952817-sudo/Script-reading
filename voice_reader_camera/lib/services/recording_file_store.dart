@@ -14,8 +14,15 @@ class RecordingFileStore {
 
   final Future<Directory> Function() _documentsDirectoryProvider;
   final int Function() _timestampProvider;
+  int _allocationSequence = 0;
 
   static int _defaultTimestamp() => DateTime.now().microsecondsSinceEpoch;
+
+  String _nextAllocationStamp() {
+    final stamp = _timestampProvider().toString();
+    final sequence = _allocationSequence++;
+    return sequence == 0 ? stamp : stamp + '_' + sequence.toString();
+  }
 
   Future<Directory> getRecordingsDirectory() async {
     final documents = await _documentsDirectoryProvider();
@@ -29,12 +36,12 @@ class RecordingFileStore {
     final recordings = await getRecordingsDirectory();
     final processing = Directory(recordings.path + '/.processing');
     await processing.create(recursive: true);
-    final stamp = _timestampProvider();
+    final stamp = _nextAllocationStamp();
     var attempt = 0;
     while (true) {
       final suffix = attempt == 0 ? '' : '_' + attempt.toString();
       final candidate = Directory(
-        processing.path + '/' + prefix + '_' + stamp.toString() + suffix,
+        processing.path + '/' + prefix + '_' + stamp + suffix,
       );
       if (!await candidate.exists()) {
         await candidate.create();
@@ -53,12 +60,12 @@ class RecordingFileStore {
     final recordings = await getRecordingsDirectory();
     final processing = Directory(recordings.path + '/.processing');
     await processing.create(recursive: true);
-    final stamp = _timestampProvider();
+    final stamp = _nextAllocationStamp();
     var attempt = 0;
     while (true) {
       final suffix = attempt == 0 ? '' : '_' + attempt.toString();
       final candidate = File(
-        processing.path + '/' + prefix + '_' + stamp.toString() + suffix +
+        processing.path + '/' + prefix + '_' + stamp + suffix +
             '.' + extension.toLowerCase(),
       );
       if (!await candidate.exists() && !await File(candidate.path + '.partial').exists()) {
@@ -76,12 +83,12 @@ class RecordingFileStore {
     _validatePart(prefix, 'prefix', 40);
     _validateExtension(extension);
     final recordings = await getRecordingsDirectory();
-    final stamp = _timestampProvider();
+    final stamp = _nextAllocationStamp();
     var attempt = 0;
     while (true) {
       final suffix = attempt == 0 ? '' : '_' + attempt.toString();
       final candidate = File(
-        recordings.path + '/' + prefix + '_' + stamp.toString() + suffix +
+        recordings.path + '/' + prefix + '_' + stamp + suffix +
             '.' + extension.toLowerCase(),
       );
       if (!await candidate.exists() && !await File(candidate.path + '.partial').exists()) {
