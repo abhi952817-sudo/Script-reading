@@ -5,12 +5,14 @@ import 'package:speech_to_text/speech_to_text.dart';
 import '../utils/speech_locale_resolver.dart';
 
 class SpeechControllerService {
-  final SpeechToText _speech = SpeechToText();
-  bool _initialized = false;
-  Future<bool>? _initializing;
-  int _requestGeneration = 0;
-  Future<void> _operationQueue = Future<void>.value();
-  void Function(String status)? _statusListener;
+  // speech_to_text exposes a process-wide singleton. All screens must share
+  // its initialization, request generation and operation queue as well.
+  static final SpeechToText _speech = SpeechToText();
+  static bool _initialized = false;
+  static Future<bool>? _initializing;
+  static int _requestGeneration = 0;
+  static Future<void> _operationQueue = Future<void>.value();
+  static void Function(String status)? _statusListener;
 
   /// The speech_to_text plugin emits 'done' only after final results have
   /// been delivered. 'notListening' can arrive before the final transcript.
