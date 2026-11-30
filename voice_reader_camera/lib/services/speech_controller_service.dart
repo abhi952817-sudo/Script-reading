@@ -17,6 +17,23 @@ class SpeechControllerService {
   static bool isSessionCompletedStatus(String status) =>
       status.trim().toLowerCase() == 'done';
 
+  /// Android's speech plugin currently marks some session-level failures as
+  /// permanent even when the next recognition session can recover.
+  static bool isRecoverableError({
+    required String errorMessage,
+    required bool permanent,
+  }) {
+    if (!permanent) return true;
+    final message = errorMessage.trim().toLowerCase();
+    return const {
+      'error_no_match',
+      'error_speech_timeout',
+      'error_network_timeout',
+      'error_server_disconnected',
+      'error_busy',
+    }.any(message.contains);
+  }
+
   Future<T> _serialize<T>(Future<T> Function() operation) {
     final completer = Completer<T>();
     _operationQueue = _operationQueue.then((_) async {
@@ -33,9 +50,15 @@ class SpeechControllerService {
     if (_initialized) return Future<bool>.value(true);
     return _initializing ??= _speech
         .initialize(
-          onError: (error) => _statusListener?.call(
-            'Speech error: ${error.errorMsg}',
-          ),
+          onError: (error) {
+            final recoverable = isRecoverableError(
+              errorMessage: error.errorMsg,
+              permanent: error.permanent,
+            );
+            _statusListener?.call(
+              '${recoverable ? 'Speech warning' : 'Speech error'}: ${error.errorMsg}',
+            );
+          },
           onStatus: (status) => _statusListener?.call(status),
         )
         .then((ready) {
