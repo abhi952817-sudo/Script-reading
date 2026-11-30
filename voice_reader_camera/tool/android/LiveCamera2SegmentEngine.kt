@@ -181,6 +181,7 @@ class LiveCamera2SegmentEngine(
 
         try {
             resetSessionState()
+            setKeepScreenOn(true)
             segmentDirectory = directory
             keepOriginal = retainOriginal
             ringBufferMs = requestedRingBufferMs
@@ -1094,6 +1095,7 @@ class LiveCamera2SegmentEngine(
     }
 
     private fun releaseResources(deleteUncommitted: Boolean) {
+        setKeepScreenOn(false)
         recording = false
         active = false
         drainRunning.set(false)
@@ -1125,6 +1127,21 @@ class LiveCamera2SegmentEngine(
         cameraThread = null
         cameraHandler = null
         requestBuilder = null
+    }
+
+    /** Keep the display awake only while this native capture owns the camera. */
+    private fun setKeepScreenOn(enabled: Boolean) {
+        mainHandler.post {
+            try {
+                if (enabled) {
+                    activity.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                } else {
+                    activity.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
+            } catch (_: Exception) {
+                // Display policy must never prevent media finalization or recovery.
+            }
+        }
     }
 
     private fun safeDelete(file: File) {
