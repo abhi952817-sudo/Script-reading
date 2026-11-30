@@ -126,6 +126,22 @@ class ReaderSessionController extends ChangeNotifier {
     _notifyIfAlive();
   }
 
+  /// Advances exactly one focus word only when speed-based progression is active.
+  /// Returns false when the mode is voice matching or the script has ended.
+  bool advanceByAutoScroll() {
+    if (_disposed ||
+        _settings.progressionMode != ReaderProgressionMode.speedAutoScroll ||
+        _tokens.isEmpty ||
+        _currentIndex >= _tokens.length - 1) {
+      return false;
+    }
+    _currentIndex++;
+    _displayIndex = _currentIndex;
+    _isLiveMatchPreview = false;
+    _notifyIfAlive();
+    return true;
+  }
+
   void jumpToIndex(int index) {
     if (_disposed || _tokens.isEmpty) return;
     _currentIndex = index.clamp(0, _tokens.length - 1).toInt();
@@ -178,6 +194,12 @@ class ReaderSessionController extends ChangeNotifier {
   void onSpeechTranscript(String transcript, {bool isFinal = true}) {
     if (_disposed) return;
     _liveTranscript = transcript;
+    if (_settings.progressionMode != ReaderProgressionMode.voiceMatching) {
+      _displayIndex = _currentIndex > 0 ? _currentIndex - 1 : 0;
+      _isLiveMatchPreview = false;
+      _notifyIfAlive();
+      return;
+    }
     if (_tokens.isEmpty) {
       _displayIndex = 0;
       _notifyIfAlive();

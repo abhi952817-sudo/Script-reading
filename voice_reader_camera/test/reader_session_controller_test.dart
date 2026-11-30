@@ -7,7 +7,9 @@ import 'package:voice_reader_camera/services/strict_line_matcher_service.dart';
 
 class FakeLocalAppStorage implements LocalAppStorage {
   String? script;
-  ReaderSettings settings = const ReaderSettings();
+  ReaderSettings settings = const ReaderSettings(
+    progressionMode: ReaderProgressionMode.voiceMatching,
+  );
 
   @override
   Future<String?> loadLastScript() async => script;
@@ -67,6 +69,50 @@ void main() {
 
     expect(storage.script, 'Hello world');
     expect(controller.tokens.length, 2);
+    controller.dispose();
+  });
+
+  test('speed auto-scroll advances one word and stops at the end', () async {
+    final storage = FakeLocalAppStorage()
+      ..settings = const ReaderSettings(
+        progressionMode: ReaderProgressionMode.speedAutoScroll,
+      );
+    final controller = ReaderSessionController(localStorage: storage);
+    await controller.loadScriptFromText('one two three');
+
+    expect(controller.advanceByAutoScroll(), isTrue);
+    expect(controller.currentIndex, 1);
+    expect(controller.confirmedIndex, 1);
+    expect(controller.advanceByAutoScroll(), isTrue);
+    expect(controller.currentIndex, 2);
+    expect(controller.advanceByAutoScroll(), isFalse);
+    expect(controller.currentIndex, 2);
+    controller.dispose();
+  });
+
+  test('speed auto-scroll cannot advance in voice matching mode', () async {
+    final controller = ReaderSessionController(localStorage: FakeLocalAppStorage());
+    await controller.loadScriptFromText('one two three');
+
+    expect(controller.advanceByAutoScroll(), isFalse);
+    expect(controller.currentIndex, 0);
+    controller.dispose();
+  });
+
+  test('speech results cannot advance the cursor in speed auto-scroll mode', () async {
+    final storage = FakeLocalAppStorage()
+      ..settings = const ReaderSettings(
+        progressionMode: ReaderProgressionMode.speedAutoScroll,
+      );
+    final controller = ReaderSessionController(localStorage: storage);
+    await controller.loadScriptFromText('one two three');
+
+    controller.onSpeechTranscript('one two', isFinal: true);
+
+    expect(controller.confirmedIndex, 0);
+    expect(controller.currentIndex, 0);
+    expect(controller.advanceByAutoScroll(), isTrue);
+    expect(controller.confirmedIndex, 1);
     controller.dispose();
   });
 

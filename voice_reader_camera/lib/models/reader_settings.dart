@@ -15,6 +15,9 @@ enum FocusContentMode {
 /// Capture behavior for the camera recording screen.
 enum MatchedRecordingMode { normalVideo, strictMatchedClips }
 
+/// Determines which input is allowed to advance the reading position.
+enum ReaderProgressionMode { voiceMatching, speedAutoScroll }
+
 class ReaderSettings {
   final double fontSize, lineHeight, readFadeOpacity, autoScrollSpeed;
   final int lookAheadWindow;
@@ -22,6 +25,7 @@ class ReaderSettings {
   final int preRollSeconds, postRollSeconds;
   final bool retainOriginalRecording;
   final MatchedRecordingMode matchedRecordingMode;
+  final ReaderProgressionMode progressionMode;
   final ReaderFontWeight fontWeight;
   final String localeId;
   final CameraFilterPreset filterPreset;
@@ -42,6 +46,7 @@ class ReaderSettings {
     this.postRollSeconds = 3,
     this.retainOriginalRecording = true,
     this.matchedRecordingMode = MatchedRecordingMode.normalVideo,
+    this.progressionMode = ReaderProgressionMode.speedAutoScroll,
     this.fontWeight = ReaderFontWeight.normal,
     this.lookAheadWindow = 8,
     this.localeId = 'hi_IN',
@@ -71,6 +76,7 @@ class ReaderSettings {
       postRollSeconds: postRollSeconds.clamp(0, 5),
       retainOriginalRecording: retainOriginalRecording,
       matchedRecordingMode: matchedRecordingMode,
+      progressionMode: progressionMode,
       fontWeight: fontWeight,
       lookAheadWindow: lookAheadWindow.clamp(3, 20),
       localeId: safeLocale,
@@ -91,6 +97,7 @@ class ReaderSettings {
     int? postRollSeconds,
     bool? retainOriginalRecording,
     MatchedRecordingMode? matchedRecordingMode,
+    ReaderProgressionMode? progressionMode,
     ReaderFontWeight? fontWeight,
     String? localeId,
     CameraFilterPreset? filterPreset,
@@ -112,6 +119,7 @@ class ReaderSettings {
     postRollSeconds: postRollSeconds ?? this.postRollSeconds,
     retainOriginalRecording: retainOriginalRecording ?? this.retainOriginalRecording,
     matchedRecordingMode: matchedRecordingMode ?? this.matchedRecordingMode,
+    progressionMode: progressionMode ?? this.progressionMode,
     fontWeight: fontWeight ?? this.fontWeight,
     lookAheadWindow: lookAheadWindow ?? this.lookAheadWindow,
     localeId: localeId ?? this.localeId,
