@@ -20,33 +20,33 @@ class SettingsFilterSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-          const Text(
+          Row(children: [const Icon(Icons.tune), const SizedBox(width: 10), const Text(
             'Reader & Camera Filter Settings',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
+          )]),
           const SizedBox(height: 12),
-          Text('Font Size: ${settings.fontSize.toStringAsFixed(0)}'),
+          Row(children: [const Icon(Icons.text_fields, size: 18), const SizedBox(width: 8), Text('Font Size: ${settings.fontSize.toStringAsFixed(0)}')]),
           Slider(
             min: 16,
             max: 42,
             value: settings.fontSize.clamp(16, 42).toDouble(),
             onChanged: (v) => onChanged(settings.copyWith(fontSize: v)),
           ),
-          Text('Read Fade Opacity: ${settings.readFadeOpacity.toStringAsFixed(2)}'),
+          Row(children: [const Icon(Icons.visibility_outlined, size: 18), const SizedBox(width: 8), Text('Read Fade Opacity: ${settings.readFadeOpacity.toStringAsFixed(2)}')]),
           Slider(
             min: 0.0,
             max: 0.6,
             value: settings.readFadeOpacity.clamp(0.0, 0.6).toDouble(),
             onChanged: (v) => onChanged(settings.copyWith(readFadeOpacity: v)),
           ),
-          Text('Line Spacing: ${settings.lineHeight.toStringAsFixed(1)}'),
+          Row(children: [const Icon(Icons.format_line_spacing, size: 18), const SizedBox(width: 8), Text('Line Spacing: ${settings.lineHeight.toStringAsFixed(1)}')]),
           Slider(
             min: 1.1,
             max: 2.2,
             value: settings.lineHeight.clamp(1.1, 2.2).toDouble(),
             onChanged: (v) => onChanged(settings.copyWith(lineHeight: v)),
           ),
-          Text('Voice Match Look-ahead: ${settings.lookAheadWindow} words'),
+          Row(children: [const Icon(Icons.graphic_eq, size: 18), const SizedBox(width: 8), Text('Voice Match Look-ahead: ${settings.lookAheadWindow} words')]),
           Slider(
             min: 3,
             max: 20,
@@ -57,7 +57,7 @@ class SettingsFilterSheet extends StatelessWidget {
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
             initialValue: settings.localeId == 'en_US' ? 'en_US' : 'hi_IN',
-            decoration: const InputDecoration(labelText: 'Speech language'),
+            decoration: const InputDecoration(labelText: 'Speech language', prefixIcon: Icon(Icons.language)),
             items: const [
               DropdownMenuItem(value: 'hi_IN', child: Text('Hindi (India)')),
               DropdownMenuItem(value: 'en_US', child: Text('English (US)')),
@@ -68,6 +68,7 @@ class SettingsFilterSheet extends StatelessWidget {
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
+            secondary: const Icon(Icons.cameraswitch_outlined),
             title: const Text('Use front camera'),
             value: settings.isFrontCamera,
             onChanged: (value) => onChanged(settings.copyWith(isFrontCamera: value)),
