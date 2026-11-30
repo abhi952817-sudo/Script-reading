@@ -95,6 +95,7 @@ void main() {
       transcript: 'नमस्',
       tokens: tokens,
       currentIndex: 0,
+      allowPartial: true,
     );
     expect(nextIndex, 1);
   });
