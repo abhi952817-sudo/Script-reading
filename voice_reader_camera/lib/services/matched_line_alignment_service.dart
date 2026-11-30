@@ -43,6 +43,8 @@ class LiveAlignmentUpdate {
     required this.rejectedAttemptCount,
     required this.pendingWordCount,
     required this.isComplete,
+    this.pendingStartMs,
+    this.latestPendingTimestampMs,
   });
 
   /// Non-null only when this word completed the next exact script line.
@@ -52,6 +54,8 @@ class LiveAlignmentUpdate {
   final int rejectedAttemptCount;
   final int pendingWordCount;
   final bool isComplete;
+  final int? pendingStartMs;
+  final int? latestPendingTimestampMs;
 }
 
 /// Incremental, ordered whole-line matcher for live recognition callbacks.
@@ -229,6 +233,8 @@ class LiveMatchedLineAlignmentSession {
       rejectedAttemptCount: _rejected,
       pendingWordCount: _pending.length,
       isComplete: isComplete,
+      pendingStartMs: _pending.isEmpty ? null : _pending.first.timestampMs,
+      latestPendingTimestampMs: _pending.isEmpty ? null : _pending.last.timestampMs,
     );
   }
 
