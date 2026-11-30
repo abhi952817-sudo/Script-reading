@@ -126,11 +126,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       type: FileType.custom,
       allowedExtensions: ['txt'],
     );
-    if (result == null || result.files.isEmpty) return;
+    if (!mounted || result == null || result.files.isEmpty) return;
 
     final path = result.files.first.path;
     if (path != null) {
       await _sessionController.loadScriptFromPath(path);
+      if (!mounted) return;
+      _pasteController.text = _sessionController.lastScriptText;
     } else if (mounted) {
       _sessionController.setStatusMessage('Could not access the selected file');
     }
