@@ -100,10 +100,21 @@ void main() {
     expect(nextIndex, 1);
   });
 
-  test('does not match a one-character partial token', () {
+  test('does not match a one-character partial token even in preview mode', () {
     final tokens = tokensFor('hello');
     final nextIndex = matcher.matchTranscript(
       transcript: 'h',
+      tokens: tokens,
+      currentIndex: 0,
+      allowPartial: true,
+    );
+    expect(nextIndex, 0);
+  });
+
+  test('defaults to exact matching unless preview mode is requested', () {
+    final tokens = tokensFor('presentation');
+    final nextIndex = matcher.matchTranscript(
+      transcript: 'pre',
       tokens: tokens,
       currentIndex: 0,
     );
