@@ -99,7 +99,19 @@ class RecordingFileStore {
   }
 
   Future<File> persistRecording(File source) async {
-    return persistRecordingToDirectory(source, await getRecordingsDirectory());
+    // Preserve the existing final-recording contract: missing/empty cache
+    // outputs must not create the visible recordings directory.
+    if (!await source.exists()) {
+      throw FileSystemException('Camera temporary recording does not exist', source.path);
+    }
+    if (await source.length() <= 0) {
+      throw FileSystemException('Camera temporary recording is empty', source.path);
+    }
+    return persistRecordingToDirectory(
+      source,
+      await getRecordingsDirectory(),
+      filePrefix: 'recording',
+    );
   }
 
   /// Persists a completed camera segment into a caller-owned private directory.
@@ -107,8 +119,9 @@ class RecordingFileStore {
   /// final recordings, but the segment stays outside the visible library.
   Future<File> persistRecordingToDirectory(
     File source,
-    Directory directory,
-  ) async {
+    Directory directory, {
+    String filePrefix = 'camera_segment',
+  }) async {
     if (!await source.exists()) {
       throw FileSystemException('Camera temporary recording does not exist', source.path);
     }
@@ -126,7 +139,7 @@ class RecordingFileStore {
     do {
       final suffix = attempt == 0 ? '' : '_' + attempt.toString();
       destination = File(
-        directory.path + '/camera_segment_' + timestamp.toString() + suffix + '.' + extension,
+        directory.path + '/' + filePrefix + '_' + timestamp.toString() + suffix + '.' + extension,
       );
       partial = File(destination.path + '.partial');
       attempt++;
