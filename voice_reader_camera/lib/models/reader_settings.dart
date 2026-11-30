@@ -12,10 +12,16 @@ enum FocusContentMode {
   paragraph,
 }
 
+/// Capture behavior for the camera recording screen.
+enum MatchedRecordingMode { normalVideo, strictMatchedClips }
+
 class ReaderSettings {
   final double fontSize, lineHeight, readFadeOpacity, autoScrollSpeed;
   final int lookAheadWindow;
   final int focusWordCount;
+  final int preRollSeconds, postRollSeconds;
+  final bool retainOriginalRecording;
+  final MatchedRecordingMode matchedRecordingMode;
   final ReaderFontWeight fontWeight;
   final String localeId;
   final CameraFilterPreset filterPreset;
@@ -32,6 +38,10 @@ class ReaderSettings {
     this.focusLineMode = false,
     this.focusContentMode = FocusContentMode.automatic,
     this.focusWordCount = 3,
+    this.preRollSeconds = 3,
+    this.postRollSeconds = 3,
+    this.retainOriginalRecording = true,
+    this.matchedRecordingMode = MatchedRecordingMode.normalVideo,
     this.fontWeight = ReaderFontWeight.normal,
     this.lookAheadWindow = 8,
     this.localeId = 'hi_IN',
@@ -57,6 +67,10 @@ class ReaderSettings {
       focusLineMode: focusLineMode,
       focusContentMode: focusContentMode,
       focusWordCount: focusWordCount.clamp(1, 10),
+      preRollSeconds: preRollSeconds.clamp(0, 5),
+      postRollSeconds: postRollSeconds.clamp(0, 5),
+      retainOriginalRecording: retainOriginalRecording,
+      matchedRecordingMode: matchedRecordingMode,
       fontWeight: fontWeight,
       lookAheadWindow: lookAheadWindow.clamp(3, 20),
       localeId: safeLocale,
@@ -73,6 +87,10 @@ class ReaderSettings {
     double? autoScrollSpeed,
     int? lookAheadWindow,
     int? focusWordCount,
+    int? preRollSeconds,
+    int? postRollSeconds,
+    bool? retainOriginalRecording,
+    MatchedRecordingMode? matchedRecordingMode,
     ReaderFontWeight? fontWeight,
     String? localeId,
     CameraFilterPreset? filterPreset,
@@ -90,6 +108,10 @@ class ReaderSettings {
     focusLineMode: focusLineMode ?? this.focusLineMode,
     focusContentMode: focusContentMode ?? this.focusContentMode,
     focusWordCount: focusWordCount ?? this.focusWordCount,
+    preRollSeconds: preRollSeconds ?? this.preRollSeconds,
+    postRollSeconds: postRollSeconds ?? this.postRollSeconds,
+    retainOriginalRecording: retainOriginalRecording ?? this.retainOriginalRecording,
+    matchedRecordingMode: matchedRecordingMode ?? this.matchedRecordingMode,
     fontWeight: fontWeight ?? this.fontWeight,
     lookAheadWindow: lookAheadWindow ?? this.lookAheadWindow,
     localeId: localeId ?? this.localeId,
