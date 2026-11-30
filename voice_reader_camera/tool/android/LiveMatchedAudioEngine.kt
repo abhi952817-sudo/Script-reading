@@ -410,19 +410,26 @@ class LiveMatchedAudioEngine(
                     }
                 }
             }
-            val eosIndex = session.encoder.dequeueInputBuffer(ENCODER_INPUT_TIMEOUT_US)
-            if (eosIndex >= 0) {
-                session.encoder.queueInputBuffer(
-                    eosIndex,
-                    0,
-                    0,
-                    totalFrames * 1_000_000L / CAPTURE_RATE,
-                    MediaCodec.BUFFER_FLAG_END_OF_STREAM,
-                )
-                drainEncoder(session, true)
-            } else {
+            var eosIndex = -1
+            var eosAttempts = 0
+            while (eosIndex < 0 && eosAttempts < MAX_ENCODER_EOS_POLLS) {
+                eosIndex = session.encoder.dequeueInputBuffer(ENCODER_INPUT_TIMEOUT_US)
+                if (eosIndex < 0) {
+                    drainEncoder(session, false)
+                    eosAttempts++
+                }
+            }
+            if (eosIndex < 0) {
                 throw IllegalStateException("AAC encoder did not accept end-of-stream.")
             }
+            session.encoder.queueInputBuffer(
+                eosIndex,
+                0,
+                0,
+                totalFrames * 1_000_000L / CAPTURE_RATE,
+                MediaCodec.BUFFER_FLAG_END_OF_STREAM,
+            )
+            drainEncoder(session, true)
         } catch (failure: Exception) {
             session.captureFailed.set(true)
             session.captureError = failure.message ?: "Live microphone capture failed."
