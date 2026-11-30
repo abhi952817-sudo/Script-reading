@@ -79,4 +79,40 @@ void main() {
     );
     expect(await source.exists(), isTrue);
   });
+  test('creates unique private processing folders and work files', () async {
+    final firstDirectory =
+        await store.createProcessingDirectoryPath(prefix: 'live_camera');
+    final secondDirectory =
+        await store.createProcessingDirectoryPath(prefix: 'live_camera');
+    expect(firstDirectory, isNot(secondDirectory));
+    expect(firstDirectory, contains('/recordings/.processing/live_camera_123456789'));
+    expect(await Directory(firstDirectory).exists(), isTrue);
+
+    final audioOne = await store.createProcessingFilePath(
+      prefix: 'live_audio',
+      extension: 'm4a',
+    );
+    final audioTwo = await store.createProcessingFilePath(
+      prefix: 'live_audio',
+      extension: 'm4a',
+    );
+    expect(audioOne, isNot(audioTwo));
+    expect(audioOne, endsWith('.m4a'));
+    expect(audioOne, contains('/recordings/.processing/'));
+  });
+
+  test('reserves collision-safe final output paths in the recordings root', () async {
+    final first = await store.createOutputFilePath(
+      prefix: 'live_original',
+      extension: 'mp4',
+    );
+    final second = await store.createOutputFilePath(
+      prefix: 'live_original',
+      extension: 'mp4',
+    );
+    expect(first, isNot(second));
+    expect(first, contains('/recordings/live_original_123456789'));
+    expect(first, endsWith('.mp4'));
+  });
+
 }

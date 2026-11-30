@@ -10,6 +10,8 @@ import '../../models/reader_settings.dart';
 import '../../services/camera_recorder_service.dart';
 import '../../services/matched_recording_processor_service.dart';
 import '../../services/live_matched_recording_service.dart';
+import '../../services/live_camera2_recording_service.dart';
+import '../../services/recording_file_store.dart';
 import '../../services/speech_controller_service.dart';
 import '../widgets/camera_background_view.dart';
 import '../widgets/scrolling_script_view.dart';
@@ -33,6 +35,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       MatchedRecordingProcessorService();
   final LiveMatchedRecordingService _liveMatchedRecordingService =
       LiveMatchedRecordingService();
+  final LiveCamera2RecordingService _liveCamera2Service =
+      LiveCamera2RecordingService();
+  final RecordingFileStore _recordingFileStore = RecordingFileStore();
+  LiveCamera2Capabilities? _liveCamera2Capabilities;
+  String? _liveCameraSegmentDirectory;
+  int? _lastPinnedPendingStartMs;
+  int _lastPinnedPendingEndMs = 0;
   final TextEditingController _pasteController = TextEditingController();
   bool _cameraInitializing = false;
   bool _torchEnabled = false;
@@ -59,7 +68,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _initCamera() async {
-    if (_cameraInitializing || !mounted) return;
+    if (_cameraInitializing || !mounted ||
+        _liveCamera2Service.isActive || _sessionController.isRecording) return;
     _cameraInitializing = true;
     try {
       final permission = await Permission.camera.request();
@@ -106,10 +116,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       await _speechService.stopListening();
     }
 
-    if (_cameraService.isRecordingVideo) {
+    if (_sessionController.isRecording ||
+        _cameraService.isRecordingVideo ||
+        _liveCamera2Service.isActive) {
       await _stopAndFinalizeRecording(backgrounded: true);
     }
 
+    await _liveCamera2Service.dispose();
     await _cameraService.dispose(filterPreset: _sessionController.settings.filterPreset);
   }
 
@@ -224,7 +237,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _restoreSilentPreview() async {
-    if (!mounted || _cameraService.isRecordingVideo) return;
+    if (!mounted || _cameraService.isRecordingVideo ||
+        _liveCamera2Service.isActive) return;
+    _liveCamera2Capabilities = null;
+    _liveCameraSegmentDirectory = null;
+    _lastPinnedPendingStartMs = null;
+    _lastPinnedPendingEndMs = 0;
     try {
       await _cameraService.initCamera(
         useFrontCamera: _sessionController.settings.isFrontCamera,
@@ -244,6 +262,41 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
 
+  Future<void> _pinLiveMatchedWindow({
+    required int startMs,
+    required int endMs,
+    bool force = false,
+  }) async {
+    if (!_liveCamera2Service.isActive) return;
+    final safeStart = startMs < 0 ? 0 : startMs;
+    final safeEnd = endMs > safeStart ? endMs : safeStart + 1;
+    final samePendingLine = _lastPinnedPendingStartMs == safeStart;
+    if (!force && samePendingLine &&
+        safeEnd < _lastPinnedPendingEndMs + 1500) {
+      return;
+    }
+    try {
+      await _liveCamera2Service.commitWindow(
+        startMs: safeStart,
+        endMs: safeEnd,
+      );
+      if (samePendingLine) {
+        if (safeEnd > _lastPinnedPendingEndMs) {
+          _lastPinnedPendingEndMs = safeEnd;
+        }
+      } else {
+        _lastPinnedPendingStartMs = safeStart;
+        _lastPinnedPendingEndMs = safeEnd;
+      }
+    } catch (error) {
+      if (mounted) {
+        _sessionController.setStatusMessage(
+          'A live matched segment could not be pinned safely: ' + error.toString(),
+        );
+      }
+    }
+  }
+
   Future<void> _stopAndFinalizeRecording({required bool backgrounded}) async {
     if (_isFinalizingRecording) return;
     _isFinalizingRecording = true;
@@ -253,53 +306,77 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       final settings = _sessionController.settings;
       final strictMode =
           settings.matchedRecordingMode == MatchedRecordingMode.strictMatchedClips;
-      String? savedPath;
-      LiveMatchedAudioCaptureResult? liveAudio;
+
+      if (!strictMode) {
+        try {
+          final savedPath = await _cameraService.stopVideoRecording(
+            filterPreset: settings.filterPreset,
+          );
+          _sessionController.setRecordingState(
+            false,
+            mediaPath: savedPath,
+            status: savedPath == null
+                ? 'Recording stopped'
+                : (_cameraService.lastFilterWarning ?? 'Saved: ' + savedPath),
+          );
+        } catch (error) {
+          _sessionController.setRecordingState(
+            false,
+            status: 'Could not stop recording safely: ' + error.toString(),
+          );
+        }
+        return;
+      }
+
+      LiveCamera2RecordingResult? cameraResult;
+      LiveMatchedAudioCaptureResult? audioResult;
+      Future<LiveCamera2RecordingResult>? stopVideoFuture;
       Future<LiveMatchedAudioCaptureResult>? stopAudioFuture;
 
-      if (strictMode && _liveMatchedRecordingService.isActive) {
+      // Stop both native sources together so their end-time skew is minimized.
+      if (_liveCamera2Service.isActive) {
+        stopVideoFuture = _liveCamera2Service.stopRecording();
+      }
+      if (_liveMatchedRecordingService.isActive) {
         stopAudioFuture = _liveMatchedRecordingService.stop();
       }
 
       try {
-        savedPath = await _cameraService.stopVideoRecording(
-          filterPreset: strictMode ? CameraFilterPreset.none : settings.filterPreset,
-        );
-        if (stopAudioFuture != null) {
-          liveAudio = await stopAudioFuture;
-        }
-        _sessionController.setRecordingState(
-          false,
-          mediaPath: savedPath,
-          status: savedPath == null
-              ? 'Recording stopped'
-              : (strictMode
-                  ? 'Live capture stopped. Synchronizing camera and microphone tracks…'
-                  : (_cameraService.lastFilterWarning ?? 'Saved: ' + savedPath)),
-        );
+        if (stopVideoFuture != null) cameraResult = await stopVideoFuture;
+        if (stopAudioFuture != null) audioResult = await stopAudioFuture;
       } catch (error) {
         _sessionController.setRecordingState(
           false,
-          mediaPath: savedPath,
-          status: 'Could not safely finalize both recording sources: ' + error.toString(),
+          status: 'Strict Live capture could not finalize both camera and audio sources: ' +
+              error.toString() +
+              '. Any files already written remain in the private processing folder.',
         );
         return;
       }
 
-      if (!strictMode || savedPath == null) return;
-      if (liveAudio == null) {
-        _sessionController.setStatusMessage(
-          'Live microphone capture was not available. The camera source was preserved at ' +
-              savedPath +
-              '; no matched clips were created.',
+      final segmentDirectory = _liveCameraSegmentDirectory;
+      _liveCamera2Capabilities = null;
+      if (mounted) setState(() {});
+      if (cameraResult == null || audioResult == null ||
+          segmentDirectory == null || segmentDirectory.isEmpty) {
+        _sessionController.setRecordingState(
+          false,
+          status: 'Strict Live capture stopped without both finalized sources. '
+              'The available segment/audio files were left in the private recovery folder.',
         );
         return;
       }
+
+      _sessionController.setRecordingState(
+        false,
+        status: 'Live capture stopped. Joining pinned Camera2 segments with synchronized microphone audio…',
+      );
 
       try {
         final matched = await _matchedRecordingProcessor.processLive(
-          inputVideoPath: savedPath,
-          audioPath: liveAudio.audioPath,
+          videoSegments: cameraResult.segments,
+          segmentDirectoryPath: segmentDirectory,
+          audioPath: audioResult.audioPath,
           audioOffsetUs: _liveMatchedRecordingService.audioOffsetUs,
           liveSession: _liveMatchedRecordingService,
           preRollMs: settings.preRollSeconds * 1000,
@@ -308,40 +385,52 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           filterPreset: settings.filterPreset,
         );
         if (!mounted) return;
+
         if (matched.videoPath == null || matched.audioPath == null) {
+          final recoveryPath = matched.originalSourcePath;
+          final recoveryMessage = settings.retainOriginalRecording
+              ? 'The complete original recording is preserved at ' +
+                  (recoveryPath ?? 'the recordings folder') +
+                  '.'
+              : 'Only retained/pinned ring-buffer segments are preserved at ' +
+                  (recoveryPath ?? segmentDirectory) +
+                  '; older uncommitted sections may have rolled off.';
           _sessionController.setRecordingState(
             false,
-            mediaPath: matched.originalSourcePath,
-            status: 'No safe complete-line matched clips were exported. The synchronized full original is preserved at ' +
-                (matched.originalSourcePath ?? 'the recordings folder') +
-                '. ' +
+            mediaPath: recoveryPath,
+            status: 'No safe complete-line matched clip was exported. ' +
+                recoveryMessage +
+                ' Rejected attempts: ' +
                 matched.rejectedAttemptCount.toString() +
-                ' rejected attempts and ' +
+                '; pending words: ' +
                 matched.pendingWordCount.toString() +
-                ' pending words were excluded.',
+                '.',
           );
           return;
         }
+
         _sessionController.setRecordingState(
           false,
           mediaPath: matched.videoPath,
           status: 'Live matched video saved (' +
               matched.acceptedLineCount.toString() +
-              ' accepted lines). ' +
-              matched.rejectedAttemptCount.toString() +
-              ' rejected attempts and ' +
-              matched.pendingWordCount.toString() +
-              ' pending words excluded. Clean audio saved: ' +
+              ' accepted lines). Clean audio saved: ' +
               matched.audioPath! +
+              '. Rejected attempts: ' +
+              matched.rejectedAttemptCount.toString() +
+              '; pending words: ' +
+              matched.pendingWordCount.toString() +
               '. ' +
               (matched.originalRetained
-                  ? 'Full original kept at ' + (matched.originalSourcePath ?? 'the recordings folder') + '.'
-                  : 'Full original removed only after both matched outputs were verified.'),
+                  ? 'Full original recording retained at ' +
+                      (matched.originalSourcePath ?? 'the recordings folder') +
+                      '.'
+                  : 'The full original was removed only after both matched outputs were verified.'),
         );
       } catch (error) {
         if (mounted) {
           _sessionController.setStatusMessage(
-            'Live matched export could not be verified. Source files were retained where possible. ' +
+            'Matched export could not be verified. Camera segments and audio were kept where possible: ' +
                 error.toString(),
           );
         }
@@ -355,6 +444,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       if (mounted) setState(() {});
     }
   }
+
 
   Future<void> _toggleRecord() async {
     if (_isFinalizingRecording) {
@@ -377,7 +467,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       if (!mounted) return;
       if (_sessionController.tokens.isEmpty) {
         _sessionController.setStatusMessage(
-          'Load a non-empty script before starting Strict Matched Clips recording.',
+          'Load a non-empty script before starting Strict Live Matched Clips.',
         );
         return;
       }
@@ -385,169 +475,204 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     if (strictMode && _sessionController.isListening) {
       _sessionController.setListeningState(
         false,
-        status: 'Strict mode uses its own single live microphone source.',
+        status: 'Strict mode uses one native microphone source for recording and matching.',
       );
       await _speechService.stopListening();
     }
+    if (!await Permission.camera.request().then((p) => p.isGranted) || !mounted) {
+      _sessionController.setStatusMessage('Camera permission is required for recording.');
+      return;
+    }
     if (!await _requestMicrophonePermission() || !mounted) return;
 
-    String? liveAudioPath;
-    try {
-      // Normal Video uses CameraX's built-in mic path. Strict mode disables
-      // CameraX audio and gives AudioRecord exclusive microphone ownership.
-      await _cameraService.initCamera(
-        useFrontCamera: settings.isFrontCamera,
-        enableAudio: !strictMode,
-      );
-      _zoomLevel = _cameraService.zoomLevel;
-      _exposureOffset = _cameraService.exposureOffset;
-      if (!mounted) {
-        await _cameraService.dispose();
-        return;
-      }
-
-      if (!strictMode) {
+    if (!strictMode) {
+      try {
+        await _cameraService.initCamera(
+          useFrontCamera: settings.isFrontCamera,
+          enableAudio: true,
+        );
+        _zoomLevel = _cameraService.zoomLevel;
+        _exposureOffset = _cameraService.exposureOffset;
         await _cameraService.startVideoRecording();
         if (_cameraService.isRecordingVideo) {
           _sessionController.setRecordingState(true, status: 'Recording video + audio…');
         }
-        return;
+      } catch (error) {
+        _sessionController.setStatusMessage('Could not start recording: ' + error.toString());
+        await _restoreSilentPreview();
       }
+      return;
+    }
 
-      final cameraStartBefore =
-          await _liveMatchedRecordingService.getMonotonicTimeNanos();
-      await _cameraService.startVideoRecording(requireAudio: false);
-      final cameraStartAfter =
-          await _liveMatchedRecordingService.getMonotonicTimeNanos();
-      if (!_cameraService.isRecordingVideo) {
-        throw StateError('The camera did not start video-only capture.');
-      }
+    String? segmentDirectory;
+    String? audioPath;
+    try {
+      // Free CameraX before native Camera2 claims the same camera device.
+      await _cameraService.dispose();
+      segmentDirectory =
+          await _recordingFileStore.createProcessingDirectoryPath(prefix: 'live_camera');
+      _liveCameraSegmentDirectory = segmentDirectory;
+      _lastPinnedPendingStartMs = null;
+      _lastPinnedPendingEndMs = 0;
 
-      final audioPath = await _cameraService.createProcessingFilePath(
+      final capabilities = await _liveCamera2Service.startRecording(
+        useFrontCamera: settings.isFrontCamera,
+        segmentsDirectory: segmentDirectory,
+        retainOriginal: settings.retainOriginalRecording,
+        ringBufferMs: 60000,
+      );
+      _liveCamera2Capabilities = capabilities;
+      _zoomLevel = capabilities.minimumZoom;
+      _exposureOffset = capabilities.minimumExposure
+          .clamp(capabilities.minimumExposure, capabilities.maximumExposure)
+          .toDouble();
+      _torchEnabled = false;
+      if (mounted) setState(() {});
+
+      audioPath = await _recordingFileStore.createProcessingFilePath(
         prefix: 'live_audio',
         extension: 'm4a',
       );
-      liveAudioPath = audioPath;
-      final videoStartEstimate =
-          cameraStartBefore + ((cameraStartAfter - cameraStartBefore) ~/ 2);
       await _liveMatchedRecordingService.start(
         scriptTokens: _sessionController.tokens,
         localeId: settings.localeId,
         audioPath: audioPath,
-        estimatedVideoStartElapsedRealtimeNanos: videoStartEstimate,
+        estimatedVideoStartElapsedRealtimeNanos:
+            capabilities.videoStartElapsedRealtimeNanos,
         onUpdate: (alignmentUpdate) {
+          final preRollMs = settings.preRollSeconds * 1000;
+          final postRollMs = settings.postRollSeconds * 1000;
+
+          final pendingStart = alignmentUpdate.pendingStartMs;
+          final latestPending = alignmentUpdate.latestPendingTimestampMs;
+          if (pendingStart != null && latestPending != null) {
+            final pinStart = pendingStart > preRollMs
+                ? pendingStart - preRollMs
+                : 0;
+            var pinEnd = latestPending + postRollMs;
+            if (pinEnd <= pinStart) pinEnd = pinStart + 1;
+            unawaited(_pinLiveMatchedWindow(
+              startMs: pinStart,
+              endMs: pinEnd,
+            ));
+          }
+          final accepted = alignmentUpdate.acceptedLine;
+          if (accepted != null) {
+            final pinStart = accepted.startMs > preRollMs
+                ? accepted.startMs - preRollMs
+                : 0;
+            var pinEnd = accepted.endMs + postRollMs;
+            if (pinEnd <= pinStart) pinEnd = pinStart + 1;
+            unawaited(_pinLiveMatchedWindow(
+              startMs: pinStart,
+              endMs: pinEnd,
+              force: true,
+            ));
+          }
+
           if (!mounted) return;
-          if (alignmentUpdate.acceptedLine != null) {
+          if (accepted != null) {
             _sessionController.setStatusMessage(
-              'Live matching: ${alignmentUpdate.acceptedLineCount} complete script lines accepted.',
+              'Live matching: ' +
+                  alignmentUpdate.acceptedLineCount.toString() +
+                  ' complete script lines accepted; their video segments are pinned.',
             );
           } else if (alignmentUpdate.rejectedAttempt) {
             _sessionController.setStatusMessage(
-              'A spoken line did not match exactly and was excluded. Retry from the line start.',
+              'A spoken line did not match exactly. It is excluded; retry from the line start.',
             );
           }
         },
         onError: (message) {
           if (mounted) {
             _sessionController.setStatusMessage(
-              'Live matching stopped safely: $message. The full recording will be preserved.',
+              'Live matching stopped safely: ' +
+                  message +
+                  '. Camera recording continues; the retained original/segments will be preserved.',
             );
           }
         },
       );
+
       if (_liveMatchedRecordingService.hasFailed) {
         throw StateError(
           _liveMatchedRecordingService.failureMessage ??
               'The on-device recognizer did not provide reliable live word timing.',
         );
       }
+      if (!mounted) return;
       _sessionController.setRecordingState(
         true,
-        status: 'Strict Live Matched Clips: high-quality video and one local microphone source. Exact script lines are matched during recording; synchronized clip export runs after stop.',
+        status: 'Strict Live Matched Clips: native Camera2 is recording short disk-backed video segments. Exact complete lines are matched live and accepted windows are pinned.',
       );
     } catch (error) {
       LiveMatchedAudioCaptureResult? stoppedAudio;
+      LiveCamera2RecordingResult? stoppedVideo;
       if (_liveMatchedRecordingService.isActive) {
         try {
           stoppedAudio = await _liveMatchedRecordingService.stop();
         } catch (_) {
-          // Keep the temporary audio source for recovery rather than deleting it.
+          // Leave any native audio file available for recovery.
         }
       }
-
-      if (_cameraService.isRecordingVideo) {
+      if (_liveCamera2Service.isActive) {
         try {
-          final preserved = await _cameraService.stopVideoRecording(
+          stoppedVideo = await _liveCamera2Service.stopRecording();
+        } catch (_) {
+          try { await _liveCamera2Service.dispose(); } catch (_) {}
+        }
+      }
+      _liveCamera2Capabilities = null;
+      if (mounted) setState(() {});
+
+      if (stoppedAudio != null && stoppedVideo != null && segmentDirectory != null) {
+        try {
+          final recovered = await _matchedRecordingProcessor.processLive(
+            videoSegments: stoppedVideo.segments,
+            segmentDirectoryPath: segmentDirectory,
+            audioPath: stoppedAudio.audioPath,
+            audioOffsetUs: _liveMatchedRecordingService.audioOffsetUs,
+            liveSession: _liveMatchedRecordingService,
+            preRollMs: settings.preRollSeconds * 1000,
+            postRollMs: settings.postRollSeconds * 1000,
+            retainOriginalRecording: true,
             filterPreset: CameraFilterPreset.none,
           );
-          if (preserved == null) {
-            _sessionController.setRecordingState(
-              false,
-              status: 'Strict live capture stopped, but the camera did not return a finalized video file. ' +
-                  error.toString(),
-            );
-          } else if (stoppedAudio != null && liveAudioPath != null) {
-            try {
-              // If recognition failed after capture began, still mux and retain
-              // the complete original A/V file; processLive fails closed.
-              final recovered = await _matchedRecordingProcessor.processLive(
-                inputVideoPath: preserved,
-                audioPath: stoppedAudio.audioPath,
-                audioOffsetUs: _liveMatchedRecordingService.audioOffsetUs,
-                liveSession: _liveMatchedRecordingService,
-                preRollMs: settings.preRollSeconds * 1000,
-                postRollMs: settings.postRollSeconds * 1000,
-                retainOriginalRecording: true,
-                filterPreset: CameraFilterPreset.none,
-              );
-              final recoveryPath = recovered.originalSourcePath ?? preserved;
-              _sessionController.setRecordingState(
-                false,
-                mediaPath: recoveryPath,
-                status: 'Strict live start failed: ' +
-                    error.toString() +
-                    '. The available full original was preserved at ' +
-                    recoveryPath +
-                    '. Normal Video mode remains available.',
-              );
-            } catch (recoveryError) {
-              _sessionController.setRecordingState(
-                false,
-                mediaPath: preserved,
-                status: 'Strict live start failed: ' +
-                    error.toString() +
-                    '. Camera source preserved at ' +
-                    preserved +
-                    '; separate audio recovery failed: ' +
-                    recoveryError.toString(),
-              );
-            }
-          } else {
-            _sessionController.setRecordingState(
-              false,
-              mediaPath: preserved,
-              status: 'Strict live capture could not start: ' +
-                  error.toString() +
-                  '. Available camera source preserved at ' +
-                  preserved +
-                  '. Normal Video mode remains available.',
-            );
-          }
-        } catch (stopError) {
+          final path = recovered.originalSourcePath;
           _sessionController.setRecordingState(
             false,
-            status: 'Strict live capture failed: ' +
+            mediaPath: path,
+            status: 'Strict Live startup stopped: ' +
                 error.toString() +
-                '. Camera cleanup also failed: ' +
-                stopError.toString(),
+                '. Available recovery media was saved at ' +
+                (path ?? segmentDirectory) +
+                '.',
+          );
+        } catch (recoveryError) {
+          _sessionController.setRecordingState(
+            false,
+            status: 'Strict Live startup failed: ' +
+                error.toString() +
+                '. Segment folder retained at ' +
+                segmentDirectory +
+                '. Recovery merge failed: ' +
+                recoveryError.toString(),
           );
         }
       } else {
-        _sessionController.setStatusMessage('Could not start recording: ' + error.toString());
+        _sessionController.setRecordingState(
+          false,
+          status: 'Strict Live could not start: ' +
+              error.toString() +
+              '. Any available segment/audio files remain in ' +
+              (segmentDirectory ?? 'the private processing folder') +
+              '. Normal Video mode is still available.',
+        );
       }
       await _restoreSilentPreview();
     }
   }
+
 
   Future<void> _saveCurrentScript() async {
     await _sessionController.loadScriptFromText(_pasteController.text);
@@ -571,24 +696,30 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
   Future<void> _applyZoomLevel(double value) async {
     try {
-      await _cameraService.setZoomLevel(value);
+      if (_liveCamera2Service.isActive) {
+        await _liveCamera2Service.setZoomLevel(value);
+      } else {
+        await _cameraService.setZoomLevel(value);
+      }
       if (!mounted) return;
-      setState(() => _zoomLevel = _cameraService.zoomLevel);
+      setState(() => _zoomLevel = value);
     } catch (error) {
       if (!mounted) return;
-      setState(() => _zoomLevel = _cameraService.zoomLevel);
       _sessionController.setStatusMessage('Zoom could not be changed: $error');
     }
   }
 
   Future<void> _applyExposureOffset(double value) async {
     try {
-      await _cameraService.setExposureOffset(value);
+      if (_liveCamera2Service.isActive) {
+        await _liveCamera2Service.setExposureOffset(value);
+      } else {
+        await _cameraService.setExposureOffset(value);
+      }
       if (!mounted) return;
-      setState(() => _exposureOffset = _cameraService.exposureOffset);
+      setState(() => _exposureOffset = value);
     } catch (error) {
       if (!mounted) return;
-      setState(() => _exposureOffset = _cameraService.exposureOffset);
       _sessionController.setStatusMessage('Exposure adjustment is unavailable: $error');
     }
   }
@@ -603,6 +734,11 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     });
 
     try {
+      if (_liveCamera2Service.isActive) {
+        await _liveCamera2Service.focusAndExposeAt(normalizedPoint);
+        if (mounted) _sessionController.setStatusMessage('Camera2 focus/exposure metering updated where supported.');
+        return;
+      }
       final result = await _cameraService.focusAndExposeAt(normalizedPoint);
       if (!mounted) return;
       if (!result.focusApplied && !result.exposureApplied) {
@@ -632,7 +768,11 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
     final nextEnabled = !_torchEnabled;
     try {
-      await _cameraService.setTorchEnabled(nextEnabled);
+      if (_liveCamera2Service.isActive) {
+        await _liveCamera2Service.setTorchEnabled(nextEnabled);
+      } else {
+        await _cameraService.setTorchEnabled(nextEnabled);
+      }
       if (!mounted) return;
       setState(() => _torchEnabled = nextEnabled);
       _sessionController.setStatusMessage(nextEnabled ? 'Torch on' : 'Torch off');
@@ -648,7 +788,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       _sessionController.setStatusMessage('Wait until recording processing is complete before switching cameras.');
       return;
     }
-    if (_cameraService.isRecordingVideo) {
+    if (_cameraService.isRecordingVideo || _liveCamera2Service.isActive ||
+        _sessionController.isRecording) {
       _sessionController.setStatusMessage('Stop recording before switching cameras');
       return;
     }
@@ -768,6 +909,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     WidgetsBinding.instance.removeObserver(this);
     _focusIndicatorTimer?.cancel();
     unawaited(_liveMatchedRecordingService.dispose());
+    unawaited(_liveCamera2Service.dispose());
     _speechService.stopListening();
     unawaited(_cameraService.dispose(
       filterPreset: _sessionController.settings.filterPreset,
@@ -782,6 +924,17 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     return AnimatedBuilder(
       animation: _sessionController,
       builder: (context, _) {
+        final camera2 = _liveCamera2Capabilities;
+        final minimumZoom = camera2?.minimumZoom ?? _cameraService.minimumZoomLevel;
+        final maximumZoom = camera2?.maximumZoom ?? _cameraService.maximumZoomLevel;
+        final minimumExposure = camera2?.minimumExposure ?? _cameraService.exposureRange.min;
+        final maximumExposure = camera2?.maximumExposure ?? _cameraService.exposureRange.max;
+        final exposureStep = camera2?.exposureStep ?? _cameraService.exposureRange.step;
+        final hasZoom = maximumZoom > minimumZoom;
+        final hasExposure = maximumExposure > minimumExposure && exposureStep > 0;
+        final exposureDivisions = hasExposure
+            ? ((maximumExposure - minimumExposure) / exposureStep).round()
+            : null;
         return Scaffold(
           backgroundColor: Colors.black,
           appBar: AppBar(
@@ -832,12 +985,73 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           ),
           body: Stack(
             children: [
-              CameraBackgroundView(
-                controller: _cameraService.controller,
-                filterPreset: _sessionController.settings.filterPreset,
-                onTapFocus: _focusCameraAt,
-                focusIndicator: _focusIndicator,
-              ),
+              if (_liveCamera2Capabilities != null)
+                Positioned.fill(
+                  child: ColoredBox(
+                    color: Colors.black,
+                    child: Center(
+                      child: RotatedBox(
+                        quarterTurns: switch (_liveCamera2Capabilities!.rotationDegrees) {
+                          90 => 1,
+                          180 => 2,
+                          270 => 3,
+                          _ => 0,
+                        },
+                        child: AspectRatio(
+                          aspectRatio: _liveCamera2Capabilities!.width /
+                              _liveCamera2Capabilities!.height,
+                          child: LayoutBuilder(
+                            builder: (context, constraints) => GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTapDown: (details) {
+                                final width = constraints.maxWidth;
+                                final height = constraints.maxHeight;
+                                if (width <= 0 || height <= 0) return;
+                                _focusCameraAt(Offset(
+                                  (details.localPosition.dx / width).clamp(0.0, 1.0),
+                                  (details.localPosition.dy / height).clamp(0.0, 1.0),
+                                ));
+                              },
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  Texture(textureId: _liveCamera2Capabilities!.textureId),
+                                  if (_focusIndicator != null)
+                                    Align(
+                                      alignment: Alignment(
+                                        _focusIndicator!.dx * 2 - 1,
+                                        _focusIndicator!.dy * 2 - 1,
+                                      ),
+                                      child: IgnorePointer(
+                                        child: Container(
+                                          width: 46,
+                                          height: 46,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: Colors.amberAccent,
+                                              width: 2,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              else
+                CameraBackgroundView(
+                  controller: _cameraService.controller,
+                  filterPreset: _sessionController.settings.filterPreset,
+                  onTapFocus: _focusCameraAt,
+                  focusIndicator: _focusIndicator,
+                ),
               Column(
                 children: [
                   Padding(
@@ -881,8 +1095,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     _sessionController.statusMessage,
                     style: const TextStyle(color: Colors.amberAccent, fontSize: 12),
                   ),
-                  if (_cameraService.maximumZoomLevel >
-                      _cameraService.minimumZoomLevel)
+                  if (hasZoom)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Row(
@@ -894,12 +1107,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                           ),
                           Expanded(
                             child: Slider(
-                              value: _zoomLevel.clamp(
-                                _cameraService.minimumZoomLevel,
-                                _cameraService.maximumZoomLevel,
-                              ).toDouble(),
-                              min: _cameraService.minimumZoomLevel,
-                              max: _cameraService.maximumZoomLevel,
+                              value: _zoomLevel.clamp(minimumZoom, maximumZoom).toDouble(),
+                              min: minimumZoom,
+                              max: maximumZoom,
                               onChanged: (value) =>
                                   setState(() => _zoomLevel = value),
                               onChangeEnd: _applyZoomLevel,
@@ -919,7 +1129,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         ],
                       ),
                     ),
-                  if (_cameraService.exposureRange.isAdjustable)
+                  if (hasExposure)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Row(
@@ -931,13 +1141,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                           ),
                           Expanded(
                             child: Slider(
-                              min: _cameraService.exposureRange.min,
-                              max: _cameraService.exposureRange.max,
-                              divisions: _cameraService.exposureRange.divisions,
-                              value: _exposureOffset.clamp(
-                                _cameraService.exposureRange.min,
-                                _cameraService.exposureRange.max,
-                              ).toDouble(),
+                              min: minimumExposure,
+                              max: maximumExposure,
+                              divisions: exposureDivisions != null && exposureDivisions > 0 &&
+                                      exposureDivisions <= 1000
+                                  ? exposureDivisions
+                                  : null,
+                              value: _exposureOffset.clamp(minimumExposure, maximumExposure).toDouble(),
                               onChanged: (value) =>
                                   setState(() => _exposureOffset = value),
                               onChangeEnd: _applyExposureOffset,
