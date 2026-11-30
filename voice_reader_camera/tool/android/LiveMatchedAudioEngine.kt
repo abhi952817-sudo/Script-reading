@@ -410,7 +410,7 @@ class LiveMatchedAudioEngine(
                     }
                 }
             }
-            val eosIndex = session.encoder.dequeueInputBuffer(ENCODER_EOS_TIMEOUT_US)
+            val eosIndex = session.encoder.dequeueInputBuffer(ENCODER_INPUT_TIMEOUT_US)
             if (eosIndex >= 0) {
                 session.encoder.queueInputBuffer(
                     eosIndex,
