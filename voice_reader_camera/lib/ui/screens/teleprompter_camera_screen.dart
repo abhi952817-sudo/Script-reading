@@ -152,6 +152,11 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
             mounted &&
             _sessionController.isListening) {
           unawaited(_restartSpeechListening());
+        } else if (mounted && status.startsWith('Speech warning:')) {
+          // A transient no-match/timeout ends only the current recognition
+          // window. Keep the user's session active; the plugin's final 'done'
+          // callback will trigger a serialized restart after results settle.
+          _sessionController.setStatusMessage(status);
         } else if (mounted &&
             (status.startsWith('Speech error:') ||
                 status.startsWith('Speech recognition unavailable:') ||
