@@ -100,6 +100,17 @@ void main() {
     controller.dispose();
   });
 
+  test('does not confirm a partial word from a final speech result', () async {
+    final controller = ReaderSessionController(localStorage: FakeLocalAppStorage());
+    await controller.loadScriptFromText('presentation');
+
+    controller.onSpeechTranscript('pre', isFinal: true);
+
+    expect(controller.confirmedIndex, 0);
+    expect(controller.activeSession, isNull);
+    controller.dispose();
+  });
+
   test('interim English corrections preview without double-advancing the confirmed cursor', () async {
     final controller = ReaderSessionController(localStorage: FakeLocalAppStorage());
     await controller.loadScriptFromText('Welcome to the presentation');
