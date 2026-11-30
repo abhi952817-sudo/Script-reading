@@ -7,6 +7,16 @@ import '../models/reader_settings.dart';
 import 'recording_file_store.dart';
 import 'video_filter_export_service.dart';
 
+class CameraMeteringResult {
+  const CameraMeteringResult({
+    required this.focusApplied,
+    required this.exposureApplied,
+  });
+
+  final bool focusApplied;
+  final bool exposureApplied;
+}
+
 class CameraRecorderService {
   CameraController? _controller;
   bool _isRecordingVideo = false;
@@ -123,25 +133,46 @@ class CameraRecorderService {
     });
   }
 
-  /// Sets autofocus and auto-exposure metering to a normalized preview point.
-  /// Coordinates must be in the inclusive 0..1 range.
-  Future<void> focusAndExposeAt(Offset point) {
+  /// Converts preview coordinates into CameraX's normalized metering space.
+  /// Values outside the preview are bounded; non-finite coordinates are rejected.
+  static Offset normalizeMeteringPoint(Offset point) {
+    if (!point.dx.isFinite || !point.dy.isFinite) {
+      throw ArgumentError.value(point, 'point', 'Metering coordinates must be finite');
+    }
+    return Offset(
+      point.dx.clamp(0.0, 1.0).toDouble(),
+      point.dy.clamp(0.0, 1.0).toDouble(),
+    );
+  }
+
+  /// Attempts autofocus and auto-exposure metering at a normalized preview point.
+  /// The CameraX backend initializes these modes as auto; only metering points
+  /// are changed here, avoiding unnecessary mode switches on device-specific AF.
+  Future<CameraMeteringResult> focusAndExposeAt(Offset point) {
     return _serialize(() async {
       final ctrl = _controller;
       if (ctrl == null || !ctrl.value.isInitialized) {
         throw StateError('Camera is not initialized');
       }
-      if (!point.dx.isFinite || !point.dy.isFinite) {
-        throw ArgumentError.value(point, 'point', 'Focus point must be finite');
+      final normalized = normalizeMeteringPoint(point);
+      var focusApplied = false;
+      var exposureApplied = false;
+      try {
+        await ctrl.setFocusPoint(normalized);
+        focusApplied = true;
+      } catch (_) {
+        // Some devices do not expose AF metering through the active camera.
       }
-      final normalized = Offset(
-        point.dx.clamp(0.0, 1.0).toDouble(),
-        point.dy.clamp(0.0, 1.0).toDouble(),
+      try {
+        await ctrl.setExposurePoint(normalized);
+        exposureApplied = true;
+      } catch (_) {
+        // Some devices do not expose AE metering through the active camera.
+      }
+      return CameraMeteringResult(
+        focusApplied: focusApplied,
+        exposureApplied: exposureApplied,
       );
-      await ctrl.setFocusMode(FocusMode.auto);
-      await ctrl.setFocusPoint(normalized);
-      await ctrl.setExposureMode(ExposureMode.auto);
-      await ctrl.setExposurePoint(normalized);
     });
   }
 
