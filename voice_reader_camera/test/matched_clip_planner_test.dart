@@ -75,11 +75,13 @@ void main() {
       ],
     );
 
-    expect(result, hasLength(2));
+    expect(result, hasLength(3));
     expect(result[0].startMs, 5000);
     expect(result[0].endMs, 6000);
     expect(result[1].startMs, 9000);
-    expect(result[1].endMs, 15000);
+    expect(result[1].endMs, 12500);
+    expect(result[2].startMs, 13000);
+    expect(result[2].endMs, 15000);
   });
 
   test('removes an excluded range covering the entire accepted window', () {
