@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../utils/app_foreground_state.dart';
 import '../../controllers/reader_session_controller.dart';
 import '../../models/reader_settings.dart';
 import '../../services/camera_recorder_service.dart';
@@ -54,10 +55,14 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   bool _isFinalizingRecording = false;
   bool _isStartingRecording = false;
   Future<void> _cameraLifecycleQueue = Future<void>.value();
+  late final AppForegroundState _foregroundState;
 
   @override
   void initState() {
     super.initState();
+    _foregroundState = AppForegroundState(
+      initialState: WidgetsBinding.instance.lifecycleState,
+    );
     WidgetsBinding.instance.addObserver(this);
     _initializeApp();
   }
@@ -66,16 +71,16 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     await _sessionController.initialize();
     if (!mounted) return;
     _pasteController.text = _sessionController.lastScriptText;
-    _queueCameraLifecycle(_initCamera);
+    if (_foregroundState.isForeground) _queueCameraLifecycle(_initCamera);
   }
 
   Future<void> _initCamera() async {
-    if (_cameraInitializing || !mounted ||
+    if (_cameraInitializing || !mounted || !_foregroundState.isForeground ||
         _liveCamera2Service.isActive || _sessionController.isRecording) return;
     _cameraInitializing = true;
     try {
       final permission = await Permission.camera.request();
-      if (!mounted) return;
+      if (!mounted || !_foregroundState.isForeground) return;
       if (!permission.isGranted) {
         _sessionController.setStatusMessage('Camera permission is required for preview and recording');
         return;
@@ -103,6 +108,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Update synchronously: permission dialogs and in-flight camera starts may
+    // complete before the serialized lifecycle queue gets its turn.
+    _foregroundState.update(state);
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
@@ -129,7 +137,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<bool> _requestMicrophonePermission() async {
+    if (!mounted || !_foregroundState.isForeground) return false;
     final permission = await Permission.microphone.request();
+    if (!mounted || !_foregroundState.isForeground) return false;
     if (!permission.isGranted && mounted) {
       _sessionController.setStatusMessage('Microphone permission is required for voice sync and recording audio');
     }
@@ -211,6 +221,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _toggleListen() async {
+    if (!mounted || !_foregroundState.isForeground) return;
     if (_sessionController.isRecording &&
         _sessionController.settings.matchedRecordingMode ==
             MatchedRecordingMode.strictMatchedClips) {
@@ -245,7 +256,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _restoreSilentPreview() async {
-    if (!mounted || _cameraService.isRecordingVideo ||
+    if (!mounted || !_foregroundState.isForeground || _cameraService.isRecordingVideo ||
         _liveCamera2Service.isActive) return;
     _liveCamera2Capabilities = null;
     _liveCameraSegmentDirectory = null;
@@ -506,6 +517,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
 
   Future<void> _toggleRecord() async {
+    if (!mounted || !_foregroundState.isForeground) {
+      _sessionController.setStatusMessage('Bring the app to the foreground before starting or stopping a recording.');
+      return;
+    }
     if (_isStartingRecording) {
       _sessionController.setStatusMessage('Camera and microphone are still starting. Please wait before tapping Record again.');
       return;
@@ -532,6 +547,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _startRecordingSession() async {
+    if (!mounted || !_foregroundState.isForeground) return;
     final settings = _sessionController.settings;
     final strictMode =
         settings.matchedRecordingMode == MatchedRecordingMode.strictMatchedClips;
@@ -552,7 +568,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       );
       await _speechService.stopListening();
     }
-    if (!await Permission.camera.request().then((p) => p.isGranted) || !mounted) {
+    if (!await Permission.camera.request().then((p) => p.isGranted) ||
+        !mounted || !_foregroundState.isForeground) {
       _sessionController.setStatusMessage('Camera permission is required for recording.');
       return;
     }
@@ -564,6 +581,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           useFrontCamera: settings.isFrontCamera,
           enableAudio: true,
         );
+        if (!mounted || !_foregroundState.isForeground) {
+          await _cameraService.dispose();
+          return;
+        }
         _zoomLevel = _cameraService.zoomLevel;
         _exposureOffset = _cameraService.exposureOffset;
         await _cameraService.startVideoRecording();
@@ -589,6 +610,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     try {
       // Free CameraX before native Camera2 claims the same camera device.
       await _cameraService.dispose();
+      if (!mounted || !_foregroundState.isForeground) return;
       segmentDirectory =
           await _recordingFileStore.createProcessingDirectoryPath(prefix: 'live_camera');
       _liveCameraSegmentDirectory = segmentDirectory;
@@ -602,6 +624,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         ringBufferMs: 60000,
       );
       _liveCamera2Capabilities = capabilities;
+      if (!mounted || !_foregroundState.isForeground) return;
       _zoomLevel = capabilities.minimumZoom;
       _exposureOffset = 0.0
           .clamp(capabilities.minimumExposure, capabilities.maximumExposure)
@@ -879,6 +902,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _toggleCameraLens() async {
+    if (!mounted || !_foregroundState.isForeground) return;
     if (_isFinalizingRecording) {
       _sessionController.setStatusMessage('Wait until recording processing is complete before switching cameras.');
       return;
@@ -968,7 +992,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
             }
             await _sessionController.updateSettings(updated);
             if (!mounted) return;
-            if (lensChanged) {
+            if (lensChanged && _foregroundState.isForeground) {
               try {
                 await _cameraService.initCamera(useFrontCamera: updated.isFrontCamera);
                 _torchEnabled = false;
