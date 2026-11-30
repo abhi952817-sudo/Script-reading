@@ -34,6 +34,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   bool _cameraInitializing = false;
   bool _torchEnabled = false;
   double _zoomLevel = 1.0;
+  double _exposureOffset = 0;
   Offset? _focusIndicator;
   Timer? _focusIndicatorTimer;
   bool _speechRestarting = false;
@@ -70,6 +71,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       );
       _torchEnabled = false;
       _zoomLevel = _cameraService.zoomLevel;
+      _exposureOffset = _cameraService.exposureOffset;
       if (mounted) setState(() {});
     } catch (error) {
       if (mounted) _sessionController.setStatusMessage('Camera unavailable: $error');
@@ -410,6 +412,18 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
+  Future<void> _applyExposureOffset(double value) async {
+    try {
+      await _cameraService.setExposureOffset(value);
+      if (!mounted) return;
+      setState(() => _exposureOffset = _cameraService.exposureOffset);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _exposureOffset = _cameraService.exposureOffset);
+      _sessionController.setStatusMessage('Exposure adjustment is unavailable: $error');
+    }
+  }
+
   Future<void> _focusCameraAt(Offset normalizedPoint) async {
     _focusIndicatorTimer?.cancel();
     if (mounted) {
@@ -725,6 +739,44 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (_cameraService.exposureRange.isAdjustable)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.exposure,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                          Expanded(
+                            child: Slider(
+                              min: _cameraService.exposureRange.min,
+                              max: _cameraService.exposureRange.max,
+                              divisions: _cameraService.exposureRange.divisions,
+                              value: _exposureOffset.clamp(
+                                _cameraService.exposureRange.min,
+                                _cameraService.exposureRange.max,
+                              ).toDouble(),
+                              onChanged: (value) =>
+                                  setState(() => _exposureOffset = value),
+                              onChangeEnd: _applyExposureOffset,
+                            ),
+                          ),
+                          SizedBox(
+                            width: 54,
+                            child: Text(
+                              '${_exposureOffset >= 0 ? '+' : ''}${_exposureOffset.toStringAsFixed(1)} EV',
+                              textAlign: TextAlign.end,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
                               ),
                             ),
                           ),

@@ -97,7 +97,7 @@ main.dart
 - On-device recognition is the default. Network-backed recognition is an explicit opt-in; actual behavior depends on the installed Android speech provider and its supported languages.
 
 ### Camera Recording
-- Front/back camera selection, camera preview, rear-camera torch where available, camera-reported zoom slider, tap-to-focus and tap-to-expose, teleprompter text, and microphone/audio video recording. Unsupported metering/zoom controls fail closed rather than assuming hardware support.
+- Front/back camera selection, camera preview, rear-camera torch where available, camera-reported zoom slider, exposure compensation slider where supported, tap-to-focus and tap-to-expose, teleprompter text, and microphone/audio video recording. Unsupported controls are hidden or fail closed rather than assuming hardware support.
 - **Normal Video** records one continuous camera+microphone file and does not run matched-line processing.
 - **Strict Matched Clips** records a file-backed source, then processes that source after the user stops recording. Android's on-device recognizer returns timestamped segments; the existing strict whole-line matcher accepts only complete exact lines and rejects changed, missing, extra, or reordered words.
 - Accepted lines are expanded by independently configurable 0–5 second pre-roll and post-roll (3 seconds by default). Overlapping accepted windows are merged. Rejected and pending speech intervals are removed from those windows, including when they overlap the requested context buffer.

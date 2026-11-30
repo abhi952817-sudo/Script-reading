@@ -17,6 +17,38 @@ class CameraMeteringResult {
   final bool exposureApplied;
 }
 
+class CameraExposureRange {
+  const CameraExposureRange({
+    required this.min,
+    required this.max,
+    required this.step,
+  });
+
+  final double min;
+  final double max;
+  final double step;
+
+  bool get isAdjustable =>
+      min.isFinite &&
+      max.isFinite &&
+      step.isFinite &&
+      max > min &&
+      step >= 0;
+
+  double get neutral => clamp(0);
+
+  int? get divisions {
+    if (!isAdjustable || step <= 0) return null;
+    final count = ((max - min) / step).round();
+    return count > 0 && count <= 1000 ? count : null;
+  }
+
+  double clamp(double offset) {
+    if (!isAdjustable || !offset.isFinite) return 0;
+    return offset.clamp(min, max).toDouble();
+  }
+}
+
 class CameraRecorderService {
   CameraController? _controller;
   bool _isRecordingVideo = false;
@@ -24,6 +56,9 @@ class CameraRecorderService {
   double _minimumZoomLevel = 1.0;
   double _maximumZoomLevel = 1.0;
   double _zoomLevel = 1.0;
+  CameraExposureRange _exposureRange =
+      const CameraExposureRange(min: 0, max: 0, step: -1);
+  double _exposureOffset = 0;
   String? lastFilterWarning;
   Future<void> _operationQueue = Future<void>.value();
 
@@ -36,6 +71,8 @@ class CameraRecorderService {
   double get minimumZoomLevel => _minimumZoomLevel;
   double get maximumZoomLevel => _maximumZoomLevel;
   double get zoomLevel => _zoomLevel;
+  CameraExposureRange get exposureRange => _exposureRange;
+  double get exposureOffset => _exposureOffset;
 
   /// Serializes camera plugin operations so lifecycle callbacks and user
   /// actions cannot initialize, stop, or dispose the same camera concurrently.
@@ -106,6 +143,27 @@ class CameraRecorderService {
           _maximumZoomLevel = 1.0;
           _zoomLevel = 1.0;
         }
+
+        // CameraX exposes exposure compensation in EV steps when supported.
+        // A -1 step size means the active camera does not support this control.
+        try {
+          final minExposure = await next.getMinExposureOffset();
+          final maxExposure = await next.getMaxExposureOffset();
+          final step = await next.getExposureOffsetStepSize();
+          final range = CameraExposureRange(
+            min: minExposure,
+            max: maxExposure,
+            step: step,
+          );
+          _exposureRange = range.isAdjustable
+              ? range
+              : const CameraExposureRange(min: 0, max: 0, step: -1);
+          _exposureOffset = _exposureRange.neutral;
+        } catch (_) {
+          _exposureRange =
+              const CameraExposureRange(min: 0, max: 0, step: -1);
+          _exposureOffset = 0;
+        }
       } catch (_) {
         if (identical(_controller, next)) _controller = null;
         await next.dispose();
@@ -130,6 +188,25 @@ class CameraRecorderService {
           .toDouble();
       await ctrl.setZoomLevel(bounded);
       _zoomLevel = bounded;
+    });
+  }
+
+  /// Applies a camera-supported exposure compensation value in EV.
+  Future<void> setExposureOffset(double offset) {
+    return _serialize(() async {
+      final ctrl = _controller;
+      if (ctrl == null || !ctrl.value.isInitialized) {
+        throw StateError('Camera is not initialized');
+      }
+      if (!offset.isFinite) {
+        throw ArgumentError.value(offset, 'offset', 'Exposure must be finite');
+      }
+      if (!_exposureRange.isAdjustable) {
+        throw UnsupportedError('Exposure compensation is not supported by this camera');
+      }
+      final bounded = _exposureRange.clamp(offset);
+      final applied = await ctrl.setExposureOffset(bounded);
+      _exposureOffset = applied.isFinite ? applied : bounded;
     });
   }
 
