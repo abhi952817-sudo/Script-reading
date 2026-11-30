@@ -578,6 +578,7 @@ class MatchedRecordingProcessor(private val context: Context) {
             activeTransformers[output.absolutePath] = transformer
             transformer.start(composition, output.absolutePath)
         } catch (failure: Exception) {
+            activeTransformers.remove(output.absolutePath)
             completion(failure)
         }
     }
