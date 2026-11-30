@@ -9,12 +9,14 @@ class CameraBackgroundView extends StatelessWidget {
   final CameraController? controller;
   final CameraFilterPreset filterPreset;
   final ValueChanged<Offset>? onTapFocus;
+  final Offset? focusIndicator;
 
   const CameraBackgroundView({
     super.key,
     required this.controller,
     required this.filterPreset,
     this.onTapFocus,
+    this.focusIndicator,
   });
 
   ColorFilter? _buildFilter(CameraFilterPreset preset) {
@@ -97,7 +99,32 @@ class CameraBackgroundView extends StatelessWidget {
                                   .toDouble(),
                             ));
                           },
-                    child: preview,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        preview,
+                        if (focusIndicator != null)
+                          Align(
+                            alignment: Alignment(
+                              focusIndicator!.dx * 2 - 1,
+                              focusIndicator!.dy * 2 - 1,
+                            ),
+                            child: IgnorePointer(
+                              child: Container(
+                                width: 46,
+                                height: 46,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.amberAccent,
+                                    width: 2,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),

@@ -97,7 +97,7 @@ main.dart
 - On-device recognition is the default. Network-backed recognition is an explicit opt-in; actual behavior depends on the installed Android speech provider and its supported languages.
 
 ### Camera Recording
-- Front/back camera selection, camera preview, teleprompter text, microphone/audio video recording.
+- Front/back camera selection, camera preview, rear-camera torch where available, camera-reported zoom slider, tap-to-focus and tap-to-expose, teleprompter text, and microphone/audio video recording. Unsupported metering/zoom controls fail closed rather than assuming hardware support.
 - **Normal Video** records one continuous camera+microphone file and does not run matched-line processing.
 - **Strict Matched Clips** records a file-backed source, then processes that source after the user stops recording. Android's on-device recognizer returns timestamped segments; the existing strict whole-line matcher accepts only complete exact lines and rejects changed, missing, extra, or reordered words.
 - Accepted lines are expanded by independently configurable 0–5 second pre-roll and post-roll (3 seconds by default). Overlapping accepted windows are merged. Rejected and pending speech intervals are removed from those windows, including when they overlap the requested context buffer.
@@ -173,7 +173,7 @@ No merge or branch deletion is implied by this documentation.
 2. Verify Simple Reading with camera and microphone permissions denied.
 3. Test Focus Line with long Hindi and English text, narrow screens, punctuation, and end-of-script behavior on the physical handset.
 4. Test speech recognition with the actual installed Android speech provider, both on-device and after explicit network opt-in.
-5. Test camera switching, permissions, preview aspect ratio, recording start/stop, saved-file playback, sharing, deletion, and app background/resume. Specifically verify that the app-private `Documents/recordings` path is the same path scanned by the recording library after backgrounding and relaunching, and that no `.partial` file is shown as a completed recording.
+5. Test camera switching, permissions, preview aspect ratio, zoom range, tap-to-focus/exposure, torch behavior, recording start/stop, saved-file playback, sharing, deletion, and app background/resume. Specifically verify that the app-private `Documents/recordings` path is the same path scanned by the recording library after backgrounding and relaunching, and that no `.partial` file is shown as a completed recording.
 6. Consider instrumented/widget tests for the three reading modes and permission boundaries.
 7. Verify that camera preview initializes when microphone permission is denied, and that audio capture starts only after explicit permission and recording action.
 8. Test filtered MP4 export on the target handset for all four non-Original presets, including audio preservation, orientation, playback, export failure fallback, output size, processing time, and thermal impact.
