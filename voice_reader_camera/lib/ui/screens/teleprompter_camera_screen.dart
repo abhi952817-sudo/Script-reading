@@ -31,6 +31,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       MatchedRecordingProcessorService();
   final TextEditingController _pasteController = TextEditingController();
   bool _cameraInitializing = false;
+  bool _torchEnabled = false;
   bool _speechRestarting = false;
   bool _isFinalizingRecording = false;
   Future<void> _cameraLifecycleQueue = Future<void>.value();
@@ -389,6 +390,24 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     );
   }
 
+  Future<void> _toggleTorch() async {
+    if (_sessionController.settings.isFrontCamera) {
+      _sessionController.setStatusMessage('Torch is available only when the selected camera supports a flash.');
+      return;
+    }
+    final nextEnabled = !_torchEnabled;
+    try {
+      await _cameraService.setTorchEnabled(nextEnabled);
+      if (!mounted) return;
+      setState(() => _torchEnabled = nextEnabled);
+      _sessionController.setStatusMessage(nextEnabled ? 'Torch on' : 'Torch off');
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _torchEnabled = false);
+      _sessionController.setStatusMessage('Torch is not supported by this camera: $error');
+    }
+  }
+
   Future<void> _toggleCameraLens() async {
     if (_isFinalizingRecording) {
       _sessionController.setStatusMessage('Wait until recording processing is complete before switching cameras.');
@@ -403,6 +422,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     );
     await _sessionController.updateSettings(updated);
     if (!mounted) return;
+    if (updated.isFrontCamera && _torchEnabled) {
+      try { await _cameraService.setTorchEnabled(false); } catch (_) {}
+      _torchEnabled = false;
+    }
     try {
       await _cameraService.initCamera(useFrontCamera: updated.isFrontCamera);
       if (mounted) setState(() {});
@@ -541,6 +564,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
             backgroundColor: Colors.black54,
             foregroundColor: Colors.white,
             actions: [
+              if (!_sessionController.settings.isFrontCamera)
+                IconButton(
+                  onPressed: _toggleTorch,
+                  icon: Icon(_torchEnabled ? Icons.flash_on : Icons.flash_off),
+                  tooltip: _torchEnabled ? 'Turn torch off' : 'Turn torch on',
+                ),
               IconButton(
                 onPressed: _toggleCameraLens,
                 icon: const Icon(Icons.cameraswitch_outlined),
