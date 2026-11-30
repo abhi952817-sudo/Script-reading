@@ -35,7 +35,7 @@ class LocalAppStorage {
       autoScrollEnabled: await _preferences.getBool(_autoScrollEnabledKey) ?? true,
       autoScrollSpeed: await _preferences.getDouble(_autoScrollSpeedKey) ?? 32.0,
       focusLineMode: await _preferences.getBool(_focusLineModeKey) ?? false,
-    );
+    ).sanitized();
   }
 
   Future<void> saveSettings(ReaderSettings s) async {
