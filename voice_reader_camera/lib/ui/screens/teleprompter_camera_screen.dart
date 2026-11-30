@@ -489,6 +489,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       _isFinalizingRecording = false;
       if (mounted) setState(() {});
     }
+
+    // Manual Stop, camera disconnect, and low-storage auto-stop all return
+    // to the in-app preview when the screen remains foregrounded.
+    if (!backgrounded && mounted) {
+      await _restoreSilentPreview();
+    }
   }
 
 
@@ -501,7 +507,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
     if (_sessionController.isRecording) {
       await _stopAndFinalizeRecording(backgrounded: false);
-      await _restoreSilentPreview();
       return;
     }
 
