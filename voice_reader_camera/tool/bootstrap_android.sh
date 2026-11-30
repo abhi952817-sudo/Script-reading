@@ -368,6 +368,21 @@ channel_replacement = """                exportFilteredVideo(inputPath, outputPa
                         )
                     }
                 }
+                "mergeVideoSegmentsWithAudio" -> {
+                    val segments = call.argument<List<Map<String, Any>>>("segments")
+                    val audioPath = call.argument<String>("audioPath")
+                    val outputPath = call.argument<String>("outputPath")
+                    val audioOffsetUs = call.argument<Number>("audioOffsetUs")?.toLong()
+                    if (segments.isNullOrEmpty() || audioPath.isNullOrBlank() ||
+                        outputPath.isNullOrBlank() || audioOffsetUs == null
+                    ) {
+                        result.error("INVALID_ARGUMENT", "Video segments, audio, output path and audio offset are required", null)
+                    } else {
+                        matchedRecordingProcessor.mergeVideoSegmentsWithAudio(
+                            segments, audioPath, outputPath, audioOffsetUs, result
+                        )
+                    }
+                }
                 else -> result.notImplemented()
             }
         }
