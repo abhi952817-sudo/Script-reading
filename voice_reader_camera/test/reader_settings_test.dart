@@ -69,4 +69,53 @@ void main() {
     expect(const ReaderSettings(focusWordCount: 0).sanitized().focusWordCount, 1);
     expect(const ReaderSettings(focusWordCount: 11).sanitized().focusWordCount, 10);
   });
+
+  test('matched recording settings clamp buffers and preserve independent reading settings', () {
+    const original = ReaderSettings(
+      fontSize: 34,
+      autoScrollSpeed: 48,
+      focusWordCount: 7,
+      matchedRecordingMode: MatchedRecordingMode.strictMatchedClips,
+      preRollSeconds: 9,
+      postRollSeconds: -1,
+      retainOriginalRecording: false,
+    );
+    final safe = original.sanitized();
+
+    expect(safe.matchedRecordingMode, MatchedRecordingMode.strictMatchedClips);
+    expect(safe.preRollSeconds, 5);
+    expect(safe.postRollSeconds, 0);
+    expect(safe.retainOriginalRecording, isFalse);
+    expect(safe.fontSize, 34);
+    expect(safe.autoScrollSpeed, 48);
+    expect(safe.focusWordCount, 7);
+  });
+
+  test('normal video remains the backwards-compatible default', () {
+    const settings = ReaderSettings();
+    expect(settings.matchedRecordingMode, MatchedRecordingMode.normalVideo);
+    expect(settings.preRollSeconds, 3);
+    expect(settings.postRollSeconds, 3);
+    expect(settings.retainOriginalRecording, isTrue);
+  });
+
+  test('switching recording mode does not reset reading preferences', () {
+    const original = ReaderSettings(
+      fontSize: 31,
+      autoScrollSpeed: 63,
+      focusWordCount: 6,
+      focusLineMode: true,
+    );
+    final updated = original.copyWith(
+      matchedRecordingMode: MatchedRecordingMode.strictMatchedClips,
+      preRollSeconds: 2,
+      postRollSeconds: 4,
+    );
+
+    expect(updated.fontSize, 31);
+    expect(updated.autoScrollSpeed, 63);
+    expect(updated.focusWordCount, 6);
+    expect(updated.focusLineMode, isTrue);
+  });
+
 }
