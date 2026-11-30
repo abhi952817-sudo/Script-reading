@@ -345,6 +345,14 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         if (stopVideoFuture != null) cameraResult = await stopVideoFuture;
         if (stopAudioFuture != null) audioResult = await stopAudioFuture;
       } catch (error) {
+        try {
+          await _liveCamera2Service.dispose();
+        } catch (_) {}
+        try {
+          await _liveMatchedRecordingService.dispose();
+        } catch (_) {}
+        _liveCamera2Capabilities = null;
+        if (mounted) setState(() {});
         _sessionController.setRecordingState(
           false,
           status: 'Strict Live capture could not finalize both camera and audio sources: ' +
@@ -523,7 +531,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       );
       _liveCamera2Capabilities = capabilities;
       _zoomLevel = capabilities.minimumZoom;
-      _exposureOffset = capabilities.minimumExposure
+      _exposureOffset = 0.0
           .clamp(capabilities.minimumExposure, capabilities.maximumExposure)
           .toDouble();
       _torchEnabled = false;

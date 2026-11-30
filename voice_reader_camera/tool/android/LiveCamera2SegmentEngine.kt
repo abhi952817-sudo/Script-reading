@@ -266,7 +266,8 @@ class LiveCamera2SegmentEngine(
         previewWidth = preview.width
         previewHeight = preview.height
 
-        val displayRotation = when (activity.display?.rotation ?: Surface.ROTATION_0) {
+        @Suppress("DEPRECATION")
+        val displayRotation = when (activity.windowManager.defaultDisplay.rotation) {
             Surface.ROTATION_0 -> 0
             Surface.ROTATION_90 -> 90
             Surface.ROTATION_180 -> 180
