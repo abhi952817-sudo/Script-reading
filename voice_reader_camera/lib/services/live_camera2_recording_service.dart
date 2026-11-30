@@ -196,6 +196,45 @@ class LiveCamera2RecordingService {
     }
   }
 
+  Future<void> pinPendingWindow({
+    required String id,
+    required int startMs,
+    required int endMs,
+  }) async {
+    if (!_active) throw StateError('Camera2 recording is not active.');
+    if (id.isEmpty || startMs < 0 || endMs <= startMs) {
+      throw ArgumentError('Pending clip window identity or timing is invalid.');
+    }
+    await _methodChannel.invokeMethod<void>(
+      'pinPendingWindow',
+      <String, Object>{'id': id, 'startMs': startMs, 'endMs': endMs},
+    );
+  }
+
+  Future<void> acceptWindow({
+    required String id,
+    required int startMs,
+    required int endMs,
+  }) async {
+    if (!_active) throw StateError('Camera2 recording is not active.');
+    if (id.isEmpty || startMs < 0 || endMs <= startMs) {
+      throw ArgumentError('Accepted clip window identity or timing is invalid.');
+    }
+    await _methodChannel.invokeMethod<void>(
+      'acceptWindow',
+      <String, Object>{'id': id, 'startMs': startMs, 'endMs': endMs},
+    );
+  }
+
+  Future<void> releasePendingWindow({required String id}) async {
+    if (!_active || id.isEmpty) return;
+    await _methodChannel.invokeMethod<void>(
+      'releasePendingWindow',
+      <String, Object>{'id': id},
+    );
+  }
+
+  /// Compatibility entry point for callers that already know a window is accepted.
   Future<void> commitWindow({
     required int startMs,
     required int endMs,
@@ -204,9 +243,10 @@ class LiveCamera2RecordingService {
     if (startMs < 0 || endMs <= startMs) {
       throw ArgumentError('Accepted clip window is invalid.');
     }
-    await _methodChannel.invokeMethod<void>(
-      'commitWindow',
-      <String, Object>{'startMs': startMs, 'endMs': endMs},
+    await acceptWindow(
+      id: 'legacy-$startMs-$endMs',
+      startMs: startMs,
+      endMs: endMs,
     );
   }
 

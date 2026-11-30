@@ -84,6 +84,7 @@ class LiveCamera2SegmentEngine(
     private var segmentTrack = -1
     private val segments = mutableListOf<Segment>()
     private val commitWindows = mutableListOf<CommitWindow>()
+    private val pendingWindows = linkedMapOf<String, CommitWindow>()
 
     private var minimumZoom = 1.0
     private var maximumZoom = 1.0
@@ -189,6 +190,7 @@ class LiveCamera2SegmentEngine(
         synchronized(segmentLock) {
             segments.clear()
             commitWindows.clear()
+            pendingWindows.clear()
             currentSegment = null
             segmentSequence = 0
             totalSegmentsCreated = 0
@@ -626,13 +628,24 @@ class LiveCamera2SegmentEngine(
     private fun overlapsWindow(startMs: Long, endMs: Long): Boolean =
         commitWindows.any { it.endMs > startMs && it.startMs < endMs }
 
+    private fun overlapsPendingWindow(startMs: Long, endMs: Long): Boolean =
+        pendingWindows.values.any { it.endMs > startMs && it.startMs < endMs }
+
+    private fun latestTimelineMs(): Long {
+        val base = basePresentationTimeUs ?: lastPresentationTimeUs
+        return ((lastPresentationTimeUs - base + FRAME_DURATION_US).coerceAtLeast(0L) / 1000L)
+    }
+
     private fun pruneRingSegments(latestEndMs: Long) {
         if (keepOriginal) return
         val cutoff = latestEndMs - ringBufferMs
         val iterator = segments.iterator()
         while (iterator.hasNext()) {
             val segment = iterator.next()
-            if (!segment.committed && segment.endMs < cutoff) {
+            if (!segment.committed &&
+                !overlapsPendingWindow(segment.startMs, segment.endMs) &&
+                segment.endMs < cutoff
+            ) {
                 safeDelete(segment.file)
                 iterator.remove()
                 deletedSegmentCount++
@@ -640,18 +653,42 @@ class LiveCamera2SegmentEngine(
         }
     }
 
-    fun commitWindow(startMs: Long, endMs: Long, result: MethodChannel.Result) {
+    fun pinPendingWindow(
+        id: String,
+        startMs: Long,
+        endMs: Long,
+        result: MethodChannel.Result,
+    ) {
+        if (!recording) {
+            result.error("CAMERA2_NOT_RECORDING", "No active Camera2 recording can pin a pending window.", null)
+            return
+        }
+        if (id.isBlank() || id.length > 80 || startMs < 0L || endMs <= startMs) {
+            result.error("INVALID_PENDING_WINDOW", "Pending window identity or timing is invalid.", null)
+            return
+        }
+        synchronized(segmentLock) {
+            pendingWindows[id] = CommitWindow(startMs, endMs)
+        }
+        result.success(null)
+    }
+
+    fun acceptWindow(
+        id: String,
+        startMs: Long,
+        endMs: Long,
+        result: MethodChannel.Result,
+    ) {
         if (!recording) {
             result.error("CAMERA2_NOT_RECORDING", "No active Camera2 recording can accept a clip window.", null)
             return
         }
-        if (startMs < 0L || endMs <= startMs) {
-            result.error("INVALID_CLIP_WINDOW", "The accepted clip window is invalid.", null)
+        if (id.isBlank() || id.length > 80 || startMs < 0L || endMs <= startMs) {
+            result.error("INVALID_CLIP_WINDOW", "Accepted window identity or timing is invalid.", null)
             return
         }
         synchronized(segmentLock) {
-            // Coalesce overlapping/touching windows so a long spoken line does
-            // not create one metadata record per recognition word.
+            pendingWindows.remove(id)
             var mergedStart = startMs
             var mergedEnd = endMs
             val iterator = commitWindows.iterator()
@@ -670,8 +707,26 @@ class LiveCamera2SegmentEngine(
             currentSegment?.let {
                 if (it.endMs > mergedStart && it.startMs < mergedEnd) it.committed = true
             }
+            pruneRingSegments(latestTimelineMs())
         }
         result.success(null)
+    }
+
+    fun releasePendingWindow(id: String, result: MethodChannel.Result) {
+        if (id.isBlank() || id.length > 80) {
+            result.error("INVALID_PENDING_WINDOW", "Pending window identity is invalid.", null)
+            return
+        }
+        synchronized(segmentLock) {
+            pendingWindows.remove(id)
+            pruneRingSegments(latestTimelineMs())
+        }
+        result.success(null)
+    }
+
+    /** Compatibility API: a direct commit is treated as an accepted window. */
+    fun commitWindow(startMs: Long, endMs: Long, result: MethodChannel.Result) {
+        acceptWindow("legacy-$startMs-$endMs", startMs, endMs, result)
     }
 
     fun setZoomLevel(level: Double, result: MethodChannel.Result) {
@@ -796,6 +851,12 @@ class LiveCamera2SegmentEngine(
             return
         }
         recording = false
+        synchronized(segmentLock) {
+            // Unfinished lines are not accepted clips. Keep only accepted windows
+            // outside the rolling horizon; the recent ring tail remains as recovery.
+            pendingWindows.clear()
+            pruneRingSegments(latestTimelineMs())
+        }
         try { captureSession?.stopRepeating() } catch (_: Exception) {}
         try { captureSession?.abortCaptures() } catch (_: Exception) {}
         try { captureSession?.close() } catch (_: Exception) {}

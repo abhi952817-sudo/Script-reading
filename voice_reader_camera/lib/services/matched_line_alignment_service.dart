@@ -45,6 +45,7 @@ class LiveAlignmentUpdate {
     required this.isComplete,
     this.pendingStartMs,
     this.latestPendingTimestampMs,
+    this.resolvedPendingStartMs,
   });
 
   /// Non-null only when this word completed the next exact script line.
@@ -56,6 +57,7 @@ class LiveAlignmentUpdate {
   final bool isComplete;
   final int? pendingStartMs;
   final int? latestPendingTimestampMs;
+  final int? resolvedPendingStartMs;
 }
 
 /// Incremental, ordered whole-line matcher for live recognition callbacks.
@@ -181,7 +183,10 @@ class LiveMatchedLineAlignmentSession {
     _openExclusion(rejectedStartMs);
     _pending.clear();
     _skippingRejectedAttempt = true;
-    return _update(rejectedAttempt: true);
+    return _update(
+      rejectedAttempt: true,
+      resolvedPendingStartMs: rejectedStartMs,
+    );
   }
 
   MatchedLineAlignmentResult finish({required int mediaDurationMs}) {
@@ -225,6 +230,7 @@ class LiveMatchedLineAlignmentSession {
   LiveAlignmentUpdate _update({
     AcceptedLineTiming? acceptedLine,
     bool rejectedAttempt = false,
+    int? resolvedPendingStartMs,
   }) {
     return LiveAlignmentUpdate(
       acceptedLine: acceptedLine,
@@ -235,6 +241,7 @@ class LiveMatchedLineAlignmentSession {
       isComplete: isComplete,
       pendingStartMs: _pending.isEmpty ? null : _pending.first.timestampMs,
       latestPendingTimestampMs: _pending.isEmpty ? null : _pending.last.timestampMs,
+      resolvedPendingStartMs: resolvedPendingStartMs,
     );
   }
 

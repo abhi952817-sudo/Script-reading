@@ -458,6 +458,40 @@ channel_replacement = """                exportFilteredVideo(inputPath, outputPa
                         engine.startRecording(front, directory, retain, ring, result)
                     }
                 }
+                "pinPendingWindow" -> {
+                    val id = call.argument<String>("id")
+                    val start = call.argument<Number>("startMs")?.toLong()
+                    val end = call.argument<Number>("endMs")?.toLong()
+                    if (id.isNullOrBlank() || start == null || end == null) {
+                        result.error("INVALID_ARGUMENT", "Pending window identity and timing are required.", null)
+                    } else if (engine == null) {
+                        result.error("CAMERA2_UNAVAILABLE", "Camera2 engine is not initialized.", null)
+                    } else {
+                        engine.pinPendingWindow(id, start, end, result)
+                    }
+                }
+                "acceptWindow" -> {
+                    val id = call.argument<String>("id")
+                    val start = call.argument<Number>("startMs")?.toLong()
+                    val end = call.argument<Number>("endMs")?.toLong()
+                    if (id.isNullOrBlank() || start == null || end == null) {
+                        result.error("INVALID_ARGUMENT", "Accepted window identity and timing are required.", null)
+                    } else if (engine == null) {
+                        result.error("CAMERA2_UNAVAILABLE", "Camera2 engine is not initialized.", null)
+                    } else {
+                        engine.acceptWindow(id, start, end, result)
+                    }
+                }
+                "releasePendingWindow" -> {
+                    val id = call.argument<String>("id")
+                    if (id.isNullOrBlank()) {
+                        result.error("INVALID_ARGUMENT", "Pending window identity is required.", null)
+                    } else if (engine == null) {
+                        result.error("CAMERA2_UNAVAILABLE", "Camera2 engine is not initialized.", null)
+                    } else {
+                        engine.releasePendingWindow(id, result)
+                    }
+                }
                 "commitWindow" -> {
                     val start = call.argument<Number>("startMs")?.toLong()
                     val end = call.argument<Number>("endMs")?.toLong()

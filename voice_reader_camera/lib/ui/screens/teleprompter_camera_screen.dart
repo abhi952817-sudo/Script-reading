@@ -40,8 +40,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   final RecordingFileStore _recordingFileStore = RecordingFileStore();
   LiveCamera2Capabilities? _liveCamera2Capabilities;
   String? _liveCameraSegmentDirectory;
-  int? _lastPinnedPendingStartMs;
+  int? _lastPinnedPendingId;
   int _lastPinnedPendingEndMs = 0;
+  Future<void> _liveCameraWindowQueue = Future<void>.value();
   final TextEditingController _pasteController = TextEditingController();
   bool _cameraInitializing = false;
   bool _torchEnabled = false;
@@ -241,7 +242,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         _liveCamera2Service.isActive) return;
     _liveCamera2Capabilities = null;
     _liveCameraSegmentDirectory = null;
-    _lastPinnedPendingStartMs = null;
+    _lastPinnedPendingId = null;
     _lastPinnedPendingEndMs = 0;
     try {
       await _cameraService.initCamera(
@@ -262,38 +263,64 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
 
+  void _queueLiveCameraWindow(Future<void> Function() operation) {
+    _liveCameraWindowQueue = _liveCameraWindowQueue.then((_) => operation()).catchError(
+      (Object error) {
+        if (mounted) {
+          _sessionController.setStatusMessage(
+            'A rolling video window could not be updated safely: ' + error.toString(),
+          );
+        }
+      },
+    );
+  }
+
   Future<void> _pinLiveMatchedWindow({
+    required int id,
     required int startMs,
     required int endMs,
-    bool force = false,
   }) async {
     if (!_liveCamera2Service.isActive) return;
     final safeStart = startMs < 0 ? 0 : startMs;
     final safeEnd = endMs > safeStart ? endMs : safeStart + 1;
-    final samePendingLine = _lastPinnedPendingStartMs == safeStart;
-    if (!force && samePendingLine &&
-        safeEnd < _lastPinnedPendingEndMs + 1500) {
-      return;
+    final samePendingLine = _lastPinnedPendingId == id;
+    if (samePendingLine && safeEnd < _lastPinnedPendingEndMs + 1500) return;
+    await _liveCamera2Service.pinPendingWindow(
+      id: id.toString(),
+      startMs: safeStart,
+      endMs: safeEnd,
+    );
+    _lastPinnedPendingId = id;
+    if (!samePendingLine || safeEnd > _lastPinnedPendingEndMs) {
+      _lastPinnedPendingEndMs = safeEnd;
     }
-    try {
-      await _liveCamera2Service.commitWindow(
-        startMs: safeStart,
-        endMs: safeEnd,
-      );
-      if (samePendingLine) {
-        if (safeEnd > _lastPinnedPendingEndMs) {
-          _lastPinnedPendingEndMs = safeEnd;
-        }
-      } else {
-        _lastPinnedPendingStartMs = safeStart;
-        _lastPinnedPendingEndMs = safeEnd;
-      }
-    } catch (error) {
-      if (mounted) {
-        _sessionController.setStatusMessage(
-          'A live matched segment could not be pinned safely: ' + error.toString(),
-        );
-      }
+  }
+
+  Future<void> _acceptLiveMatchedWindow({
+    required int id,
+    required int startMs,
+    required int endMs,
+  }) async {
+    if (!_liveCamera2Service.isActive) return;
+    final safeStart = startMs < 0 ? 0 : startMs;
+    final safeEnd = endMs > safeStart ? endMs : safeStart + 1;
+    await _liveCamera2Service.acceptWindow(
+      id: id.toString(),
+      startMs: safeStart,
+      endMs: safeEnd,
+    );
+    if (_lastPinnedPendingId == id) {
+      _lastPinnedPendingId = null;
+      _lastPinnedPendingEndMs = 0;
+    }
+  }
+
+  Future<void> _releaseLiveMatchedWindow({required int id}) async {
+    if (!_liveCamera2Service.isActive) return;
+    await _liveCamera2Service.releasePendingWindow(id: id.toString());
+    if (_lastPinnedPendingId == id) {
+      _lastPinnedPendingId = null;
+      _lastPinnedPendingEndMs = 0;
     }
   }
 
@@ -330,20 +357,16 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
       LiveCamera2RecordingResult? cameraResult;
       LiveMatchedAudioCaptureResult? audioResult;
-      Future<LiveCamera2RecordingResult>? stopVideoFuture;
-      Future<LiveMatchedAudioCaptureResult>? stopAudioFuture;
-
-      // Stop both native sources together so their end-time skew is minimized.
-      if (_liveCamera2Service.isActive) {
-        stopVideoFuture = _liveCamera2Service.stopRecording();
-      }
-      if (_liveMatchedRecordingService.isActive) {
-        stopAudioFuture = _liveMatchedRecordingService.stop();
-      }
-
       try {
-        if (stopVideoFuture != null) cameraResult = await stopVideoFuture;
-        if (stopAudioFuture != null) audioResult = await stopAudioFuture;
+        // Stop speech/microphone first so finalized recognition events can
+        // complete pending/accepted window updates before the video encoder closes.
+        if (_liveMatchedRecordingService.isActive) {
+          audioResult = await _liveMatchedRecordingService.stop();
+        }
+        await _liveCameraWindowQueue;
+        if (_liveCamera2Service.isActive) {
+          cameraResult = await _liveCamera2Service.stopRecording();
+        }
       } catch (error) {
         try {
           await _liveCamera2Service.dispose();
@@ -520,7 +543,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       segmentDirectory =
           await _recordingFileStore.createProcessingDirectoryPath(prefix: 'live_camera');
       _liveCameraSegmentDirectory = segmentDirectory;
-      _lastPinnedPendingStartMs = null;
+      _lastPinnedPendingId = null;
       _lastPinnedPendingEndMs = 0;
 
       final capabilities = await _liveCamera2Service.startRecording(
@@ -559,11 +582,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                 : 0;
             var pinEnd = latestPending + postRollMs;
             if (pinEnd <= pinStart) pinEnd = pinStart + 1;
-            unawaited(_pinLiveMatchedWindow(
+            _queueLiveCameraWindow(() => _pinLiveMatchedWindow(
+              id: pendingStart,
               startMs: pinStart,
               endMs: pinEnd,
             ));
           }
+
           final accepted = alignmentUpdate.acceptedLine;
           if (accepted != null) {
             final pinStart = accepted.startMs > preRollMs
@@ -571,10 +596,15 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                 : 0;
             var pinEnd = accepted.endMs + postRollMs;
             if (pinEnd <= pinStart) pinEnd = pinStart + 1;
-            unawaited(_pinLiveMatchedWindow(
+            _queueLiveCameraWindow(() => _acceptLiveMatchedWindow(
+              id: accepted.startMs,
               startMs: pinStart,
               endMs: pinEnd,
-              force: true,
+            ));
+          } else if (alignmentUpdate.rejectedAttempt &&
+              alignmentUpdate.resolvedPendingStartMs != null) {
+            _queueLiveCameraWindow(() => _releaseLiveMatchedWindow(
+              id: alignmentUpdate.resolvedPendingStartMs!,
             ));
           }
 
