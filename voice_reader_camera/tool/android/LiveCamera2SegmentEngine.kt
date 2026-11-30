@@ -316,7 +316,19 @@ class LiveCamera2SegmentEngine(
             object : CameraDevice.StateCallback() {
                 override fun onOpened(device: CameraDevice) {
                     cameraDevice = device
-                    createRecordingSessionForSwitch(device, result)
+                    try {
+                        createRecordingSessionForSwitch(device, result)
+                    } catch (failure: Exception) {
+                        switchInProgress.set(false)
+                        result.error(
+                            "CAMERA_SWITCH_SESSION_FAILED",
+                            failure.message ?: "Could not configure the requested camera.",
+                            null,
+                        )
+                        requestRecoverableStop(
+                            "The requested camera could not configure the active recording session. Existing segments are being finalized.",
+                        )
+                    }
                 }
 
                 override fun onDisconnected(device: CameraDevice) {
