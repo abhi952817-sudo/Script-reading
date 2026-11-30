@@ -267,7 +267,11 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         return Scaffold(
           backgroundColor: Colors.black,
           appBar: AppBar(
-            title: const Text('Voice Reader & Camera'),
+            title: Row(children: [
+              Container(width: 30, height: 30, decoration: BoxDecoration(color: Colors.teal.shade700, borderRadius: BorderRadius.circular(9)), child: const Icon(Icons.record_voice_over_rounded, color: Colors.white, size: 19)),
+              const SizedBox(width: 10),
+              const Text('Voice Reader & Camera'),
+            ]),
             backgroundColor: Colors.black54,
             foregroundColor: Colors.white,
           ),
@@ -299,11 +303,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                           ),
                         ),
                         const SizedBox(width: 8),
-                        ElevatedButton(
+                        ElevatedButton.icon(
                           onPressed: () async {
                             await _sessionController.loadScriptFromText(_pasteController.text);
                           },
-                          child: const Text('Load'),
+                          icon: const Icon(Icons.menu_book_outlined),
+                          label: const Text('Load'),
                         ),
                       ],
                     ),
