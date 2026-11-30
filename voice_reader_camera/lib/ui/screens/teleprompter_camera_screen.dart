@@ -391,6 +391,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
     if (!await _requestMicrophonePermission() || !mounted) return;
 
+    String? liveAudioPath;
     try {
       // Normal Video uses CameraX's built-in mic path. Strict mode disables
       // CameraX audio and gives AudioRecord exclusive microphone ownership.
@@ -426,6 +427,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         prefix: 'live_audio',
         extension: 'm4a',
       );
+      liveAudioPath = audioPath;
       final videoStartEstimate =
           cameraStartBefore + ((cameraStartAfter - cameraStartBefore) ~/ 2);
       await _liveMatchedRecordingService.start(
@@ -464,24 +466,77 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         status: 'Strict Live Matched Clips: high-quality video and one local microphone source. Exact script lines are matched during recording; synchronized clip export runs after stop.',
       );
     } catch (error) {
+      LiveMatchedAudioCaptureResult? stoppedAudio;
+      if (_liveMatchedRecordingService.isActive) {
+        try {
+          stoppedAudio = await _liveMatchedRecordingService.stop();
+        } catch (_) {
+          // Keep the temporary audio source for recovery rather than deleting it.
+        }
+      }
+
       if (_cameraService.isRecordingVideo) {
         try {
           final preserved = await _cameraService.stopVideoRecording(
             filterPreset: CameraFilterPreset.none,
           );
-          _sessionController.setRecordingState(
-            false,
-            mediaPath: preserved,
-            status: 'Strict live capture could not start: $error. Available camera source preserved at $preserved. Normal Video mode remains available.',
-          );
+          if (stoppedAudio != null && liveAudioPath != null) {
+            try {
+              // If recognition failed after capture began, still mux and retain
+              // the complete original A/V file; processLive fails closed.
+              final recovered = await _matchedRecordingProcessor.processLive(
+                inputVideoPath: preserved,
+                audioPath: stoppedAudio.audioPath,
+                audioOffsetUs: _liveMatchedRecordingService.audioOffsetUs,
+                liveSession: _liveMatchedRecordingService,
+                preRollMs: settings.preRollSeconds * 1000,
+                postRollMs: settings.postRollSeconds * 1000,
+                retainOriginalRecording: true,
+                filterPreset: CameraFilterPreset.none,
+              );
+              _sessionController.setRecordingState(
+                false,
+                mediaPath: recovered.originalSourcePath ?? preserved,
+                status: 'Strict live start failed: ' +
+                    error.toString() +
+                    '. The available full original was preserved at ' +
+                    (recovered.originalSourcePath ?? preserved) +
+                    '. Normal Video mode remains available.',
+              );
+            } catch (recoveryError) {
+              _sessionController.setRecordingState(
+                false,
+                mediaPath: preserved,
+                status: 'Strict live start failed: ' +
+                    error.toString() +
+                    '. Camera source preserved at ' +
+                    preserved +
+                    '; separate audio recovery failed: ' +
+                    recoveryError.toString(),
+              );
+            }
+          } else {
+            _sessionController.setRecordingState(
+              false,
+              mediaPath: preserved,
+              status: 'Strict live capture could not start: ' +
+                  error.toString() +
+                  '. Available camera source preserved at ' +
+                  preserved +
+                  '. Normal Video mode remains available.',
+            );
+          }
         } catch (stopError) {
           _sessionController.setRecordingState(
             false,
-            status: 'Strict live capture failed: $error. Camera cleanup also failed: $stopError.',
+            status: 'Strict live capture failed: ' +
+                error.toString() +
+                '. Camera cleanup also failed: ' +
+                stopError.toString(),
           );
         }
       } else {
-        _sessionController.setStatusMessage('Could not start recording: $error');
+        _sessionController.setStatusMessage('Could not start recording: ' + error.toString());
       }
       await _restoreSilentPreview();
     }
