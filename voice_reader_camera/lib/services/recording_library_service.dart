@@ -48,13 +48,25 @@ class RecordingLibraryService {
 
   Future<void> deleteRecording(File file) async {
     final directory = await getRecordingsDirectory();
-    final rootPath = directory.absolute.path;
-    final filePath = file.absolute.path;
-    if (!filePath.startsWith('$rootPath${Platform.pathSeparator}')) {
+    if (!await file.exists()) return;
+
+    // Do not trust string-prefix checks: a path such as recordings/../file.mp4
+    // starts with the recordings directory but resolves outside it.
+    final entityType = await FileSystemEntity.type(
+      file.path,
+      followLinks: false,
+    );
+    if (entityType != FileSystemEntityType.file) {
+      throw ArgumentError('Only regular files inside the recordings directory can be deleted');
+    }
+
+    final rootPath = await directory.resolveSymbolicLinks();
+    final resolvedFilePath = await file.resolveSymbolicLinks();
+    final resolvedParentPath = await File(resolvedFilePath).parent.resolveSymbolicLinks();
+    if (resolvedParentPath != rootPath) {
       throw ArgumentError('The selected file is outside the recordings directory');
     }
-    if (await file.exists()) {
-      await file.delete();
-    }
+
+    await File(resolvedFilePath).delete();
   }
 }
