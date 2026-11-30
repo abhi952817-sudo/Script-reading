@@ -155,6 +155,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           unawaited(_restartSpeechListening());
         } else if (mounted &&
             (status.startsWith('Speech error:') ||
+                status.startsWith('Speech recognition unavailable:') ||
                 status.startsWith('Speech recognition could not start') ||
                 status.startsWith('On-device recognition unavailable'))) {
           _sessionController.setListeningState(false, status: status);
@@ -203,9 +204,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     );
     final started = await _startSpeechListening();
     if (!started && mounted) {
+      final previousStatus = _sessionController.statusMessage;
       _sessionController.setListeningState(
         false,
-        status: 'Voice recognition is unavailable. Check Google Speech Services, microphone permission and language support.',
+        status: previousStatus.startsWith('Starting ')
+            ? 'Voice recognition is unavailable. Check microphone permission, installed speech services and selected language support.'
+            : previousStatus,
       );
     }
   }
