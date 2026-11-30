@@ -789,11 +789,23 @@ class LiveCamera2SegmentEngine(
 
     override fun close() {
         if (recording) {
+            recording = false
             try { captureSession?.stopRepeating() } catch (_: Exception) {}
+            try { captureSession?.abortCaptures() } catch (_: Exception) {}
+            try { captureSession?.close() } catch (_: Exception) {}
+            captureSession = null
             try { encoder?.signalEndOfInputStream() } catch (_: Exception) {}
+            try { drainThread?.join(ENCODER_STOP_TIMEOUT_MS) } catch (_: Exception) {}
+            try {
+                synchronized(segmentLock) {
+                    val base = basePresentationTimeUs ?: lastPresentationTimeUs
+                    closeCurrentSegment(
+                        (lastPresentationTimeUs - base + FRAME_DURATION_US).coerceAtLeast(1L),
+                    )
+                }
+            } catch (_: Exception) {}
         }
         drainRunning.set(false)
-        try { drainThread?.join(ENCODER_STOP_TIMEOUT_MS) } catch (_: Exception) {}
         releaseResources(deleteUncommitted = false)
     }
 
