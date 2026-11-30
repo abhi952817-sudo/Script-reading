@@ -293,6 +293,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       isFrontCamera: !_sessionController.settings.isFrontCamera,
     );
     await _sessionController.updateSettings(updated);
+    if (!mounted) return;
     try {
       await _cameraService.initCamera(useFrontCamera: updated.isFrontCamera);
       if (mounted) setState(() {});
@@ -335,6 +336,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               await _speechService.stopListening();
             }
             await _sessionController.updateSettings(updated);
+            if (!mounted) return;
             if (lensChanged) {
               try {
                 await _cameraService.initCamera(useFrontCamera: updated.isFrontCamera);
