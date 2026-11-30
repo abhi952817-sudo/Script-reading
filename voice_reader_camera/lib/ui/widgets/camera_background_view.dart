@@ -1,3 +1,5 @@
+import 'dart:ui' show Offset;
+
 import 'package:camera/camera.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,11 +8,13 @@ import '../../models/reader_settings.dart';
 class CameraBackgroundView extends StatelessWidget {
   final CameraController? controller;
   final CameraFilterPreset filterPreset;
+  final ValueChanged<Offset>? onTapFocus;
 
   const CameraBackgroundView({
     super.key,
     required this.controller,
     required this.filterPreset,
+    this.onTapFocus,
   });
 
   ColorFilter? _buildFilter(CameraFilterPreset preset) {
@@ -75,12 +79,34 @@ class CameraBackgroundView extends StatelessWidget {
             Center(
               child: AspectRatio(
                 aspectRatio: ctrl.value.aspectRatio,
-                child: preview,
+                child: LayoutBuilder(
+                  builder: (context, constraints) => GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTapDown: onTapFocus == null
+                        ? null
+                        : (details) {
+                            final width = constraints.maxWidth;
+                            final height = constraints.maxHeight;
+                            if (width <= 0 || height <= 0) return;
+                            onTapFocus!(Offset(
+                              (details.localPosition.dx / width)
+                                  .clamp(0.0, 1.0)
+                                  .toDouble(),
+                              (details.localPosition.dy / height)
+                                  .clamp(0.0, 1.0)
+                                  .toDouble(),
+                            ));
+                          },
+                    child: preview,
+                  ),
+                ),
               ),
             ),
             // A subtle overlay keeps teleprompter text readable without
             // unnecessarily darkening the camera image.
-            ColoredBox(color: Colors.black.withValues(alpha: 0.20)),
+            IgnorePointer(
+              child: ColoredBox(color: Colors.black.withValues(alpha: 0.20)),
+            ),
           ],
         ),
       ),

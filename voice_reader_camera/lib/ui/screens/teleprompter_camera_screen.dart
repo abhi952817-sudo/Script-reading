@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show Offset;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,6 +33,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   final TextEditingController _pasteController = TextEditingController();
   bool _cameraInitializing = false;
   bool _torchEnabled = false;
+  double _zoomLevel = 1.0;
   bool _speechRestarting = false;
   bool _isFinalizingRecording = false;
   Future<void> _cameraLifecycleQueue = Future<void>.value();
@@ -65,6 +67,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         useFrontCamera: _sessionController.settings.isFrontCamera,
       );
       _torchEnabled = false;
+      _zoomLevel = _cameraService.zoomLevel;
       if (mounted) setState(() {});
     } catch (error) {
       if (mounted) _sessionController.setStatusMessage('Camera unavailable: $error');
@@ -221,6 +224,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         enableAudio: false,
       );
       _torchEnabled = false;
+      _zoomLevel = _cameraService.zoomLevel;
       if (mounted) setState(() {});
     } catch (error) {
       if (mounted) {
@@ -390,6 +394,33 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     await SharePlus.instance.share(
       ShareParams(text: script, subject: 'Voice Reader script', title: 'Share script'),
     );
+  }
+
+  Future<void> _applyZoomLevel(double value) async {
+    try {
+      await _cameraService.setZoomLevel(value);
+      if (!mounted) return;
+      setState(() => _zoomLevel = _cameraService.zoomLevel);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _zoomLevel = _cameraService.zoomLevel);
+      _sessionController.setStatusMessage('Zoom could not be changed: $error');
+    }
+  }
+
+  Future<void> _focusCameraAt(Offset normalizedPoint) async {
+    try {
+      await _cameraService.focusAndExposeAt(normalizedPoint);
+      if (mounted) {
+        _sessionController.setStatusMessage('Focus and exposure updated');
+      }
+    } catch (error) {
+      if (mounted) {
+        _sessionController.setStatusMessage(
+          'Tap-to-focus/exposure is not supported by this camera: $error',
+        );
+      }
+    }
   }
 
   Future<void> _toggleTorch() async {
@@ -596,6 +627,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               CameraBackgroundView(
                 controller: _cameraService.controller,
                 filterPreset: _sessionController.settings.filterPreset,
+                onTapFocus: _focusCameraAt,
               ),
               Column(
                 children: [
@@ -640,6 +672,44 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     _sessionController.statusMessage,
                     style: const TextStyle(color: Colors.amberAccent, fontSize: 12),
                   ),
+                  if (_cameraService.maximumZoomLevel >
+                      _cameraService.minimumZoomLevel)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.zoom_in,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                          Expanded(
+                            child: Slider(
+                              value: _zoomLevel.clamp(
+                                _cameraService.minimumZoomLevel,
+                                _cameraService.maximumZoomLevel,
+                              ).toDouble(),
+                              min: _cameraService.minimumZoomLevel,
+                              max: _cameraService.maximumZoomLevel,
+                              onChanged: (value) =>
+                                  setState(() => _zoomLevel = value),
+                              onChangeEnd: _applyZoomLevel,
+                            ),
+                          ),
+                          SizedBox(
+                            width: 42,
+                            child: Text(
+                              '${_zoomLevel.toStringAsFixed(1)}×',
+                              textAlign: TextAlign.end,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   Expanded(
                     child: ScrollingScriptView(
                       tokens: _sessionController.tokens,
