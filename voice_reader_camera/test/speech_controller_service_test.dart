@@ -68,7 +68,7 @@ void main() {
 
     test('does not treat active or transient statuses as terminal', () {
       expect(SpeechControllerService.isSessionEndedStatus('listening'), isFalse);
-      expect(SpeechControllerService.isSessionEndedStatus('listening'), isFalse);
+      expect(SpeechControllerService.isSessionEndedStatus('notListeningNow'), isFalse);
       expect(SpeechControllerService.isSessionEndedStatus(''), isFalse);
     });
   });
