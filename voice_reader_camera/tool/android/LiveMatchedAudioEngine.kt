@@ -185,11 +185,18 @@ class LiveMatchedAudioEngine(
                 }
 
                 override fun onResults(results: android.os.Bundle?) {
-                    // Some speech services repeat segment words in the final bundle.
-                    // Use final-bundle parts only when no segment callback was received.
+                    // A single final bundle is not live matching. Require at least
+                    // one finalized segment callback; otherwise fail closed and
+                    // preserve the complete original rather than silently running
+                    // post-capture recognition under the Strict Live label.
                     if (!session.sawFinalSegment.get()) {
-                        val parts = results?.let { readRecognitionParts(it) }.orEmpty()
-                        parts.forEach { emitWordPart(it.first, it.second) }
+                        session.recognitionFailed.set(true)
+                        session.recognitionError =
+                            "The on-device speech service did not return live segmented results. Strict Live matching is not supported by this recognizer."
+                        emit(mapOf(
+                            "type" to "recognitionError",
+                            "message" to session.recognitionError,
+                        ))
                     }
                     emit(mapOf("type" to "recognitionResults"))
                     session.recognitionEnded.countDown()
