@@ -140,7 +140,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       localeId: _sessionController.settings.localeId,
       allowNetworkRecognition:
           _sessionController.settings.allowNetworkRecognition,
-      onResult: (text, _) => _sessionController.onSpeechTranscript(text),
+      onResult: (text, isFinal) =>
+          _sessionController.onSpeechTranscript(text, isFinal: isFinal),
       onStatus: (status) {
         // Android/iOS speech sessions may end after a pause. Restart only
         // after the plugin reports completion, not from every final result.
