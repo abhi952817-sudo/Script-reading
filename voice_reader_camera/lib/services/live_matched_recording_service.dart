@@ -1,0 +1,284 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+
+import '../models/script_token.dart';
+import '../utils/text_normalizer.dart';
+import 'matched_clip_planner.dart';
+import 'matched_line_alignment_service.dart';
+
+typedef LiveAlignmentUpdateCallback = void Function(LiveAlignmentUpdate update);
+typedef LiveCaptureStatusCallback = void Function(String message);
+
+class LiveMatchedAudioCaptureResult {
+  const LiveMatchedAudioCaptureResult({
+    required this.audioPath,
+    required this.durationMs,
+    required this.audioStartElapsedRealtimeNanos,
+    required this.recognitionComplete,
+    required this.recognitionError,
+    required this.captureError,
+    required this.capturedFrames,
+  });
+
+  final String audioPath;
+  final int durationMs;
+  final int audioStartElapsedRealtimeNanos;
+  final bool recognitionComplete;
+  final String? recognitionError;
+  final String? captureError;
+  final int capturedFrames;
+}
+
+/// Bridges native single-microphone AudioRecord capture to the incremental
+/// strict line matcher. Only finalized RecognitionPart word timings count.
+class LiveMatchedRecordingService {
+  static const MethodChannel _methodChannel =
+      MethodChannel('com.voicereader/live_matched_audio');
+  static const EventChannel _eventChannel =
+      EventChannel('com.voicereader/live_matched_audio_events');
+
+  final MatchedLineAlignmentService _alignmentService =
+      const MatchedLineAlignmentService();
+
+  StreamSubscription<dynamic>? _eventSubscription;
+  LiveMatchedLineAlignmentSession? _alignment;
+  LiveAlignmentUpdateCallback? _onUpdate;
+  LiveCaptureStatusCallback? _onStatus;
+  LiveCaptureStatusCallback? _onError;
+
+  bool _active = false;
+  bool _failed = false;
+  String? _failureMessage;
+  int _audioOffsetMs = 0;
+
+  bool get isActive => _active;
+  bool get hasFailed => _failed;
+  String? get failureMessage => _failureMessage;
+  int get audioOffsetUs => _audioOffsetMs * 1000;
+
+  Future<int> getMonotonicTimeNanos() async {
+    final value = await _methodChannel.invokeMethod<num>('getElapsedRealtimeNanos');
+    if (value == null || value < 0) {
+      throw StateError('Android did not return a monotonic camera timestamp.');
+    }
+    return value.toInt();
+  }
+
+  Future<void> start({
+    required List<ScriptToken> scriptTokens,
+    required String localeId,
+    required String audioPath,
+    required int estimatedVideoStartElapsedRealtimeNanos,
+    LiveAlignmentUpdateCallback? onUpdate,
+    LiveCaptureStatusCallback? onStatus,
+    LiveCaptureStatusCallback? onError,
+  }) async {
+    if (_active) throw StateError('Live matched audio capture is already active.');
+    if (scriptTokens.isEmpty) throw ArgumentError('A non-empty script is required.');
+    if (localeId.trim().isEmpty) throw ArgumentError('A speech-recognition language is required.');
+    if (audioPath.trim().isEmpty) throw ArgumentError('A private audio output path is required.');
+    if (estimatedVideoStartElapsedRealtimeNanos <= 0) {
+      throw ArgumentError('A valid camera start timestamp is required.');
+    }
+
+    _failed = false;
+    _failureMessage = null;
+    _audioOffsetMs = 0;
+    _onUpdate = onUpdate;
+    _onStatus = onStatus;
+    _onError = onError;
+    _alignment = _alignmentService.startLiveSession(scriptTokens: scriptTokens);
+
+    await _eventSubscription?.cancel();
+    _eventSubscription = _eventChannel.receiveBroadcastStream().listen(
+      _handleNativeEvent,
+      onError: (Object error) => _fail('Live recognition event stream failed: $error'),
+      onDone: () {
+        if (_active && !_failed) {
+          _fail('The live recognition event stream closed unexpectedly.');
+        }
+      },
+    );
+
+    try {
+      final result = await _methodChannel.invokeMapMethod<String, dynamic>(
+        'startCapture',
+        <String, Object>{
+          'audioPath': audioPath,
+          'localeId': localeId,
+        },
+      );
+      if (result == null) {
+        throw StateError('Android did not confirm live audio capture startup.');
+      }
+      final audioStart = (result['audioStartElapsedRealtimeNanos'] as num?)?.toInt();
+      if (audioStart == null || audioStart <= 0) {
+        throw StateError('Android did not return the microphone start timestamp.');
+      }
+      if (audioStart < estimatedVideoStartElapsedRealtimeNanos) {
+        throw StateError('The microphone start timestamp preceded the camera start estimate.');
+      }
+      _audioOffsetMs =
+          ((audioStart - estimatedVideoStartElapsedRealtimeNanos) / 1000000).round();
+      _active = true;
+      _onStatus?.call('Live on-device speech matching started.');
+    } catch (_) {
+      await _eventSubscription?.cancel();
+      _eventSubscription = null;
+      _alignment = null;
+      rethrow;
+    }
+  }
+
+  void _handleNativeEvent(dynamic event) {
+    if (event is! Map) return;
+    final type = event['type']?.toString() ?? '';
+    switch (type) {
+      case 'recognitionReady':
+        _onStatus?.call('On-device speech recognizer is ready.');
+        return;
+      case 'captureStarted':
+        _onStatus?.call('Microphone audio is being captured locally.');
+        return;
+      case 'wordPart':
+        _acceptFinalWordPart(event);
+        return;
+      case 'segmentFinalized':
+        _onStatus?.call('Speech segment finalized.');
+        return;
+      case 'recognitionEnded':
+      case 'recognitionResults':
+        _onStatus?.call('On-device speech recognition finished.');
+        return;
+      case 'recognitionError':
+      case 'captureError':
+        _fail(event['message']?.toString() ?? 'Live audio recognition failed.');
+        return;
+    }
+  }
+
+  void _acceptFinalWordPart(Map event) {
+    if (_failed) return;
+    final text = event['text']?.toString() ?? '';
+    final rawTimestamp = event['timestampMs'];
+    if (rawTimestamp is! num) {
+      _fail('The speech provider omitted a word timestamp. Strict matching stopped.');
+      return;
+    }
+
+    final words = TextNormalizer.tokenizeWords(text)
+        .map(TextNormalizer.clean)
+        .where((word) => word.isNotEmpty)
+        .toList(growable: false);
+    if (words.isEmpty) return;
+    if (words.length != 1) {
+      _fail(
+        'The speech provider grouped multiple words into one timing part. '
+        'Strict matching stopped rather than guessing word positions.',
+      );
+      return;
+    }
+
+    final timestampMs = rawTimestamp.round() + _audioOffsetMs;
+    try {
+      final update = _alignment?.addWord(
+        TimedRecognitionWord(text: words.single, timestampMs: timestampMs),
+      );
+      if (update != null) {
+        _onUpdate?.call(update);
+        if (update.acceptedLine != null) {
+          _onStatus?.call(
+            'Live match: ${update.acceptedLineCount} complete script lines accepted.',
+          );
+        } else if (update.rejectedAttempt) {
+          _onStatus?.call(
+            'A line did not match exactly. It was excluded; retry from the line start.',
+          );
+        }
+      }
+    } catch (error) {
+      _fail('Live line matching stopped safely: $error');
+    }
+  }
+
+  void _fail(String message) {
+    if (_failed) return;
+    _failed = true;
+    _failureMessage = message;
+    _onError?.call(message);
+  }
+
+  Future<LiveMatchedAudioCaptureResult> stop() async {
+    if (!_active) throw StateError('Live matched audio capture is not active.');
+    final result = await _methodChannel.invokeMapMethod<String, dynamic>('stopCapture');
+    if (result == null) {
+      throw StateError('Android did not return the finalized audio capture.');
+    }
+    _active = false;
+
+    final nativeRecognitionError = result['recognitionError']?.toString();
+    if (result['recognitionComplete'] != true) {
+      _fail(
+        nativeRecognitionError ??
+            'The on-device recognizer did not finish its segmented session.',
+      );
+    }
+    final captureError = result['captureError']?.toString();
+    if (captureError != null && captureError.isNotEmpty) {
+      _fail(captureError);
+    }
+
+    await _eventSubscription?.cancel();
+    _eventSubscription = null;
+
+    final audioPath = result['audioPath']?.toString();
+    final durationMs = (result['durationMs'] as num?)?.toInt();
+    final startNanos =
+        (result['audioStartElapsedRealtimeNanos'] as num?)?.toInt();
+    final frames = (result['capturedFrames'] as num?)?.toInt();
+
+    if (audioPath == null ||
+        audioPath.isEmpty ||
+        durationMs == null ||
+        durationMs <= 0 ||
+        startNanos == null ||
+        startNanos <= 0 ||
+        frames == null ||
+        frames <= 0) {
+      throw StateError('The native audio file or its timing metadata is incomplete.');
+    }
+
+    return LiveMatchedAudioCaptureResult(
+      audioPath: audioPath,
+      durationMs: durationMs,
+      audioStartElapsedRealtimeNanos: startNanos,
+      recognitionComplete: result['recognitionComplete'] == true && !_failed,
+      recognitionError: nativeRecognitionError ?? _failureMessage,
+      captureError: captureError,
+      capturedFrames: frames,
+    );
+  }
+
+  MatchedLineAlignmentResult finishAlignment({required int mediaDurationMs}) {
+    if (_failed) {
+      throw StateError(_failureMessage ?? 'Live matching failed; no clips can be exported.');
+    }
+    final session = _alignment;
+    if (session == null) throw StateError('No live alignment session is available.');
+    final result = session.finish(mediaDurationMs: mediaDurationMs);
+    _alignment = null;
+    return result;
+  }
+
+  Future<void> dispose() async {
+    if (_active) {
+      try {
+        await stop();
+      } catch (_) {}
+    }
+    await _eventSubscription?.cancel();
+    _eventSubscription = null;
+    _alignment = null;
+  }
+}
