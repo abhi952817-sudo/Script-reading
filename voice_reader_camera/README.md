@@ -52,7 +52,8 @@ Script-reading/
     │   ├── text_normalizer_test.dart
     │   └── voice_matcher_service_test.dart
     ├── tool/
-    │   └── bootstrap_android.sh   # Generates clean Android host scaffolding
+    │   ├── bootstrap_android.sh   # Generates clean Android host scaffolding
+    │   └── android/MatchedRecordingProcessor.kt # On-device recognition and Media3 clip export
     └── pubspec.yaml               # Flutter dependencies and package config
 ```
 
@@ -97,14 +98,21 @@ main.dart
 
 ### Camera Recording
 - Front/back camera selection, camera preview, teleprompter text, microphone/audio video recording.
-- Saved recordings can be listed, played, deleted, and shared using Android's share sheet.
+- **Normal Video** records one continuous camera+microphone file and does not run matched-line processing.
+- **Strict Matched Clips** records a file-backed source, then processes that source after the user stops recording. Android's on-device recognizer returns timestamped segments; the existing strict whole-line matcher accepts only complete exact lines and rejects changed, missing, extra, or reordered words.
+- Accepted lines are expanded by independently configurable 0–5 second pre-roll and post-roll (3 seconds by default). Overlapping accepted windows are merged. Rejected and pending speech intervals are removed from those windows, including when they overlap the requested context buffer.
+- Matching/export creates two separate files from the same media timeline: a matched video with corresponding audio, and a clean audio-only export. The original full source is retained by default and can be removed only after both outputs have been verified.
+- The temporary source is written to local disk; video is not held in RAM. This is **post-capture disk-backed buffering**, not a live circular ring buffer. It can use more temporary storage than a rolling buffer, so the processor checks available space before decoding and removes temporary PCM/export files on normal error paths.
+- Strict mode uses Android's on-device recognizer only and never falls back to network recognition. It requires Android 14 (API 34+) and an installed speech service that supports injected audio, segmented results, and per-word timestamps. If any of these capabilities are unavailable, no approximate matching/export is attempted and the original is kept. Some services may group multiple words into one timing part or ignore segmented-session requests; those devices will safely fail closed rather than create inaccurate clips.
+- The strict processor runs after recording stops; it does not provide live per-line accept/reject feedback while capture is in progress. The camera and existing Flutter speech plugin are not run as simultaneous microphone consumers during Strict Matched Clips.
+- Saved recordings can be listed, played, deleted, and shared using Android's share sheet. Clean audio exports are listed separately and can be shared or deleted.
 - Current filter presets: Original, Vivid, Warm, Cool, and Mono.
 - The selected color effect is shown in the live preview and applied to the saved MP4 after recording stops using AndroidX Media3 Transformer. Export runs after capture, so it does not add continuous frame-processing load while recording.
 - The original recording is retained until the filtered export succeeds. If export fails (for example, an unsupported device codec), the original video is kept and the app reports the fallback. Filtered export can take additional time and temporary storage.
 
 ## Shared settings and local storage
 
-`ReaderSettings` is the common settings model. It currently covers typography, read-word fade, auto-scroll enabled/speed, Focus Line mode, voice look-ahead and locale, network-recognition opt-in, camera lens, and camera filter preset.
+`ReaderSettings` is the common settings model. It currently covers typography, read-word fade, auto-scroll enabled/speed, Focus Line mode, voice look-ahead and locale, network-recognition opt-in, camera lens/filter, Normal Video vs Strict Matched Clips, 0–5 second pre/post-roll, and whether to retain the original full recording.
 
 `LocalAppStorage` uses Android app-local preferences for the last script and settings. Recordings returned by the camera plugin are copied from temporary/cache storage into the app-private documents directory under `Documents/recordings`. The copy is written as a `.partial` file, checked for non-zero size and exact byte length, then renamed to its final filename; the temporary source is deleted only after verification. If copying fails, the source is retained and the app reports a save error rather than listing an unverified path. This app does not currently sync these items to a cloud account or backend. Android backup is disabled for this app so private local scripts and recordings are not included in OS cloud backup. Clearing app data or uninstalling may remove local content.
 
@@ -115,7 +123,7 @@ main.dart
 - Simple Reading is designed to work without camera or microphone access.
 - On-device speech recognition is the default. If the user enables network recognition, the Android speech provider may process audio using network services; provider behavior and privacy terms are outside this app's control.
 - Color filters are limited to natural color changes (Original, Vivid, Warm, Cool, Mono); no face/body reshaping feature is included.
-- Filtered-video export is performed on-device through a small native MethodChannel bridge and AndroidX Media3 Transformer (`media3-transformer` + `media3-effect`). The Android host and bridge are regenerated by `tool/bootstrap_android.sh`.
+- Filtered-video and matched-clip exports are performed on-device through native MethodChannels and AndroidX Media3 Transformer (`media3-transformer` + `media3-effect`). The Android host, filter bridge, and matched-recording processor are regenerated by `tool/bootstrap_android.sh`.
 
 ## Build and automated validation
 
@@ -143,6 +151,7 @@ The current test suite includes:
 - Video-filter MethodChannel request, Original bypass, and native-export error propagation.
 - Text normalization.
 - Voice matching behavior.
+- Strict timed line alignment, rejected/pending attempt exclusion, and overlapping pre/post-roll window planning.
 
 These are unit tests. They do not replace integration tests or hands-on Android testing. The current screen flows, permissions, camera hardware, speech provider, and visual layout still need physical-device verification.
 
