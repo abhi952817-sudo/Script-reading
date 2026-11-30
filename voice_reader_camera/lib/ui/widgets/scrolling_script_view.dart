@@ -108,7 +108,8 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
       _wordKeys = const [];
     }
     if (!widget.settings.focusLineMode &&
-        oldWidget.currentIndex != widget.currentIndex) {
+        (oldWidget.currentIndex != widget.currentIndex ||
+         oldWidget.settings.focusLineMode != widget.settings.focusLineMode)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _revealCurrentWord();
       });
