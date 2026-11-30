@@ -26,6 +26,76 @@ import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/**
+ * Small fixed-memory 48 kHz -> 16 kHz FIR decimator.
+ * A 31-tap Hamming-window low-pass suppresses content above the 16 kHz
+ * output Nyquist limit before dropping two of every three input frames.
+ */
+private class SpeechPcmDownsampler {
+    private val history = ShortArray(TAP_COUNT)
+    private val coefficients = buildCoefficients()
+    private var writeIndex = 0
+    private var phase = 0
+
+    fun process(input: ShortArray, count: Int): ByteArray {
+        require(count in 0..input.size)
+        val maximumOutputFrames = (phase + count) / DECIMATION
+        val output = ByteArray(maximumOutputFrames * 2)
+        var outputOffset = 0
+
+        for (index in 0 until count) {
+            history[writeIndex] = input[index]
+            writeIndex = (writeIndex + 1) % TAP_COUNT
+            phase++
+            if (phase != DECIMATION) continue
+            phase = 0
+
+            var accumulator = 0.0
+            var historyIndex = (writeIndex - 1 + TAP_COUNT) % TAP_COUNT
+            for (tap in coefficients.indices) {
+                accumulator += history[historyIndex].toDouble() * coefficients[tap]
+                historyIndex = (historyIndex - 1 + TAP_COUNT) % TAP_COUNT
+            }
+            val sample = accumulator.roundToInt()
+                .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+            output[outputOffset++] = (sample and 0xff).toByte()
+            output[outputOffset++] = ((sample shr 8) and 0xff).toByte()
+        }
+        return if (outputOffset == output.size) output else output.copyOf(outputOffset)
+    }
+
+    private fun buildCoefficients(): DoubleArray {
+        val center = (TAP_COUNT - 1) / 2.0
+        val coefficients = DoubleArray(TAP_COUNT)
+        var sum = 0.0
+        for (index in coefficients.indices) {
+            val distance = index - center
+            val ideal = if (abs(distance) < 1e-9) {
+                2.0 * CUTOFF_CYCLES_PER_SAMPLE
+            } else {
+                sin(2.0 * PI * CUTOFF_CYCLES_PER_SAMPLE * distance) /
+                    (PI * distance)
+            }
+            val window = 0.54 - 0.46 * cos(2.0 * PI * index / (TAP_COUNT - 1))
+            coefficients[index] = ideal * window
+            sum += coefficients[index]
+        }
+        for (index in coefficients.indices) coefficients[index] /= sum
+        return coefficients
+    }
+
+    private companion object {
+        const val TAP_COUNT = 31
+        const val DECIMATION = 3
+        const val CUTOFF_CYCLES_PER_SAMPLE = 0.145
+    }
+}
 
 /**
  * Single-owner microphone capture for Strict Matched Clips.
@@ -58,6 +128,7 @@ class LiveMatchedAudioEngine(
         val running = AtomicBoolean(false)
         val recognitionFailed = AtomicBoolean(false)
         val captureFailed = AtomicBoolean(false)
+        val captureResourcesReleased = AtomicBoolean(false)
 
         @Volatile var audioStartNanos = 0L
         @Volatile var recognitionSessionStartNanos = 0L
@@ -99,6 +170,7 @@ class LiveMatchedAudioEngine(
         var encoder: MediaCodec? = null
         var recognizer: SpeechRecognizer? = null
         var pipes: Array<ParcelFileDescriptor>? = null
+        var startingSession: Session? = null
         try {
             val output = File(audioPath)
             val directory = output.parentFile
@@ -160,6 +232,7 @@ class LiveMatchedAudioEngine(
                 audioRecorder,
                 aacEncoder,
             )
+            startingSession = session
 
             onDeviceRecognizer.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: android.os.Bundle?) {
@@ -281,14 +354,62 @@ class LiveMatchedAudioEngine(
                 "audioStartElapsedRealtimeNanos" to session.audioStartNanos,
             ))
         } catch (failure: Exception) {
-            try { recorder?.stop() } catch (_: Exception) {}
-            try { recorder?.release() } catch (_: Exception) {}
-            try { encoder?.stop() } catch (_: Exception) {}
-            try { encoder?.release() } catch (_: Exception) {}
-            try { recognizer?.destroy() } catch (_: Exception) {}
-            pipes?.forEach { try { it.close() } catch (_: Exception) {} }
-            File(audioPath).delete()
-            result.error("LIVE_AUDIO_START_FAILED", failure.message ?: "Could not start live audio capture.", null)
+            val session = startingSession
+            Thread({
+                if (session != null) {
+                    session.running.set(false)
+                    try { session.recorder.stop() } catch (_: Exception) {}
+                    try { session.recognizer.cancel() } catch (_: Exception) {}
+                    session.speechQueue.clear()
+                    session.speechQueue.offer(session.speechEnd)
+                    try { session.writePipe.close() } catch (_: Exception) {}
+
+                    try { session.captureThread?.join(5_000L) } catch (_: Exception) {}
+                    try { session.pipeThread?.join(3_000L) } catch (_: Exception) {}
+                    session.captureThread?.interrupt()
+                    session.pipeThread?.interrupt()
+
+                    val captureStillRunning = session.captureThread?.isAlive == true
+                    if (!captureStillRunning &&
+                        session.captureResourcesReleased.compareAndSet(false, true)
+                    ) {
+                        try { session.recorder.release() } catch (_: Exception) {}
+                        try { session.encoder.stop() } catch (_: Exception) {}
+                        try { session.encoder.release() } catch (_: Exception) {}
+                        try { session.muxer?.stop() } catch (_: Exception) {}
+                        try { session.muxer?.release() } catch (_: Exception) {}
+                    }
+                    synchronized(stateLock) {
+                        if (active === session) active = null
+                    }
+                    mainHandler.post {
+                        try { session.recognizer.destroy() } catch (_: Exception) {}
+                        try { session.readPipe.close() } catch (_: Exception) {}
+                        try { session.writePipe.close() } catch (_: Exception) {}
+                        result.error(
+                            "LIVE_AUDIO_START_FAILED",
+                            failure.message ?: "Could not start live audio capture.",
+                            null,
+                        )
+                    }
+                } else {
+                    try { recorder?.stop() } catch (_: Exception) {}
+                    try { recorder?.release() } catch (_: Exception) {}
+                    try { encoder?.stop() } catch (_: Exception) {}
+                    try { encoder?.release() } catch (_: Exception) {}
+                    pipes?.forEach { descriptor ->
+                        try { descriptor.close() } catch (_: Exception) {}
+                    }
+                    mainHandler.post {
+                        try { recognizer?.destroy() } catch (_: Exception) {}
+                        result.error(
+                            "LIVE_AUDIO_START_FAILED",
+                            failure.message ?: "Could not start live audio capture.",
+                            null,
+                        )
+                    }
+                }
+            }, "live-audio-start-cleanup").start()
         }
     }
 
@@ -380,7 +501,7 @@ class LiveMatchedAudioEngine(
     private fun captureAudio(session: Session) {
         val samples = ShortArray(FRAMES_PER_READ)
         var totalFrames = 0L
-        var carry = ShortArray(0)
+        val speechDownsampler = SpeechPcmDownsampler()
         try {
             while (session.running.get()) {
                 val count = session.recorder.read(samples, 0, samples.size, AudioRecord.READ_BLOCKING)
@@ -406,22 +527,7 @@ class LiveMatchedAudioEngine(
                 session.capturedFrames = totalFrames
                 drainEncoder(session, false)
 
-                val combined = ShortArray(carry.size + count)
-                if (carry.isNotEmpty()) System.arraycopy(carry, 0, combined, 0, carry.size)
-                System.arraycopy(samples, 0, combined, carry.size, count)
-                val triples = combined.size / 3
-                val speechPcm = ByteArray(triples * 2)
-                var offset = 0
-                for (index in 0 until triples * 3 step 3) {
-                    val sample = (
-                        combined[index].toInt() +
-                            combined[index + 1].toInt() +
-                            combined[index + 2].toInt()
-                        ) / 3
-                    speechPcm[offset++] = (sample and 0xff).toByte()
-                    speechPcm[offset++] = ((sample shr 8) and 0xff).toByte()
-                }
-                carry = combined.copyOfRange(triples * 3, combined.size)
+                val speechPcm = speechDownsampler.process(samples, count)
 
                 if (speechPcm.isNotEmpty() && !session.recognitionFailed.get()) {
                     if (!session.speechQueue.offer(speechPcm)) {
@@ -460,12 +566,14 @@ class LiveMatchedAudioEngine(
             emit(mapOf("type" to "captureError", "message" to session.captureError))
         } finally {
             session.capturedFrames = totalFrames
-            try { session.recorder.release() } catch (_: Exception) {}
-            try { session.encoder.stop() } catch (_: Exception) {}
-            try { session.encoder.release() } catch (_: Exception) {}
-            try { session.muxer?.stop() } catch (_: Exception) {}
-            try { session.muxer?.release() } catch (_: Exception) {}
-            session.muxer = null
+            if (session.captureResourcesReleased.compareAndSet(false, true)) {
+                try { session.recorder.release() } catch (_: Exception) {}
+                try { session.encoder.stop() } catch (_: Exception) {}
+                try { session.encoder.release() } catch (_: Exception) {}
+                try { session.muxer?.stop() } catch (_: Exception) {}
+                try { session.muxer?.release() } catch (_: Exception) {}
+                session.muxer = null
+            }
             try {
                 if (!session.speechQueue.offer(session.speechEnd, 3, TimeUnit.SECONDS)) {
                     session.recognitionFailed.set(true)
