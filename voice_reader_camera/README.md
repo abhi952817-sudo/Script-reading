@@ -225,3 +225,37 @@ This section records the Phase 2 work inherited and present on `feature/unified-
 - This is automated CI evidence only; it is not evidence of physical-device verification.
 - Main remains unchanged; this work stays on `feature/unified-reading-recording-modes`.
 
+## Cross-phase implementation ledger — avoid rebuilding completed work (2026-11-30)
+
+The phase number identifies the original audit work order, not the commit in which a feature happened to be implemented. The following later-phase work is already present in this branch and must be reused during those phases.
+
+### Phase 3 — camera lifecycle, permissions and device capability
+
+| Audit ID | Current branch evidence | Status |
+|---|---|---|
+| AND-005 — foreground/background camera lifecycle | Camera lifecycle operations are serialized; background handling stops/finalizes active capture and disposes camera services. Commit `28bf2b37969710e0f4e069358bcb186e80bef4d1` adds a foreground-state guard around camera initialization, permission-return handling, recording start, preview restoration and lens operations, with `app_foreground_state_test.dart`. | **Implemented in source; exact-head CI and lifecycle/race verification pending.** Do not rebuild the lifecycle foundation. |
+| AND-006 — permission denial recovery | Camera/microphone denial messages exist, and permissions are requested at the relevant user action. A permanent-denial explanation and direct Open App Settings recovery flow are not yet evidenced. | **Open.** |
+| AND-007 — missing front/back lens fallback | `CameraRecorderService` still selects `cameras.first` when the requested lens is absent; the stored preference can differ from the actual lens. | **Open.** |
+
+### Phase 4 — recording and video export
+
+| Audit ID | Current branch evidence | Status |
+|---|---|---|
+| AND-012 — filtered export progress/cancel and stale processing cleanup | Media3 filter export exists and preserves the original on export failure. The requested progress/cancel UI and safe stale `.processing` cleanup after process death are not evidenced as complete. | **Open; do not treat the export pipeline itself as missing.** |
+| AND-013 — validate real filtered MP4 output | Unit/MethodChannel coverage exists, but physical/instrumented verification of playability, audio, rotation, duration and metadata for actual Media3 outputs is not established. | **Verification gap open.** |
+| AND-014 — stop/save recovery under interruptions | Normal and Strict Live stop/finalize paths, low-storage stop handling, background stop/finalize, bounded native EOS/recovery and preservation of recoverable source files are implemented in parts of the current branch. | **Partially implemented; process-death, plugin-failure, low-storage and large-file device tests remain open.** |
+
+### Other later-phase capabilities already implemented (not to be rebuilt)
+
+- **Camera and recording foundation:** Normal Video (CameraX) and Strict Live Matched Clips (native Camera2) are separate paths; camera preview controls include front/back selection, supported zoom/exposure, focus/exposure metering and rear torch where available.
+- **Strict Live audio/video pipeline:** one native AudioRecord microphone owner, on-device segmented speech recognition, timestamped exact-line matching, rolling Camera2 segment storage, temporary pending pins, permanent accepted-window ledger, rejected-range exclusion, synchronized A/V muxing, matched-video and clean-audio exports, and recovery-source retention.
+- **Storage and bounded work:** private recording/processing paths, verified copy/rename, low-storage reserve handling, bounded pending word/time limits and bounded temporary pin horizon are already present.
+- **Saved recording experience:** audio/video playback, seek behavior, replay handling, share validation/service, and delete/list flows already exist in the current implementation. These are covered by the Round 4 work and should be audited for gaps rather than re-created.
+- **Screen/mode foundation:** Simple Reading, Voice Reading and Camera Recording routes already exist and share the session/settings layer. Do not create duplicate screens for these modes.
+
+### Audit discipline for the remaining phases
+
+- “Implemented in source” is not the same as “verified fixed.” Keep CI, automated regression tests and physical-device evidence separate.
+- Before starting any later-phase item, inspect the current branch implementation and tests first; reuse existing services and native bridges.
+- Keep unresolved historical findings open until their required evidence exists. Do not close AND-006/007/012/013/014 merely because adjacent functionality exists.
+- This ledger supplements the detailed issue definitions and evidence in `docs/audit-report-2026-11-30/AUDIT_REPORT.md` (historical audit branch); it does not replace that audit report.
