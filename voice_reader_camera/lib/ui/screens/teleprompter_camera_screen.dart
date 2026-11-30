@@ -178,9 +178,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       if (!mounted || !_sessionController.isListening) return;
       final started = await _startSpeechListening();
       if (!started && mounted) {
+        final previousStatus = _sessionController.statusMessage;
         _sessionController.setListeningState(
           false,
-          status: 'Voice recognition stopped. Check Google Speech Services and the selected language.',
+          status: previousStatus.startsWith('Restarting')
+              ? 'Voice recognition stopped. Check installed speech services and the selected language.'
+              : previousStatus,
         );
       }
     } finally {
@@ -371,9 +374,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               );
               final started = await _startSpeechListening();
               if (!started && mounted) {
+                final previousStatus = _sessionController.statusMessage;
                 _sessionController.setListeningState(
                   false,
-                  status: 'Voice recognition could not restart with the selected settings.',
+                  status: previousStatus.startsWith('Restarting')
+                      ? 'Voice recognition could not restart with the selected settings.'
+                      : previousStatus,
                 );
               }
             }
