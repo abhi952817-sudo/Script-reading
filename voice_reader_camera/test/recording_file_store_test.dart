@@ -36,6 +36,26 @@ void main() {
   });
 
 
+  test('persists camera switch segments in a private work directory', () async {
+    final source = File('${cache.path}/camera_segment.mp4');
+    final bytes = List<int>.generate(2048, (index) => (index * 7) % 256);
+    await source.writeAsBytes(bytes);
+    final segmentDirectory = Directory(
+      '${root.path}/recordings/.processing/camera_switch_session',
+    );
+
+    final saved = await store.persistRecordingToDirectory(
+      source,
+      segmentDirectory,
+    );
+
+    expect(saved.parent.path, segmentDirectory.path);
+    expect(await saved.readAsBytes(), bytes);
+    expect(await source.exists(), isFalse);
+    expect(await File('${saved.path}.partial').exists(), isFalse);
+    expect(await Directory('${root.path}/recordings').list().toList(), isNotEmpty);
+  });
+
   test('does not overwrite an existing recording when timestamps collide', () async {
     final existing = File('${root.path}/recordings/recording_123456789.mp4');
     await existing.parent.create(recursive: true);

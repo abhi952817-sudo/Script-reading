@@ -313,6 +313,36 @@ class CameraRecorderService {
     });
   }
 
+  /// Stops the current CameraX clip and stores it in a private segment folder.
+  /// This is used only when the user switches lenses during Normal Video mode.
+  Future<String?> stopVideoRecordingSegment({
+    required String segmentDirectoryPath,
+  }) {
+    if (segmentDirectoryPath.trim().isEmpty) {
+      throw ArgumentError('A private segment directory is required.');
+    }
+    return _serialize(() async {
+      final ctrl = _controller;
+      if (ctrl == null || !_isRecordingVideo) return null;
+
+      late final XFile video;
+      try {
+        video = await ctrl.stopVideoRecording();
+      } catch (_) {
+        _isRecordingVideo = false;
+        _enableAudio = false;
+        rethrow;
+      }
+      _isRecordingVideo = false;
+      _enableAudio = false;
+      final saved = await _recordingFileStore.persistRecordingToDirectory(
+        File(video.path),
+        Directory(segmentDirectoryPath),
+      );
+      return saved.path;
+    });
+  }
+
   Future<String?> stopVideoRecording({
     CameraFilterPreset filterPreset = CameraFilterPreset.none,
   }) {

@@ -17,6 +17,7 @@ import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
@@ -73,6 +74,9 @@ class LiveCamera2SegmentEngine(
     private var ringBufferMs = DEFAULT_RING_BUFFER_MS
     private var storageWarningSent = false
     @Volatile private var videoStartElapsedRealtimeNanos = 0L
+    @Volatile private var lastCaptureTimestampNanos = 0L
+    @Volatile private var switchBoundaryPtsUs: Long? = null
+    private val switchInProgress = AtomicBoolean(false)
     private var sensorTimestampSource = CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_UNKNOWN
     private var firstSensorTimestampNanos: Long? = null
     private var sensorToElapsedRealtimeOffsetNanos = 0L
@@ -208,6 +212,246 @@ class LiveCamera2SegmentEngine(
         }
     }
 
+    fun switchCameraLens(useFrontCamera: Boolean, result: MethodChannel.Result) {
+        if (!active || !recording) {
+            result.error("CAMERA2_NOT_RECORDING", "Camera2 lens switching requires an active Strict Live recording.", null)
+            return
+        }
+        if (switchBoundaryPtsUs != null) {
+            result.error("CAMERA_SWITCH_BUSY", "Wait for the previous lens transition to reach the encoder before switching again.", null)
+            return
+        }
+        if (!switchInProgress.compareAndSet(false, true)) {
+            result.error("CAMERA_SWITCH_BUSY", "A camera switch is already in progress.", null)
+            return
+        }
+        val handler = cameraHandler
+        if (handler == null) {
+            switchInProgress.set(false)
+            result.error("CAMERA2_NOT_READY", "The Camera2 worker thread is unavailable.", null)
+            return
+        }
+        handler.post {
+            var cameraReleased = false
+            try {
+                val previousId = cameraId
+                    ?: throw IllegalStateException("The active camera identity is unavailable.")
+                val target = selectCamera(useFrontCamera)
+                if (target.first == previousId) {
+                    switchInProgress.set(false)
+                    result.success(currentCapabilitiesPayload())
+                    return@post
+                }
+                val targetTimestampSource = target.second.get(
+                    CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE,
+                ) ?: CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_UNKNOWN
+                if (sensorTimestampSource != CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME ||
+                    targetTimestampSource != CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
+                ) {
+                    throw IllegalStateException(
+                        "This device does not expose a shared real-time sensor clock for both lenses. Strict Live cannot switch safely without risking audio/video timestamp drift.",
+                    )
+                }
+                val targetMap = target.second.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
+                    ?: throw IllegalStateException("The requested camera has no stream configuration map.")
+                val targetVideoSizes = targetMap.getOutputSizes(MediaCodec::class.java)
+                    ?: throw IllegalStateException("The requested camera has no supported video sizes.")
+                if (targetVideoSizes.none { it.width == outputWidth && it.height == outputHeight }) {
+                    throw IllegalStateException(
+                        "The requested camera does not support the active encoder resolution ${outputWidth}x${outputHeight}. The current recording was not switched.",
+                    )
+                }
+
+                try { captureSession?.stopRepeating() } catch (_: Exception) {}
+                try { captureSession?.abortCaptures() } catch (_: Exception) {}
+                try { captureSession?.close() } catch (_: Exception) {}
+                captureSession = null
+                try { cameraDevice?.close() } catch (_: Exception) {}
+                cameraDevice = null
+                requestBuilder = null
+                cameraReleased = true
+
+                cameraId = target.first
+                configureCameraCapabilities(target.second)
+                configureOutputSizes(target.second, preserveVideoSize = true)
+                textureEntry?.surfaceTexture()?.setDefaultBufferSize(previewWidth, previewHeight)
+                openCameraForSwitch(result)
+            } catch (failure: Exception) {
+                switchInProgress.set(false)
+                result.error(
+                    "CAMERA_SWITCH_UNAVAILABLE",
+                    failure.message ?: "The requested camera could not be prepared.",
+                    null,
+                )
+                if (cameraReleased) {
+                    requestRecoverableStop(
+                        "Strict Live camera switching failed after the active camera was released. Existing video segments and microphone audio are being finalized. " +
+                            (failure.message ?: "Camera switch failed."),
+                    )
+                }
+            }
+        }
+    }
+
+    private fun currentCapabilitiesPayload(): Map<String, Any?> = mapOf(
+        "textureId" to (textureEntry?.id() ?: -1L),
+        "width" to previewWidth,
+        "height" to previewHeight,
+        "minimumZoom" to minimumZoom,
+        "maximumZoom" to maximumZoom,
+        "minimumExposure" to minimumExposure,
+        "maximumExposure" to maximumExposure,
+        "exposureStep" to exposureStep,
+        "hasFlash" to (hasFlash && lensFacing == CameraCharacteristics.LENS_FACING_BACK),
+        "rotationDegrees" to outputRotation,
+        "isFrontFacing" to (lensFacing == CameraCharacteristics.LENS_FACING_FRONT),
+        "videoStartElapsedRealtimeNanos" to videoStartElapsedRealtimeNanos,
+    )
+
+    private fun openCameraForSwitch(result: MethodChannel.Result) {
+        val handler = cameraHandler ?: throw IllegalStateException("Camera worker thread is unavailable.")
+        val id = cameraId ?: throw IllegalStateException("No camera was selected.")
+        cameraManager.openCamera(
+            id,
+            object : CameraDevice.StateCallback() {
+                override fun onOpened(device: CameraDevice) {
+                    cameraDevice = device
+                    createRecordingSessionForSwitch(device, result)
+                }
+
+                override fun onDisconnected(device: CameraDevice) {
+                    device.close()
+                    cameraDevice = null
+                    switchInProgress.set(false)
+                    result.error("CAMERA_SWITCH_DISCONNECTED", "The requested camera disconnected during switching.", null)
+                    requestRecoverableStop("The requested camera disconnected during Strict Live switching. Existing segments are being finalized.")
+                }
+
+                override fun onError(device: CameraDevice, error: Int) {
+                    device.close()
+                    cameraDevice = null
+                    switchInProgress.set(false)
+                    result.error("CAMERA_SWITCH_OPEN_FAILED", "Camera2 could not open the requested lens (error $error).", null)
+                    requestRecoverableStop("Camera2 could not open the requested lens (error $error). Existing segments are being finalized.")
+                }
+            },
+            handler,
+        )
+    }
+
+    private fun createRecordingSessionForSwitch(
+        device: CameraDevice,
+        result: MethodChannel.Result,
+    ) {
+        val preview = previewSurface ?: throw IllegalStateException("Flutter preview surface is unavailable.")
+        val encoded = encoderSurface ?: throw IllegalStateException("Video encoder input surface is unavailable.")
+        val handler = cameraHandler ?: throw IllegalStateException("Camera worker thread is unavailable.")
+        val builder = device.createCaptureRequest(CameraDevice.TEMPLATE_RECORD).apply {
+            addTarget(preview)
+            addTarget(encoded)
+            set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
+            set(
+                CaptureRequest.CONTROL_AF_MODE,
+                when {
+                    availableAfModes.contains(CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO) ->
+                        CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO
+                    availableAfModes.contains(CaptureRequest.CONTROL_AF_MODE_AUTO) ->
+                        CaptureRequest.CONTROL_AF_MODE_AUTO
+                    else -> CaptureRequest.CONTROL_AF_MODE_OFF
+                },
+            )
+            set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON)
+            chooseTargetFpsRange()?.let { set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, it) }
+            applyZoomToBuilder(this)
+            applyExposureToBuilder(this)
+        }
+        device.createCaptureSession(
+            listOf(preview, encoded),
+            object : CameraCaptureSession.StateCallback() {
+                override fun onConfigured(session: CameraCaptureSession) {
+                    captureSession = session
+                    requestBuilder = builder
+                    try {
+                        session.setRepeatingRequest(
+                            builder.build(),
+                            object : CameraCaptureSession.CaptureCallback() {
+                                override fun onCaptureStarted(
+                                    session: CameraCaptureSession,
+                                    request: CaptureRequest,
+                                    timestamp: Long,
+                                    frameNumber: Long,
+                                ) {
+                                    if (timestamp <= 0L || switchBoundaryPtsUs != null) return
+                                    val previousTimestamp = lastCaptureTimestampNanos
+                                    if (previousTimestamp > 0L && timestamp <= previousTimestamp) {
+                                        switchInProgress.set(false)
+                                        result.error(
+                                            "CAMERA_SWITCH_CLOCK_REGRESSION",
+                                            "The new camera's sensor clock was not monotonic with the active recording. Strict Live stopped safely to protect audio/video synchronization.",
+                                            null,
+                                        )
+                                        requestRecoverableStop("The camera sensor clock changed during Strict Live switching. Existing segments are being finalized.")
+                                        return
+                                    }
+                                    lastCaptureTimestampNanos = timestamp
+                                    val boundaryPtsUs = timestamp / 1000L
+                                    switchBoundaryPtsUs = boundaryPtsUs
+                                    handler.postDelayed({
+                                        if (switchBoundaryPtsUs == boundaryPtsUs && recording) {
+                                            requestRecoverableStop(
+                                                "The video encoder did not reach the camera-switch boundary. Existing segments are being finalized safely.",
+                                            )
+                                        }
+                                    }, 5_000L)
+                                    try {
+                                        encoder?.setParameters(Bundle().apply {
+                                            putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0)
+                                        })
+                                    } catch (_: Exception) {
+                                        // The regular one-second keyframe interval remains the fallback.
+                                    }
+                                    switchInProgress.set(false)
+                                    result.success(currentCapabilitiesPayload())
+                                    emit(mapOf(
+                                        "type" to "cameraSwitched",
+                                        "isFrontFacing" to (lensFacing == CameraCharacteristics.LENS_FACING_FRONT),
+                                        "rotationDegrees" to outputRotation,
+                                    ))
+                                }
+                            },
+                            handler,
+                        )
+                        handler.postDelayed({
+                            if (switchInProgress.get()) {
+                                switchInProgress.set(false)
+                                result.error(
+                                    "CAMERA_SWITCH_TIMEOUT",
+                                    "The requested camera did not produce a first frame within five seconds.",
+                                    null,
+                                )
+                                requestRecoverableStop(
+                                    "The requested camera did not produce a frame after switching. Existing segments are being finalized.",
+                                )
+                            }
+                        }, 5_000L)
+                    } catch (failure: Exception) {
+                        switchInProgress.set(false)
+                        result.error("CAMERA_SWITCH_SESSION_FAILED", failure.message ?: "Could not start the new camera capture session.", null)
+                        requestRecoverableStop("The new Camera2 capture session failed during Strict Live switching. Existing segments are being finalized.")
+                    }
+                }
+
+                override fun onConfigureFailed(session: CameraCaptureSession) {
+                    session.close()
+                    switchInProgress.set(false)
+                    result.error("CAMERA_SWITCH_CONFIGURE_FAILED", "The requested camera could not configure the existing preview and encoder surfaces.", null)
+                    requestRecoverableStop("The requested Camera2 lens could not configure the existing recording surfaces. Existing segments are being finalized.")
+                }
+            },
+            handler,
+        )
+    }
+
     private fun resetSessionState() {
         synchronized(segmentLock) {
             segments.clear()
@@ -230,6 +474,9 @@ class LiveCamera2SegmentEngine(
         currentZoom = 1.0
         exposureOffset = 0.0
         videoStartElapsedRealtimeNanos = 0L
+        lastCaptureTimestampNanos = 0L
+        switchBoundaryPtsUs = null
+        switchInProgress.set(false)
         sensorTimestampSource = CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_UNKNOWN
         firstSensorTimestampNanos = null
         sensorToElapsedRealtimeOffsetNanos = 0L
@@ -282,17 +529,27 @@ class LiveCamera2SegmentEngine(
         }
     }
 
-    private fun configureOutputSizes(characteristics: CameraCharacteristics) {
+    private fun configureOutputSizes(
+        characteristics: CameraCharacteristics,
+        preserveVideoSize: Boolean = false,
+    ) {
         val map = characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
             ?: throw IllegalStateException("The selected camera did not expose a stream configuration map.")
         val videoSizes = map.getOutputSizes(MediaCodec::class.java)
             ?: throw IllegalStateException("The selected camera did not expose supported video sizes.")
-        val preferred = videoSizes.firstOrNull {
-            (it.width == 1920 && it.height == 1080) ||
-                (it.width == 1080 && it.height == 1920)
+        val selectedVideo = if (preserveVideoSize) {
+            videoSizes.firstOrNull { it.width == outputWidth && it.height == outputHeight }
+                ?: throw IllegalStateException(
+                    "The requested camera does not support the active encoder resolution ${outputWidth}x${outputHeight}.",
+                )
+        } else {
+            val preferred = videoSizes.firstOrNull {
+                (it.width == 1920 && it.height == 1080) ||
+                    (it.width == 1080 && it.height == 1920)
+            }
+            preferred ?: videoSizes.maxByOrNull { it.width.toLong() * it.height }
+                ?: throw IllegalStateException("No supported video resolution is available.")
         }
-        val selectedVideo = preferred ?: videoSizes.maxByOrNull { it.width.toLong() * it.height }
-            ?: throw IllegalStateException("No supported video resolution is available.")
         outputWidth = selectedVideo.width
         outputHeight = selectedVideo.height
 
@@ -433,7 +690,9 @@ class LiveCamera2SegmentEngine(
                                     timestamp: Long,
                                     frameNumber: Long,
                                 ) {
-                                    if (timestamp <= 0L || startResultSent) return
+                                    if (timestamp <= 0L) return
+                                    lastCaptureTimestampNanos = timestamp
+                                    if (startResultSent) return
                                     val elapsedNow = SystemClock.elapsedRealtimeNanos()
                                     synchronized(segmentLock) {
                                         if (firstSensorTimestampNanos == null) {
@@ -583,6 +842,13 @@ class LiveCamera2SegmentEngine(
 
     private fun writeEncodedSample(source: ByteBuffer, info: MediaCodec.BufferInfo) {
         val ptsUs = info.presentationTimeUs
+        val switchBoundary = switchBoundaryPtsUs
+        if (switchBoundary != null && ptsUs >= switchBoundary) {
+            val baseForBoundary = basePresentationTimeUs ?: ptsUs
+            val relativeForBoundary = (ptsUs - baseForBoundary).coerceAtLeast(0L)
+            closeCurrentSegment(relativeForBoundary)
+            switchBoundaryPtsUs = null
+        }
         if (basePresentationTimeUs == null) {
             basePresentationTimeUs = ptsUs
             // Camera2's sensor timestamp is propagated to the encoder input

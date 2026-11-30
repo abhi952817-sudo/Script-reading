@@ -383,6 +383,15 @@ channel_replacement = """                exportFilteredVideo(inputPath, outputPa
                         )
                     }
                 }
+                "mergeCameraXSegments" -> {
+                    val segmentPaths = call.argument<List<String>>("segmentPaths")
+                    val outputPath = call.argument<String>("outputPath")
+                    if (segmentPaths.isNullOrEmpty() || outputPath.isNullOrBlank()) {
+                        result.error("INVALID_ARGUMENT", "CameraX segment paths and output path are required", null)
+                    } else {
+                        matchedRecordingProcessor.mergeCameraXSegments(segmentPaths, outputPath, result)
+                    }
+                }
                 else -> result.notImplemented()
             }
         }
@@ -456,6 +465,16 @@ channel_replacement = """                exportFilteredVideo(inputPath, outputPa
                         result.error("CAMERA2_UNAVAILABLE", "Camera2 engine is not initialized.", null)
                     } else {
                         engine.startRecording(front, directory, retain, ring, result)
+                    }
+                }
+                "switchCameraLens" -> {
+                    val front = call.argument<Boolean>("useFrontCamera")
+                    if (front == null) {
+                        result.error("INVALID_ARGUMENT", "The requested camera lens is required.", null)
+                    } else if (engine == null) {
+                        result.error("CAMERA2_UNAVAILABLE", "Camera2 engine is not initialized.", null)
+                    } else {
+                        engine.switchCameraLens(front, result)
                     }
                 }
                 "pinPendingWindow" -> {

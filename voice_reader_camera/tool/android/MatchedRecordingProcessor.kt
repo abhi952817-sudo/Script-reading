@@ -22,6 +22,7 @@ import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.transformer.Effects
+import androidx.media3.effect.Presentation
 import androidx.media3.effect.RgbFilter
 import androidx.media3.effect.RgbMatrix
 import androidx.media3.transformer.Composition
@@ -35,6 +36,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.nio.ByteOrder
 import java.nio.ByteBuffer
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicBoolean
 
 private data class DecodedPcm(
@@ -427,6 +429,172 @@ class MatchedRecordingProcessor(private val context: Context) {
         }
     }
 
+    @OptIn(UnstableApi::class)
+    fun mergeCameraXSegments(
+        rawPaths: List<String>,
+        outputPath: String,
+        result: MethodChannel.Result,
+    ) {
+        val segments = rawPaths.map { raw -> File(raw) }
+        if (segments.isEmpty() || segments.size > 500) {
+            result.error(
+                "INVALID_CAMERA_SEGMENTS",
+                "Camera switch merge needs between 1 and 500 completed segments.",
+                null,
+            )
+            return
+        }
+        if (segments.any { !it.isFile || it.length() <= 0L }) {
+            result.error(
+                "CAMERA_SEGMENT_NOT_FOUND",
+                "A camera switch segment is missing or empty. Original segments were preserved.",
+                null,
+            )
+            return
+        }
+        val output = File(outputPath)
+        if (segments.any { it.absolutePath == output.absolutePath }) {
+            result.error("INVALID_OUTPUT_PATH", "The merged output must not overwrite a source segment.", null)
+            return
+        }
+
+        Thread({
+            var temporary: File? = null
+            try {
+                val firstExtractor = MediaExtractor()
+                val firstFormat: MediaFormat
+                try {
+                    firstExtractor.setDataSource(segments.first().absolutePath)
+                    var selected: MediaFormat? = null
+                    for (index in 0 until firstExtractor.trackCount) {
+                        val candidate = firstExtractor.getTrackFormat(index)
+                        val mime = candidate.getString(MediaFormat.KEY_MIME) ?: continue
+                        if (mime.startsWith("video/")) {
+                            selected = candidate
+                            break
+                        }
+                    }
+                    firstFormat = selected
+                        ?: throw IllegalStateException("The first CameraX segment has no readable video track.")
+                } finally {
+                    firstExtractor.release()
+                }
+
+                val rawWidth = firstFormat.getInteger(MediaFormat.KEY_WIDTH)
+                val rawHeight = firstFormat.getInteger(MediaFormat.KEY_HEIGHT)
+                val rotation = if (firstFormat.containsKey("rotation-degrees")) {
+                    firstFormat.getInteger("rotation-degrees")
+                } else 0
+                val outputWidth = if (rotation == 90 || rotation == 270) rawHeight else rawWidth
+                val outputHeight = if (rotation == 90 || rotation == 270) rawWidth else rawHeight
+                if (outputWidth <= 0 || outputHeight <= 0) {
+                    throw IllegalStateException("The first CameraX segment returned invalid video dimensions.")
+                }
+
+                val editedItems = segments.map { segment ->
+                    val mediaItem = MediaItem.fromUri(Uri.fromFile(segment))
+                    val presentation = Presentation.createForWidthAndHeight(
+                        outputWidth,
+                        outputHeight,
+                        Presentation.LAYOUT_SCALE_TO_FIT,
+                    )
+                    EditedMediaItem.Builder(mediaItem)
+                        .setEffects(Effects(emptyList(), listOf(presentation)))
+                        .build()
+                }
+                val sequence = EditedMediaItemSequence.Builder(editedItems).build()
+                val composition = Composition.Builder(sequence).build()
+
+                val parent = output.parentFile ?: context.filesDir
+                if (!parent.exists() && !parent.mkdirs()) {
+                    throw IllegalStateException("Could not create the final recordings directory.")
+                }
+                val tempOutput = File(
+                    parent,
+                    output.nameWithoutExtension + ".partial.mp4",
+                )
+                temporary = tempOutput
+                safeDelete(tempOutput, output)
+
+                mainHandler.post {
+                    try {
+                        val transformer = Transformer.Builder(context)
+                            .addListener(object : Transformer.Listener {
+                                override fun onCompleted(
+                                    composition: Composition,
+                                    exportResult: ExportResult,
+                                ) {
+                                    activeTransformers.remove(output.absolutePath)
+                                    try {
+                                        if (!tempOutput.isFile || tempOutput.length() <= 0L) {
+                                            throw IllegalStateException("Media3 completed without a usable MP4.")
+                                        }
+                                        if (output.exists() && !output.delete()) {
+                                            throw IllegalStateException("Could not replace the reserved output file.")
+                                        }
+                                        if (!tempOutput.renameTo(output)) {
+                                            throw IllegalStateException("Could not finalize the merged camera recording.")
+                                        }
+                                        result.success(mapOf(
+                                            "status" to "success",
+                                            "outputPath" to output.absolutePath,
+                                            "segmentCount" to segments.size,
+                                            "sizeBytes" to output.length(),
+                                        ))
+                                    } catch (failure: Exception) {
+                                        safeDelete(tempOutput)
+                                        result.error(
+                                            "CAMERA_SEGMENT_FINALIZE_FAILED",
+                                            (failure.message ?: "Could not finalize the merged camera recording.") +
+                                                " Original segments were preserved.",
+                                            null,
+                                        )
+                                    }
+                                }
+
+                                override fun onError(
+                                    composition: Composition,
+                                    exportResult: ExportResult,
+                                    exportException: ExportException,
+                                ) {
+                                    activeTransformers.remove(output.absolutePath)
+                                    safeDelete(tempOutput)
+                                    result.error(
+                                        "CAMERA_SEGMENT_MERGE_FAILED",
+                                        (exportException.message ?: "Media3 could not merge the CameraX segments.") +
+                                            " Original segments were preserved.",
+                                        null,
+                                    )
+                                }
+                            })
+                            .build()
+                        activeTransformers[output.absolutePath] = transformer
+                        transformer.start(composition, tempOutput.absolutePath)
+                    } catch (failure: Exception) {
+                        activeTransformers.remove(output.absolutePath)
+                        safeDelete(tempOutput)
+                        result.error(
+                            "CAMERA_SEGMENT_MERGE_FAILED",
+                            (failure.message ?: "Could not start the CameraX segment merge.") +
+                                " Original segments were preserved.",
+                            null,
+                        )
+                    }
+                }
+            } catch (failure: Exception) {
+                temporary?.let { safeDelete(it) }
+                mainHandler.post {
+                    result.error(
+                        "CAMERA_SEGMENT_MERGE_FAILED",
+                        (failure.message ?: "Could not merge CameraX recording segments.") +
+                            " Original segments were preserved.",
+                        null,
+                    )
+                }
+            }
+        }, "camera-x-segment-merge").start()
+    }
+
     fun mergeVideoSegmentsWithAudio(
         rawSegments: List<Map<String, Any>>,
         audioPath: String,
@@ -483,12 +651,19 @@ class MatchedRecordingProcessor(private val context: Context) {
                 }
                 temporary = File(parentDirectory, output.name + ".partial")
                 safeDelete(temporary, output)
-                val durationMs = muxVideoSegmentsAndAudio(
-                    videoSegments = segments,
-                    audioSource = audio,
-                    output = temporary,
-                    audioOffsetUs = audioOffsetUs,
-                )
+                val normalizedSegments = normalizeSegmentsForMux(segments)
+                val durationMs = try {
+                    muxVideoSegmentsAndAudio(
+                        videoSegments = normalizedSegments,
+                        audioSource = audio,
+                        output = temporary,
+                        audioOffsetUs = audioOffsetUs,
+                    )
+                } finally {
+                    normalizedSegments
+                        .filter { normalized -> segments.none { it.file == normalized.file } }
+                        .forEach { normalized -> safeDelete(normalized.file) }
+                }
                 if (!temporary.isFile || temporary.length() <= 0L) {
                     throw IllegalStateException("The synchronized source file was empty.")
                 }
@@ -523,6 +698,164 @@ class MatchedRecordingProcessor(private val context: Context) {
         val startUs: Long,
         val endUs: Long,
     )
+
+    private data class SegmentVideoFormat(
+        val mime: String,
+        val width: Int,
+        val height: Int,
+        val rotation: Int,
+    )
+
+    /**
+     * Camera2 front and rear sensors can report different MP4 rotation metadata.
+     * A single final MP4 cannot carry a different orientation hint per segment.
+     * When formats/orientation differ, normalize every segment through Media3
+     * before the timestamp-preserving mux. Original segments are never modified.
+     */
+    @OptIn(UnstableApi::class)
+    private fun normalizeSegmentsForMux(
+        segments: List<VideoSegmentSource>,
+    ): List<VideoSegmentSource> {
+        val formats = segments.map { readSegmentVideoFormat(it.file) }
+        val first = formats.first()
+        val needsNormalization = formats.any {
+            it.mime != first.mime ||
+                it.width != first.width ||
+                it.height != first.height ||
+                it.rotation != first.rotation
+        }
+        if (!needsNormalization) return segments
+
+        val outputWidth = if (first.rotation == 90 || first.rotation == 270) {
+            first.height
+        } else {
+            first.width
+        }
+        val outputHeight = if (first.rotation == 90 || first.rotation == 270) {
+            first.width
+        } else {
+            first.height
+        }
+        if (outputWidth <= 0 || outputHeight <= 0) {
+            throw IllegalStateException("The first Camera2 segment has invalid oriented dimensions.")
+        }
+
+        val normalized = mutableListOf<VideoSegmentSource>()
+        try {
+            segments.forEachIndexed { index, segment ->
+                val parent = segment.file.parentFile ?: context.cacheDir
+                val temporary = File(
+                    parent,
+                    "normalized_" + System.nanoTime().toString() + "_" + index.toString() + ".mp4",
+                )
+                safeDelete(temporary)
+                val presentation = Presentation.createForWidthAndHeight(
+                    outputWidth,
+                    outputHeight,
+                    Presentation.LAYOUT_SCALE_TO_FIT,
+                )
+                val edited = EditedMediaItem.Builder(
+                    MediaItem.fromUri(Uri.fromFile(segment.file)),
+                )
+                    .setRemoveAudio(true)
+                    .setEffects(Effects(emptyList(), listOf(presentation)))
+                    .build()
+                val completed = CountDownLatch(1)
+                val started = CountDownLatch(1)
+                var exportFailure: Exception? = null
+                var startFailure: Exception? = null
+                var transformer: Transformer? = null
+                mainHandler.post {
+                    try {
+                        val created = Transformer.Builder(context)
+                            .addListener(object : Transformer.Listener {
+                                override fun onCompleted(
+                                    composition: Composition,
+                                    exportResult: ExportResult,
+                                ) {
+                                    activeTransformers.remove(temporary.absolutePath)
+                                    completed.countDown()
+                                }
+
+                                override fun onError(
+                                    composition: Composition,
+                                    exportResult: ExportResult,
+                                    exportException: ExportException,
+                                ) {
+                                    activeTransformers.remove(temporary.absolutePath)
+                                    exportFailure = exportException
+                                    completed.countDown()
+                                }
+                            })
+                            .build()
+                        transformer = created
+                        activeTransformers[temporary.absolutePath] = created
+                        created.start(edited, temporary.absolutePath)
+                    } catch (failure: Exception) {
+                        startFailure = failure
+                        completed.countDown()
+                    } finally {
+                        started.countDown()
+                    }
+                }
+                try {
+                    if (!started.await(10, java.util.concurrent.TimeUnit.SECONDS)) {
+                        throw IllegalStateException("Media3 could not start segment normalization on the application thread.")
+                    }
+                    startFailure?.let { throw it }
+                    if (!completed.await(120, java.util.concurrent.TimeUnit.SECONDS)) {
+                        val cancelled = CountDownLatch(1)
+                        mainHandler.post {
+                            try { transformer?.cancel() } catch (_: Exception) {}
+                            finally { cancelled.countDown() }
+                        }
+                        cancelled.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                        throw IllegalStateException("Media3 timed out while normalizing a switched-camera segment.")
+                    }
+                    exportFailure?.let { throw it }
+                    if (!temporary.isFile || temporary.length() <= 0L) {
+                        throw IllegalStateException("Media3 returned an empty normalized camera segment.")
+                    }
+                    normalized.add(
+                        VideoSegmentSource(
+                            file = temporary,
+                            startUs = segment.startUs,
+                            endUs = segment.endUs,
+                        ),
+                    )
+                } catch (failure: Exception) {
+                    activeTransformers.remove(temporary.absolutePath)
+                    safeDelete(temporary)
+                    throw failure
+                }
+            }
+            return normalized
+        } catch (failure: Exception) {
+            normalized.forEach { safeDelete(it.file) }
+            throw failure
+        }
+    }
+
+    private fun readSegmentVideoFormat(file: File): SegmentVideoFormat {
+        val extractor = MediaExtractor()
+        try {
+            extractor.setDataSource(file.absolutePath)
+            for (index in 0 until extractor.trackCount) {
+                val format = extractor.getTrackFormat(index)
+                val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
+                if (!mime.startsWith("video/")) continue
+                val width = format.getInteger(MediaFormat.KEY_WIDTH)
+                val height = format.getInteger(MediaFormat.KEY_HEIGHT)
+                val rotation = if (format.containsKey("rotation-degrees")) {
+                    format.getInteger("rotation-degrees")
+                } else 0
+                return SegmentVideoFormat(mime, width, height, rotation)
+            }
+            throw IllegalStateException("A Camera2 segment has no readable video track.")
+        } finally {
+            extractor.release()
+        }
+    }
 
     private fun muxVideoSegmentsAndAudio(
         videoSegments: List<VideoSegmentSource>,

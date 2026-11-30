@@ -8,6 +8,7 @@ import 'matched_line_alignment_service.dart';
 import 'live_matched_recording_service.dart';
 import 'live_camera2_recording_service.dart';
 import 'recording_file_store.dart';
+import 'video_filter_export_service.dart';
 import 'script_loader_service.dart';
 import '../utils/text_normalizer.dart';
 
@@ -45,6 +46,8 @@ class MatchedRecordingProcessorService {
       const MatchedLineAlignmentService();
   final MatchedClipPlanner _clipPlanner = const MatchedClipPlanner();
   final RecordingFileStore _recordingFileStore = RecordingFileStore();
+  final VideoFilterExportService _videoFilterExportService =
+      VideoFilterExportService();
 
   Future<MatchedRecordingExportResult?> process({
     required String inputPath,
@@ -182,6 +185,89 @@ class MatchedRecordingProcessorService {
       videoPath: videoPath,
       audioPath: audioPath,
     );
+  }
+
+  /// Joins CameraX audio/video clips captured before and after live lens
+  /// switches. Media3 normalizes each clip to the first clip's oriented frame
+  /// size and preserves the audio track from every segment.
+  ///
+  /// Source segments are deleted only after the final MP4 (and optional filter
+  /// export) has been verified.
+  Future<String> mergeCameraXSegments({
+    required List<String> segmentPaths,
+    required String segmentDirectoryPath,
+    required CameraFilterPreset filterPreset,
+  }) async {
+    if (segmentPaths.isEmpty) {
+      throw ArgumentError('At least one completed camera segment is required.');
+    }
+    final segmentFiles = segmentPaths.map((path) => File(path)).toList(growable: false);
+    for (final file in segmentFiles) {
+      if (!await file.exists() || await file.length() <= 0) {
+        throw FileSystemException('A camera switch segment is missing or empty.', file.path);
+      }
+    }
+
+    final outputPath = await _recordingFileStore.createOutputFilePath(
+      prefix: 'camera_switch',
+      extension: 'mp4',
+    );
+    final merged = await _channel.invokeMapMethod<String, dynamic>(
+      'mergeCameraXSegments',
+      <String, Object>{
+        'segmentPaths': segmentPaths,
+        'outputPath': outputPath,
+      },
+    );
+    if (merged == null || merged['status'] != 'success') {
+      throw PlatformException(
+        code: merged?['code'] as String? ?? 'CAMERA_SEGMENT_MERGE_FAILED',
+        message: merged?['message'] as String? ??
+            'CameraX clips could not be joined. All source segments were preserved.',
+      );
+    }
+
+    final output = File(merged['outputPath'] as String? ?? outputPath);
+    if (!await output.exists() || await output.length() <= 0) {
+      throw StateError('Media3 reported completion without a usable merged recording.');
+    }
+
+    if (filterPreset != CameraFilterPreset.none) {
+      final filteredPath = await _recordingFileStore.createProcessingFilePath(
+        prefix: 'camera_switch_filtered',
+        extension: 'mp4',
+      );
+      await _videoFilterExportService.applyFilter(
+        inputPath: output.path,
+        outputPath: filteredPath,
+        preset: filterPreset,
+      );
+      final filtered = File(filteredPath);
+      if (!await filtered.exists() || await filtered.length() <= 0) {
+        throw StateError('The camera-switch filter export produced no usable video.');
+      }
+      final backup = File(output.path + '.original.tmp');
+      await output.rename(backup.path);
+      try {
+        await filtered.rename(output.path);
+      } catch (_) {
+        await backup.rename(output.path);
+        rethrow;
+      }
+      try {
+        await backup.delete();
+      } on FileSystemException {
+        // The filtered recording is already safely saved.
+      }
+    }
+
+    try {
+      final directory = Directory(segmentDirectoryPath);
+      if (await directory.exists()) await directory.delete(recursive: true);
+    } on FileSystemException {
+      // The verified final recording is durable; temporary cleanup is best effort.
+    }
+    return output.path;
   }
 
   /// Muxes the silent camera file with the separate AudioRecord source, then

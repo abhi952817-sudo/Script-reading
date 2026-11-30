@@ -229,6 +229,51 @@ class LiveCamera2RecordingService {
     }
   }
 
+  /// Switches the active native Camera2 lens without stopping the shared
+  /// encoder or resetting the strict recording timeline.
+  Future<LiveCamera2Capabilities> switchCameraLens({
+    required bool useFrontCamera,
+  }) async {
+    if (!_active) throw StateError('Camera2 recording is not active.');
+    final data = await _methodChannel.invokeMapMethod<String, dynamic>(
+      'switchCameraLens',
+      <String, Object>{'useFrontCamera': useFrontCamera},
+    );
+    if (data == null) {
+      throw StateError('Camera2 did not confirm the requested lens switch.');
+    }
+    final textureId = (data['textureId'] as num?)?.toInt();
+    final width = (data['width'] as num?)?.toInt();
+    final height = (data['height'] as num?)?.toInt();
+    final startNanos =
+        (data['videoStartElapsedRealtimeNanos'] as num?)?.toInt();
+    if (textureId == null || textureId < 0 ||
+        width == null || width <= 0 ||
+        height == null || height <= 0 ||
+        startNanos == null || startNanos <= 0) {
+      throw FormatException('Camera2 returned incomplete lens-switch metadata.');
+    }
+    final capabilities = LiveCamera2Capabilities(
+      textureId: textureId,
+      width: width,
+      height: height,
+      minimumZoom: (data['minimumZoom'] as num?)?.toDouble() ?? 1,
+      maximumZoom: (data['maximumZoom'] as num?)?.toDouble() ?? 1,
+      minimumExposure: (data['minimumExposure'] as num?)?.toDouble() ?? 0,
+      maximumExposure: (data['maximumExposure'] as num?)?.toDouble() ?? 0,
+      exposureStep: (data['exposureStep'] as num?)?.toDouble() ?? 0,
+      hasFlash: data['hasFlash'] == true,
+      rotationDegrees: (data['rotationDegrees'] as num?)?.toInt() ?? 0,
+      isFrontFacing: data['isFrontFacing'] == true,
+      videoStartElapsedRealtimeNanos: startNanos,
+    );
+    if (capabilities.isFrontFacing != useFrontCamera) {
+      throw FormatException('Camera2 did not activate the requested lens.');
+    }
+    _capabilities = capabilities;
+    return capabilities;
+  }
+
   Future<void> pinPendingWindow({
     required String id,
     required int startMs,

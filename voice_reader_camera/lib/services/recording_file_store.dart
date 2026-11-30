@@ -99,6 +99,16 @@ class RecordingFileStore {
   }
 
   Future<File> persistRecording(File source) async {
+    return persistRecordingToDirectory(source, await getRecordingsDirectory());
+  }
+
+  /// Persists a completed camera segment into a caller-owned private directory.
+  /// The same partial-file verification and atomic rename rules apply as for
+  /// final recordings, but the segment stays outside the visible library.
+  Future<File> persistRecordingToDirectory(
+    File source,
+    Directory directory,
+  ) async {
     if (!await source.exists()) {
       throw FileSystemException('Camera temporary recording does not exist', source.path);
     }
@@ -106,9 +116,9 @@ class RecordingFileStore {
     if (sourceLength <= 0) {
       throw FileSystemException('Camera temporary recording is empty', source.path);
     }
+    await directory.create(recursive: true);
 
     final extension = _safeExtension(source.path);
-    final directory = await getRecordingsDirectory();
     final timestamp = _timestampProvider();
     var attempt = 0;
     late File destination;
@@ -116,7 +126,7 @@ class RecordingFileStore {
     do {
       final suffix = attempt == 0 ? '' : '_' + attempt.toString();
       destination = File(
-        directory.path + '/recording_' + timestamp.toString() + suffix + '.' + extension,
+        directory.path + '/camera_segment_' + timestamp.toString() + suffix + '.' + extension,
       );
       partial = File(destination.path + '.partial');
       attempt++;
@@ -125,16 +135,16 @@ class RecordingFileStore {
     try {
       await source.copy(partial.path);
       if (!await partial.exists() || await partial.length() != sourceLength) {
-        throw FileSystemException('Recording copy verification failed', partial.path);
+        throw FileSystemException('Recording segment copy verification failed', partial.path);
       }
       final saved = await partial.rename(destination.path);
       if (await saved.length() != sourceLength) {
-        throw FileSystemException('Saved recording verification failed', saved.path);
+        throw FileSystemException('Saved recording segment verification failed', saved.path);
       }
       try {
         await source.delete();
       } on FileSystemException {
-        // A verified durable copy exists; temporary cleanup is best effort.
+        // A verified durable segment exists; temporary cleanup is best effort.
       }
       return saved;
     } catch (_) {

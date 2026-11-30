@@ -42,6 +42,11 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   final RecordingFileStore _recordingFileStore = RecordingFileStore();
   LiveCamera2Capabilities? _liveCamera2Capabilities;
   String? _liveCameraSegmentDirectory;
+  String? _cameraXSegmentDirectory;
+  final List<String> _cameraXSegmentPaths = [];
+  bool _cameraXHasSwitched = false;
+  bool _isCameraSwitching = false;
+  Completer<void>? _cameraSwitchCompletion;
   int? _lastPinnedPendingId;
   int _lastPinnedPendingEndMs = 0;
   Future<void> _liveCameraWindowQueue = Future<void>.value();
@@ -438,27 +443,65 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     if (mounted) setState(() {});
 
     try {
+      final switchCompletion = _cameraSwitchCompletion;
+      if (switchCompletion != null) await switchCompletion.future;
+      if (!_sessionController.isRecording) return;
       final settings = _sessionController.settings;
       final strictMode =
           settings.matchedRecordingMode == MatchedRecordingMode.strictMatchedClips;
 
       if (!strictMode) {
-        try {
-          final savedPath = await _cameraService.stopVideoRecording(
-            filterPreset: settings.filterPreset,
-          );
-          _sessionController.setRecordingState(
-            false,
-            mediaPath: savedPath,
-            status: savedPath == null
-                ? 'Recording stopped'
-                : (_cameraService.lastFilterWarning ?? 'Saved: ' + savedPath),
-          );
-        } catch (error) {
-          _sessionController.setRecordingState(
-            false,
-            status: 'Could not stop recording safely: ' + error.toString(),
-          );
+        if (_cameraXHasSwitched || _cameraXSegmentPaths.isNotEmpty) {
+          try {
+            final directory = _cameraXSegmentDirectory;
+            if (directory == null || directory.isEmpty) {
+              throw StateError('The private camera segment folder is unavailable.');
+            }
+            if (_cameraService.isRecordingVideo) {
+              final currentSegment = await _cameraService.stopVideoRecordingSegment(
+                segmentDirectoryPath: directory,
+              );
+              if (currentSegment != null) _cameraXSegmentPaths.add(currentSegment);
+            }
+            final savedPath = await _matchedRecordingProcessor.mergeCameraXSegments(
+              segmentPaths: List<String>.unmodifiable(_cameraXSegmentPaths),
+              segmentDirectoryPath: directory,
+              filterPreset: settings.filterPreset,
+            );
+            _cameraXSegmentPaths.clear();
+            _cameraXSegmentDirectory = null;
+            _cameraXHasSwitched = false;
+            _sessionController.setRecordingState(
+              false,
+              mediaPath: savedPath,
+              status: 'Camera-switch recording joined and saved: $savedPath',
+            );
+          } catch (error) {
+            _sessionController.setRecordingState(
+              false,
+              status: 'Camera-switch recording could not be finalized. Source segments were preserved in ' +
+                  (_cameraXSegmentDirectory ?? 'the private processing folder') +
+                  '. Error: ' + error.toString(),
+            );
+          }
+        } else {
+          try {
+            final savedPath = await _cameraService.stopVideoRecording(
+              filterPreset: settings.filterPreset,
+            );
+            _sessionController.setRecordingState(
+              false,
+              mediaPath: savedPath,
+              status: savedPath == null
+                  ? 'Recording stopped'
+                  : (_cameraService.lastFilterWarning ?? 'Saved: ' + savedPath),
+            );
+          } catch (error) {
+            _sessionController.setRecordingState(
+              false,
+              status: 'Could not stop recording safely: ' + error.toString(),
+            );
+          }
         }
         return;
       }
@@ -607,6 +650,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
 
   Future<void> _toggleRecord() async {
+    if (_isCameraSwitching) {
+      _sessionController.setStatusMessage('Wait for the camera switch to finish before stopping or restarting recording.');
+      return;
+    }
     if (!mounted || !_foregroundState.isForeground) {
       _sessionController.setStatusMessage('Bring the app to the foreground before starting or stopping a recording.');
       return;
@@ -663,6 +710,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     if (!await _requestMicrophonePermission() || !mounted) return;
 
     if (!strictMode) {
+      if (_cameraXSegmentPaths.isNotEmpty || _cameraXSegmentDirectory != null) {
+        _sessionController.setStatusMessage(
+          'A previous camera-switch recording still needs finalization or recovery. Its source segments are preserved at ${_cameraXSegmentDirectory ?? "the private processing folder"}.',
+        );
+        return;
+      }
+      _cameraXHasSwitched = false;
       try {
         await _cameraService.initCamera(
           useFrontCamera: settings.isFrontCamera,
@@ -989,19 +1043,210 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _toggleCameraLens() async {
+    if (_isCameraSwitching) return;
     if (!mounted || !_foregroundState.isForeground) return;
     if (_isFinalizingRecording) {
       _sessionController.setStatusMessage('Wait until recording processing is complete before switching cameras.');
       return;
     }
+    if (_sessionController.isRecording && _liveCamera2Service.isActive) {
+      await _switchLiveCamera2Lens();
+      return;
+    }
+    if (_sessionController.isRecording && _cameraService.isRecordingVideo &&
+        !_liveCamera2Service.isActive) {
+      await _switchCameraXDuringRecording();
+      return;
+    }
     if (_cameraService.isRecordingVideo || _liveCamera2Service.isActive ||
         _sessionController.isRecording) {
-      _sessionController.setStatusMessage('Stop recording before switching cameras');
+      _sessionController.setStatusMessage('This recording mode is not ready for an in-recording camera switch yet.');
       return;
     }
     await _switchCameraLens(
       useFrontCamera: !_sessionController.settings.isFrontCamera,
     );
+  }
+
+  Future<void> _switchLiveCamera2Lens() async {
+    if (_isCameraSwitching) return;
+    if (!mounted || !_foregroundState.isForeground ||
+        !_sessionController.isRecording || !_liveCamera2Service.isActive) {
+      return;
+    }
+    final requestedIsFront = !_sessionController.settings.isFrontCamera;
+    final switchCompletion = Completer<void>();
+    _cameraSwitchCompletion = switchCompletion;
+    _isCameraSwitching = true;
+    try {
+      final capabilities = await _liveCamera2Service.switchCameraLens(
+        useFrontCamera: requestedIsFront,
+      );
+      if (!mounted) return;
+      await _sessionController.updateSettings(
+        _sessionController.settings.copyWith(isFrontCamera: requestedIsFront),
+      );
+      _liveCamera2Capabilities = capabilities;
+      _zoomLevel = capabilities.minimumZoom;
+      _exposureOffset = 0.0
+          .clamp(capabilities.minimumExposure, capabilities.maximumExposure)
+          .toDouble();
+      _torchEnabled = false;
+      setState(() {});
+      _sessionController.setStatusMessage(
+        requestedIsFront
+            ? 'Front Camera2 lens active. Strict Live recording and its timeline continued.'
+            : 'Rear Camera2 lens active. Strict Live recording and its timeline continued.',
+      );
+    } catch (error) {
+      if (!mounted) return;
+      _sessionController.setStatusMessage(
+        'Strict Live camera switch could not be completed safely: $error',
+      );
+    } finally {
+      _isCameraSwitching = false;
+      if (!switchCompletion.isCompleted) switchCompletion.complete();
+      if (identical(_cameraSwitchCompletion, switchCompletion)) {
+        _cameraSwitchCompletion = null;
+      }
+    }
+  }
+
+  /// CameraX cannot replace its camera device while a VideoRecording is open.
+  /// Close one short AV segment, switch the lens, and immediately start the
+  /// next segment. Media3 joins the clips after Stop into one final MP4.
+  Future<void> _switchCameraXDuringRecording() async {
+    if (_isCameraSwitching) return;
+    if (!mounted || !_foregroundState.isForeground ||
+        !_sessionController.isRecording || !_cameraService.isRecordingVideo) {
+      return;
+    }
+    final previousIsFront = _sessionController.settings.isFrontCamera;
+    final requestedIsFront = !previousIsFront;
+    final switchCompletion = Completer<void>();
+    _cameraSwitchCompletion = switchCompletion;
+    _isCameraSwitching = true;
+    try {
+      final directory = _cameraXSegmentDirectory ??
+          await _recordingFileStore.createProcessingDirectoryPath(
+            prefix: 'camera_switch',
+          );
+      final previousSegment = await _cameraService.stopVideoRecordingSegment(
+        segmentDirectoryPath: directory,
+      );
+      if (previousSegment == null) {
+        throw StateError('The current CameraX video segment could not be finalized.');
+      }
+      _cameraXSegmentDirectory = directory;
+      _cameraXSegmentPaths.add(previousSegment);
+      _cameraXHasSwitched = true;
+
+      await _cameraService.initCamera(
+        useFrontCamera: requestedIsFront,
+        enableAudio: true,
+      );
+      await _cameraService.startVideoRecording();
+      if (!_cameraService.isRecordingVideo) {
+        throw StateError('The new camera did not start the next video segment.');
+      }
+      await _sessionController.updateSettings(
+        _sessionController.settings.copyWith(isFrontCamera: requestedIsFront),
+      );
+      _torchEnabled = false;
+      _zoomLevel = _cameraService.zoomLevel;
+      _exposureOffset = _cameraService.exposureOffset;
+      if (mounted) setState(() {});
+      _sessionController.setStatusMessage(
+        requestedIsFront
+            ? 'Front camera active. Recording continued in the next segment.'
+            : 'Rear camera active. Recording continued in the next segment.',
+      );
+    } catch (error) {
+      if (_cameraService.isRecordingVideo &&
+          _cameraService.activeLensIsFront != previousIsFront) {
+        final directory = _cameraXSegmentDirectory;
+        if (directory != null) {
+          try {
+            final failedSwitchSegment = await _cameraService.stopVideoRecordingSegment(
+              segmentDirectoryPath: directory,
+            );
+            if (failedSwitchSegment != null) _cameraXSegmentPaths.add(failedSwitchSegment);
+          } catch (_) {}
+        }
+      }
+      if (_cameraService.isRecordingVideo &&
+          _cameraService.activeLensIsFront == previousIsFront) {
+        _sessionController.setStatusMessage(
+          'Camera switch was not applied; the previous camera is still recording. $error',
+        );
+        return;
+      }
+      try {
+        await _cameraService.initCamera(
+          useFrontCamera: previousIsFront,
+          enableAudio: true,
+        );
+        await _cameraService.startVideoRecording();
+        if (!_cameraService.isRecordingVideo) {
+          throw StateError('The previous camera could not resume recording.');
+        }
+        _sessionController.setStatusMessage(
+          'Camera switch failed; the previous camera was restored and recording continued. $error',
+        );
+      } catch (restoreError) {
+        await _finalizeCameraXSegmentsAfterSwitchFailure(error, restoreError);
+      }
+    } finally {
+      _isCameraSwitching = false;
+      if (!switchCompletion.isCompleted) switchCompletion.complete();
+      if (identical(_cameraSwitchCompletion, switchCompletion)) {
+        _cameraSwitchCompletion = null;
+      }
+    }
+  }
+
+  Future<void> _finalizeCameraXSegmentsAfterSwitchFailure(
+    Object switchError,
+    Object restoreError,
+  ) async {
+    final directory = _cameraXSegmentDirectory;
+    if (directory == null || _cameraXSegmentPaths.isEmpty) {
+      _cameraXSegmentPaths.clear();
+      _cameraXSegmentDirectory = null;
+      _cameraXHasSwitched = false;
+      _sessionController.setRecordingState(
+        false,
+        status: 'Camera switching failed and recording could not resume. Switch error: $switchError; restore error: $restoreError',
+      );
+      return;
+    }
+    try {
+      if (_cameraService.isRecordingVideo) {
+        final current = await _cameraService.stopVideoRecordingSegment(
+          segmentDirectoryPath: directory,
+        );
+        if (current != null) _cameraXSegmentPaths.add(current);
+      }
+      final savedPath = await _matchedRecordingProcessor.mergeCameraXSegments(
+        segmentPaths: List<String>.unmodifiable(_cameraXSegmentPaths),
+        segmentDirectoryPath: directory,
+        filterPreset: _sessionController.settings.filterPreset,
+      );
+      _cameraXSegmentPaths.clear();
+      _cameraXSegmentDirectory = null;
+      _cameraXHasSwitched = false;
+      _sessionController.setRecordingState(
+        false,
+        mediaPath: savedPath,
+        status: 'Recording was safely finalized after camera recovery failed. Saved: $savedPath',
+      );
+    } catch (finalizeError) {
+      _sessionController.setRecordingState(
+        false,
+        status: 'Camera switching and recovery failed. Source segments remain in $directory. Switch: $switchError; restore: $restoreError; finalize: $finalizeError',
+      );
+    }
+    await _restoreSilentPreview();
   }
 
   /// Changes the active CameraX lens first and persists the preference only
