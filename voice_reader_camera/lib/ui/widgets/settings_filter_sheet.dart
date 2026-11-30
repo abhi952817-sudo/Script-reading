@@ -220,6 +220,77 @@ class SettingsFilterSheet extends StatelessWidget {
                   'The selected effect is applied to the preview and exported recording when you stop. Export may take extra time; if processing fails, the original recording is kept.',
                   style: TextStyle(fontSize: 12),
                 ),
+                const Divider(height: 28),
+                const _SectionLabel(
+                  icon: Icons.video_camera_back_outlined,
+                  label: 'Recording Mode',
+                ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Normal Video'),
+                      selected: settings.matchedRecordingMode == MatchedRecordingMode.normalVideo,
+                      onSelected: (_) => onChanged(
+                        settings.copyWith(matchedRecordingMode: MatchedRecordingMode.normalVideo),
+                      ),
+                    ),
+                    ChoiceChip(
+                      label: const Text('Strict Matched Clips'),
+                      selected: settings.matchedRecordingMode == MatchedRecordingMode.strictMatchedClips,
+                      onSelected: (_) => onChanged(
+                        settings.copyWith(matchedRecordingMode: MatchedRecordingMode.strictMatchedClips),
+                      ),
+                    ),
+                  ],
+                ),
+                if (settings.matchedRecordingMode == MatchedRecordingMode.strictMatchedClips) ...[
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Strict mode checks complete script lines against on-device recognition from the saved recording. It creates matched video and separate clean audio. Word-timing support depends on Android version and the installed speech service; if timing is unavailable, the original recording is kept and matched export is stopped.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  const SizedBox(height: 8),
+                  _SettingLabel(
+                    icon: Icons.fast_rewind,
+                    label: 'Pre-roll: ${settings.preRollSeconds} sec',
+                  ),
+                  Slider(
+                    min: 0,
+                    max: 5,
+                    divisions: 5,
+                    value: settings.preRollSeconds.clamp(0, 5).toDouble(),
+                    onChanged: (value) => onChanged(
+                      settings.copyWith(preRollSeconds: value.round()),
+                    ),
+                  ),
+                  _SettingLabel(
+                    icon: Icons.fast_forward,
+                    label: 'Post-roll: ${settings.postRollSeconds} sec',
+                  ),
+                  Slider(
+                    min: 0,
+                    max: 5,
+                    divisions: 5,
+                    value: settings.postRollSeconds.clamp(0, 5).toDouble(),
+                    onChanged: (value) => onChanged(
+                      settings.copyWith(postRollSeconds: value.round()),
+                    ),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(Icons.save_outlined),
+                    title: const Text('Keep original full recording'),
+                    subtitle: const Text(
+                      'The original remains available as a fallback until matched video and clean audio are both verified.',
+                    ),
+                    value: settings.retainOriginalRecording,
+                    onChanged: (value) => onChanged(
+                      settings.copyWith(retainOriginalRecording: value),
+                    ),
+                  ),
+                ],
               ],
             ],
           ),
