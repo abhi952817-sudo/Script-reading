@@ -12,20 +12,10 @@ class SpeechControllerService {
   Future<void> _operationQueue = Future<void>.value();
   void Function(String status)? _statusListener;
 
-  static bool isSessionEndedStatus(String status) {
-    final normalized = status.trim().toLowerCase().replaceAll(
-          RegExp(r'[^a-z]'),
-          '',
-        );
-    return const {
-      'done',
-      'notlistening',
-      'completed',
-      'ended',
-      'sessionended',
-      'speechended',
-    }.contains(normalized);
-  }
+  /// The speech_to_text plugin emits 'done' only after final results have
+  /// been delivered. 'notListening' can arrive before the final transcript.
+  static bool isSessionCompletedStatus(String status) =>
+      status.trim().toLowerCase() == 'done';
 
   Future<T> _serialize<T>(Future<T> Function() operation) {
     final completer = Completer<T>();
@@ -55,14 +45,25 @@ class SpeechControllerService {
         .whenComplete(() => _initializing = null);
   }
 
-  Future<String?> _resolveAvailableLocale(String preferredLocaleId) async {
-    final locales = await _speech.locales();
-    final systemLocale = await _speech.systemLocale();
-    return SpeechLocaleResolver.resolve(
-      preferredLocaleId: preferredLocaleId,
-      availableLocaleIds: locales.map((locale) => locale.localeId).toList(),
-      systemLocaleId: systemLocale?.localeId,
-    );
+  Future<String?> _resolveAvailableLocale(
+    String preferredLocaleId, {
+    required bool allowNetworkRecognition,
+  }) async {
+    try {
+      final locales = await _speech.locales();
+      final systemLocale = await _speech.systemLocale();
+      return SpeechLocaleResolver.resolve(
+        preferredLocaleId: preferredLocaleId,
+        availableLocaleIds: locales.map((locale) => locale.localeId).toList(),
+        systemLocaleId: systemLocale?.localeId,
+        allowUnlistedPreferredLocale: allowNetworkRecognition,
+      );
+    } catch (_) {
+      // Locale enumeration is based on on-device recognition on Android and
+      // may not describe network locales. Do not block an explicitly enabled
+      // network mode solely because that optional lookup failed.
+      return allowNetworkRecognition ? preferredLocaleId.trim() : null;
+    }
   }
 
   Future<bool> startListening({
@@ -92,7 +93,10 @@ class SpeechControllerService {
     }
 
     try {
-      final resolvedLocale = await _resolveAvailableLocale(localeId);
+      final resolvedLocale = await _resolveAvailableLocale(
+        localeId,
+        allowNetworkRecognition: allowNetworkRecognition,
+      );
       if (generation != _requestGeneration) return false;
       if (resolvedLocale == null) {
         _statusListener?.call(
