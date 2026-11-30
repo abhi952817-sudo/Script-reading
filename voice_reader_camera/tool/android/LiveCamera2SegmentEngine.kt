@@ -67,7 +67,12 @@ class LiveCamera2SegmentEngine(
     private var segmentDirectory: File? = null
     private var keepOriginal = true
     private var ringBufferMs = DEFAULT_RING_BUFFER_MS
-    private var videoStartElapsedRealtimeNanos = 0L
+    @Volatile private var videoStartElapsedRealtimeNanos = 0L
+    private var sensorTimestampSource = CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_UNKNOWN
+    private var firstSensorTimestampNanos: Long? = null
+    private val sensorToElapsedOffsetsNanos = mutableListOf<Long>()
+    private var pendingStartResult: MethodChannel.Result? = null
+    @Volatile private var startResultSent = false
     private var basePresentationTimeUs: Long? = null
     private var lastPresentationTimeUs = 0L
     private var segmentSequence = 0
@@ -198,6 +203,11 @@ class LiveCamera2SegmentEngine(
         currentZoom = 1.0
         exposureOffset = 0.0
         videoStartElapsedRealtimeNanos = 0L
+        sensorTimestampSource = CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_UNKNOWN
+        firstSensorTimestampNanos = null
+        sensorToElapsedOffsetsNanos.clear()
+        pendingStartResult = null
+        startResultSent = false
     }
 
     private fun selectCamera(front: Boolean): Pair<String, CameraCharacteristics> {
@@ -213,6 +223,8 @@ class LiveCamera2SegmentEngine(
     }
 
     private fun configureCameraCapabilities(characteristics: CameraCharacteristics) {
+        sensorTimestampSource = characteristics.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE)
+            ?: CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_UNKNOWN
         lensFacing = characteristics.get(CameraCharacteristics.LENS_FACING)
             ?: CameraCharacteristics.LENS_FACING_BACK
         sensorOrientation = characteristics.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 0
@@ -357,6 +369,12 @@ class LiveCamera2SegmentEngine(
         applyZoomToBuilder(builder)
         applyExposureToBuilder(builder)
 
+        synchronized(segmentLock) {
+            pendingStartResult = result
+            startResultSent = false
+            firstSensorTimestampNanos = null
+            sensorToElapsedOffsetsNanos.clear()
+        }
         device.createCaptureSession(
             listOf(preview, encoded),
             object : CameraCaptureSession.StateCallback() {
@@ -364,27 +382,43 @@ class LiveCamera2SegmentEngine(
                     captureSession = session
                     requestBuilder = builder
                     try {
-                        session.setRepeatingRequest(builder.build(), null, handler)
+                        session.setRepeatingRequest(
+                            builder.build(),
+                            object : CameraCaptureSession.CaptureCallback() {
+                                override fun onCaptureStarted(
+                                    session: CameraCaptureSession,
+                                    request: CaptureRequest,
+                                    timestamp: Long,
+                                    frameNumber: Long,
+                                ) {
+                                    if (timestamp <= 0L || startResultSent) return
+                                    val elapsedNow = SystemClock.elapsedRealtimeNanos()
+                                    synchronized(segmentLock) {
+                                        if (firstSensorTimestampNanos == null) {
+                                            firstSensorTimestampNanos = timestamp
+                                        }
+                                        if (sensorTimestampSource !=
+                                            CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME &&
+                                            sensorToElapsedOffsetsNanos.size < 12
+                                        ) {
+                                            sensorToElapsedOffsetsNanos.add(elapsedNow - timestamp)
+                                        }
+                                    }
+                                    tryCompleteStartFromSensorClock()
+                                }
+                            },
+                            handler,
+                        )
                         active = true
                         recording = true
-                        videoStartElapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
-                        result.success(
-                            mapOf(
-                                "textureId" to (textureEntry?.id() ?: -1L),
-                                "width" to previewWidth,
-                                "height" to previewHeight,
-                                "minimumZoom" to minimumZoom,
-                                "maximumZoom" to maximumZoom,
-                                "minimumExposure" to minimumExposure,
-                                "maximumExposure" to maximumExposure,
-                                "exposureStep" to exposureStep,
-                                "hasFlash" to hasFlash && lensFacing == CameraCharacteristics.LENS_FACING_BACK,
-                                "rotationDegrees" to outputRotation,
-                                "isFrontFacing" to (lensFacing == CameraCharacteristics.LENS_FACING_FRONT),
-                                "videoStartElapsedRealtimeNanos" to videoStartElapsedRealtimeNanos,
-                            ),
-                        )
-                        emit(mapOf("type" to "cameraStarted"))
+                        mainHandler.postDelayed({
+                            if (!startResultSent) {
+                                failStart(
+                                    result,
+                                    "Camera2 did not provide calibrated sensor timestamps. Strict Live capture stopped to avoid unsynchronized media.",
+                                )
+                            }
+                        }, 5_000L)
                     } catch (failure: Exception) {
                         failStart(result, failure.message ?: "Could not start the Camera2 repeating request.")
                     }
@@ -397,6 +431,67 @@ class LiveCamera2SegmentEngine(
             },
             handler,
         )
+    }
+
+    private fun tryCompleteStartFromSensorClock() {
+        val result: MethodChannel.Result
+        val firstSensorTimestamp: Long
+        val sensorOffset: Long
+        synchronized(segmentLock) {
+            if (startResultSent) return
+            result = pendingStartResult ?: return
+            firstSensorTimestamp = firstSensorTimestampNanos ?: return
+            sensorOffset = if (
+                sensorTimestampSource ==
+                    CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
+            ) {
+                0L
+            } else {
+                if (sensorToElapsedOffsetsNanos.size < 12) return
+                sensorToElapsedOffsetsNanos.minOrNull() ?: return
+            }
+            videoStartElapsedRealtimeNanos = firstSensorTimestamp + sensorOffset
+            if (videoStartElapsedRealtimeNanos <= 0L) {
+                startResultSent = true
+                pendingStartResult = null
+                mainHandler.post {
+                    result.error(
+                        "CAMERA2_CLOCK_CALIBRATION_FAILED",
+                        "Camera2 returned an invalid sensor-to-system clock mapping.",
+                        null,
+                    )
+                }
+                return
+            }
+            startResultSent = true
+            pendingStartResult = null
+        }
+
+        mainHandler.post {
+            result.success(
+                mapOf(
+                    "textureId" to (textureEntry?.id() ?: -1L),
+                    "width" to previewWidth,
+                    "height" to previewHeight,
+                    "minimumZoom" to minimumZoom,
+                    "maximumZoom" to maximumZoom,
+                    "minimumExposure" to minimumExposure,
+                    "maximumExposure" to maximumExposure,
+                    "exposureStep" to exposureStep,
+                    "hasFlash" to hasFlash && lensFacing == CameraCharacteristics.LENS_FACING_BACK,
+                    "rotationDegrees" to outputRotation,
+                    "isFrontFacing" to (lensFacing == CameraCharacteristics.LENS_FACING_FRONT),
+                    "videoStartElapsedRealtimeNanos" to videoStartElapsedRealtimeNanos,
+                    "sensorTimestampSource" to sensorTimestampSource,
+                    "clockCalibrationSamples" to sensorToElapsedOffsetsNanos.size,
+                ),
+            )
+            emit(mapOf(
+                "type" to "cameraStarted",
+                "videoStartElapsedRealtimeNanos" to videoStartElapsedRealtimeNanos,
+                "sensorTimestampSource" to sensorTimestampSource,
+            ))
+        }
     }
 
     private fun chooseTargetFpsRange(): Range<Int>? {
@@ -753,6 +848,11 @@ class LiveCamera2SegmentEngine(
 
     private fun failStart(result: MethodChannel.Result, message: String) {
         mainHandler.post {
+            synchronized(segmentLock) {
+                if (startResultSent) return@post
+                startResultSent = true
+                pendingStartResult = null
+            }
             releaseResources(deleteUncommitted = true)
             result.error("CAMERA2_CONFIGURATION_FAILED", message, null)
         }
