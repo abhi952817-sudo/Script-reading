@@ -10,7 +10,6 @@ import '../../utils/permission_access_state.dart';
 import '../../controllers/reader_session_controller.dart';
 import '../../models/reader_settings.dart';
 import '../../services/camera_recorder_service.dart';
-import '../../services/camera_lens_selection.dart';
 import '../../services/matched_recording_processor_service.dart';
 import '../../services/live_matched_recording_service.dart';
 import '../../services/live_camera2_recording_service.dart';
@@ -1030,8 +1029,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       var restoreError;
       // An unavailable lens is detected before releasing the old controller.
       // If a hardware initialization failed after release, re-open the prior lens.
-      if (_cameraService.controller == null && mounted &&
-          _foregroundState.isForeground) {
+      if (_cameraService.activeLensIsFront != previousIsFrontCamera &&
+          mounted && _foregroundState.isForeground) {
         try {
           await _cameraService.initCamera(
             useFrontCamera: previousIsFrontCamera,

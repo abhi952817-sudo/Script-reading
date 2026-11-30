@@ -68,6 +68,9 @@ class CameraRecorderService {
   final RecordingFileStore _recordingFileStore = RecordingFileStore();
 
   CameraController? get controller => _controller;
+  bool? get activeLensIsFront => _controller == null
+      ? null
+      : _controller!.description.lensDirection == CameraLensDirection.front;
   bool get isRecordingVideo => _isRecordingVideo;
   double get minimumZoomLevel => _minimumZoomLevel;
   double get maximumZoomLevel => _maximumZoomLevel;
