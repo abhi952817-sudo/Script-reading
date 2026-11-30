@@ -28,7 +28,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   final TextEditingController _pasteController = TextEditingController();
   bool _cameraInitializing = false;
   bool _speechRestarting = false;
-  DateTime? _lastSpeechRestartAt;
   Future<void> _cameraLifecycleQueue = Future<void>.value();
 
   @override
@@ -149,7 +148,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       onStatus: (status) {
         // Android/iOS speech sessions may end after a pause. Restart only
         // after the plugin reports completion, not from every final result.
-        if (SpeechControllerService.isSessionEndedStatus(status) &&
+        if (SpeechControllerService.isSessionCompletedStatus(status) &&
             mounted &&
             _sessionController.isListening) {
           unawaited(_restartSpeechListening());
@@ -166,12 +165,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
   Future<void> _restartSpeechListening() async {
     if (_speechRestarting || !mounted || !_sessionController.isListening) return;
-    final now = DateTime.now();
-    if (_lastSpeechRestartAt != null &&
-        now.difference(_lastSpeechRestartAt!) < const Duration(milliseconds: 900)) {
-      return;
-    }
-    _lastSpeechRestartAt = now;
     _speechRestarting = true;
     try {
       await Future<void>.delayed(const Duration(milliseconds: 250));
