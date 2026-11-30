@@ -58,13 +58,14 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       type: FileType.custom,
       allowedExtensions: ['txt'],
     );
-    if (result == null || result.files.isEmpty) return;
+    if (!mounted || result == null || result.files.isEmpty) return;
     final path = result.files.first.path;
     if (path == null) {
       _session.setStatusMessage('Could not access the selected TXT file');
       return;
     }
     await _session.loadScriptFromPath(path);
+    if (!mounted) return;
     _editor.text = _session.lastScriptText;
     _pause();
     if (_session.settings.autoScrollEnabled) {
@@ -74,6 +75,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
 
   Future<void> _load() async {
     await _session.loadScriptFromText(_editor.text);
+    if (!mounted) return;
     _pause();
     if (_scroll.hasClients) _scroll.jumpTo(0);
     if (_session.settings.autoScrollEnabled) {
