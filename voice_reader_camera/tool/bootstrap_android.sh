@@ -291,6 +291,7 @@ PY
 native_dir="android/app/src/main/kotlin/com/voicereader/voice_reader_camera"
 mkdir -p "$native_dir"
 cp "tool/android/MatchedRecordingProcessor.kt" "$native_dir/MatchedRecordingProcessor.kt"
+cp "tool/android/LiveMatchedAudioEngine.kt" "$native_dir/LiveMatchedAudioEngine.kt"
 
 python3 - <<'PY'
 from pathlib import Path
@@ -306,7 +307,10 @@ if property_anchor not in content:
 if "MatchedRecordingProcessor(applicationContext)" not in content:
     content = content.replace(
         property_anchor,
-        property_anchor + "\n    private val matchedRecordingProcessor by lazy { MatchedRecordingProcessor(applicationContext) }",
+        property_anchor
+        + "\n    private val matchedRecordingProcessor by lazy { MatchedRecordingProcessor(applicationContext) }"
+        + "\n    private var liveAudioEventSink: io.flutter.plugin.common.EventChannel.EventSink? = null"
+        + "\n    private val liveAudioEngine by lazy { LiveMatchedAudioEngine(applicationContext) { event -> runOnUiThread { liveAudioEventSink?.success(event) } } }",
         1,
     )
 
@@ -349,6 +353,39 @@ channel_replacement = """                exportFilteredVideo(inputPath, outputPa
                 else -> result.notImplemented()
             }
         }
+
+        io.flutter.plugin.common.EventChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.voicereader/live_matched_audio_events"
+        ).setStreamHandler(object : io.flutter.plugin.common.EventChannel.StreamHandler {
+            override fun onListen(arguments: Any?, events: io.flutter.plugin.common.EventChannel.EventSink?) {
+                liveAudioEventSink = events
+            }
+
+            override fun onCancel(arguments: Any?) {
+                liveAudioEventSink = null
+            }
+        })
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.voicereader/live_matched_audio"
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getElapsedRealtimeNanos" -> result.success(android.os.SystemClock.elapsedRealtimeNanos())
+                "startCapture" -> {
+                    val audioPath = call.argument<String>("audioPath")
+                    val localeId = call.argument<String>("localeId")
+                    if (audioPath.isNullOrBlank() || localeId.isNullOrBlank()) {
+                        result.error("INVALID_ARGUMENT", "Audio path and language are required", null)
+                    } else {
+                        liveAudioEngine.start(audioPath, localeId, result)
+                    }
+                }
+                "stopCapture" -> liveAudioEngine.stop(result)
+                else -> result.notImplemented()
+            }
+        }
     }
 
     @OptIn(UnstableApi::class)
@@ -356,5 +393,13 @@ channel_replacement = """                exportFilteredVideo(inputPath, outputPa
 if channel_anchor not in content:
     raise SystemExit("Matched recording bootstrap could not find MainActivity channel insertion point.")
 content = content.replace(channel_anchor, channel_replacement, 1)
+if "override fun onDestroy()" not in content:
+    content = content.replace(
+        "    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {",
+        "    override fun onDestroy() {\n        try { liveAudioEngine.close() } catch (_: Exception) {}\n        super.onDestroy()\n    }\n\n    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {",
+        1,
+    )
+    main_activity.write_text(content)
+
 main_activity.write_text(content)
 PY
