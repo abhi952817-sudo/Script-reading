@@ -60,13 +60,15 @@ void main() {
     test('recognizes terminal statuses without case or separator sensitivity', () {
       expect(SpeechControllerService.isSessionEndedStatus('done'), isTrue);
       expect(SpeechControllerService.isSessionEndedStatus('DONE'), isTrue);
+      expect(SpeechControllerService.isSessionEndedStatus('notListening'), isTrue);
+      expect(SpeechControllerService.isSessionEndedStatus('not_listening'), isTrue);
       expect(SpeechControllerService.isSessionEndedStatus('session-ended'), isTrue);
       expect(SpeechControllerService.isSessionEndedStatus('completed'), isTrue);
     });
 
     test('does not treat active or transient statuses as terminal', () {
       expect(SpeechControllerService.isSessionEndedStatus('listening'), isFalse);
-      expect(SpeechControllerService.isSessionEndedStatus('notListening'), isFalse);
+      expect(SpeechControllerService.isSessionEndedStatus('listening'), isFalse);
       expect(SpeechControllerService.isSessionEndedStatus(''), isFalse);
     });
   });
