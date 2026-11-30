@@ -90,7 +90,8 @@ main.dart
 ### Voice Reading
 - Camera-free script reading with optional speech-to-text matching.
 - Hindi (India), English (India), and English (US) locale choices are exposed in settings.
-- Matching uses normalized words and a configurable look-ahead window.
+- Matching uses normalized Unicode words and a configurable look-ahead window. Interim speech results preview the current match and move the reading highlight in real time; the confirmed cursor and match logs advance only when the recognizer finalizes the phrase, so cumulative/corrected interim results do not double-count words.
+- The Voice Reading screen displays the recognized transcript and whether the current highlighted word is a live preview or a confirmed match. Select the matching speech language (Hindi India, English India, or English US) in settings; mixed-language code-switching within one utterance is not guaranteed by the underlying Android speech provider.
 - Microphone permission is requested when the user starts voice matching, not merely by opening the screen. Script edits are debounced before local parsing/persistence; pending editor text is flushed to local storage when leaving the screen.
 - On-device recognition is the default. Network-backed recognition is an explicit opt-in; actual behavior depends on the installed Android speech provider and its supported languages.
 
