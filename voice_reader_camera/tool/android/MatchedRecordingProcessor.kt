@@ -427,6 +427,316 @@ class MatchedRecordingProcessor(private val context: Context) {
         }
     }
 
+    fun mergeVideoSegmentsWithAudio(
+        rawSegments: List<Map<String, Any>>,
+        audioPath: String,
+        outputPath: String,
+        audioOffsetUs: Long,
+        result: MethodChannel.Result,
+    ) {
+        if (audioOffsetUs < 0L) {
+            result.error("INVALID_AUDIO_OFFSET", "Audio must start at or after the camera timeline origin.", null)
+            return
+        }
+        val segments = rawSegments.mapNotNull { raw ->
+            val path = raw["path"] as? String ?: return@mapNotNull null
+            val start = (raw["startMs"] as? Number)?.toLong() ?: return@mapNotNull null
+            val end = (raw["endMs"] as? Number)?.toLong() ?: return@mapNotNull null
+            if (path.isBlank() || start < 0L || end <= start) null
+            else VideoSegmentSource(File(path), start * 1000L, end * 1000L)
+        }.sortedBy { it.startUs }
+        if (segments.isEmpty()) {
+            result.error("NO_VIDEO_SEGMENTS", "The rolling buffer contains no finalized video segments.", null)
+            return
+        }
+        for (index in segments.indices) {
+            val segment = segments[index]
+            if (!segment.file.isFile || segment.file.length() <= 0L) {
+                result.error("SEGMENT_NOT_FOUND", "A pinned Camera2 video segment is missing or empty.", null)
+                return
+            }
+            if (index > 0 && segment.startUs < segments[index - 1].endUs) {
+                result.error("OVERLAPPING_SEGMENTS", "Camera2 segment metadata is not chronological.", null)
+                return
+            }
+        }
+
+        val audio = File(audioPath)
+        val output = File(outputPath)
+        if (!audio.isFile || audio.length() <= 0L) {
+            result.error("AUDIO_SOURCE_NOT_FOUND", "The separate live microphone source is missing or empty.", null)
+            return
+        }
+        if (output.absolutePath == audio.absolutePath ||
+            segments.any { it.file.absolutePath == output.absolutePath }
+        ) {
+            result.error("INVALID_OUTPUT_PATH", "The synchronized source must not overwrite any input file.", null)
+            return
+        }
+
+        Thread({
+            var temporary: File? = null
+            try {
+                val parentDirectory = output.parentFile ?: context.filesDir
+                if (!parentDirectory.exists() && !parentDirectory.mkdirs()) {
+                    throw IllegalStateException("Could not create the final recording directory.")
+                }
+                temporary = File(parentDirectory, output.name + ".partial")
+                safeDelete(temporary, output)
+                val durationMs = muxVideoSegmentsAndAudio(
+                    videoSegments = segments,
+                    audioSource = audio,
+                    output = temporary,
+                    audioOffsetUs = audioOffsetUs,
+                )
+                if (!temporary.isFile || temporary.length() <= 0L) {
+                    throw IllegalStateException("The synchronized source file was empty.")
+                }
+                if (!temporary.renameTo(output)) {
+                    throw IllegalStateException("Could not finalize the synchronized source file.")
+                }
+                mainHandler.post {
+                    result.success(mapOf(
+                        "status" to "success",
+                        "outputPath" to output.absolutePath,
+                        "durationMs" to durationMs,
+                        "videoSegmentCount" to segments.size,
+                        "sizeBytes" to output.length(),
+                    ))
+                }
+            } catch (failure: Exception) {
+                temporary?.let { safeDelete(it) }
+                mainHandler.post {
+                    result.error(
+                        "SEGMENT_MUX_FAILED",
+                        (failure.message ?: "Could not join rolling video segments with the separate microphone source.") +
+                            " Original segment and audio files were preserved.",
+                        null,
+                    )
+                }
+            }
+        }, "live-segment-av-mux").start()
+    }
+
+    private data class VideoSegmentSource(
+        val file: File,
+        val startUs: Long,
+        val endUs: Long,
+    )
+
+    private fun muxVideoSegmentsAndAudio(
+        videoSegments: List<VideoSegmentSource>,
+        audioSource: File,
+        output: File,
+        audioOffsetUs: Long,
+    ): Long {
+        val audioExtractor = MediaExtractor()
+        var videoExtractor: MediaExtractor? = null
+        var muxer: MediaMuxer? = null
+        try {
+            audioExtractor.setDataSource(audioSource.absolutePath)
+            var audioTrackIndex = -1
+            var audioFormat: MediaFormat? = null
+            for (index in 0 until audioExtractor.trackCount) {
+                val candidate = audioExtractor.getTrackFormat(index)
+                val mime = candidate.getString(MediaFormat.KEY_MIME) ?: continue
+                if (mime.startsWith("audio/")) {
+                    audioTrackIndex = index
+                    audioFormat = candidate
+                    break
+                }
+            }
+            if (audioTrackIndex < 0 || audioFormat == null) {
+                throw IllegalStateException("The live microphone file has no readable audio track.")
+            }
+            audioExtractor.selectTrack(audioTrackIndex)
+
+            var videoFormat: MediaFormat? = null
+            var firstVideoTrack = -1
+            val firstExtractor = MediaExtractor()
+            try {
+                firstExtractor.setDataSource(videoSegments.first().file.absolutePath)
+                for (index in 0 until firstExtractor.trackCount) {
+                    val candidate = firstExtractor.getTrackFormat(index)
+                    val mime = candidate.getString(MediaFormat.KEY_MIME) ?: continue
+                    if (mime.startsWith("video/")) {
+                        firstVideoTrack = index
+                        videoFormat = candidate
+                        break
+                    }
+                }
+            } finally {
+                firstExtractor.release()
+            }
+            if (firstVideoTrack < 0 || videoFormat == null) {
+                throw IllegalStateException("The first Camera2 segment has no readable video track.")
+            }
+            val expectedMime = videoFormat.getString(MediaFormat.KEY_MIME)
+            val expectedWidth = if (videoFormat.containsKey(MediaFormat.KEY_WIDTH)) {
+                videoFormat.getInteger(MediaFormat.KEY_WIDTH)
+            } else -1
+            val expectedHeight = if (videoFormat.containsKey(MediaFormat.KEY_HEIGHT)) {
+                videoFormat.getInteger(MediaFormat.KEY_HEIGHT)
+            } else -1
+
+            val activeMuxer = MediaMuxer(
+                output.absolutePath,
+                MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4,
+            )
+            muxer = activeMuxer
+            val muxVideoTrack = activeMuxer.addTrack(videoFormat)
+            val muxAudioTrack = activeMuxer.addTrack(audioFormat)
+            val rotation = if (videoFormat.containsKey("rotation-degrees")) {
+                videoFormat.getInteger("rotation-degrees")
+            } else 0
+            if (rotation == 90 || rotation == 180 || rotation == 270) {
+                activeMuxer.setOrientationHint(rotation)
+            }
+            activeMuxer.start()
+
+            val videoBuffer = ByteBuffer.allocateDirect(sampleBufferCapacity(videoFormat))
+            val audioBuffer = ByteBuffer.allocateDirect(sampleBufferCapacity(audioFormat))
+            val videoInfo = MediaCodec.BufferInfo()
+            val audioInfo = MediaCodec.BufferInfo()
+
+            var segmentIndex = 0
+            var segmentStartUs = 0L
+            var segmentEndUs = 0L
+            var firstLocalVideoPtsUs = 0L
+            var videoSize = -1
+            var videoTimeUs = Long.MAX_VALUE
+
+            fun openNextVideoSegment(): Boolean {
+                try { videoExtractor?.release() } catch (_: Exception) {}
+                videoExtractor = null
+                while (segmentIndex < videoSegments.size) {
+                    val segment = videoSegments[segmentIndex++]
+                    val extractor = MediaExtractor()
+                    try {
+                        extractor.setDataSource(segment.file.absolutePath)
+                        var trackIndex = -1
+                        var formatForSegment: MediaFormat? = null
+                        for (index in 0 until extractor.trackCount) {
+                            val candidate = extractor.getTrackFormat(index)
+                            val mime = candidate.getString(MediaFormat.KEY_MIME) ?: continue
+                            if (mime.startsWith("video/")) {
+                                trackIndex = index
+                                formatForSegment = candidate
+                                break
+                            }
+                        }
+                        if (trackIndex < 0 || formatForSegment == null) {
+                            extractor.release()
+                            throw IllegalStateException("A Camera2 segment has no video track.")
+                        }
+                        val mime = formatForSegment.getString(MediaFormat.KEY_MIME)
+                        val width = if (formatForSegment.containsKey(MediaFormat.KEY_WIDTH)) {
+                            formatForSegment.getInteger(MediaFormat.KEY_WIDTH)
+                        } else -1
+                        val height = if (formatForSegment.containsKey(MediaFormat.KEY_HEIGHT)) {
+                            formatForSegment.getInteger(MediaFormat.KEY_HEIGHT)
+                        } else -1
+                        if (mime != expectedMime || width != expectedWidth || height != expectedHeight) {
+                            extractor.release()
+                            throw IllegalStateException("Camera2 video format changed between rolling segments.")
+                        }
+                        extractor.selectTrack(trackIndex)
+                        videoBuffer.clear()
+                        val size = extractor.readSampleData(videoBuffer, 0)
+                        if (size < 0) {
+                            extractor.release()
+                            continue
+                        }
+                        videoExtractor = extractor
+                        segmentStartUs = segment.startUs
+                        segmentEndUs = segment.endUs
+                        firstLocalVideoPtsUs = extractor.sampleTime.coerceAtLeast(0L)
+                        videoSize = size
+                        videoTimeUs = segmentStartUs
+                        return true
+                    } catch (failure: Exception) {
+                        try { extractor.release() } catch (_: Exception) {}
+                        throw failure
+                    }
+                }
+                videoSize = -1
+                videoTimeUs = Long.MAX_VALUE
+                return false
+            }
+
+            fun advanceVideoSample() {
+                val extractor = videoExtractor ?: run {
+                    openNextVideoSegment()
+                    return
+                }
+                videoBuffer.clear()
+                if (!extractor.advance()) {
+                    openNextVideoSegment()
+                    return
+                }
+                val size = extractor.readSampleData(videoBuffer, 0)
+                if (size < 0) {
+                    openNextVideoSegment()
+                    return
+                }
+                val localPts = extractor.sampleTime
+                val globalPts = segmentStartUs + (localPts - firstLocalVideoPtsUs).coerceAtLeast(0L)
+                if (globalPts >= segmentEndUs) {
+                    openNextVideoSegment()
+                    return
+                }
+                videoSize = size
+                videoTimeUs = globalPts
+            }
+
+            fun audioIsWithinRetainedVideo(timeUs: Long): Boolean =
+                videoSegments.any { timeUs >= it.startUs && timeUs < it.endUs }
+
+            openNextVideoSegment()
+            audioBuffer.clear()
+            var audioSize = audioExtractor.readSampleData(audioBuffer, 0)
+            var rawAudioTimeUs = if (audioSize >= 0) audioExtractor.sampleTime else Long.MAX_VALUE
+            var audioTimeUs = if (audioSize >= 0) rawAudioTimeUs + audioOffsetUs else Long.MAX_VALUE
+
+            while (videoSize >= 0 || audioSize >= 0) {
+                val writeVideo = videoSize >= 0 &&
+                    (audioSize < 0 || videoTimeUs <= audioTimeUs)
+                if (writeVideo) {
+                    val extractor = videoExtractor
+                        ?: throw IllegalStateException("The video segment reader became unavailable.")
+                    videoInfo.set(0, videoSize, videoTimeUs, extractor.sampleFlags)
+                    videoBuffer.position(0)
+                    videoBuffer.limit(videoSize)
+                    activeMuxer.writeSampleData(muxVideoTrack, videoBuffer, videoInfo)
+                    advanceVideoSample()
+                } else {
+                    if (audioSize > 0 && audioIsWithinRetainedVideo(audioTimeUs)) {
+                        audioInfo.set(0, audioSize, audioTimeUs, audioExtractor.sampleFlags)
+                        audioBuffer.position(0)
+                        audioBuffer.limit(audioSize)
+                        activeMuxer.writeSampleData(muxAudioTrack, audioBuffer, audioInfo)
+                    }
+                    audioBuffer.clear()
+                    if (!audioExtractor.advance()) {
+                        audioSize = -1
+                        audioTimeUs = Long.MAX_VALUE
+                    } else {
+                        audioSize = audioExtractor.readSampleData(audioBuffer, 0)
+                        rawAudioTimeUs = if (audioSize >= 0) audioExtractor.sampleTime else Long.MAX_VALUE
+                        audioTimeUs = if (audioSize >= 0) rawAudioTimeUs + audioOffsetUs else Long.MAX_VALUE
+                    }
+                }
+            }
+
+            activeMuxer.stop()
+            return (videoSegments.maxOf { it.endUs } / 1000L).coerceAtLeast(1L)
+        } finally {
+            try { videoExtractor?.release() } catch (_: Exception) {}
+            try { audioExtractor.release() } catch (_: Exception) {}
+            try { muxer?.release() } catch (_: Exception) {}
+        }
+    }
+
     fun mergeSilentVideoWithAudio(
         videoPath: String,
         audioPath: String,
