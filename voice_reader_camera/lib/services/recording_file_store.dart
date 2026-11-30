@@ -2,7 +2,8 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
-/// Moves camera-plugin cache output into a durable app-private directory.
+/// Moves camera-plugin cache output to durable app-private storage and
+/// allocates private processing paths for live rolling recordings.
 class RecordingFileStore {
   RecordingFileStore({
     Future<Directory> Function()? documentsDirectoryProvider,
@@ -18,290 +19,76 @@ class RecordingFileStore {
 
   Future<Directory> getRecordingsDirectory() async {
     final documents = await _documentsDirectoryProvider();
-    final directory = Directory('${documents.path}/recordings');
+    final directory = Directory(documents.path + '/recordings');
     await directory.create(recursive: true);
     return directory;
   }
 
-  /// Creates an isolated directory for disk-backed rolling video segments.
   Future<String> createProcessingDirectoryPath({required String prefix}) async {
-    if (!RegExp(r'^[a-zA-Z0-9_-]{1,40}  /// Temporary media is kept out of the saved-recordings top-level scan.
+    _validatePart(prefix, 'prefix', 40);
+    final recordings = await getRecordingsDirectory();
+    final processing = Directory(recordings.path + '/.processing');
+    await processing.create(recursive: true);
+    final stamp = _timestampProvider();
+    var attempt = 0;
+    while (true) {
+      final suffix = attempt == 0 ? '' : '_' + attempt.toString();
+      final candidate = Directory(
+        processing.path + '/' + prefix + '_' + stamp.toString() + suffix,
+      );
+      if (!await candidate.exists()) {
+        await candidate.create();
+        return candidate.path;
+      }
+      attempt++;
+    }
+  }
+
   Future<String> createProcessingFilePath({
     required String prefix,
     required String extension,
   }) async {
-    if (!RegExp(r'^[a-zA-Z0-9_-]{1,40}$').hasMatch(prefix)) {
-      throw ArgumentError.value(prefix, 'prefix', 'Invalid temporary file prefix.');
-    }
-    if (!RegExp(r'^[a-zA-Z0-9]{1,8}$').hasMatch(extension)) {
-      throw ArgumentError.value(extension, 'extension', 'Invalid file extension.');
-    }
-    final directory = await getRecordingsDirectory();
-    final processing = Directory('${directory.path}/.processing');
+    _validatePart(prefix, 'prefix', 40);
+    _validateExtension(extension);
+    final recordings = await getRecordingsDirectory();
+    final processing = Directory(recordings.path + '/.processing');
     await processing.create(recursive: true);
     final stamp = _timestampProvider();
-    return '${processing.path}/${prefix}_${stamp}.${extension.toLowerCase()}';
-  }
-
-  Future<File> persistRecording(File source) async {
-    if (!await source.exists()) {
-      throw FileSystemException('Camera temporary recording does not exist', source.path);
-    }
-    final sourceLength = await source.length();
-    if (sourceLength <= 0) {
-      throw FileSystemException('Camera temporary recording is empty', source.path);
-    }
-
-    final extension = _safeExtension(source.path);
-    final directory = await getRecordingsDirectory();
-    final timestamp = _timestampProvider();
     var attempt = 0;
-    late File destination;
-    late File partial;
-    do {
-      final suffix = attempt == 0 ? '' : '_$attempt';
-      destination = File(
-        '${directory.path}/recording_$timestamp$suffix.$extension',
+    while (true) {
+      final suffix = attempt == 0 ? '' : '_' + attempt.toString();
+      final candidate = File(
+        processing.path + '/' + prefix + '_' + stamp.toString() + suffix +
+            '.' + extension.toLowerCase(),
       );
-      partial = File('${destination.path}.partial');
+      if (!await candidate.exists() && !await File(candidate.path + '.partial').exists()) {
+        return candidate.path;
+      }
       attempt++;
-    } while (await destination.exists() || await partial.exists());
-
-    try {
-      await source.copy(partial.path);
-      if (!await partial.exists() || await partial.length() != sourceLength) {
-        throw FileSystemException('Recording copy verification failed', partial.path);
-      }
-      final saved = await partial.rename(destination.path);
-      if (await saved.length() != sourceLength) {
-        throw FileSystemException('Saved recording verification failed', saved.path);
-      }
-      try {
-        await source.delete();
-      } on FileSystemException {
-        // A durable verified copy exists; temporary cleanup is best effort.
-      }
-      return saved;
-    } catch (_) {
-      if (await partial.exists()) {
-        try {
-          await partial.delete();
-        } on FileSystemException {
-          // Preserve the original source if cleanup is unavailable.
-        }
-      }
-      rethrow;
     }
   }
 
-  String _safeExtension(String path) {
-    final dot = path.lastIndexOf('.');
-    if (dot < 0 || dot == path.length - 1) return 'mp4';
-    final candidate = path.substring(dot + 1).toLowerCase();
-    return RegExp(r'^[a-z0-9]{1,8}$').hasMatch(candidate) ? candidate : 'mp4';
-  }
-}).hasMatch(prefix)) {
-      throw ArgumentError.value(prefix, 'prefix', 'Invalid processing directory prefix.');
-    }
-    final directory = await getRecordingsDirectory();
-    final processing = Directory('${directory.path}/.processing');
-    await processing.create(recursive: true);
-    final path = Directory('${processing.path}/${prefix}_${_timestampProvider()}');
-    await path.create();
-    return path.path;
-  }
-
-  /// Reserves a unique final output path in the recording library root.
+  /// Reserves a unique final output path in the visible recording-library root.
   Future<String> createOutputFilePath({
     required String prefix,
     required String extension,
   }) async {
-    if (!RegExp(r'^[a-zA-Z0-9_-]{1,40}  /// Temporary media is kept out of the saved-recordings top-level scan.
-  Future<String> createProcessingFilePath({
-    required String prefix,
-    required String extension,
-  }) async {
-    if (!RegExp(r'^[a-zA-Z0-9_-]{1,40}$').hasMatch(prefix)) {
-      throw ArgumentError.value(prefix, 'prefix', 'Invalid temporary file prefix.');
-    }
-    if (!RegExp(r'^[a-zA-Z0-9]{1,8}$').hasMatch(extension)) {
-      throw ArgumentError.value(extension, 'extension', 'Invalid file extension.');
-    }
-    final directory = await getRecordingsDirectory();
-    final processing = Directory('${directory.path}/.processing');
-    await processing.create(recursive: true);
-    final stamp = _timestampProvider();
-    return '${processing.path}/${prefix}_${stamp}.${extension.toLowerCase()}';
-  }
-
-  Future<File> persistRecording(File source) async {
-    if (!await source.exists()) {
-      throw FileSystemException('Camera temporary recording does not exist', source.path);
-    }
-    final sourceLength = await source.length();
-    if (sourceLength <= 0) {
-      throw FileSystemException('Camera temporary recording is empty', source.path);
-    }
-
-    final extension = _safeExtension(source.path);
-    final directory = await getRecordingsDirectory();
-    final timestamp = _timestampProvider();
-    var attempt = 0;
-    late File destination;
-    late File partial;
-    do {
-      final suffix = attempt == 0 ? '' : '_$attempt';
-      destination = File(
-        '${directory.path}/recording_$timestamp$suffix.$extension',
-      );
-      partial = File('${destination.path}.partial');
-      attempt++;
-    } while (await destination.exists() || await partial.exists());
-
-    try {
-      await source.copy(partial.path);
-      if (!await partial.exists() || await partial.length() != sourceLength) {
-        throw FileSystemException('Recording copy verification failed', partial.path);
-      }
-      final saved = await partial.rename(destination.path);
-      if (await saved.length() != sourceLength) {
-        throw FileSystemException('Saved recording verification failed', saved.path);
-      }
-      try {
-        await source.delete();
-      } on FileSystemException {
-        // A durable verified copy exists; temporary cleanup is best effort.
-      }
-      return saved;
-    } catch (_) {
-      if (await partial.exists()) {
-        try {
-          await partial.delete();
-        } on FileSystemException {
-          // Preserve the original source if cleanup is unavailable.
-        }
-      }
-      rethrow;
-    }
-  }
-
-  String _safeExtension(String path) {
-    final dot = path.lastIndexOf('.');
-    if (dot < 0 || dot == path.length - 1) return 'mp4';
-    final candidate = path.substring(dot + 1).toLowerCase();
-    return RegExp(r'^[a-z0-9]{1,8}$').hasMatch(candidate) ? candidate : 'mp4';
-  }
-}).hasMatch(prefix)) {
-      throw ArgumentError.value(prefix, 'prefix', 'Invalid output prefix.');
-    }
-    if (!RegExp(r'^[a-zA-Z0-9]{1,8}  /// Temporary media is kept out of the saved-recordings top-level scan.
-  Future<String> createProcessingFilePath({
-    required String prefix,
-    required String extension,
-  }) async {
-    if (!RegExp(r'^[a-zA-Z0-9_-]{1,40}$').hasMatch(prefix)) {
-      throw ArgumentError.value(prefix, 'prefix', 'Invalid temporary file prefix.');
-    }
-    if (!RegExp(r'^[a-zA-Z0-9]{1,8}$').hasMatch(extension)) {
-      throw ArgumentError.value(extension, 'extension', 'Invalid file extension.');
-    }
-    final directory = await getRecordingsDirectory();
-    final processing = Directory('${directory.path}/.processing');
-    await processing.create(recursive: true);
-    final stamp = _timestampProvider();
-    return '${processing.path}/${prefix}_${stamp}.${extension.toLowerCase()}';
-  }
-
-  Future<File> persistRecording(File source) async {
-    if (!await source.exists()) {
-      throw FileSystemException('Camera temporary recording does not exist', source.path);
-    }
-    final sourceLength = await source.length();
-    if (sourceLength <= 0) {
-      throw FileSystemException('Camera temporary recording is empty', source.path);
-    }
-
-    final extension = _safeExtension(source.path);
-    final directory = await getRecordingsDirectory();
-    final timestamp = _timestampProvider();
-    var attempt = 0;
-    late File destination;
-    late File partial;
-    do {
-      final suffix = attempt == 0 ? '' : '_$attempt';
-      destination = File(
-        '${directory.path}/recording_$timestamp$suffix.$extension',
-      );
-      partial = File('${destination.path}.partial');
-      attempt++;
-    } while (await destination.exists() || await partial.exists());
-
-    try {
-      await source.copy(partial.path);
-      if (!await partial.exists() || await partial.length() != sourceLength) {
-        throw FileSystemException('Recording copy verification failed', partial.path);
-      }
-      final saved = await partial.rename(destination.path);
-      if (await saved.length() != sourceLength) {
-        throw FileSystemException('Saved recording verification failed', saved.path);
-      }
-      try {
-        await source.delete();
-      } on FileSystemException {
-        // A durable verified copy exists; temporary cleanup is best effort.
-      }
-      return saved;
-    } catch (_) {
-      if (await partial.exists()) {
-        try {
-          await partial.delete();
-        } on FileSystemException {
-          // Preserve the original source if cleanup is unavailable.
-        }
-      }
-      rethrow;
-    }
-  }
-
-  String _safeExtension(String path) {
-    final dot = path.lastIndexOf('.');
-    if (dot < 0 || dot == path.length - 1) return 'mp4';
-    final candidate = path.substring(dot + 1).toLowerCase();
-    return RegExp(r'^[a-z0-9]{1,8}$').hasMatch(candidate) ? candidate : 'mp4';
-  }
-}).hasMatch(extension)) {
-      throw ArgumentError.value(extension, 'extension', 'Invalid output extension.');
-    }
-    final directory = await getRecordingsDirectory();
+    _validatePart(prefix, 'prefix', 40);
+    _validateExtension(extension);
+    final recordings = await getRecordingsDirectory();
     final stamp = _timestampProvider();
     var attempt = 0;
     while (true) {
-      final suffix = attempt == 0 ? '' : '_$attempt';
-      final file = File('${directory.path}/${prefix}_${stamp}${suffix}.${extension.toLowerCase()}');
-      if (!await file.exists() && !await File('${file.path}.partial').exists()) {
-        return file.path;
+      final suffix = attempt == 0 ? '' : '_' + attempt.toString();
+      final candidate = File(
+        recordings.path + '/' + prefix + '_' + stamp.toString() + suffix +
+            '.' + extension.toLowerCase(),
+      );
+      if (!await candidate.exists() && !await File(candidate.path + '.partial').exists()) {
+        return candidate.path;
       }
       attempt++;
     }
-  }
-
-  /// Creates an app-private work file under recordings/.processing.
-  /// Temporary media is kept out of the saved-recordings top-level scan.
-  Future<String> createProcessingFilePath({
-    required String prefix,
-    required String extension,
-  }) async {
-    if (!RegExp(r'^[a-zA-Z0-9_-]{1,40}$').hasMatch(prefix)) {
-      throw ArgumentError.value(prefix, 'prefix', 'Invalid temporary file prefix.');
-    }
-    if (!RegExp(r'^[a-zA-Z0-9]{1,8}$').hasMatch(extension)) {
-      throw ArgumentError.value(extension, 'extension', 'Invalid file extension.');
-    }
-    final directory = await getRecordingsDirectory();
-    final processing = Directory('${directory.path}/.processing');
-    await processing.create(recursive: true);
-    final stamp = _timestampProvider();
-    return '${processing.path}/${prefix}_${stamp}.${extension.toLowerCase()}';
   }
 
   Future<File> persistRecording(File source) async {
@@ -320,11 +107,11 @@ class RecordingFileStore {
     late File destination;
     late File partial;
     do {
-      final suffix = attempt == 0 ? '' : '_$attempt';
+      final suffix = attempt == 0 ? '' : '_' + attempt.toString();
       destination = File(
-        '${directory.path}/recording_$timestamp$suffix.$extension',
+        directory.path + '/recording_' + timestamp.toString() + suffix + '.' + extension,
       );
-      partial = File('${destination.path}.partial');
+      partial = File(destination.path + '.partial');
       attempt++;
     } while (await destination.exists() || await partial.exists());
 
@@ -340,7 +127,7 @@ class RecordingFileStore {
       try {
         await source.delete();
       } on FileSystemException {
-        // A durable verified copy exists; temporary cleanup is best effort.
+        // A verified durable copy exists; temporary cleanup is best effort.
       }
       return saved;
     } catch (_) {
@@ -352,6 +139,20 @@ class RecordingFileStore {
         }
       }
       rethrow;
+    }
+  }
+
+  void _validatePart(String value, String name, int maxLength) {
+    if (value.isEmpty || value.length > maxLength ||
+        !RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(value)) {
+      throw ArgumentError.value(value, name, 'Invalid path component.');
+    }
+  }
+
+  void _validateExtension(String extension) {
+    if (extension.isEmpty || extension.length > 8 ||
+        !RegExp(r'^[a-zA-Z0-9]+$').hasMatch(extension)) {
+      throw ArgumentError.value(extension, 'extension', 'Invalid file extension.');
     }
   }
 
