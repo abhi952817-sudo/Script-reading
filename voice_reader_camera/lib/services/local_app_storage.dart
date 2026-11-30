@@ -18,6 +18,10 @@ class LocalAppStorage {
   static const _focusContentModeKey = 'focus_content_mode';
   static const _focusWordCountKey = 'focus_word_count';
   static const _fontWeightKey = 'reader_font_weight';
+  static const _matchedRecordingModeKey = 'matched_recording_mode';
+  static const _preRollSecondsKey = 'matched_recording_pre_roll_seconds';
+  static const _postRollSecondsKey = 'matched_recording_post_roll_seconds';
+  static const _retainOriginalRecordingKey = 'retain_original_recording';
 
   final SharedPreferencesAsync _preferences = SharedPreferencesAsync();
 
@@ -39,6 +43,9 @@ class LocalAppStorage {
     };
     final focusWordCount =
         await _preferences.getInt(_focusWordCountKey) ?? migratedWordCount;
+    final recordingModeIndex = await _preferences.getInt(_matchedRecordingModeKey) ?? 0;
+    final safeRecordingModeIndex = recordingModeIndex
+        .clamp(0, MatchedRecordingMode.values.length - 1).toInt();
     final fontWeightIndex = await _preferences.getInt(_fontWeightKey) ?? 1;
     final safeFontWeightIndex =
         fontWeightIndex.clamp(0, ReaderFontWeight.values.length - 1).toInt();
@@ -52,6 +59,11 @@ class LocalAppStorage {
       filterPreset: CameraFilterPreset.values[safeFilterIndex],
       focusContentMode: legacyFocusMode,
       focusWordCount: focusWordCount,
+      matchedRecordingMode: MatchedRecordingMode.values[safeRecordingModeIndex],
+      preRollSeconds: await _preferences.getInt(_preRollSecondsKey) ?? 3,
+      postRollSeconds: await _preferences.getInt(_postRollSecondsKey) ?? 3,
+      retainOriginalRecording:
+          await _preferences.getBool(_retainOriginalRecordingKey) ?? true,
       fontWeight: ReaderFontWeight.values[safeFontWeightIndex],
       isFrontCamera: await _preferences.getBool(_frontCameraKey) ?? true,
       allowNetworkRecognition:
@@ -71,6 +83,13 @@ class LocalAppStorage {
     await _preferences.setInt(_filterKey, settings.filterPreset.index);
     await _preferences.setInt(_focusContentModeKey, settings.focusContentMode.index);
     await _preferences.setInt(_focusWordCountKey, settings.focusWordCount);
+    await _preferences.setInt(_matchedRecordingModeKey, settings.matchedRecordingMode.index);
+    await _preferences.setInt(_preRollSecondsKey, settings.preRollSeconds);
+    await _preferences.setInt(_postRollSecondsKey, settings.postRollSeconds);
+    await _preferences.setBool(
+      _retainOriginalRecordingKey,
+      settings.retainOriginalRecording,
+    );
     await _preferences.setInt(_fontWeightKey, settings.fontWeight.index);
     await _preferences.setBool(_frontCameraKey, settings.isFrontCamera);
     await _preferences.setBool(
