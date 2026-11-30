@@ -313,6 +313,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   Widget _wordWidget(
     ScriptToken token, {
     required double fontSize,
+    required double maxWidth,
     required bool focusStyle,
   }) {
     final isCurrent = token.index == widget.currentIndex;
@@ -337,9 +338,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
                 )
               : null,
           child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: MediaQuery.sizeOf(context).width - 48,
-            ),
+            constraints: BoxConstraints(maxWidth: maxWidth),
             child: Text(
               token.rawText,
               softWrap: true,
@@ -370,6 +369,8 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 36),
       itemCount: chunkCount,
       itemBuilder: (context, chunkIndex) {
+        final effectiveFontSize =
+            MediaQuery.textScalerOf(context).scale(widget.settings.fontSize);
         final start = chunkIndex * _normalChunkSize;
         final end = (start + _normalChunkSize).clamp(0, widget.tokens.length);
         return Padding(
@@ -385,8 +386,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
                     SizedBox(
                       width: constraints.maxWidth,
                       height: (token.lineBreaksBefore - 1) *
-                          widget.settings.fontSize *
-                          widget.settings.lineHeight,
+                          effectiveFontSize * widget.settings.lineHeight,
                     ),
                   );
                 }
@@ -394,6 +394,9 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
                   _wordWidget(
                     token,
                     fontSize: widget.settings.fontSize,
+                    maxWidth: (constraints.maxWidth - 8)
+                        .clamp(1.0, double.infinity)
+                        .toDouble(),
                     focusStyle: false,
                   ),
                 );
@@ -406,12 +409,17 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     );
   }
 
-  Widget _buildFocusBlock(int blockIndex, int activeBlockIndex) {
+  Widget _buildFocusBlock(
+    int blockIndex,
+    int activeBlockIndex,
+    double maxWordWidth,
+  ) {
     final block = _focusBlocks[blockIndex];
     final primary = blockIndex == activeBlockIndex;
     final distance = (blockIndex - activeBlockIndex).abs();
     final adjacent = distance == 1;
     final baseSize = widget.settings.fontSize;
+    final effectiveBaseSize = MediaQuery.textScalerOf(context).scale(baseSize);
     final blockFontSize = primary
         ? baseSize
         : baseSize * (adjacent ? 0.58 : 0.42);
@@ -423,7 +431,9 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
         padding: EdgeInsets.fromLTRB(
           12,
           (primary ? 14 : 8) +
-              (block.blankRowsBefore * baseSize * widget.settings.lineHeight),
+              (block.blankRowsBefore *
+                  effectiveBaseSize *
+                  widget.settings.lineHeight),
           12,
           primary ? 14 : 8,
         ),
@@ -440,6 +450,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
                     _wordWidget(
                       widget.tokens[i],
                       fontSize: blockFontSize,
+                      maxWidth: maxWordWidth,
                       focusStyle: true,
                     ),
                 ],
@@ -455,6 +466,8 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     final textDirection = Directionality.of(context);
     final availableWidth =
         (constraints.maxWidth - 24).clamp(1.0, double.infinity).toDouble();
+    final maxWordWidth =
+        (availableWidth - 8).clamp(1.0, double.infinity).toDouble();
 
     final layoutChanged = _ensureFocusLines(
       maxWidth: availableWidth,
@@ -495,7 +508,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
           key: _focusChunkKeys[chunkIndex],
           children: [
             for (var blockIndex = start; blockIndex < end; blockIndex++)
-              _buildFocusBlock(blockIndex, activeBlockIndex),
+              _buildFocusBlock(blockIndex, activeBlockIndex, maxWordWidth),
           ],
         );
       },
