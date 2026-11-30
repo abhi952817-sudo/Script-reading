@@ -34,8 +34,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   bool _cameraInitializing = false;
   bool _torchEnabled = false;
   double _zoomLevel = 1.0;
-  Offset? _focusIndicator;
-  Timer? _focusIndicatorTimer;
   bool _speechRestarting = false;
   bool _isFinalizingRecording = false;
   Future<void> _cameraLifecycleQueue = Future<void>.value();
@@ -411,33 +409,16 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _focusCameraAt(Offset normalizedPoint) async {
-    _focusIndicatorTimer?.cancel();
-    if (mounted) {
-      setState(() => _focusIndicator = normalizedPoint);
-    }
-    _focusIndicatorTimer = Timer(const Duration(milliseconds: 1100), () {
-      if (mounted) setState(() => _focusIndicator = null);
-    });
-
     try {
-      final result = await _cameraService.focusAndExposeAt(normalizedPoint);
-      if (!mounted) return;
-      if (!result.focusApplied && !result.exposureApplied) {
-        _sessionController.setStatusMessage(
-          'This camera does not support tap-to-focus or exposure metering.',
-        );
-      } else if (result.focusApplied != result.exposureApplied) {
-        _sessionController.setStatusMessage(
-          result.focusApplied
-              ? 'Focus adjusted; exposure metering is unavailable.'
-              : 'Exposure adjusted; focus metering is unavailable.',
-        );
-      } else {
+      await _cameraService.focusAndExposeAt(normalizedPoint);
+      if (mounted) {
         _sessionController.setStatusMessage('Focus and exposure updated');
       }
     } catch (error) {
       if (mounted) {
-        _sessionController.setStatusMessage('Camera focus could not be adjusted: $error');
+        _sessionController.setStatusMessage(
+          'Tap-to-focus/exposure is not supported by this camera: $error',
+        );
       }
     }
   }
@@ -579,7 +560,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _focusIndicatorTimer?.cancel();
     _speechService.stopListening();
     unawaited(_cameraService.dispose(
       filterPreset: _sessionController.settings.filterPreset,
@@ -648,7 +628,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                 controller: _cameraService.controller,
                 filterPreset: _sessionController.settings.filterPreset,
                 onTapFocus: _focusCameraAt,
-                focusIndicator: _focusIndicator,
               ),
               Column(
                 children: [

@@ -337,7 +337,13 @@ class MatchedRecordingProcessor(private val context: Context) {
             putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, pcm.channelCount)
             putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
             putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, pcm.sampleRate)
-            putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, true)
+            // Android's segmented-session contract expects the audio-source
+            // extra's key, not a Boolean. This keeps one recognition session
+            // open until the supplied ParcelFileDescriptor reaches EOF.
+            putExtra(
+                RecognizerIntent.EXTRA_SEGMENTED_SESSION,
+                RecognizerIntent.EXTRA_AUDIO_SOURCE,
+            )
             putExtra(RecognizerIntent.EXTRA_REQUEST_WORD_TIMING, true)
         }
 
@@ -374,7 +380,15 @@ class MatchedRecordingProcessor(private val context: Context) {
             }
         })
 
-        mainHandler.postDelayed(timeout, 120_000L)
+        // Recognition consumes the injected recording, so a fixed two-minute
+        // wall-clock timeout incorrectly aborts longer (30–60 minute) files.
+        // Allow the media duration plus a bounded grace period for slow services.
+        val timeoutMs = if (pcm.mediaDurationMs > Long.MAX_VALUE - 120_000L) {
+            Long.MAX_VALUE
+        } else {
+            maxOf(120_000L, pcm.mediaDurationMs + 120_000L)
+        }
+        mainHandler.postDelayed(timeout, timeoutMs)
         try {
             recognizer.startListening(intent)
         } catch (failure: Exception) {
