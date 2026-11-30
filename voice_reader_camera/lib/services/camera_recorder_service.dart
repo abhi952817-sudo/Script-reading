@@ -1,9 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:camera/camera.dart';
-import 'recording_file_store.dart';
-
 import '../models/reader_settings.dart';
+import 'recording_file_store.dart';
 import 'video_filter_export_service.dart';
 
 class CameraRecorderService {
@@ -11,6 +11,8 @@ class CameraRecorderService {
   bool _isRecordingVideo = false;
   bool _enableAudio = false;
   String? lastFilterWarning;
+  Future<void> _operationQueue = Future<void>.value();
+
   final VideoFilterExportService _videoFilterExportService =
       VideoFilterExportService();
   final RecordingFileStore _recordingFileStore = RecordingFileStore();
@@ -18,47 +20,85 @@ class CameraRecorderService {
   CameraController? get controller => _controller;
   bool get isRecordingVideo => _isRecordingVideo;
 
-  Future<void> initCamera({required bool useFrontCamera, bool enableAudio = false}) async {
-    final cameras = await availableCameras();
-    if (cameras.isEmpty) {
-      throw StateError('No camera is available on this device');
-    }
-
-    if (_isRecordingVideo) {
-      throw StateError('Stop recording before switching cameras');
-    }
-
-    final lensDirection = useFrontCamera
-        ? CameraLensDirection.front
-        : CameraLensDirection.back;
-
-    final selected = cameras.firstWhere(
-      (camera) => camera.lensDirection == lensDirection,
-      orElse: () => cameras.first,
-    );
-
-    await _controller?.dispose();
-    _controller = CameraController(
-      selected,
-      ResolutionPreset.high,
-      enableAudio: enableAudio,
-    );
-    _enableAudio = enableAudio;
-    await _controller!.initialize();
+  /// Serializes camera plugin operations so lifecycle callbacks and user
+  /// actions cannot initialize, stop, or dispose the same camera concurrently.
+  Future<T> _serialize<T>(Future<T> Function() operation) {
+    final completer = Completer<T>();
+    _operationQueue = _operationQueue.then((_) async {
+      try {
+        completer.complete(await operation());
+      } catch (error, stackTrace) {
+        completer.completeError(error, stackTrace);
+      }
+    });
+    return completer.future;
   }
 
-  Future<void> startVideoRecording() async {
-    final ctrl = _controller;
-    if (ctrl == null || !ctrl.value.isInitialized || _isRecordingVideo) return;
-    if (!_enableAudio) {
-      throw StateError('Microphone permission and audio-enabled camera initialization are required');
-    }
-    await ctrl.startVideoRecording();
-    _isRecordingVideo = true;
+  Future<void> initCamera({
+    required bool useFrontCamera,
+    bool enableAudio = false,
+  }) {
+    return _serialize(() async {
+      final cameras = await availableCameras();
+      if (cameras.isEmpty) {
+        throw StateError('No camera is available on this device');
+      }
+      if (_isRecordingVideo) {
+        throw StateError('Stop recording before switching cameras');
+      }
+
+      final lensDirection = useFrontCamera
+          ? CameraLensDirection.front
+          : CameraLensDirection.back;
+      final selected = cameras.firstWhere(
+        (camera) => camera.lensDirection == lensDirection,
+        orElse: () => cameras.first,
+      );
+
+      final previous = _controller;
+      _controller = null;
+      _enableAudio = false;
+      await previous?.dispose();
+
+      final next = CameraController(
+        selected,
+        ResolutionPreset.high,
+        enableAudio: enableAudio,
+      );
+      _controller = next;
+      try {
+        await next.initialize();
+        _enableAudio = enableAudio;
+      } catch (_) {
+        if (identical(_controller, next)) _controller = null;
+        await next.dispose();
+        rethrow;
+      }
+    });
+  }
+
+  Future<void> startVideoRecording() {
+    return _serialize(() async {
+      final ctrl = _controller;
+      if (ctrl == null || !ctrl.value.isInitialized || _isRecordingVideo) return;
+      if (!_enableAudio) {
+        throw StateError(
+          'Microphone permission and audio-enabled camera initialization are required',
+        );
+      }
+      await ctrl.startVideoRecording();
+      _isRecordingVideo = true;
+    });
   }
 
   Future<String?> stopVideoRecording({
     CameraFilterPreset filterPreset = CameraFilterPreset.none,
+  }) {
+    return _serialize(() => _stopVideoRecording(filterPreset: filterPreset));
+  }
+
+  Future<String?> _stopVideoRecording({
+    required CameraFilterPreset filterPreset,
   }) async {
     lastFilterWarning = null;
     final ctrl = _controller;
@@ -69,9 +109,11 @@ class CameraRecorderService {
       video = await ctrl.stopVideoRecording();
     } catch (_) {
       _isRecordingVideo = false;
+      _enableAudio = false;
       rethrow;
     }
     _isRecordingVideo = false;
+    _enableAudio = false;
 
     // Persist and verify the cache output before any filter/export work.
     // The library only lists files from this app-private documents directory.
@@ -129,15 +171,20 @@ class CameraRecorderService {
 
   Future<void> dispose({
     CameraFilterPreset filterPreset = CameraFilterPreset.none,
-  }) async {
-    if (_isRecordingVideo) {
-      try {
-        await stopVideoRecording(filterPreset: filterPreset);
-      } catch (_) {
-        _isRecordingVideo = false;
+  }) {
+    return _serialize(() async {
+      if (_isRecordingVideo) {
+        try {
+          await _stopVideoRecording(filterPreset: filterPreset);
+        } catch (_) {
+          _isRecordingVideo = false;
+          _enableAudio = false;
+        }
       }
-    }
-    await _controller?.dispose();
-    _controller = null;
+      final current = _controller;
+      _controller = null;
+      _enableAudio = false;
+      await current?.dispose();
+    });
   }
 }
