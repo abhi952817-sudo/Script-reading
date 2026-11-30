@@ -96,4 +96,71 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+  testWidgets('focus count highlights the selected word group without a background', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(360, 760),
+            textScaler: TextScaler.linear(1),
+          ),
+          child: Scaffold(
+            body: SizedBox(
+              width: 360,
+              height: 620,
+              child: ScrollingScriptView(
+                tokens: sampleTokens,
+                currentIndex: 2,
+                settings: const ReaderSettings(
+                  fontSize: 24,
+                  focusLineMode: true,
+                  focusWordCount: 3,
+                  fontWeight: ReaderFontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final activeWord = tester.widget<Text>(find.text('यहाँ'));
+    final groupedWord = tester.widget<Text>(find.text('पहला'));
+    expect(activeWord.style?.color, Colors.lightBlueAccent);
+    expect(groupedWord.style?.color, Colors.lightBlueAccent);
+    expect(activeWord.style?.fontWeight, FontWeight.w700);
+    expect(
+      tester.widgetList<Container>().where((container) => container.decoration != null),
+      isEmpty,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('focus word count remains independent from font size and auto-scroll speed', (tester) async {
+    const settings = ReaderSettings(
+      fontSize: 32,
+      autoScrollSpeed: 55,
+      focusLineMode: true,
+      focusWordCount: 8,
+    );
+    final changed = settings.copyWith(fontSize: 40);
+    expect(changed.focusWordCount, 8);
+    expect(changed.autoScrollSpeed, 55);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ScrollingScriptView(
+            tokens: sampleTokens,
+            currentIndex: 0,
+            settings: changed,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
 }
