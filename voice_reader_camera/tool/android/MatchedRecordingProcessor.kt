@@ -689,8 +689,19 @@ class MatchedRecordingProcessor(private val context: Context) {
                 videoTimeUs = globalPts
             }
 
-            fun audioIsWithinRetainedVideo(timeUs: Long): Boolean =
-                videoSegments.any { timeUs >= it.startUs && timeUs < it.endUs }
+            // Audio PTS is monotonic. Advance one interval cursor instead
+            // of scanning every retained segment for every AAC sample.
+            var audioCoverageIndex = 0
+            fun audioIsWithinRetainedVideo(timeUs: Long): Boolean {
+                while (audioCoverageIndex < videoSegments.size &&
+                    videoSegments[audioCoverageIndex].endUs <= timeUs
+                ) {
+                    audioCoverageIndex++
+                }
+                if (audioCoverageIndex >= videoSegments.size) return false
+                val segment = videoSegments[audioCoverageIndex]
+                return timeUs >= segment.startUs && timeUs < segment.endUs
+            }
 
             openNextVideoSegment()
             audioBuffer.clear()
