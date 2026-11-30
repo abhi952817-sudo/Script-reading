@@ -259,3 +259,25 @@ The phase number identifies the original audit work order, not the commit in whi
 - Before starting any later-phase item, inspect the current branch implementation and tests first; reuse existing services and native bridges.
 - Keep unresolved historical findings open until their required evidence exists. Do not close AND-006/007/012/013/014 merely because adjacent functionality exists.
 - This ledger supplements the detailed issue definitions and evidence in `docs/audit-report-2026-11-30/AUDIT_REPORT.md` (historical audit branch); it does not replace that audit report.
+
+## Round 5 — Strict Live bounded-buffer and storage verification (2026-11-30)
+
+This round re-checked the pending-window lifecycle, word-alignment limits, native audio queue and recording finalization paths on the current branch. The initial R5 findings were treated as audit leads and re-validated against the latest source before changing code.
+
+| Audit ID | Re-verified source behavior | Round status |
+|---|---|---|
+| R5-001 — pending video pins and rolling storage | Temporary pending pins are constrained by the rolling horizon plus the maximum combined 10 seconds of configured pre-roll/post-roll. Exact accepted windows are moved into a separate committed-window ledger; pruning checks committed windows as well as segment flags. With Retain original ON, retaining the complete original is intentional. With it OFF, uncommitted old segments roll off, rejected attempts release temporary pins, and accepted windows remain committed. The 512 MB free-storage reserve remains the stop boundary. | **Source guardrails present; no additional code change justified by this audit.** |
+| R5-002 — pending Strict Live word buffer | A pending line is bounded to 256 recognized words and 60 seconds. The over-limit word is not retained and the line is not accepted. Regression tests cover the word/time limits and fail-closed behavior. | **Implemented and regression-tested in the current branch; initial finding closed as already addressed.** |
+| R5-003 — long-session storage, A/V sync and cleanup on POCO M6 5G | CI cannot validate real camera/microphone hardware, Android speech-provider behavior, long-session thermal/storage behavior or physical A/V synchronization. | **Physical-device verification pending; intentionally deferred to the device-test stage.** |
+
+### Round 5 automated verification
+
+- Branch: `feature/unified-reading-recording-modes`.
+- Exact tested commit: `b4d4e2bf1ad771995fc689c1429c6e593de94d01`.
+- GitHub Actions run [46467494003](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46467494003) completed successfully.
+- Flutter setup, dependency installation, source analysis, unit tests, ARM64 release APK build and artifact upload all passed.
+- No additional production-code commit was needed for Round 5 because the inspected safeguards and regression tests were already present at the tested branch head.
+- Physical-device checks remain open. Do not mark real-device recording, long-session stability or hardware A/V sync as verified based on CI.
+- No merge to `main`; `feature/matched-audio-video-recording` remains untouched.
+
+**Round 5 status:** source audit and automated CI verification complete; physical-device verification deferred. Continue with the next ordered roadmap page/phase, reusing the existing implementation and keeping its unresolved audit items open until their required evidence is obtained.
