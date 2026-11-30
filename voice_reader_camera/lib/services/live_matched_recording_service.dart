@@ -9,6 +9,29 @@ import 'matched_line_alignment_service.dart';
 typedef LiveAlignmentUpdateCallback = void Function(LiveAlignmentUpdate update);
 typedef LiveCaptureStatusCallback = void Function(String message);
 
+/// Word offsets must increase strictly. Android returns zero when requested
+/// word timing is unsupported; repeated timestamps are ambiguous and unsafe.
+class LiveRecognitionTimestampValidator {
+  int? _lastTimestampMs;
+
+  int validate(int timestampMs) {
+    if (timestampMs < 0) {
+      throw RangeError.value(timestampMs, 'timestampMs');
+    }
+    final previous = _lastTimestampMs;
+    if (previous != null && timestampMs <= previous) {
+      throw StateError(
+        'Recognition word timestamps must strictly increase. '
+        'Received $timestampMs ms after $previous ms.',
+      );
+    }
+    _lastTimestampMs = timestampMs;
+    return timestampMs;
+  }
+
+  void reset() => _lastTimestampMs = null;
+}
+
 class LiveMatchedAudioCaptureResult {
   const LiveMatchedAudioCaptureResult({
     required this.audioPath,
@@ -53,6 +76,8 @@ class LiveMatchedRecordingService {
   String? _failureMessage;
   int _audioOffsetMs = 0;
   int _recognitionOffsetMs = 0;
+  final LiveRecognitionTimestampValidator _timestampValidator =
+      LiveRecognitionTimestampValidator();
 
   bool get isActive => _active;
   bool get hasFailed => _failed;
@@ -91,6 +116,7 @@ class LiveMatchedRecordingService {
     _failureMessage = null;
     _audioOffsetMs = 0;
     _recognitionOffsetMs = 0;
+    _timestampValidator.reset();
     _onUpdate = onUpdate;
     _onStatus = onStatus;
     _onError = onError;
@@ -204,7 +230,17 @@ class LiveMatchedRecordingService {
       return;
     }
 
-    final timestampMs = rawTimestamp.round() + _recognitionOffsetMs;
+    late final int timestampMs;
+    try {
+      timestampMs = _timestampValidator.validate(rawTimestamp.round()) +
+          _recognitionOffsetMs;
+    } catch (error) {
+      _fail(
+        'The speech service did not provide strictly increasing word timestamps. '
+        'Strict matching stopped rather than exporting inaccurate clips: $error',
+      );
+      return;
+    }
     try {
       final update = _alignment?.addWord(
         TimedRecognitionWord(text: words.single, timestampMs: timestampMs),
