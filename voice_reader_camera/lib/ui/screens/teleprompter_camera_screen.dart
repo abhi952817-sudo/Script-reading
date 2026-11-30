@@ -64,6 +64,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       await _cameraService.initCamera(
         useFrontCamera: _sessionController.settings.isFrontCamera,
       );
+      _torchEnabled = false;
       if (mounted) setState(() {});
     } catch (error) {
       if (mounted) _sessionController.setStatusMessage('Camera unavailable: $error');
@@ -219,6 +220,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         useFrontCamera: _sessionController.settings.isFrontCamera,
         enableAudio: false,
       );
+      _torchEnabled = false;
       if (mounted) setState(() {});
     } catch (error) {
       if (mounted) {
@@ -428,6 +430,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
     try {
       await _cameraService.initCamera(useFrontCamera: updated.isFrontCamera);
+      _torchEnabled = false;
       if (mounted) setState(() {});
     } catch (error) {
       _sessionController.setStatusMessage('Could not switch camera: $error');
@@ -495,6 +498,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
             if (lensChanged) {
               try {
                 await _cameraService.initCamera(useFrontCamera: updated.isFrontCamera);
+                _torchEnabled = false;
                 if (mounted) setState(() {});
               } catch (error) {
                 _sessionController.setStatusMessage('Could not switch camera: $error');
