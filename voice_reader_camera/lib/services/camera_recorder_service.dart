@@ -77,6 +77,18 @@ class CameraRecorderService {
     });
   }
 
+  /// Enables or disables the device torch when the active camera supports it.
+  /// Unsupported cameras report an error to the caller without changing state.
+  Future<void> setTorchEnabled(bool enabled) {
+    return _serialize(() async {
+      final ctrl = _controller;
+      if (ctrl == null || !ctrl.value.isInitialized) {
+        throw StateError('Camera is not initialized');
+      }
+      await ctrl.setFlashMode(enabled ? FlashMode.torch : FlashMode.off);
+    });
+  }
+
   Future<void> startVideoRecording() {
     return _serialize(() async {
       final ctrl = _controller;
