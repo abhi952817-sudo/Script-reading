@@ -22,6 +22,30 @@ class ReaderSettings {
     this.allowNetworkRecognition = false,
   });
 
+  /// Returns safe values for settings restored from older or corrupted storage.
+  ReaderSettings sanitized() {
+    double bounded(double value, double fallback, double min, double max) =>
+        value.isFinite ? value.clamp(min, max).toDouble() : fallback;
+
+    final safeLocale = const {'hi_IN', 'en_IN', 'en_US'}.contains(localeId)
+        ? localeId
+        : 'hi_IN';
+
+    return ReaderSettings(
+      fontSize: bounded(fontSize, 24, 16, 42),
+      lineHeight: bounded(lineHeight, 1.6, 1.1, 2.2),
+      readFadeOpacity: bounded(readFadeOpacity, 0.14, 0, 1),
+      autoScrollSpeed: bounded(autoScrollSpeed, 32, 5, 100),
+      autoScrollEnabled: autoScrollEnabled,
+      focusLineMode: focusLineMode,
+      lookAheadWindow: lookAheadWindow.clamp(3, 20),
+      localeId: safeLocale,
+      filterPreset: filterPreset,
+      isFrontCamera: isFrontCamera,
+      allowNetworkRecognition: allowNetworkRecognition,
+    );
+  }
+
   ReaderSettings copyWith({
     double? fontSize,
     double? lineHeight,
