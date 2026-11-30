@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_reader_camera/controllers/reader_session_controller.dart';
 import 'package:voice_reader_camera/models/reader_settings.dart';
@@ -24,7 +25,26 @@ class FakeLocalAppStorage implements LocalAppStorage {
   }
 }
 
+class DelayedSettingsStorage extends FakeLocalAppStorage {
+  final Completer<ReaderSettings> pendingSettings = Completer<ReaderSettings>();
+
+  @override
+  Future<ReaderSettings> loadSettings() => pendingSettings.future;
+}
+
 void main() {
+
+  test('does not notify after the controller is disposed during initialization', () async {
+    final storage = DelayedSettingsStorage();
+    final controller = ReaderSessionController(localStorage: storage);
+    final initialization = controller.initialize();
+
+    controller.dispose();
+    storage.pendingSettings.complete(const ReaderSettings());
+
+    await expectLater(initialization, completes);
+  });
+
   test('restores the last script into the session controller', () async {
     final storage = FakeLocalAppStorage()..script = 'नमस्ते दुनिया';
     final controller = ReaderSessionController(localStorage: storage);
