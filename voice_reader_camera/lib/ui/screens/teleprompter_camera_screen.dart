@@ -445,7 +445,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           mediaPath: matched.videoPath,
           status: 'Live matched video saved (' +
               matched.acceptedLineCount.toString() +
-              ' accepted lines). Clean audio saved: ' +
+              ' accepted lines). ' +
+              (matched.matchingComplete
+                  ? ''
+                  : 'Live speech matching stopped later; only previously exact accepted lines were exported. ' +
+                      (matched.matchingError ?? '') +
+                      ' ') +
+              'Clean audio saved: ' +
               matched.audioPath! +
               '. Rejected attempts: ' +
               matched.rejectedAttemptCount.toString() +

@@ -20,6 +20,8 @@ class MatchedRecordingExportResult {
     this.videoPath,
     this.audioPath,
     this.originalSourcePath,
+    this.matchingComplete = true,
+    this.matchingError,
   });
 
   final int acceptedLineCount;
@@ -29,6 +31,8 @@ class MatchedRecordingExportResult {
   final String? videoPath;
   final String? audioPath;
   final String? originalSourcePath;
+  final bool matchingComplete;
+  final String? matchingError;
 }
 
 /// Orchestrates on-device recognition, the existing strict line matcher,
@@ -262,18 +266,13 @@ class MatchedRecordingProcessorService {
       }
     }
 
-    if (liveSession.hasFailed) {
-      await cleanupRawInputs();
-      return MatchedRecordingExportResult(
-        acceptedLineCount: liveSession.acceptedLineCount,
-        rejectedAttemptCount: liveSession.rejectedAttemptCount,
-        pendingWordCount: liveSession.pendingWordCount,
-        originalRetained: retainOriginalRecording,
-        originalSourcePath: combinedPath,
-      );
-    }
-
-    final alignment = liveSession.finishAlignment(mediaDurationMs: durationMs);
+    // Retain complete lines accepted before a later recognizer/provider error.
+    // The failed/pending tail is closed as excluded by finishAlignment().
+    final timelineOriginMs = videoSegments.first.startMs;
+    final alignmentDurationMs = durationMs + timelineOriginMs;
+    final alignment = liveSession.finishAlignment(
+      mediaDurationMs: alignmentDurationMs,
+    );
     final acceptedLines = alignment.acceptedLines;
     if (acceptedLines.isEmpty) {
       await cleanupRawInputs();
@@ -281,8 +280,10 @@ class MatchedRecordingProcessorService {
         acceptedLineCount: 0,
         rejectedAttemptCount: alignment.rejectedAttemptCount,
         pendingWordCount: alignment.pendingWordCount,
-        originalRetained: retainOriginalRecording,
+        originalRetained: true,
         originalSourcePath: combinedPath,
+        matchingComplete: !liveSession.hasFailed,
+        matchingError: liveSession.failureMessage,
       );
     }
 
@@ -299,8 +300,8 @@ class MatchedRecordingProcessorService {
     );
     final windows = plannedWindows
         .map((window) => <String, Object>{
-              'startMs': window.startMs.clamp(0, durationMs).toInt(),
-              'endMs': window.endMs.clamp(0, durationMs).toInt(),
+              'startMs': (window.startMs - timelineOriginMs).clamp(0, durationMs).toInt(),
+              'endMs': (window.endMs - timelineOriginMs).clamp(0, durationMs).toInt(),
             })
         .where((window) =>
             (window['endMs'] as int) > (window['startMs'] as int))
@@ -312,8 +313,10 @@ class MatchedRecordingProcessorService {
         acceptedLineCount: acceptedLines.length,
         rejectedAttemptCount: alignment.rejectedAttemptCount,
         pendingWordCount: alignment.pendingWordCount,
-        originalRetained: retainOriginalRecording,
+        originalRetained: true,
         originalSourcePath: combinedPath,
+        matchingComplete: !liveSession.hasFailed,
+        matchingError: liveSession.failureMessage,
       );
     }
 
@@ -359,6 +362,8 @@ class MatchedRecordingProcessorService {
       videoPath: videoPath,
       audioPath: matchedAudioPath,
       originalSourcePath: retainOriginalRecording ? combinedPath : null,
+      matchingComplete: !liveSession.hasFailed,
+      matchingError: liveSession.failureMessage,
     );
   }
 

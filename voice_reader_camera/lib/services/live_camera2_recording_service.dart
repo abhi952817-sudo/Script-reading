@@ -77,6 +77,25 @@ class LiveCamera2Capabilities {
   bool get supportsZoom => maximumZoom > minimumZoom;
   bool get supportsExposure =>
       maximumExposure > minimumExposure && exposureStep > 0;
+
+  /// Maps a tap in the rotated Flutter preview back into sensor-normalized
+  /// coordinates expected by Camera2 metering regions.
+  Offset sensorPointForPreview(Offset point) {
+    if (!point.dx.isFinite || !point.dy.isFinite ||
+        point.dx < 0 || point.dx > 1 || point.dy < 0 || point.dy > 1) {
+      throw ArgumentError.value(point, 'point', 'Preview point must be normalized.');
+    }
+    switch ((rotationDegrees % 360 + 360) % 360) {
+      case 90:
+        return Offset(point.dy, 1 - point.dx);
+      case 180:
+        return Offset(1 - point.dx, 1 - point.dy);
+      case 270:
+        return Offset(1 - point.dy, point.dx);
+      default:
+        return point;
+    }
+  }
 }
 
 class LiveCamera2RecordingResult {
@@ -274,9 +293,10 @@ class LiveCamera2RecordingService {
         point.dx < 0 || point.dx > 1 || point.dy < 0 || point.dy > 1) {
       throw ArgumentError.value(point, 'point', 'Metering point must be normalized.');
     }
+    final sensorPoint = _capabilities!.sensorPointForPreview(point);
     await _methodChannel.invokeMethod<void>(
       'focusAndExposeAt',
-      <String, Object>{'x': point.dx, 'y': point.dy},
+      <String, Object>{'x': sensorPoint.dx, 'y': sensorPoint.dy},
     );
   }
 

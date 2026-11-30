@@ -76,6 +76,8 @@ class LiveMatchedRecordingService {
   String? _failureMessage;
   int _audioOffsetMs = 0;
   int _recognitionOffsetMs = 0;
+  bool _timestampOffsetReady = false;
+  final List<Map<dynamic, dynamic>> _earlyWordParts = [];
   final LiveRecognitionTimestampValidator _timestampValidator =
       LiveRecognitionTimestampValidator();
 
@@ -116,6 +118,8 @@ class LiveMatchedRecordingService {
     _failureMessage = null;
     _audioOffsetMs = 0;
     _recognitionOffsetMs = 0;
+    _timestampOffsetReady = false;
+    _earlyWordParts.clear();
     _timestampValidator.reset();
     _onUpdate = onUpdate;
     _onStatus = onStatus;
@@ -164,6 +168,16 @@ class LiveMatchedRecordingService {
           ((audioStart - estimatedVideoStartElapsedRealtimeNanos) / 1000000).round();
       _recognitionOffsetMs =
           ((recognitionStart - estimatedVideoStartElapsedRealtimeNanos) / 1000000).round();
+      _timestampOffsetReady = true;
+      // The recognizer can produce a finalized segment before the native
+      // start MethodChannel response is delivered back to Dart. Replay those
+      // words only after the correct session clock offset is known.
+      final earlyParts = List<Map<dynamic, dynamic>>.of(_earlyWordParts);
+      _earlyWordParts.clear();
+      for (final part in earlyParts) {
+        _acceptFinalWordPart(part);
+        if (_failed) break;
+      }
       _onStatus?.call('Live on-device speech matching started.');
     } catch (_) {
       if (nativeStarted) {
@@ -174,6 +188,8 @@ class LiveMatchedRecordingService {
         }
       }
       _active = false;
+      _timestampOffsetReady = false;
+      _earlyWordParts.clear();
       await _eventSubscription?.cancel();
       _eventSubscription = null;
       _alignment = null;
@@ -192,7 +208,15 @@ class LiveMatchedRecordingService {
         _onStatus?.call('Microphone audio is being captured locally.');
         return;
       case 'wordPart':
-        _acceptFinalWordPart(event);
+        if (!_timestampOffsetReady) {
+          if (_earlyWordParts.length >= 256) {
+            _fail('Too many recognition words arrived before the session clock was calibrated. Strict matching stopped safely.');
+          } else {
+            _earlyWordParts.add(Map<dynamic, dynamic>.from(event));
+          }
+        } else {
+          _acceptFinalWordPart(event);
+        }
         return;
       case 'segmentFinalized':
         _onStatus?.call('Speech segment finalized.');
@@ -326,9 +350,9 @@ class LiveMatchedRecordingService {
   }
 
   MatchedLineAlignmentResult finishAlignment({required int mediaDurationMs}) {
-    if (_failed) {
-      throw StateError(_failureMessage ?? 'Live matching failed; no clips can be exported.');
-    }
+    // A speech-service failure does not invalidate lines that were already
+    // accepted from finalized, timestamped segments. finish() excludes the
+    // pending/failing tail through the end of the source recording.
     final session = _alignment;
     if (session == null) throw StateError('No live alignment session is available.');
     final result = session.finish(mediaDurationMs: mediaDurationMs);
@@ -344,6 +368,8 @@ class LiveMatchedRecordingService {
     }
     await _eventSubscription?.cancel();
     _eventSubscription = null;
+    _earlyWordParts.clear();
+    _timestampOffsetReady = false;
     _alignment = null;
   }
 }

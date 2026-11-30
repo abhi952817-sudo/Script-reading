@@ -1,3 +1,5 @@
+import 'dart:ui' show Offset;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_reader_camera/services/live_camera2_recording_service.dart';
 
@@ -58,6 +60,35 @@ void main() {
       expect(capabilities.swapsPreviewAxes, isTrue);
       expect(capabilities.supportsZoom, isTrue);
       expect(capabilities.supportsExposure, isTrue);
+    });
+
+    test('maps rotated preview taps back to Camera2 sensor coordinates', () {
+      const point = Offset(0.2, 0.7);
+      const portrait = LiveCamera2Capabilities(
+        textureId: 1, width: 1920, height: 1080,
+        minimumZoom: 1, maximumZoom: 1,
+        minimumExposure: 0, maximumExposure: 0, exposureStep: 0,
+        hasFlash: false, rotationDegrees: 90, isFrontFacing: false,
+        videoStartElapsedRealtimeNanos: 1,
+      );
+      const upsideDown = LiveCamera2Capabilities(
+        textureId: 1, width: 1920, height: 1080,
+        minimumZoom: 1, maximumZoom: 1,
+        minimumExposure: 0, maximumExposure: 0, exposureStep: 0,
+        hasFlash: false, rotationDegrees: 180, isFrontFacing: false,
+        videoStartElapsedRealtimeNanos: 1,
+      );
+      const landscapeReverse = LiveCamera2Capabilities(
+        textureId: 1, width: 1920, height: 1080,
+        minimumZoom: 1, maximumZoom: 1,
+        minimumExposure: 0, maximumExposure: 0, exposureStep: 0,
+        hasFlash: false, rotationDegrees: 270, isFrontFacing: false,
+        videoStartElapsedRealtimeNanos: 1,
+      );
+
+      expect(portrait.sensorPointForPreview(point), const Offset(0.7, 0.8));
+      expect(upsideDown.sensorPointForPreview(point), const Offset(0.8, 0.3));
+      expect(landscapeReverse.sensorPointForPreview(point), const Offset(0.3, 0.2));
     });
 
     test('does not claim unavailable hardware controls', () {

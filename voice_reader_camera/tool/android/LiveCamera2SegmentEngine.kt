@@ -98,6 +98,7 @@ class LiveCamera2SegmentEngine(
     private var activeArray: Rect? = null
     private var maxAfRegions = 0
     private var maxAeRegions = 0
+    private var availableAfModes: Set<Int> = emptySet()
     private var sensorOrientation = 0
     private var lensFacing = CameraCharacteristics.LENS_FACING_BACK
     private var outputWidth = 0
@@ -235,6 +236,8 @@ class LiveCamera2SegmentEngine(
         activeArray = characteristics.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE)
         maxAfRegions = characteristics.get(CameraCharacteristics.CONTROL_MAX_REGIONS_AF) ?: 0
         maxAeRegions = characteristics.get(CameraCharacteristics.CONTROL_MAX_REGIONS_AE) ?: 0
+        availableAfModes = characteristics.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES)
+            ?.toSet() ?: emptySet()
         hasFlash = characteristics.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
         maximumZoom = (characteristics.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM) ?: 1f)
             .toDouble().coerceAtLeast(1.0)
@@ -358,14 +361,14 @@ class LiveCamera2SegmentEngine(
         builder.addTarget(preview)
         builder.addTarget(encoded)
         builder.set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
-        val afModes = cameraManager.getCameraCharacteristics(cameraId!!)
-            .get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES)?.toList().orEmpty()
         builder.set(
             CaptureRequest.CONTROL_AF_MODE,
-            if (afModes.contains(CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO)) {
-                CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO
-            } else {
-                CaptureRequest.CONTROL_AF_MODE_AUTO
+            when {
+                availableAfModes.contains(CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO) ->
+                    CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO
+                availableAfModes.contains(CaptureRequest.CONTROL_AF_MODE_AUTO) ->
+                    CaptureRequest.CONTROL_AF_MODE_AUTO
+                else -> CaptureRequest.CONTROL_AF_MODE_OFF
             },
         )
         builder.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON)
@@ -780,10 +783,19 @@ class LiveCamera2SegmentEngine(
                 Rect(left, top, left + width, top + height),
                 MeteringRectangle.METERING_WEIGHT_MAX,
             )
-            if (maxAfRegions > 0) {
-                builder.set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_AUTO)
+            val tapFocusMode = when {
+                availableAfModes.contains(CaptureRequest.CONTROL_AF_MODE_AUTO) ->
+                    CaptureRequest.CONTROL_AF_MODE_AUTO
+                availableAfModes.contains(CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO) ->
+                    CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO
+                else -> null
+            }
+            if (maxAfRegions > 0 && tapFocusMode != null) {
+                builder.set(CaptureRequest.CONTROL_AF_MODE, tapFocusMode)
                 builder.set(CaptureRequest.CONTROL_AF_REGIONS, arrayOf(region))
-                builder.set(CaptureRequest.CONTROL_AF_TRIGGER, CaptureRequest.CONTROL_AF_TRIGGER_START)
+                if (tapFocusMode == CaptureRequest.CONTROL_AF_MODE_AUTO) {
+                    builder.set(CaptureRequest.CONTROL_AF_TRIGGER, CaptureRequest.CONTROL_AF_TRIGGER_START)
+                }
             }
             if (maxAeRegions > 0) builder.set(CaptureRequest.CONTROL_AE_REGIONS, arrayOf(region))
             val activeSession = captureSession ?: throw IllegalStateException("Camera capture session is not active.")
@@ -797,14 +809,19 @@ class LiveCamera2SegmentEngine(
                         resultData: android.hardware.camera2.TotalCaptureResult,
                     ) {
                         try {
-                            builder.set(CaptureRequest.CONTROL_AF_TRIGGER, CaptureRequest.CONTROL_AF_TRIGGER_IDLE)
+                            if (tapFocusMode == CaptureRequest.CONTROL_AF_MODE_AUTO) {
+                                builder.set(CaptureRequest.CONTROL_AF_TRIGGER, CaptureRequest.CONTROL_AF_TRIGGER_IDLE)
+                            }
                             session.setRepeatingRequest(builder.build(), null, cameraHandler)
                         } catch (_: Exception) {}
                     }
                 },
                 cameraHandler,
             )
-            result.success(mapOf("focusSupported" to (maxAfRegions > 0), "exposureSupported" to (maxAeRegions > 0)))
+            result.success(mapOf(
+                "focusSupported" to (maxAfRegions > 0 && tapFocusMode != null),
+                "exposureSupported" to (maxAeRegions > 0),
+            ))
         } catch (failure: Exception) {
             result.error("METERING_FAILED", failure.message ?: "Could not set the camera focus/exposure point.", null)
         }
