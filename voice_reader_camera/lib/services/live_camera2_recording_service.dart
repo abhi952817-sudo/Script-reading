@@ -51,6 +51,8 @@ class LiveCamera2Capabilities {
     required this.maximumExposure,
     required this.exposureStep,
     required this.hasFlash,
+    required this.rotationDegrees,
+    required this.isFrontFacing,
     required this.videoStartElapsedRealtimeNanos,
   });
 
@@ -63,9 +65,15 @@ class LiveCamera2Capabilities {
   final double maximumExposure;
   final double exposureStep;
   final bool hasFlash;
+  final int rotationDegrees;
+  final bool isFrontFacing;
   final int videoStartElapsedRealtimeNanos;
 
-  double get aspectRatio => width > 0 && height > 0 ? width / height : 16 / 9;
+  bool get swapsPreviewAxes => rotationDegrees == 90 || rotationDegrees == 270;
+  double get aspectRatio {
+    if (width <= 0 || height <= 0) return 16 / 9;
+    return swapsPreviewAxes ? height / width : width / height;
+  }
   bool get supportsZoom => maximumZoom > minimumZoom;
   bool get supportsExposure =>
       maximumExposure > minimumExposure && exposureStep > 0;
@@ -164,6 +172,8 @@ class LiveCamera2RecordingService {
         maximumExposure: (data['maximumExposure'] as num?)?.toDouble() ?? 0,
         exposureStep: (data['exposureStep'] as num?)?.toDouble() ?? 0,
         hasFlash: data['hasFlash'] == true,
+        rotationDegrees: (data['rotationDegrees'] as num?)?.toInt() ?? 0,
+        isFrontFacing: data['isFrontFacing'] == true,
         videoStartElapsedRealtimeNanos: startNanos,
       );
       _capabilities = capabilities;
