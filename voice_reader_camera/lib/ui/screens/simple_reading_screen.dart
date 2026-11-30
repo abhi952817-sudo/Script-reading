@@ -97,8 +97,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         if (next >= _session.tokens.length) {
           _session.jumpToIndex(_session.tokens.length - 1);
           _pause();
-        } else {
-          _session.jumpToIndex(next);
+        } else if (!_session.advanceByAutoScroll()) {
+          _pause();
         }
       });
       return;
