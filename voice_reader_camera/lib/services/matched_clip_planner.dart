@@ -15,6 +15,12 @@ class AcceptedLineTiming {
 
 /// A single output window. Overlapping accepted-line windows are merged so
 /// the same audio/video frames are never appended twice.
+class ExcludedClipRange {
+  const ExcludedClipRange({required this.startMs, required this.endMs});
+  final int startMs;
+  final int endMs;
+}
+
 class MatchedClipWindow {
   const MatchedClipWindow({
     required this.startMs,
@@ -36,6 +42,7 @@ class MatchedClipPlanner {
     required List<AcceptedLineTiming> acceptedLines,
     required int preRollMs,
     required int postRollMs,
+    List<ExcludedClipRange> excludedRanges = const [],
   }) {
     final before = preRollMs.clamp(0, 5000).toInt();
     final after = postRollMs.clamp(0, 5000).toInt();
@@ -71,6 +78,39 @@ class MatchedClipPlanner {
         lineIndices: mergedIndices,
       ));
     }
-    return List.unmodifiable(windows);
+    final validExclusions = excludedRanges
+        .where((range) => range.startMs >= 0 && range.endMs > range.startMs)
+        .toList()
+      ..sort((a, b) => a.startMs.compareTo(b.startMs));
+    if (validExclusions.isEmpty) return List.unmodifiable(windows);
+
+    // Remove every rejected/pending speech range even when it falls inside a
+    // configured pre-roll or post-roll window. This prevents rejected words
+    // from leaking into the matched video/audio context.
+    final filtered = <MatchedClipWindow>[];
+    for (final window in windows) {
+      var cursor = window.startMs;
+      for (final blocked in validExclusions) {
+        if (blocked.endMs <= cursor) continue;
+        if (blocked.startMs >= window.endMs) break;
+        if (blocked.startMs > cursor) {
+          filtered.add(MatchedClipWindow(
+            startMs: cursor,
+            endMs: blocked.startMs < window.endMs ? blocked.startMs : window.endMs,
+            lineIndices: window.lineIndices,
+          ));
+        }
+        if (blocked.endMs > cursor) cursor = blocked.endMs;
+        if (cursor >= window.endMs) break;
+      }
+      if (cursor < window.endMs) {
+        filtered.add(MatchedClipWindow(
+          startMs: cursor,
+          endMs: window.endMs,
+          lineIndices: window.lineIndices,
+        ));
+      }
+    }
+    return List.unmodifiable(filtered);
   }
 }
