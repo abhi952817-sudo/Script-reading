@@ -10,7 +10,7 @@ class VoiceMatcherService {
     required String transcript,
     required List<ScriptToken> tokens,
     required int currentIndex,
-    bool allowPartial = true,
+    bool allowPartial = false,
   }) {
     if (tokens.isEmpty) return const [];
 
