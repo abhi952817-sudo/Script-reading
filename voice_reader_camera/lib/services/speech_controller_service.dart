@@ -30,7 +30,7 @@ class SpeechControllerService {
     return const {
       'error_no_match',
       'error_speech_timeout',
-    }.any(message.contains);
+    }.any((code) => message.contains(code));
   }
 
   Future<T> _serialize<T>(Future<T> Function() operation) {
