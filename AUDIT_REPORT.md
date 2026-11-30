@@ -511,6 +511,25 @@ Phase 1's final exact-head CI passed and the user confirmed successful testing. 
 - The parser now stores `lineBreaksBefore` on each `ScriptToken`, counts CRLF as one newline, ignores leading whitespace for the first token, and does not alter token indexes/order. Both normal and Focus Line renderers use this metadata for line/paragraph spacing.
 - Added parser regression cases for LF, CRLF, blank lines, spaces/tabs, leading whitespace, empty input and backward-compatible `ScriptToken` defaults.
 - Draft PR [#5](https://github.com/abhi952817-sudo/Script-reading/pull/5) is open solely to trigger the repository's pull-request CI and review the phase work. It is marked draft and must not be merged.
-- CI run [46346820186](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46346820186) was observed running after the first Phase 2 commit. Record its final result before closing AND-010.
+- Initial AND-010 CI run [46346820186](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46346820186) completed successfully on commit `baf21442b57d87d46469d264270a5df82d17f74c`; Flutter Analyze, unit tests and ARM64 APK build passed. The subsequent font/layout follow-up has its own CI run and must be verified separately.
 - AND-009 and AND-011 remain open and not yet implemented. Proceed in small sub-batches after AND-010 tests pass.
 - Main has not been changed. No branches have been merged or deleted.
+
+
+### 10.10 User-approved Focus Content and adaptive font requirement (2026-11-30)
+
+The user clarified that font adjustment must control not only character size but also the amount of text shown together. The required choices are one word, two words, one line, three lines, or a complete paragraph. The automatic option must adapt line grouping to the selected app font size, available screen width and Android system text scaling. Paragraph/newline boundaries must remain intact. This behavior must be consistent anywhere the shared Focus Line view is used: Voice Reading, Camera/Teleprompter and Simple Reading.
+
+**Implementation on `fix/phase-2-script-rendering`**
+
+- Follow-up commit: `0577bb1e3926d0a8149244439cad5dc086ae67cd`.
+- Added `FocusContentMode`: `automatic`, `oneWord`, `twoWords`, `oneLine`, `threeLines`, `paragraph`.
+- Added a Focus Content dropdown to Reading Settings; the chosen mode is persisted in SharedPreferences and is backward-compatible with existing installs (missing value defaults to Automatic, invalid stored indices are clamped safely).
+- Font-size slider now has integer steps from 16 to 42. Settings explain that Android system text scaling is respected.
+- Focus line measurement uses the effective TextScaler and current layout width; layout cache also invalidates when scaled font size, text direction, font size, width, or content mode changes.
+- Focus content rendering uses lazy list chunks; normal reading view now uses lazy chunks of 40 tokens and focus view uses chunks of 8 blocks. This removes the old eager per-word GlobalKey allocation and builds only visible chunks, while preserving per-word tap-to-seek and current-word highlighting.
+- Focus mode supports single-word and two-word blocks, automatically measured one-line blocks, groups of three measured lines, and paragraph blocks. Explicit line/paragraph spacing metadata remains present.
+- Added settings model tests for mode persistence through copy semantics and minimum/maximum font sizes, plus widget tests covering each focus mode at small/large font sizes and Android text scales.
+- Follow-up CI run [46347974055](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46347974055) is running at report time on exact head `0577bb1e3926d0a8149244439cad5dc086ae67cd`; do not mark AND-009/AND-011 closed until it completes successfully and physical-device checks are recorded.
+- Android physical-device verification remains required for: 16sp/42sp app font; Android system scale increased; narrow and wide layouts; 1-word, 2-word, 1-line, 3-line and paragraph modes; long single-paragraph text; multi-paragraph Hindi/English; voice-driven cursor movement; camera teleprompter rendering; auto-scroll and tap-to-seek.
+- Main remains untouched; PR #5 remains draft and unmerged.
