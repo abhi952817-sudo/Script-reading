@@ -64,7 +64,7 @@ void main() {
   });
 
 
-  test('interim Hindi speech updates transcript but does not move the reader', () async {
+  test('interim Hindi speech previews the match before final confirmation', () async {
     final controller = ReaderSessionController(localStorage: FakeLocalAppStorage());
     await controller.loadScriptFromText('नमस्ते दुनिया भारत');
 
@@ -79,7 +79,7 @@ void main() {
     controller.dispose();
   });
 
-  test('interim English corrections do not advance until final result', () async {
+  test('interim English corrections preview without double-advancing the confirmed cursor', () async {
     final controller = ReaderSessionController(localStorage: FakeLocalAppStorage());
     await controller.loadScriptFromText('Welcome to the presentation');
 
