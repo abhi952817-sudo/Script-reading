@@ -37,8 +37,8 @@ class MatchedClipPlanner {
     required int preRollMs,
     required int postRollMs,
   }) {
-    final before = preRollMs.clamp(0, 5000);
-    final after = postRollMs.clamp(0, 5000);
+    final before = preRollMs.clamp(0, 5000).toInt();
+    final after = postRollMs.clamp(0, 5000).toInt();
     final sorted = acceptedLines
         .where((line) =>
             line.lineIndex >= 0 &&
@@ -52,7 +52,7 @@ class MatchedClipPlanner {
 
     final windows = <MatchedClipWindow>[];
     for (final line in sorted) {
-      final start = (line.startMs - before).clamp(0, line.startMs);
+      final start = (line.startMs - before).clamp(0, line.startMs).toInt();
       final end = line.endMs + after;
       if (windows.isEmpty || start > windows.last.endMs) {
         windows.add(MatchedClipWindow(
