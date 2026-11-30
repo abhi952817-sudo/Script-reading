@@ -63,6 +63,31 @@ void main() {
     controller.dispose();
   });
 
+
+  test('interim Hindi speech updates transcript but does not move the reader', () async {
+    final controller = ReaderSessionController(localStorage: FakeLocalAppStorage());
+    await controller.loadScriptFromText('नमस्ते दुनिया भारत');
+
+    controller.onSpeechTranscript('नमस्ते', isFinal: false);
+    expect(controller.liveTranscript, 'नमस्ते');
+    expect(controller.currentIndex, 0);
+
+    controller.onSpeechTranscript('नमस्ते', isFinal: true);
+    expect(controller.currentIndex, 1);
+    controller.dispose();
+  });
+
+  test('interim English corrections do not advance until final result', () async {
+    final controller = ReaderSessionController(localStorage: FakeLocalAppStorage());
+    await controller.loadScriptFromText('Welcome to the presentation');
+
+    controller.onSpeechTranscript('Welcome to', isFinal: false);
+    expect(controller.currentIndex, 0);
+    controller.onSpeechTranscript('Welcome to the', isFinal: true);
+    expect(controller.currentIndex, 3);
+    controller.dispose();
+  });
+
   test('flushes pending editor text without notifying disposed listeners', () async {
     final storage = FakeLocalAppStorage();
     final controller = ReaderSessionController(localStorage: storage);
