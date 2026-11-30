@@ -22,6 +22,7 @@ class RecordingLibraryService {
 
   Future<List<File>> listRecordings() async {
     final directory = await getRecordingsDirectory();
+    await _recoverInterruptedFilterExports(directory);
     final files = await directory
         .list(followLinks: false)
         .where((entry) => entry is File)
@@ -44,6 +45,31 @@ class RecordingLibraryService {
     }
     entries.sort((a, b) => b.modified.compareTo(a.modified));
     return entries.map((entry) => entry.file).toList();
+  }
+
+
+  /// Restores the original if the app was interrupted during the final
+  /// original-to-filtered file swap. Backup files are never shown as videos.
+  Future<void> _recoverInterruptedFilterExports(Directory directory) async {
+    await for (final entry in directory.list(followLinks: false)) {
+      if (entry is! File || !entry.path.endsWith('.original.tmp')) continue;
+      final originalPath = entry.path.substring(
+        0,
+        entry.path.length - '.original.tmp'.length,
+      );
+      final original = File(originalPath);
+      try {
+        if (!await original.exists() || await original.length() == 0) {
+          if (await original.exists()) await original.delete();
+          await entry.rename(originalPath);
+        } else {
+          await entry.delete();
+        }
+      } on FileSystemException {
+        // Leave the backup in place for the next library refresh if recovery
+        // cannot complete because storage is temporarily unavailable.
+      }
+    }
   }
 
   Future<void> deleteRecording(File file) async {
