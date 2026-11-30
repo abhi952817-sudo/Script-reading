@@ -1,8 +1,6 @@
 enum CameraFilterPreset { none, vivid, warm, cool, mono }
 
 /// Legacy presets retained to migrate older saved reader preferences.
-enum FocusContentMode { automatic, oneWord, twoWords, oneLine, threeLines, paragraph }
-
 enum ReaderFontWeight { light, normal, medium, bold }
 
 enum FocusContentMode {
