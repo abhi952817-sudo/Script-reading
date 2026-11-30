@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../utils/app_foreground_state.dart';
+import '../../utils/permission_access_state.dart';
 import '../../controllers/reader_session_controller.dart';
 import '../../models/reader_settings.dart';
 import '../../services/camera_recorder_service.dart';
@@ -56,6 +57,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   bool _isStartingRecording = false;
   Future<void> _cameraLifecycleQueue = Future<void>.value();
   late final AppForegroundState _foregroundState;
+  bool _cameraPermissionDenied = false;
+  bool _cameraPermissionNeedsSettings = false;
+  bool _microphonePermissionDenied = false;
+  bool _microphonePermissionNeedsSettings = false;
 
   @override
   void initState() {
@@ -74,21 +79,23 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     if (_foregroundState.isForeground) _queueCameraLifecycle(_initCamera);
   }
 
-  Future<void> _initCamera() async {
+  Future<void> _initCamera({bool requestIfDenied = true}) async {
     if (_cameraInitializing || !mounted || !_foregroundState.isForeground ||
         _liveCamera2Service.isActive || _sessionController.isRecording) return;
     _cameraInitializing = true;
     try {
-      final permission = await Permission.camera.request();
-      if (!mounted || !_foregroundState.isForeground) return;
-      if (!permission.isGranted) {
-        _sessionController.setStatusMessage('Camera permission is required for preview and recording');
+      if (!await _requestCameraPermission(requestIfDenied: requestIfDenied) ||
+          !mounted || !_foregroundState.isForeground) {
         return;
       }
 
       await _cameraService.initCamera(
         useFrontCamera: _sessionController.settings.isFrontCamera,
       );
+      if (!mounted || !_foregroundState.isForeground) {
+        await _cameraService.dispose();
+        return;
+      }
       _torchEnabled = false;
       _zoomLevel = _cameraService.zoomLevel;
       _exposureOffset = _cameraService.exposureOffset;
@@ -98,6 +105,91 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     } finally {
       _cameraInitializing = false;
     }
+  }
+
+  Future<bool> _requestCameraPermission({bool requestIfDenied = true}) {
+    return _ensurePermission(
+      Permission.camera,
+      permissionName: 'Camera',
+      requestIfDenied: requestIfDenied,
+      isCamera: true,
+    );
+  }
+
+  Future<bool> _requestMicrophonePermission({bool requestIfDenied = true}) {
+    return _ensurePermission(
+      Permission.microphone,
+      permissionName: 'Microphone',
+      requestIfDenied: requestIfDenied,
+      isCamera: false,
+    );
+  }
+
+  Future<bool> _ensurePermission(
+    Permission permission, {
+    required String permissionName,
+    required bool requestIfDenied,
+    required bool isCamera,
+  }) async {
+    if (!mounted || !_foregroundState.isForeground) return false;
+
+    var status = await permission.status;
+    if (!mounted || !_foregroundState.isForeground) return false;
+    var access = permissionAccessState(status);
+
+    if (access == PermissionAccessState.denied && requestIfDenied) {
+      status = await permission.request();
+      if (!mounted || !_foregroundState.isForeground) return false;
+      access = permissionAccessState(status);
+    }
+
+    final denied = access != PermissionAccessState.granted;
+    final needsSettings = access == PermissionAccessState.permanentlyDenied ||
+        access == PermissionAccessState.restricted;
+
+    if (mounted) {
+      setState(() {
+        if (isCamera) {
+          _cameraPermissionDenied = denied;
+          _cameraPermissionNeedsSettings = needsSettings;
+        } else {
+          _microphonePermissionDenied = denied;
+          _microphonePermissionNeedsSettings = needsSettings;
+        }
+      });
+    }
+
+    if (!denied) return true;
+
+    if (needsSettings) {
+      _sessionController.setStatusMessage(
+        '$permissionName permission is blocked. Open this app\'s Settings and allow access.',
+      );
+    } else {
+      _sessionController.setStatusMessage(
+        '$permissionName permission was not granted. Allow it to use this feature.',
+      );
+    }
+    return false;
+  }
+
+  Future<void> _openPermissionSettings(String permissionName) async {
+    final opened = await openAppSettings();
+    if (!mounted) return;
+    _sessionController.setStatusMessage(
+      opened
+          ? 'App Settings opened. Allow $permissionName access, then return to the app.'
+          : 'Could not open App Settings. Open this app\'s permissions from Android Settings.',
+    );
+  }
+
+  Future<void> _handleAppResumed() async {
+    if (!mounted || !_foregroundState.isForeground) return;
+    // Re-check both permissions after returning from Android App Settings.
+    // Do not automatically show another system prompt on resume.
+    await _requestMicrophonePermission(requestIfDenied: false);
+    if (!mounted || !_foregroundState.isForeground) return;
+    await _initCamera(requestIfDenied: false);
   }
 
   void _queueCameraLifecycle(Future<void> Function() operation) {
@@ -116,7 +208,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         state == AppLifecycleState.hidden) {
       _queueCameraLifecycle(_handleAppBackgrounded);
     } else if (state == AppLifecycleState.resumed) {
-      _queueCameraLifecycle(_initCamera);
+      _queueCameraLifecycle(_handleAppResumed);
     }
   }
 
@@ -136,15 +228,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     await _cameraService.dispose(filterPreset: _sessionController.settings.filterPreset);
   }
 
-  Future<bool> _requestMicrophonePermission() async {
-    if (!mounted || !_foregroundState.isForeground) return false;
-    final permission = await Permission.microphone.request();
-    if (!mounted || !_foregroundState.isForeground) return false;
-    if (!permission.isGranted && mounted) {
-      _sessionController.setStatusMessage('Microphone permission is required for voice sync and recording audio');
-    }
-    return permission.isGranted;
-  }
+
 
   Future<void> _pickTxtFile() async {
     if (_sessionController.isRecording || _isFinalizingRecording) {
@@ -258,6 +342,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   Future<void> _restoreSilentPreview() async {
     if (!mounted || !_foregroundState.isForeground || _cameraService.isRecordingVideo ||
         _liveCamera2Service.isActive) return;
+    if (!await _requestCameraPermission(requestIfDenied: false) ||
+        !mounted || !_foregroundState.isForeground) return;
     _liveCamera2Capabilities = null;
     _liveCameraSegmentDirectory = null;
     _lastPinnedPendingId = null;
@@ -568,11 +654,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       );
       await _speechService.stopListening();
     }
-    if (!await Permission.camera.request().then((p) => p.isGranted) ||
-        !mounted || !_foregroundState.isForeground) {
-      _sessionController.setStatusMessage('Camera permission is required for recording.');
-      return;
-    }
+    if (!await _requestCameraPermission() ||
+        !mounted || !_foregroundState.isForeground) return;
     if (!await _requestMicrophonePermission() || !mounted) return;
 
     if (!strictMode) {
@@ -1245,6 +1328,40 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     _sessionController.statusMessage,
                     style: const TextStyle(color: Colors.amberAccent, fontSize: 12),
                   ),
+                  if (_cameraPermissionDenied || _microphonePermissionDenied)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          if (_cameraPermissionDenied)
+                            TextButton.icon(
+                              onPressed: _cameraPermissionNeedsSettings
+                                  ? () => _openPermissionSettings('camera')
+                                  : () => _initCamera(),
+                              icon: const Icon(Icons.camera_alt_outlined),
+                              label: Text(
+                                _cameraPermissionNeedsSettings
+                                    ? 'Open camera settings'
+                                    : 'Grant camera access',
+                              ),
+                            ),
+                          if (_microphonePermissionDenied)
+                            TextButton.icon(
+                              onPressed: _microphonePermissionNeedsSettings
+                                  ? () => _openPermissionSettings('microphone')
+                                  : () => _requestMicrophonePermission(),
+                              icon: const Icon(Icons.mic_none_rounded),
+                              label: Text(
+                                _microphonePermissionNeedsSettings
+                                    ? 'Open microphone settings'
+                                    : 'Grant microphone access',
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                   if (hasZoom)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),

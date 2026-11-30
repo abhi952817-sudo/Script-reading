@@ -281,3 +281,12 @@ This round re-checked the pending-window lifecycle, word-alignment limits, nativ
 - No merge to `main`; `feature/matched-audio-video-recording` remains untouched.
 
 **Round 5 status:** source audit and automated CI verification complete; physical-device verification deferred. Continue with the next ordered roadmap page/phase, reusing the existing implementation and keeping its unresolved audit items open until their required evidence is obtained.
+
+
+## Phase 3 — Round 1: camera and microphone permission recovery
+
+- Camera and microphone permissions are checked before their protected operations; a denied permission blocks camera initialization, recording, and voice capture rather than allowing a partial start.
+- Ordinary denial remains retryable through an in-app **Grant access** action. Permanent denial and restricted states are distinguished and expose an **Open Settings** action.
+- Returning from Android App Settings re-queries both permission states. Camera preview is initialized only when camera access is actually granted; microphone permission is not requested automatically on resume.
+- Camera preview remains silent and does not require microphone access. Microphone permission is requested only when the user explicitly starts voice matching or an audio recording.
+- Automated unit coverage validates the permission-state classification. UI/system-dialog behavior and permission revocation/restore still require Android integration or physical-device verification; CI alone cannot establish those platform behaviors.
