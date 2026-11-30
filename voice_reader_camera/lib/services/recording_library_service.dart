@@ -72,6 +72,26 @@ class RecordingLibraryService {
     }
   }
 
+  /// Returns separate clean-audio exports saved by Strict Matched Clips.
+  Future<List<File>> listAudioRecordings() async {
+    final directory = await getRecordingsDirectory();
+    final entries = <({File file, DateTime modified})>[];
+    await for (final entry in directory.list(followLinks: false)) {
+      if (entry is! File) continue;
+      final path = entry.path.toLowerCase();
+      if (!path.endsWith('.m4a') && !path.endsWith('.aac') &&
+          !path.endsWith('.mp3') && !path.endsWith('.wav')) continue;
+      try {
+        final stat = await entry.stat();
+        if (stat.size > 0) entries.add((file: entry, modified: stat.modified));
+      } on FileSystemException {
+        // Ignore files that are removed while the library is refreshing.
+      }
+    }
+    entries.sort((a, b) => b.modified.compareTo(a.modified));
+    return entries.map((entry) => entry.file).toList(growable: false);
+  }
+
   Future<void> deleteRecording(File file) async {
     final directory = await getRecordingsDirectory();
     if (!await file.exists()) return;
