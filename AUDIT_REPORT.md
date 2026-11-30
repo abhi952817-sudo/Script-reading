@@ -619,3 +619,34 @@ The user requires two selectable, independent ways to advance the reading focus.
 - Strict matcher is not yet wired to matched-clip media export.
 - Matched audio/video segmentation and export: not complete.
 - Do not merge into `main` until native capture/export, exact-head CI, review and Android device tests pass, followed by explicit user approval.
+
+
+## Unified reader / recording continuation branch — 2026-11-30
+
+### Branch and inherited baseline
+- Created a fresh continuation branch `feature/unified-reading-recording-modes` from the existing `feature/matched-audio-video-recording` head `175096a92a80a472d633351f6ef163d5e7b53283`.
+- New branch current head at this report update: `4819dea550fe26d80e8ad3ad1d2d4c2624969933`.
+- The new branch inherits the earlier Phase 1/2 and matched-recording work. It is separate from `main`; no merge was performed.
+- The earlier branch `feature/matched-audio-video-recording` was not overwritten.
+
+### Initial implementation on continuation branch
+- Added `MatchedRecordingMode` preference (`normalVideo` default; `strictMatchedClips` selectable by model).
+- Added independently persisted pre-roll and post-roll preferences, each clamped to 0–5 seconds and defaulting to 3 seconds.
+- Added persisted `retainOriginalRecording` preference, default true.
+- Added `MatchedClipPlanner`, which accepts only caller-supplied accepted-line timing records, expands them by pre/post-roll, clamps pre-roll to recording start, sorts chronologically, and merges overlapping windows to avoid duplicate media ranges.
+- Added unit tests for buffer clamping, default settings, independence from reading settings, accepted-window expansion, overlap merging, separate windows and invalid timing rejection.
+- Added the continuation branch to the Android CI push-branch filter.
+- These are foundations only: settings are not yet exposed in the camera UI, the planner is not yet connected to real media timestamps, and no matched audio/video clips are exported yet.
+
+### Verified Android API constraints for the next implementation phase
+- Official Android `RecognizerIntent` documentation confirms `EXTRA_AUDIO_SOURCE` accepts a `ParcelFileDescriptor` to an already-open audio source, with channel-count, encoding and sampling-rate metadata.
+- `EXTRA_SEGMENTED_SESSION` can request segmented recognition, but Android explicitly says recognizer implementations may ignore it.
+- `EXTRA_REQUEST_WORD_TIMING` is available from API 34 and is documented as requesting per-word timestamps in final results.
+- `EXTRA_PREFER_OFFLINE` is available from API 23, but the official documentation warns recognizer implementations may ignore it. Strict offline behavior must therefore be verified against the selected on-device recognizer, not assumed from the flag alone.
+- Official reference: https://developer.android.com/reference/android/speech/RecognizerIntent
+- Next native implementation must use one captured PCM timeline for both local audio retention and platform recognition input, and correlate returned word/segment offsets with camera video timestamps. If the recognizer does not support injected audio or reliable timestamps, strict matched-clip export must fail closed and clearly report unavailability.
+
+### Verification status
+- No GitHub Actions run was returned for the new branch at head `4819dea550fe26d80e8ad3ad1d2d4c2624969933` when checked; therefore no test, analyzer or APK-build pass is claimed for these new commits.
+- No physical Android device test has been performed for the new matched-clip foundation.
+- Continue implementation on `feature/unified-reading-recording-modes`; do not merge into `main` without exact-head CI, Android device verification and explicit user approval.
