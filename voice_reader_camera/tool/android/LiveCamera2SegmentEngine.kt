@@ -11,7 +11,7 @@ import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraDevice
 import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CaptureRequest
-import android.hardware.camera2.MeteringRectangle
+import android.hardware.camera2.params.MeteringRectangle
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
@@ -484,7 +484,7 @@ class LiveCamera2SegmentEngine(
                     "minimumExposure" to minimumExposure,
                     "maximumExposure" to maximumExposure,
                     "exposureStep" to exposureStep,
-                    "hasFlash" to hasFlash && lensFacing == CameraCharacteristics.LENS_FACING_BACK,
+                    "hasFlash" to (hasFlash && lensFacing == CameraCharacteristics.LENS_FACING_BACK),
                     "rotationDegrees" to outputRotation,
                     "isFrontFacing" to (lensFacing == CameraCharacteristics.LENS_FACING_FRONT),
                     "videoStartElapsedRealtimeNanos" to videoStartElapsedRealtimeNanos,
