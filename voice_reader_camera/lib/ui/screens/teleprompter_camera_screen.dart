@@ -1314,7 +1314,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               ),
             ],
           ),
-        ),
+        );
       },
     ),
   );
