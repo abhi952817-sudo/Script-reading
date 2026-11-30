@@ -44,10 +44,9 @@ void main() {
     expect(result.pendingWordCount, 0);
   });
 
-  test('rejects extra, missing, changed and reordered words as whole attempts', () {
+  test('rejects extra, changed and reordered words as whole attempts', () {
     for (final words in [
       [('one', 100), ('two', 300), ('extra', 500)],
-      [('one', 100)],
       [('one', 100), ('changed', 300)],
       [('two', 100), ('one', 300)],
     ]) {
@@ -59,6 +58,18 @@ void main() {
       expect(result.rejectedAttemptCount, 1, reason: words.toString());
       expect(result.excludedRanges, hasLength(1), reason: words.toString());
     }
+  });
+
+  test('keeps a missing final word pending instead of accepting a partial line', () {
+    final result = aligner.align(
+      scriptTokens: loader.parseFromString('one two'),
+      segments: [segment([('one', 100)])],
+    );
+
+    expect(result.acceptedLines, isEmpty);
+    expect(result.rejectedAttemptCount, 0);
+    expect(result.pendingWordCount, 1);
+    expect(result.excludedRanges, hasLength(1));
   });
 
   test('rejects a wrong attempt and later accepts a complete retry', () {
