@@ -258,7 +258,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       Future<LiveMatchedAudioCaptureResult>? stopAudioFuture;
 
       if (strictMode && _liveMatchedRecordingService.isActive) {
-        // Start native AudioRecord shutdown just before the camera stop request.
         stopAudioFuture = _liveMatchedRecordingService.stop();
       }
 
@@ -276,13 +275,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               ? 'Recording stopped'
               : (strictMode
                   ? 'Live capture stopped. Synchronizing camera and microphone tracks…'
-                  : (_cameraService.lastFilterWarning ?? 'Saved: $savedPath')),
+                  : (_cameraService.lastFilterWarning ?? 'Saved: ' + savedPath)),
         );
       } catch (error) {
         _sessionController.setRecordingState(
           false,
           mediaPath: savedPath,
-          status: 'Could not safely finalize both recording sources: $error',
+          status: 'Could not safely finalize both recording sources: ' + error.toString(),
         );
         return;
       }
@@ -290,7 +289,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       if (!strictMode || savedPath == null) return;
       if (liveAudio == null) {
         _sessionController.setStatusMessage(
-          'Live microphone capture was not available. The camera source was preserved at $savedPath; no matched clips were created.',
+          'Live microphone capture was not available. The camera source was preserved at ' +
+              savedPath +
+              '; no matched clips were created.',
         );
         return;
       }
@@ -311,10 +312,50 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           _sessionController.setRecordingState(
             false,
             mediaPath: matched.originalSourcePath,
-            status: 'No safe complete-line matched clips were exported. '
-                'The synchronized full original is preserved at ${matched.originalSourcePath}. '
-                '${matched.rejectedAttemptCount} rejected attempts and '
-                '${matched.pending
+            status: 'No safe complete-line matched clips were exported. The synchronized full original is preserved at ' +
+                (matched.originalSourcePath ?? 'the recordings folder') +
+                '. ' +
+                matched.rejectedAttemptCount.toString() +
+                ' rejected attempts and ' +
+                matched.pendingWordCount.toString() +
+                ' pending words were excluded.',
+          );
+          return;
+        }
+        _sessionController.setRecordingState(
+          false,
+          mediaPath: matched.videoPath,
+          status: 'Live matched video saved (' +
+              matched.acceptedLineCount.toString() +
+              ' accepted lines). ' +
+              matched.rejectedAttemptCount.toString() +
+              ' rejected attempts and ' +
+              matched.pendingWordCount.toString() +
+              ' pending words excluded. Clean audio saved: ' +
+              matched.audioPath! +
+              '. ' +
+              (matched.originalRetained
+                  ? 'Full original kept at ' + (matched.originalSourcePath ?? 'the recordings folder') + '.'
+                  : 'Full original removed only after both matched outputs were verified.'),
+        );
+      } catch (error) {
+        if (mounted) {
+          _sessionController.setStatusMessage(
+            'Live matched export could not be verified. Source files were retained where possible. ' +
+                error.toString(),
+          );
+        }
+      }
+
+      if (backgrounded && mounted) {
+        _sessionController.setStatusMessage(_sessionController.statusMessage);
+      }
+    } finally {
+      _isFinalizingRecording = false;
+      if (mounted) setState(() {});
+    }
+  }
+
   Future<void> _toggleRecord() async {
     if (_isFinalizingRecording) {
       _sessionController.setStatusMessage(
