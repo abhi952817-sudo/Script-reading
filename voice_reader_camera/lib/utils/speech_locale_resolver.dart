@@ -37,10 +37,7 @@ class SpeechLocaleResolver {
     }
 
     // A same-language regional variant is safe; switching languages silently
-    // is not. Prefer the Indian locale when it is available for Indian users.
-    for (final locale in sameLanguage) {
-      if (normalize(locale).endsWith('_in')) return locale;
-    }
+    // is not. Preserve provider ordering when no system-locale preference exists.
     return sameLanguage.first;
   }
 }
