@@ -30,7 +30,11 @@ Script-reading/
     │   │   ├── script_loader_service.dart      # Text to script tokens
     │   │   ├── speech_controller_service.dart  # Android speech-to-text adapter
     │   │   ├── voice_matcher_service.dart      # Spoken text to script position
-    │   │   ├── camera_recorder_service.dart    # Camera and video capture
+    │   │   ├── camera_recorder_service.dart    # Normal CameraX video capture
+    │   │   ├── live_camera2_recording_service.dart # Strict Camera2 segment capture
+    │   │   ├── live_matched_recording_service.dart # Live speech-to-line bridge
+    │   │   ├── matched_recording_processor_service.dart # Segment join + matched export
+    │   │   ├── recording_file_store.dart       # Private segment/audio work paths
     │   │   └── recording_library_service.dart # Saved recording files
     │   ├── ui/
     │   │   ├── screens/
@@ -52,8 +56,11 @@ Script-reading/
     │   ├── text_normalizer_test.dart
     │   └── voice_matcher_service_test.dart
     ├── tool/
-    │   ├── bootstrap_android.sh   # Generates clean Android host scaffolding
-    │   └── android/MatchedRecordingProcessor.kt # On-device recognition and Media3 clip export
+    │   ├── bootstrap_android.sh   # Generates Android host and MethodChannels
+    │   └── android/
+    │       ├── MatchedRecordingProcessor.kt # Segment/A-V muxing and Media3 clip export
+    │       ├── LiveMatchedAudioEngine.kt    # Single AudioRecord + AAC + on-device speech
+    │       └── LiveCamera2SegmentEngine.kt  # Camera2 + MediaCodec disk segment buffer
     └── pubspec.yaml               # Flutter dependencies and package config
 ```
 
@@ -98,13 +105,15 @@ main.dart
 
 ### Camera Recording
 - Front/back camera selection, camera preview, rear-camera torch where available, camera-reported zoom slider, exposure compensation slider where supported, tap-to-focus and tap-to-expose, teleprompter text, and microphone/audio video recording. Unsupported controls are hidden or fail closed rather than assuming hardware support.
-- **Normal Video** records one continuous camera+microphone file and does not run matched-line processing.
-- **Strict Matched Clips** records a file-backed source, then processes that source after the user stops recording. Android's on-device recognizer returns timestamped segments; the existing strict whole-line matcher accepts only complete exact lines and rejects changed, missing, extra, or reordered words.
-- Accepted lines are expanded by independently configurable 0–5 second pre-roll and post-roll (3 seconds by default). Overlapping accepted windows are merged. Rejected and pending speech intervals are removed from those windows, including when they overlap the requested context buffer.
-- Matching/export creates two separate files from the same media timeline: a matched video with corresponding audio, and a clean audio-only export. The original full source is retained by default and can be removed only after both outputs have been verified.
-- The temporary source is written to local disk; video is not held in RAM. This is **post-capture disk-backed buffering**, not a live circular ring buffer. It can use more temporary storage than a rolling buffer, so the processor checks available space before decoding and removes temporary PCM/export files on normal error paths.
-- Strict mode uses Android's on-device recognizer only and never falls back to network recognition. It requires Android 14 (API 34+) and an installed speech service that supports injected audio, segmented results, and per-word timestamps. If any of these capabilities are unavailable, no approximate matching/export is attempted and the original is kept. Some services may group multiple words into one timing part or ignore segmented-session requests; those devices will safely fail closed rather than create inaccurate clips.
-- The strict processor runs after recording stops; it does not provide live per-line accept/reject feedback while capture is in progress. The camera and existing Flutter speech plugin are not run as simultaneous microphone consumers during Strict Matched Clips.
+- **Normal Video** stays on the existing CameraX path. It records one continuous camera+microphone file and does not run matched-line processing.
+- **Strict Live Matched Clips** uses a separate in-app native Camera2 preview/capture path. The phone's external/original camera app is not modified. Camera2 sends frames to one MediaCodec AVC encoder; the encoder writes keyframe-aligned MP4 segments of about two seconds each into the app-private `.processing` directory. Video frames and the full recording are never accumulated in Dart memory.
+- Strict mode has one microphone owner: Android `AudioRecord`. Its PCM is written to a disk-backed AAC/M4A source and a bounded PCM queue for Android's on-device SpeechRecognizer. Camera2 video capture is silent, preventing two microphone consumers from competing.
+- As complete timestamped recognition parts arrive, the incremental strict matcher compares them with the loaded script. Only complete exact lines advance the script cursor. Pending line windows are pinned as they grow; accepted windows are pinned with their configured context. Changed, incomplete, extra, reordered, and rejected speech remains excluded from final clip planning.
+- The rolling disk buffer is configurable from 10 to 60 seconds and currently runs at 60 seconds. With **Retain original ON** (the default), every video segment is kept and the combined original is complete. With it OFF, old uncommitted segments roll off after the ring window; accepted/pending windows remain pinned, and the final ring window is retained at Stop. In that mode, recovery contains only the retained/pinned segments—not a promise of the full recording.
+- At Stop, retained video segments are joined using their global presentation timestamps and interleaved with the separate AAC track using calibrated Camera2 sensor and AudioRecord BOOTTIME clocks. The combined source is then used to export two separate files: the matched video with corresponding audio, and a clean audio-only export. Temporary segment/audio files are removed only after output verification; export failure leaves recoverable source files in the private processing folder.
+- Accepted windows use independently configurable 0–5 second pre-roll and post-roll (3 seconds by default). Overlapping accepted windows are merged. Rejected and pending speech intervals are subtracted from these windows, including when they fall inside pre/post-roll.
+- Strict mode is fully offline: it uses Android's on-device recognizer only and never falls back to network recognition. It needs Android 8.0 (API 26+) for native segmented recording and Android 14 (API 34+) plus an installed speech service that supports injected audio, segmented results, and real word timestamps. If the installed service does not provide those capabilities, Strict matching fails closed; Normal Video remains available.
+- Camera2 preview, zoom, exposure compensation, tap-to-focus/exposure, and rear-camera torch are controlled inside this app. Unsupported hardware controls are hidden or return explicit errors. Camera output quality is selected from the active camera's advertised encoder output sizes; there is no RAM-based automatic quality downgrade.
 - Saved recordings can be listed, played, deleted, and shared using Android's share sheet. Clean audio exports are listed separately and can be shared or deleted.
 - Current filter presets: Original, Vivid, Warm, Cool, and Mono.
 - The selected color effect is shown in the live preview and applied to the saved MP4 after recording stops using AndroidX Media3 Transformer. Export runs after capture, so it does not add continuous frame-processing load while recording.
@@ -148,11 +157,11 @@ A successful CI run confirms that the tested commit passed those automated steps
 
 The current test suite includes:
 - Script/session restore and local settings persistence.
-- Recording-library file operations and verified cache-to-documents recording persistence.
+- Recording-library file operations, verified cache-to-documents persistence, and collision-safe processing/output paths.
 - Video-filter MethodChannel request, Original bypass, and native-export error propagation.
-- Text normalization.
-- Voice matching behavior.
+- Text normalization and voice matching behavior.
 - Strict timed line alignment, rejected/pending attempt exclusion, and overlapping pre/post-roll window planning.
+- Camera zoom/exposure ranges, focus metering coordinate validation, rolling-segment metadata parsing, and Camera2 preview orientation metadata.
 
 These are unit tests. They do not replace integration tests or hands-on Android testing. The current screen flows, permissions, camera hardware, speech provider, and visual layout still need physical-device verification.
 
@@ -162,7 +171,7 @@ This continuation is being developed on `feature/unified-reading-recording-modes
 
 - `main`: remains unchanged by this matched-recording work.
 - `feature/matched-audio-video-recording`: prior feature branch containing the original camera, speech, strict matcher, and recording-library foundations.
-- `feature/unified-reading-recording-modes`: continuation branch for unified reading/recording settings, disk-backed matched processing, strict timed line alignment, rejected-range exclusion, and separate matched video/clean audio exports.
+- `feature/unified-reading-recording-modes`: continuation branch for unified reading/recording settings, native Camera2 keyframe segment buffer, AudioRecord/on-device live matching, rejected-range exclusion, calibrated A/V muxing, and separate matched video/clean audio exports.
 - `docs/audit-report-2026-11-30`: master audit notes and branch/file findings; documentation only.
 
 No merge or branch deletion is implied by this documentation.
@@ -177,9 +186,9 @@ No merge or branch deletion is implied by this documentation.
 6. Consider instrumented/widget tests for the three reading modes and permission boundaries.
 7. Verify that camera preview initializes when microphone permission is denied, and that audio capture starts only after explicit permission and recording action.
 8. Test filtered MP4 export on the target handset for all four non-Original presets, including audio preservation, orientation, playback, export failure fallback, output size, processing time, and thermal impact.
-9. Test Strict Matched Clips on Android 14+ with Hindi and English on-device language packs. Verify injected local audio, per-word timestamps, complete-line acceptance/rejection, retry after a wrong line, and fail-closed behavior when the recognizer does not support segmented word timing.
-10. Verify 0–5 second pre/post-roll, exclusion of rejected/pending speech inside those buffers, overlap merging, matched video/clean-audio sync, and original-retention/deletion behavior.
-11. Test low-storage refusal, long recordings, export interruption/process death, stale temporary-file cleanup, and playback/sharing/deletion of clean audio exports.
+9. Test Strict Live on Android 14+ with Hindi and English on-device language packs. Verify external PCM input, finalized segment callbacks, real word timestamps, live line acceptance/rejection, retry after a wrong line, and fail-closed behavior when the speech provider does not support the required extras.
+10. Verify accepted/pending windows are pinned before ring expiry, wrong/incomplete speech is absent from matched outputs, 0–5 second pre/post-roll is respected, and video/clean audio remain synchronized across segment boundaries.
+11. Test Retain original ON (full original) and OFF (ring-retained/pinned recovery), low-storage/encoder failure, camera interruption/process death, 30–60 minute sessions, and clean-audio playback/sharing/deletion.
 
 Physical target-device testing is still required on the intended POCO M6 5G / Android 15 / HyperOS 2 handset. Do not describe that testing as complete until the user has run the APK on the device and reported the results.
 
