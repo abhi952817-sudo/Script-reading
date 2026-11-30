@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../models/reader_settings.dart';
 import 'matched_clip_planner.dart';
 import 'matched_line_alignment_service.dart';
+import 'live_matched_recording_service.dart';
 import 'script_loader_service.dart';
 import '../utils/text_normalizer.dart';
 
@@ -16,6 +17,7 @@ class MatchedRecordingExportResult {
     required this.originalRetained,
     this.videoPath,
     this.audioPath,
+    this.originalSourcePath,
   });
 
   final int acceptedLineCount;
@@ -24,6 +26,7 @@ class MatchedRecordingExportResult {
   final bool originalRetained;
   final String? videoPath;
   final String? audioPath;
+  final String? originalSourcePath;
 }
 
 /// Orchestrates on-device recognition, the existing strict line matcher,
@@ -173,4 +176,166 @@ class MatchedRecordingProcessorService {
       audioPath: audioPath,
     );
   }
+
+  /// Muxes the silent camera file with the separate AudioRecord source, then
+  /// exports only the accepted live-matched windows. Inputs are deleted only
+  /// after the synchronized A/V source has been verified.
+  Future<MatchedRecordingExportResult> processLive({
+    required String inputVideoPath,
+    required String audioPath,
+    required int audioOffsetUs,
+    required LiveMatchedRecordingService liveSession,
+    required int preRollMs,
+    required int postRollMs,
+    required bool retainOriginalRecording,
+    required CameraFilterPreset filterPreset,
+  }) async {
+    final videoSource = File(inputVideoPath);
+    final audioSource = File(audioPath);
+    if (!await videoSource.exists() ||
+        await videoSource.length() <= 0 ||
+        !await audioSource.exists() ||
+        await audioSource.length() <= 0) {
+      throw FileSystemException(
+        'The video-only camera source or live microphone source is missing.',
+        inputVideoPath,
+      );
+    }
+
+    final dot = inputVideoPath.lastIndexOf('.');
+    final sourcePath = dot > inputVideoPath.lastIndexOf('/')
+        ? '${inputVideoPath.substring(0, dot)}_live_original.mp4'
+        : '${inputVideoPath}_live_original.mp4';
+
+    final muxed = await _channel.invokeMapMethod<String, dynamic>(
+      'mergeSilentVideoWithAudio',
+      <String, Object>{
+        'videoPath': inputVideoPath,
+        'audioPath': audioPath,
+        'outputPath': sourcePath,
+        'audioOffsetUs': audioOffsetUs,
+      },
+    );
+    if (muxed == null || muxed['status'] != 'success') {
+      throw PlatformException(
+        code: muxed?['code'] as String? ?? 'LIVE_AV_MUX_FAILED',
+        message: muxed?['message'] as String? ??
+            'The full camera video and microphone audio could not be synchronized. Both source files were kept.',
+      );
+    }
+
+    final combinedPath = muxed['outputPath'] as String? ?? sourcePath;
+    final combined = File(combinedPath);
+    final durationMs = (muxed['durationMs'] as num?)?.toInt();
+    if (!await combined.exists() ||
+        await combined.length() <= 0 ||
+        durationMs == null ||
+        durationMs <= 0) {
+      throw StateError(
+        'The synchronized original A/V source could not be verified. Separate source files were preserved.',
+      );
+    }
+
+    // The muxed file is now the durable original; only now remove its inputs.
+    for (final temporary in [videoSource, audioSource]) {
+      try {
+        if (await temporary.exists()) await temporary.delete();
+      } on FileSystemException {
+        // A verified combined original exists; stale temporary files are safe.
+      }
+    }
+
+    if (liveSession.hasFailed) {
+      return MatchedRecordingExportResult(
+        acceptedLineCount: liveSession.acceptedLineCount,
+        rejectedAttemptCount: liveSession.rejectedAttemptCount,
+        pendingWordCount: liveSession.pendingWordCount,
+        originalRetained: true,
+        originalSourcePath: combinedPath,
+      );
+    }
+
+    final alignment = liveSession.finishAlignment(mediaDurationMs: durationMs);
+    final acceptedLines = alignment.acceptedLines;
+    if (acceptedLines.isEmpty) {
+      return MatchedRecordingExportResult(
+        acceptedLineCount: 0,
+        rejectedAttemptCount: alignment.rejectedAttemptCount,
+        pendingWordCount: alignment.pendingWordCount,
+        originalRetained: true,
+        originalSourcePath: combinedPath,
+      );
+    }
+
+    final windows = _clipPlanner.planAcceptedWindows(
+      acceptedLines: acceptedLines,
+      preRollMs: preRollMs,
+      postRollMs: postRollMs,
+      excludedRanges: alignment.excludedRanges
+          .map((range) => ExcludedClipRange(
+                startMs: range.startMs,
+                endMs: range.endMs,
+              ))
+          .toList(growable: false),
+    ).map((window) => <String, Object>{
+          'startMs': window.startMs.clamp(0, durationMs).toInt(),
+          'endMs': window.endMs.clamp(0, durationMs).toInt(),
+        }).where((window) =>
+            (window['endMs'] as int) > (window['startMs'] as int))
+        .toList(growable: false);
+
+    if (windows.isEmpty) {
+      return MatchedRecordingExportResult(
+        acceptedLineCount: acceptedLines.length,
+        rejectedAttemptCount: alignment.rejectedAttemptCount,
+        pendingWordCount: alignment.pendingWordCount,
+        originalRetained: true,
+        originalSourcePath: combinedPath,
+      );
+    }
+
+    final exported = await _channel.invokeMapMethod<String, dynamic>(
+      'exportMatchedClips',
+      <String, Object>{
+        'inputPath': combinedPath,
+        'windows': windows,
+        'filterPreset': filterPreset.name,
+        'retainOriginalRecording': retainOriginalRecording,
+      },
+    );
+    if (exported == null || exported['status'] != 'success') {
+      throw PlatformException(
+        code: exported?['code'] as String? ?? 'MATCHED_EXPORT_FAILED',
+        message: (exported?['message'] as String?) ??
+            'Matched outputs could not both be verified. The full original is retained at $combinedPath.',
+      );
+    }
+
+    final videoPath = exported['videoPath'] as String?;
+    final matchedAudioPath = exported['audioPath'] as String?;
+    if (videoPath == null || matchedAudioPath == null) {
+      throw StateError('Matched export did not return both video and clean audio files.');
+    }
+    final matchedVideo = File(videoPath);
+    final matchedAudio = File(matchedAudioPath);
+    if (!await matchedVideo.exists() ||
+        await matchedVideo.length() <= 0 ||
+        !await matchedAudio.exists() ||
+        await matchedAudio.length() <= 0) {
+      throw StateError(
+        'Matched outputs are incomplete. The full original is retained at $combinedPath.',
+      );
+    }
+
+    return MatchedRecordingExportResult(
+      acceptedLineCount: acceptedLines.length,
+      rejectedAttemptCount: alignment.rejectedAttemptCount,
+      pendingWordCount: alignment.pendingWordCount,
+      originalRetained: exported['originalRetained'] as bool? ?? true,
+      videoPath: videoPath,
+      audioPath: matchedAudioPath,
+      originalSourcePath: retainOriginalRecording ? combinedPath : null,
+    );
+  }
+
 }

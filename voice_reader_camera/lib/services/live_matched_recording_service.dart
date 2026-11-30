@@ -56,6 +56,9 @@ class LiveMatchedRecordingService {
   bool get hasFailed => _failed;
   String? get failureMessage => _failureMessage;
   int get audioOffsetUs => _audioOffsetMs * 1000;
+  int get acceptedLineCount => _alignment?.acceptedLineCount ?? 0;
+  int get rejectedAttemptCount => _alignment?.rejectedAttemptCount ?? 0;
+  int get pendingWordCount => _alignment?.pendingWordCount ?? 0;
 
   Future<int> getMonotonicTimeNanos() async {
     final value = await _methodChannel.invokeMethod<num>('getElapsedRealtimeNanos');
