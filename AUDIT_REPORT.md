@@ -530,6 +530,17 @@ The user clarified that font adjustment must control not only character size but
 - Focus content rendering uses lazy list chunks; normal reading view now uses lazy chunks of 40 tokens and focus view uses chunks of 8 blocks. This removes the old eager per-word GlobalKey allocation and builds only visible chunks, while preserving per-word tap-to-seek and current-word highlighting.
 - Focus mode supports single-word and two-word blocks, automatically measured one-line blocks, groups of three measured lines, and paragraph blocks. Explicit line/paragraph spacing metadata remains present.
 - Added settings model tests for mode persistence through copy semantics and minimum/maximum font sizes, plus widget tests covering each focus mode at small/large font sizes and Android text scales.
-- Follow-up CI run [46347974055](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46347974055) is running at report time on exact head `0577bb1e3926d0a8149244439cad5dc086ae67cd`; do not mark AND-009/AND-011 closed until it completes successfully and physical-device checks are recorded.
+- Initial follow-up run [46347974055](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46347974055) was superseded/cancelled by subsequent hardening commits; it is not final verification. The latest CI run is tracked below.
 - Android physical-device verification remains required for: 16sp/42sp app font; Android system scale increased; narrow and wide layouts; 1-word, 2-word, 1-line, 3-line and paragraph modes; long single-paragraph text; multi-paragraph Hindi/English; voice-driven cursor movement; camera teleprompter rendering; auto-scroll and tap-to-seek.
 - Main remains untouched; PR #5 remains draft and unmerged.
+
+
+### 10.11 Phase 2 additional hardening commits
+
+- `f06a9056cc4f3c1bd65e889fa2d862753041c4c8`: line/paragraph blank spacing now uses effective Android TextScaler size; word maximum width is derived from the actual available layout width to avoid overflow in narrow containers.
+- `65d0fa373d45cf13fdeef1202898e203d34727dd`: moved the widget-test MediaQuery inside MaterialApp so the test applies a real inherited TextScaler to the reading view.
+- `14d945d500ae7f4f2f4fb0f684cfeeab67e32f50`: cache Focus Blocks between spoken-word/cursor updates; locate the active block using binary search rather than scanning the full list on every update.
+- `2c404cf963ee470e0cf2e731da8943a4c33c128b`: normal reading now groups words into real line rows and paragraph spacers instead of inserting full-width Wrap spacers that could introduce unintended blank runs.
+- These are incremental hardening commits on the same Phase 2 branch, not repeat audits.
+- Latest branch head: `2c404cf963ee470e0cf2e731da8943a4c33c128b`.
+- Latest exact-head CI: [46348421823](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46348421823), running at the time of this report update. Verify Analyze, all tests, APK build and artifact upload on this exact head before closing the automated gate.
