@@ -235,3 +235,111 @@ No icon set is accepted as final solely because the icon source exists; test vis
 - Branch heads and CI states can change; refresh exact refs before every future fix, test or merge.
 
 **Next workflow:** consolidate issues into a fix plan, select the best implementation for each file, apply small fixes on a dedicated working branch, run current-head CI, then test on Android devices. Keep iOS tasks separately tracked for the later iOS phase.
+
+
+---
+
+## 9. Second-pass completeness review (2026-11-30)
+
+This section was added after re-reading the complete saved report and refreshing all six Git trees. It clarifies what was actually present in each snapshot, identifies omissions in the first summary, and prevents source-review findings from being mistaken for executed tests.
+
+### 9.1 Refreshed branch heads and tree coverage
+
+All six branch heads still matched the audited SHAs at the time of this second pass. All six recursive Git trees returned `truncated=false`.
+
+| Branch | Current head verified | Files in tree | Dart files | Test files | Platform files found |
+|---|---|---:|---:|---:|---|
+| main | 0dd564c05c4c4f35a706bcde12edc6577c1200ff | 30 | 18 | 4 | AndroidManifest.xml; iOS Runner/Info.plist |
+| feat/complete-app-icons-launcher | 9dba364ad1b51d25223e30e971f8d50ba624b03e | 30 | 18 | 4 | AndroidManifest.xml; iOS Runner/Info.plist |
+| feat/universal-reading-modes | a6f41c3ea5c029da54fe699b09f01f69a10e1ab8 | 38 | 23 | 7 | AndroidManifest.xml; iOS Runner/Info.plist |
+| fix/flutter-analyzer-camera-speech | 7f3b0192de0454d90d05b366bad3987bbc4dc5e1 | 30 | 18 | 4 | AndroidManifest.xml; iOS Runner/Info.plist |
+| fix/flutter-ci-analysis | 36bdd24f3c6a85ac4f6bd90a288904a78cd2fb35 | 22 | 15 | 0 | AndroidManifest.xml; iOS Runner/Info.plist |
+| fix/poco-hyperos2-speech-controls | 7aa161ba0e70860c78a8be5b4dac6bcb51b31682 | 30 | 18 | 4 | AndroidManifest.xml; iOS Runner/Info.plist |
+
+**Important interpretation:** finding `AndroidManifest.xml` and `ios/Runner/Info.plist` does not mean the Android Gradle/Xcode native host projects are complete. The checked trees did not contain a complete Android Gradle host or iOS Xcode/Podfile host. Bootstrap scripts generate Android host scaffolding. iOS remains a future platform setup task.
+
+### 9.2 Exact source inventory checked
+
+The following shared source areas exist in main and most feature branches and were part of the source audit:
+
+- App entry and state: `lib/main.dart`, `lib/controllers/reader_session_controller.dart`.
+- Models: `lib/models/reader_settings.dart`, `recording_session.dart`, `script_token.dart`.
+- Services: `camera_recorder_service.dart`, `local_app_storage.dart` (absent in fix/flutter-ci-analysis), `recording_library_service.dart` (absent in fix/flutter-ci-analysis), `script_loader_service.dart`, `speech_controller_service.dart`, `voice_matcher_service.dart`.
+- UI screens: `teleprompter_camera_screen.dart`; `saved_recordings_screen.dart` (absent in fix/flutter-ci-analysis).
+- UI widgets: `camera_background_view.dart`, `scrolling_script_view.dart`, `session_control_bar.dart`, `settings_filter_sheet.dart`.
+- Text utility: `utils/text_normalizer.dart`.
+- Project/configuration: `pubspec.yaml`, `README.md`, `.github/workflows/dart.yml`, Android `AndroidManifest.xml`, iOS `Info.plist`, and `tool/bootstrap_android.sh`.
+
+Additional files unique to `feat/universal-reading-modes`:
+- `lib/services/recording_file_store.dart`
+- `lib/services/video_filter_export_service.dart`
+- `lib/ui/screens/home_screen.dart`
+- `lib/ui/screens/simple_reading_screen.dart`
+- `lib/ui/screens/voice_reading_screen.dart`
+- `test/reader_settings_test.dart`
+- `test/recording_file_store_test.dart`
+- `test/video_filter_export_service_test.dart`
+
+The old `fix/flutter-ci-analysis` snapshot lacks the local storage service, recording library service, saved-recordings screen and test directory found in the other audited branches. This is a source-tree comparison, not a claim that these features could never be added.
+
+### 9.3 Exact automated test inventory
+
+- **main, feat/complete-app-icons-launcher, fix/flutter-analyzer-camera-speech, fix/poco-hyperos2-speech-controls** each contain:
+  - `reader_session_controller_test.dart`
+  - `recording_library_service_test.dart`
+  - `text_normalizer_test.dart`
+  - `voice_matcher_service_test.dart`
+- **feat/universal-reading-modes** additionally contains:
+  - `reader_settings_test.dart`
+  - `recording_file_store_test.dart`
+  - `video_filter_export_service_test.dart`
+- **fix/flutter-ci-analysis** contains no `test/` files in its tree.
+
+Presence of a test file is not proof that every relevant case is tested. The audit report's missing regression coverage list remains applicable: interim/final correction, skipped words, lifecycle after dispose, permission denial, camera races, path traversal/symlink containment, partial file copy, video playback listener, UI overflow, and actual device recognition/camera/video behavior.
+
+### 9.4 Corrections to first-pass report categorization
+
+1. In Section 3.1, M-001 through M-003 are **platform/iOS readiness findings**, not Android defects. They remain in the report as cross-platform planning findings but must be classified under iOS/Future Platform Readiness when creating the implementation backlog.
+2. The report records that main contains four unit-test files. Do not interpret the main baseline as having no tests.
+3. The iOS `Info.plist` exists in all six branch trees, but no complete iOS native project was found. Permission-description entries alone do not prove that the iOS app can build or that the permissions work correctly.
+4. The Android manifest exists in all six branch trees, but it is not a complete Android project. Android bootstrap generation and a successful generated APK CI run are separate evidence and must be recorded separately.
+5. A branch CI success is attached only to its exact tested SHA. The current branch head must be tested again whenever it differs from the tested SHA.
+
+### 9.5 Items deliberately not marked as proven bugs
+
+The following remain open verification tasks, not confirmed defects:
+- Whether camera Preview crop is visually unacceptable on target devices.
+- Whether the five-control bar actually overflows on every small-screen device; source layout creates a risk, device test decides.
+- Whether the audio permission initialization sequence fails on specific Android/HyperOS versions.
+- Whether recording path traversal can be exploited in practice; the string-prefix-only validation is insufficient, but canonical path and symlink regression tests must demonstrate containment.
+- Whether camera lifecycle races reproduce under rapid user interaction/background-resume.
+- Whether speech matching is accurate for real Hindi/English accents, pauses, noisy rooms and provider-specific recognition corrections.
+- Whether preview filters should also be rendered into saved video; this is a product requirement decision, not automatically a defect.
+- Whether Android backup should be disabled completely or use selective data-extraction rules; choose a policy based on what user data should survive device migration.
+
+### 9.6 Further audit work still required before calling the audit exhaustive
+
+The first six passes were repository source reviews, not full platform QA. To make the eventual release audit exhaustive, a follow-up verification pass must include:
+- Read and compare the full `pubspec.yaml`, Android manifest, bootstrap script and CI workflow for every candidate branch, including exact plugin versions and minimum SDK constraints.
+- Check every icon reference against actual assets/font glyphs, including launcher adaptive/legacy assets, accessibility labels, tooltip text, theme contrast and localization.
+- Inspect all Android generated Gradle files after bootstrap, application ID, signing configuration, min/target SDK, cleartext/network policy, backup/data-extraction rules, exported components and manifest merge output.
+- Inspect native camera/speech/media plugin support and minimum OS/device requirements.
+- Run current-head Flutter analyze, unit tests and ARM64 APK build for every branch proposed for use.
+- Run Android physical-device test matrix, including POCO/HyperOS 2, permission denied/re-enabled, app background/resume, camera switch, recording interruptions, playback seek/share/delete, small display, landscape and large text.
+- For iOS later: generate full Xcode/Podfile host, verify plugin support and permission strings, then run macOS/Xcode build, simulator tests and physical iPhone tests.
+- Add test evidence (workflow run URL/ID, exact SHA, device model/OS, test case and result) to each issue as it is resolved.
+
+**Audit completeness status:** the six branch trees and primary Dart feature sources have been inventoried and the first-pass findings consolidated. This is a substantially expanded source-audit report, but it is **not yet a complete runtime/security/platform release certification**. Keep all unexecuted tests marked pending.
+
+### 9.7 Issue status vocabulary
+
+Use these exact status meanings in future updates:
+- **Confirmed in source:** the inspected code/configuration directly shows the issue or missing safeguard.
+- **Reproduced:** the failure was observed in a repeatable test, with steps and environment recorded.
+- **Test pending:** plausible risk or required behavior not yet executed.
+- **Fixed in branch:** code change committed to a named branch and SHA.
+- **Verified fixed:** regression test and relevant CI/device test pass on the exact fix SHA.
+- **Accepted limitation:** product decision documented with rationale and owner.
+- **Not applicable:** only after the relevant platform/feature scope is confirmed absent.
+
+Never change a status to fixed based only on code appearance or a successful test from a different commit.
