@@ -61,6 +61,42 @@ void main() {
     expect(result, hasLength(2));
   });
 
+
+  test('removes rejected and pending speech even when inside pre/post-roll', () {
+    final result = planner.planAcceptedWindows(
+      acceptedLines: const [
+        AcceptedLineTiming(lineIndex: 0, startMs: 10000, endMs: 12000),
+      ],
+      preRollMs: 5000,
+      postRollMs: 3000,
+      excludedRanges: const [
+        ExcludedClipRange(startMs: 6000, endMs: 9000),
+        ExcludedClipRange(startMs: 12500, endMs: 13000),
+      ],
+    );
+
+    expect(result, hasLength(2));
+    expect(result[0].startMs, 5000);
+    expect(result[0].endMs, 6000);
+    expect(result[1].startMs, 9000);
+    expect(result[1].endMs, 15000);
+  });
+
+  test('removes an excluded range covering the entire accepted window', () {
+    final result = planner.planAcceptedWindows(
+      acceptedLines: const [
+        AcceptedLineTiming(lineIndex: 0, startMs: 4000, endMs: 6000),
+      ],
+      preRollMs: 0,
+      postRollMs: 0,
+      excludedRanges: const [
+        ExcludedClipRange(startMs: 3000, endMs: 7000),
+      ],
+    );
+
+    expect(result, isEmpty);
+  });
+
   test('ignores invalid timing records and sorts accepted lines chronologically', () {
     final result = planner.planAcceptedWindows(
       acceptedLines: const [
