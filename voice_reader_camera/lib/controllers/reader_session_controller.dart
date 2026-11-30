@@ -170,9 +170,11 @@ class ReaderSessionController extends ChangeNotifier {
       tokens: _tokens,
       currentIndex: _currentIndex,
     );
+    // The matcher cursor points to the next expected token, but the reader
+    // highlight must remain on the last word actually spoken.
     _displayIndex = matchedIndices.isEmpty
-        ? _currentIndex
-        : matchedIndices.last + 1;
+        ? (_currentIndex > 0 ? _currentIndex - 1 : 0)
+        : matchedIndices.last;
     _isLiveMatchPreview = !isFinal && matchedIndices.isNotEmpty;
 
     if (isFinal && matchedIndices.isNotEmpty) {
@@ -185,12 +187,12 @@ class ReaderSessionController extends ChangeNotifier {
         ));
       }
       _currentIndex = matchedIndices.last + 1;
-      _displayIndex = _currentIndex;
+      _displayIndex = matchedIndices.last;
       if (_activeSession != null) {
         _activeSession = _activeSession!.copyWith(logs: newLogs);
       }
     } else if (isFinal) {
-      _displayIndex = _currentIndex;
+      _displayIndex = _currentIndex > 0 ? _currentIndex - 1 : 0;
       _isLiveMatchPreview = false;
     }
     notifyListeners();
