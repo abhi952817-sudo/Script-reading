@@ -52,6 +52,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   Timer? _focusIndicatorTimer;
   bool _speechRestarting = false;
   bool _isFinalizingRecording = false;
+  bool _isStartingRecording = false;
   Future<void> _cameraLifecycleQueue = Future<void>.value();
 
   @override
@@ -505,6 +506,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
 
   Future<void> _toggleRecord() async {
+    if (_isStartingRecording) {
+      _sessionController.setStatusMessage('Camera and microphone are still starting. Please wait before tapping Record again.');
+      return;
+    }
     if (_isFinalizingRecording) {
       _sessionController.setStatusMessage(
         'Please wait for the current recording to finish processing before starting another.',
@@ -516,6 +521,17 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       return;
     }
 
+    _isStartingRecording = true;
+    if (mounted) setState(() {});
+    try {
+      await _startRecordingSession();
+    } finally {
+      _isStartingRecording = false;
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> _startRecordingSession() async {
     final settings = _sessionController.settings;
     final strictMode =
         settings.matchedRecordingMode == MatchedRecordingMode.strictMatchedClips;
@@ -747,7 +763,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
-
   Future<void> _saveCurrentScript() async {
     if (_sessionController.isRecording || _isFinalizingRecording) {
       _sessionController.setStatusMessage(
@@ -923,6 +938,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           onChanged: (updated) async {
             final previous = _sessionController.settings;
             final recordingActive = _sessionController.isRecording ||
+                _isStartingRecording ||
                 _liveCamera2Service.isActive ||
                 _cameraService.isRecordingVideo;
             final lensChanged = updated.isFrontCamera != previous.isFrontCamera;
@@ -1004,12 +1020,14 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   Widget build(BuildContext context) {
     return PopScope<Object?>(
       canPop: !_sessionController.isRecording &&
+          !_isStartingRecording &&
           !_isFinalizingRecording &&
           !_liveCamera2Service.isActive &&
           !_cameraService.isRecordingVideo,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop &&
             (_sessionController.isRecording ||
+                _isStartingRecording ||
                 _isFinalizingRecording ||
                 _liveCamera2Service.isActive ||
                 _cameraService.isRecordingVideo)) {
@@ -1158,7 +1176,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         Expanded(
                           child: TextField(
                             controller: _pasteController,
-                            readOnly: _sessionController.isRecording || _isFinalizingRecording,
+                            readOnly: _sessionController.isRecording ||
+                                _isStartingRecording ||
+                                _isFinalizingRecording,
                             style: const TextStyle(color: Colors.white),
                             decoration: InputDecoration(
                               hintText: 'Paste text here...',
@@ -1173,14 +1193,18 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         ),
                         const SizedBox(width: 8),
                         IconButton.filledTonal(
-                          onPressed: (_sessionController.isRecording || _isFinalizingRecording)
+                          onPressed: (_sessionController.isRecording ||
+                                  _isStartingRecording ||
+                                  _isFinalizingRecording)
                               ? null
                               : _saveCurrentScript,
                           icon: const Icon(Icons.save_outlined),
                           tooltip: 'Save script',
                         ),
                         IconButton(
-                          onPressed: (_sessionController.isRecording || _isFinalizingRecording)
+                          onPressed: (_sessionController.isRecording ||
+                                  _isStartingRecording ||
+                                  _isFinalizingRecording)
                               ? null
                               : () {
                                   _pasteController.clear();
