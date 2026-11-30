@@ -56,6 +56,34 @@ void main() {
     );
     expect(await outsideFile.exists(), isTrue);
   });
+
+  test('rejects a traversal path that resolves outside the recordings directory', () async {
+    final outsideFile = File('${temporaryDirectory.path}/keep.mp4');
+    await outsideFile.writeAsBytes([1]);
+
+    final traversal = File('${(await service.getRecordingsDirectory()).path}/../keep.mp4');
+    await expectLater(
+      service.deleteRecording(traversal),
+      throwsArgumentError,
+    );
+    expect(await outsideFile.exists(), isTrue);
+  });
+
+  test('rejects symbolic links in the recordings directory', () async {
+    final directory = await service.getRecordingsDirectory();
+    final outsideFile = File('${temporaryDirectory.path}/outside.mp4');
+    await outsideFile.writeAsBytes([1]);
+    final link = Link('${directory.path}/linked.mp4');
+    await link.create(outsideFile.path);
+
+    await expectLater(
+      service.deleteRecording(File(link.path)),
+      throwsArgumentError,
+    );
+    expect(await outsideFile.exists(), isTrue);
+    expect(await link.exists(), isTrue);
+  });
+
   test('sorts recordings newest first using asynchronous file metadata', () async {
     final directory = await service.getRecordingsDirectory();
     final older = File('${directory.path}/older.mp4');
