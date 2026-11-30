@@ -463,3 +463,28 @@ The user has decided that Android findings must be handled in two top-level cate
 - No merge to `main`; no branch deletion. The Phase 1 fix branch is based on the audited `feat/universal-reading-modes` candidate, so do not treat it as a clean, isolated main-branch PR or merge it wholesale.
 
 **Phase completion policy:** A source edit or passing unit test alone does not close a finding. Keep the issue open until its relevant regression tests and exact-head CI pass; where the finding concerns Android provider, camera, permissions or real media behavior, record the required device test separately. Proceed to the next phase only after the current phase's required gates are met. Main merges remain blocked until all Category A and Category B work is complete and the user explicitly authorizes merging.
+
+
+### 10.8 Phase 1 targeted hardening follow-up
+
+This follow-up reused the existing AND-004, AND-008 and AND-015 findings. It was not a new full-repository audit.
+
+**Additional corrections on `fix/phase-1-voice-speech`:**
+
+- **AND-004 — strict matching by default:** both matcher entry points now default to exact normalized-word matching. Partial-prefix matching must be explicitly enabled and is used only for interim preview results. Final speech results cannot confirm a partial word. Regression tests cover Hindi partial previews, one-character partials, exact final matches, and the false-positive case where spoken `catalog` must not confirm script token `cat`.
+- **AND-008 — correct offline/network locale behavior:** Android's locale enumeration represents on-device recognition locales and is not a complete list of online-recognition locales. Offline mode requires a selected or same-language locale advertised by the provider; network-enabled mode may keep the user's selected locale even when it is absent from that on-device list. It never silently switches to another language.
+- **AND-015 — completion ordering:** automatic restart now waits for the plugin's `done` status, which follows final-result delivery. `notListening` alone does not trigger restart because it may precede the final transcript. This avoids losing the last spoken phrase.
+- **AND-015 — recoverable silence/no-match handling:** Android's `error_no_match` and `error_speech_timeout` are handled as recoverable session warnings; the UI keeps the reading session active and waits for completion before restarting. Permission, unsupported-language and other provider failures remain actionable stopping errors. Network timeout/busy/server-disconnected errors are not blindly retried, avoiding endless retry loops.
+- **Cross-screen recognizer coordination:** initialization, request generation, status listener and operation queue are shared because `speech_to_text` exposes a process-wide singleton. This serializes start/stop operations across Voice Reading and Camera/Teleprompter screens.
+- **Regression coverage:** `voice_matcher_service_test.dart`, `speech_controller_service_test.dart` and `reader_session_controller_test.dart` include the new edge cases.
+
+**Latest exact-head CI evidence at report update**
+
+- Fix branch head: `7c6406dc89a0fb4a510fcbd4f1f930074ee63852`.
+- Workflow run: [46345240970](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46345240970).
+- Flutter Analyze: passed.
+- Flutter Unit Tests: passed.
+- ARM64 APK build: in progress at the time of this report update; artifact not yet available.
+- Physical Android verification remains pending: Hindi and English recognition, offline and network-enabled modes, short pauses/silence recovery, final-word preservation, manual pause/start, and switching between Voice Reading and Camera/Teleprompter.
+
+**Phase 1 remains open.** Do not proceed to Phase 2 or mark AND-004/008/015 closed until the exact-head APK build succeeds and the above Android-device checks are recorded. Main remains untouched; no branch was merged or deleted.
