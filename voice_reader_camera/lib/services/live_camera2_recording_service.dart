@@ -129,9 +129,12 @@ class LiveCamera2RecordingService {
   StreamSubscription<dynamic>? _events;
   LiveCamera2Capabilities? _capabilities;
   bool _active = false;
+  bool _storageCritical = false;
   String? _lastError;
+  void Function(String message, bool critical)? onStorageEvent;
 
   bool get isActive => _active;
+  bool get storageCritical => _storageCritical;
   String? get lastError => _lastError;
   LiveCamera2Capabilities? get capabilities => _capabilities;
   int? get textureId => _capabilities?.textureId;
@@ -151,6 +154,7 @@ class LiveCamera2RecordingService {
     }
 
     _lastError = null;
+    _storageCritical = false;
     await _events?.cancel();
     _events = _eventChannel.receiveBroadcastStream().listen(
       _handleEvent,
@@ -212,8 +216,16 @@ class LiveCamera2RecordingService {
   void _handleEvent(dynamic event) {
     if (event is! Map) return;
     final type = event['type']?.toString() ?? '';
-    if (type == 'cameraError' || type == 'segmentError' || type == 'encoderError') {
+    if (type == 'storageWarning') {
+      final message = event['message']?.toString() ?? 'Camera2 recording storage is low.';
+      onStorageEvent?.call(message, false);
+    } else if (type == 'storageCritical' ||
+        type == 'cameraError' ||
+        type == 'segmentError' ||
+        type == 'encoderError') {
       _lastError = event['message']?.toString() ?? 'Native Camera2 recording failed.';
+      _storageCritical = true;
+      onStorageEvent?.call(_lastError!, true);
     }
   }
 

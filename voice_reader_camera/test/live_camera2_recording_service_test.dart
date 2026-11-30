@@ -86,9 +86,17 @@ void main() {
         videoStartElapsedRealtimeNanos: 1,
       );
 
-      expect(portrait.sensorPointForPreview(point), const Offset(0.7, 0.8));
-      expect(upsideDown.sensorPointForPreview(point), const Offset(0.8, 0.3));
-      expect(landscapeReverse.sensorPointForPreview(point), const Offset(0.3, 0.2));
+      final portraitPoint = portrait.sensorPointForPreview(point);
+      expect(portraitPoint.dx, closeTo(0.7, 1e-9));
+      expect(portraitPoint.dy, closeTo(0.8, 1e-9));
+
+      final upsideDownPoint = upsideDown.sensorPointForPreview(point);
+      expect(upsideDownPoint.dx, closeTo(0.8, 1e-9));
+      expect(upsideDownPoint.dy, closeTo(0.3, 1e-9));
+
+      final landscapeReversePoint = landscapeReverse.sensorPointForPreview(point);
+      expect(landscapeReversePoint.dx, closeTo(0.3, 1e-9));
+      expect(landscapeReversePoint.dy, closeTo(0.2, 1e-9));
     });
 
     test('does not claim unavailable hardware controls', () {

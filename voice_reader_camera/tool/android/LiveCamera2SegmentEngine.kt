@@ -69,6 +69,7 @@ class LiveCamera2SegmentEngine(
     private var segmentDirectory: File? = null
     private var keepOriginal = true
     private var ringBufferMs = DEFAULT_RING_BUFFER_MS
+    private var storageWarningSent = false
     @Volatile private var videoStartElapsedRealtimeNanos = 0L
     private var sensorTimestampSource = CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_UNKNOWN
     private var firstSensorTimestampNanos: Long? = null
@@ -154,13 +155,22 @@ class LiveCamera2SegmentEngine(
             result.error("SEGMENT_DIRECTORY_FAILED", "Could not create the private video segment directory.", null)
             return
         }
-        if (StatFs(directory.absolutePath).availableBytes < MIN_FREE_STORAGE_BYTES) {
+        val startingFreeBytes = StatFs(directory.absolutePath).availableBytes
+        if (startingFreeBytes < MIN_FREE_STORAGE_BYTES) {
             result.error(
                 "INSUFFICIENT_STORAGE",
                 "Strict Live needs at least 512 MB of free storage before recording can start.",
                 null,
             )
             return
+        }
+        if (startingFreeBytes < STORAGE_WARNING_BYTES) {
+            storageWarningSent = true
+            emit(mapOf(
+                "type" to "storageWarning",
+                "availableBytes" to startingFreeBytes,
+                "message" to "Recording storage is low. Available space: $startingFreeBytes bytes. Strict Live will stop before the 512 MB safety reserve is consumed.",
+            ))
         }
         if (directory.listFiles()?.isNotEmpty() == true) {
             result.error("SEGMENT_DIRECTORY_NOT_EMPTY", "A new, empty segment directory is required.", null)
@@ -215,6 +225,7 @@ class LiveCamera2SegmentEngine(
         active = false
         recording = false
         torchEnabled = false
+        storageWarningSent = false
         currentZoom = 1.0
         exposureOffset = 0.0
         videoStartElapsedRealtimeNanos = 0L
@@ -608,10 +619,24 @@ class LiveCamera2SegmentEngine(
     private fun startSegment(startPtsUs: Long, startOffsetUs: Long) {
         val directory = segmentDirectory
             ?: throw IllegalStateException("The segment directory is unavailable.")
-        if (StatFs(directory.absolutePath).availableBytes < MIN_FREE_STORAGE_BYTES) {
-            requestRecoverableStop(
-                "Strict Live recording stopped automatically because free storage reached the 512 MB safety reserve. Existing segments will be finalized.",
-            )
+        val availableBytes = StatFs(directory.absolutePath).availableBytes
+        if (!storageWarningSent && availableBytes < STORAGE_WARNING_BYTES) {
+            storageWarningSent = true
+            emit(mapOf(
+                "type" to "storageWarning",
+                "availableBytes" to availableBytes,
+                "message" to "Recording storage is getting low. Available space: $availableBytes bytes.",
+            ))
+        }
+        if (availableBytes < MIN_FREE_STORAGE_BYTES) {
+            val message =
+                "Strict Live recording stopped automatically because free storage reached the 512 MB safety reserve. Existing segments will be finalized."
+            emit(mapOf(
+                "type" to "storageCritical",
+                "availableBytes" to availableBytes,
+                "message" to message,
+            ))
+            requestRecoverableStop(message)
             return
         }
         val format = encoderFormat
@@ -1081,6 +1106,7 @@ class LiveCamera2SegmentEngine(
         const val ENCODER_DRAIN_TIMEOUT_US = 10_000L
         const val ENCODER_STOP_TIMEOUT_MS = 20_000L
         const val MIN_FREE_STORAGE_BYTES = 512L * 1024L * 1024L
+        const val STORAGE_WARNING_BYTES = 2L * 1024L * 1024L * 1024L
         const val MIN_RING_BUFFER_MS = 10_000
         const val DEFAULT_RING_BUFFER_MS = 20_000
         const val MAX_RING_BUFFER_MS = 60_000

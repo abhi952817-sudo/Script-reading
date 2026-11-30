@@ -434,6 +434,11 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
             false,
             mediaPath: recoveryPath,
             status: 'No safe complete-line matched clip was exported. ' +
+                (matched.matchingComplete
+                    ? ''
+                    : 'Live recognition stopped; incomplete/failing words were excluded. ' +
+                        (matched.matchingError ?? '') +
+                        ' ') +
                 recoveryMessage +
                 ' Rejected attempts: ' +
                 matched.rejectedAttemptCount.toString() +
@@ -547,6 +552,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
     String? segmentDirectory;
     String? audioPath;
+    _liveCamera2Service.onStorageEvent = (message, critical) {
+      if (!mounted) return;
+      _sessionController.setStatusMessage(message);
+      if (critical && _sessionController.isRecording && !_isFinalizingRecording) {
+        unawaited(_stopAndFinalizeRecording(backgrounded: false));
+      }
+    };
     try {
       // Free CameraX before native Camera2 claims the same camera device.
       await _cameraService.dispose();
@@ -653,6 +665,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         true,
         status: 'Strict Live Matched Clips: native Camera2 is recording short disk-backed video segments. Exact complete lines are matched live and accepted windows are pinned.',
       );
+      if (_liveCamera2Service.storageCritical && !_isFinalizingRecording) {
+        unawaited(_stopAndFinalizeRecording(backgrounded: false));
+      }
     } catch (error) {
       LiveMatchedAudioCaptureResult? stoppedAudio;
       LiveCamera2RecordingResult? stoppedVideo;
