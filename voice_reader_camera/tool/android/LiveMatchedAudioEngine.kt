@@ -53,6 +53,7 @@ class LiveMatchedAudioEngine(
         val speechQueue = ArrayBlockingQueue<ByteArray>(24)
         val speechEnd = ByteArray(0)
         val recognitionEnded = CountDownLatch(1)
+        val sawFinalSegment = AtomicBoolean(false)
         val running = AtomicBoolean(false)
         val recognitionFailed = AtomicBoolean(false)
         val captureFailed = AtomicBoolean(false)
@@ -183,13 +184,18 @@ class LiveMatchedAudioEngine(
                 }
 
                 override fun onResults(results: android.os.Bundle?) {
-                    val parts = results?.let { readRecognitionParts(it) }.orEmpty()
-                    parts.forEach { emitWordPart(it.first, it.second) }
+                    // Some speech services repeat segment words in the final bundle.
+                    // Use final-bundle parts only when no segment callback was received.
+                    if (!session.sawFinalSegment.get()) {
+                        val parts = results?.let { readRecognitionParts(it) }.orEmpty()
+                        parts.forEach { emitWordPart(it.first, it.second) }
+                    }
                     emit(mapOf("type" to "recognitionResults"))
                     session.recognitionEnded.countDown()
                 }
 
                 override fun onSegmentResults(segmentResults: android.os.Bundle) {
+                    session.sawFinalSegment.set(true)
                     val parts = readRecognitionParts(segmentResults)
                     if (parts.isEmpty()) {
                         session.recognitionFailed.set(true)
@@ -287,7 +293,13 @@ class LiveMatchedAudioEngine(
         Thread({
             try {
                 session.captureThread?.join(CAPTURE_STOP_TIMEOUT_MS)
+                if (session.captureThread?.isAlive == true) {
+                    throw IllegalStateException("Audio capture did not stop within the safety timeout.")
+                }
                 session.pipeThread?.join(PIPE_STOP_TIMEOUT_MS)
+                if (session.pipeThread?.isAlive == true) {
+                    throw IllegalStateException("The bounded recognition pipe did not close within the safety timeout.")
+                }
                 val recognizerEnded = session.recognitionEnded.await(RECOGNITION_END_TIMEOUT_MS, TimeUnit.MILLISECONDS)
                 if (!recognizerEnded) {
                     session.recognitionFailed.set(true)
@@ -413,7 +425,19 @@ class LiveMatchedAudioEngine(
             try { session.muxer?.stop() } catch (_: Exception) {}
             try { session.muxer?.release() } catch (_: Exception) {}
             session.muxer = null
-            session.speechQueue.offer(session.speechEnd)
+            try {
+                if (!session.speechQueue.offer(session.speechEnd, 3, TimeUnit.SECONDS)) {
+                    session.recognitionFailed.set(true)
+                    session.recognitionError = "The recognizer pipe did not drain before shutdown."
+                    session.speechQueue.clear()
+                    session.speechQueue.offer(session.speechEnd)
+                    try { session.writePipe.close() } catch (_: Exception) {}
+                }
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                session.speechQueue.clear()
+                session.speechQueue.offer(session.speechEnd)
+            }
         }
     }
 
