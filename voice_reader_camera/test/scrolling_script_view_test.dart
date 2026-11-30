@@ -22,13 +22,13 @@ void main() {
     required FocusContentMode mode,
     required double width,
   }) {
-    return MediaQuery(
-      data: MediaQueryData(
-        size: Size(width, 760),
-        textScaler: TextScaler.linear(systemScale),
-      ),
-      child: MaterialApp(
-        home: Scaffold(
+    return MaterialApp(
+      home: MediaQuery(
+        data: MediaQueryData(
+          size: Size(width, 760),
+          textScaler: TextScaler.linear(systemScale),
+        ),
+        child: Scaffold(
           body: SizedBox(
             width: width,
             height: 600,
