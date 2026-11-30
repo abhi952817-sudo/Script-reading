@@ -47,6 +47,7 @@ private data class ClipWindow(val startMs: Long, val endMs: Long)
 
 class MatchedRecordingProcessor(private val context: Context) {
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val activeTransformers = java.util.concurrent.ConcurrentHashMap<String, Transformer>()
 
     fun recognizeRecording(inputPath: String, localeId: String, result: MethodChannel.Result) {
         if (Build.VERSION.SDK_INT < 34) {
@@ -79,8 +80,14 @@ class MatchedRecordingProcessor(private val context: Context) {
                 if (!processingDirectory.exists() && !processingDirectory.mkdirs()) {
                     throw IllegalStateException("Could not create the private processing directory.")
                 }
+                cleanupStaleProcessingFiles(processingDirectory)
                 val pcmFile = File(processingDirectory, "speech_${System.nanoTime()}.pcm")
-                val pcm = decodeAudioToPcm(source, pcmFile)
+                val pcm = try {
+                    decodeAudioToPcm(source, pcmFile)
+                } catch (failure: Exception) {
+                    safeDelete(pcmFile)
+                    throw failure
+                }
                 decoded = pcm
                 mainHandler.post { startOnDeviceRecognition(pcm, localeId, result) }
             } catch (failure: Exception) {
@@ -548,6 +555,7 @@ class MatchedRecordingProcessor(private val context: Context) {
             val transformer = Transformer.Builder(context)
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                        activeTransformers.remove(output.absolutePath)
                         mainHandler.post {
                             if (output.isFile && output.length() > 0L) {
                                 completion(null)
@@ -562,10 +570,12 @@ class MatchedRecordingProcessor(private val context: Context) {
                         exportResult: ExportResult,
                         exportException: ExportException,
                     ) {
+                        activeTransformers.remove(output.absolutePath)
                         mainHandler.post { completion(exportException) }
                     }
                 })
                 .build()
+            activeTransformers[output.absolutePath] = transformer
             transformer.start(composition, output.absolutePath)
         } catch (failure: Exception) {
             completion(failure)
@@ -592,6 +602,13 @@ class MatchedRecordingProcessor(private val context: Context) {
                     0f, 0f, 0f, 1f,
                 )
         }
+
+    private fun cleanupStaleProcessingFiles(directory: File) {
+        val cutoff = System.currentTimeMillis() - 24L * 60L * 60L * 1000L
+        directory.listFiles()?.forEach { file ->
+            if (file.isFile && file.lastModified() < cutoff) safeDelete(file)
+        }
+    }
 
     private fun safeDelete(vararg files: File) {
         files.forEach { file ->
