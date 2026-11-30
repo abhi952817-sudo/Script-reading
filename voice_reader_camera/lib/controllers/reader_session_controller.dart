@@ -27,6 +27,11 @@ class ReaderSessionController extends ChangeNotifier {
   String _lastScriptText = '';
   ReaderSettings _settings = const ReaderSettings();
   RecordingSession? _activeSession;
+  bool _disposed = false;
+
+  void _notifyIfAlive() {
+    if (!_disposed) notifyListeners();
+  }
 
   List<ScriptToken> get tokens => _tokens;
   int get currentIndex => _displayIndex;
@@ -41,9 +46,12 @@ class ReaderSessionController extends ChangeNotifier {
   RecordingSession? get activeSession => _activeSession;
 
   Future<void> initialize() async {
+    if (_disposed) return;
     try {
       _settings = await _localStorage.loadSettings();
+      if (_disposed) return;
       final savedScript = await _localStorage.loadLastScript();
+      if (_disposed) return;
       if (savedScript != null) {
         _lastScriptText = savedScript;
       }
@@ -51,14 +59,16 @@ class ReaderSessionController extends ChangeNotifier {
         _tokens = _scriptLoader.parseFromString(savedScript);
         _statusMessage = 'Last script restored (${_tokens.length} words)';
       }
-      notifyListeners();
+      _notifyIfAlive();
     } catch (error) {
+      if (_disposed) return;
       _statusMessage = 'Local data could not be restored: $error';
-      notifyListeners();
+      _notifyIfAlive();
     }
   }
 
   Future<void> loadScriptFromText(String text) async {
+    if (_disposed) return;
     _lastScriptText = text;
     _tokens = _scriptLoader.parseFromString(text);
     _currentIndex = 0;
@@ -67,12 +77,13 @@ class ReaderSessionController extends ChangeNotifier {
     _statusMessage = _tokens.isEmpty
         ? 'No words found in script'
         : 'Script loaded (${_tokens.length} words)';
-    notifyListeners();
+    _notifyIfAlive();
     try {
       await _localStorage.saveLastScript(text);
     } catch (error) {
+      if (_disposed) return;
       _statusMessage = 'Script loaded but could not be saved locally: $error';
-      notifyListeners();
+      _notifyIfAlive();
     }
   }
 
@@ -86,14 +97,17 @@ class ReaderSessionController extends ChangeNotifier {
   }
 
   Future<void> loadScriptFromPath(String filePath) async {
+    if (_disposed) return;
     try {
       final file = File(filePath);
       if (!await file.exists()) {
         _statusMessage = 'Selected file is no longer available';
-        notifyListeners();
+        _notifyIfAlive();
         return;
       }
+      if (_disposed) return;
       final content = await file.readAsString();
+      if (_disposed) return;
       _lastScriptText = content;
       _tokens = _scriptLoader.parseFromString(content);
       _currentIndex = 0;
@@ -104,42 +118,48 @@ class ReaderSessionController extends ChangeNotifier {
           : 'File loaded (${_tokens.length} words)';
       await _localStorage.saveLastScript(content);
     } catch (error) {
+      if (_disposed) return;
       _statusMessage = 'Could not read selected file: $error';
     }
-    notifyListeners();
+    _notifyIfAlive();
   }
 
   void jumpToIndex(int index) {
-    if (_tokens.isEmpty) return;
+    if (_disposed || _tokens.isEmpty) return;
     _currentIndex = index.clamp(0, _tokens.length - 1).toInt();
     _displayIndex = _currentIndex;
     _isLiveMatchPreview = false;
-    notifyListeners();
+    _notifyIfAlive();
   }
 
   Future<void> updateSettings(ReaderSettings newSettings) async {
+    if (_disposed) return;
     _settings = newSettings;
-    notifyListeners();
+    _notifyIfAlive();
     try {
       await _localStorage.saveSettings(newSettings);
     } catch (error) {
+      if (_disposed) return;
       _statusMessage = 'Settings changed but could not be saved: $error';
-      notifyListeners();
+      _notifyIfAlive();
     }
   }
 
   void setStatusMessage(String status) {
+    if (_disposed) return;
     _statusMessage = status;
-    notifyListeners();
+    _notifyIfAlive();
   }
 
   void setListeningState(bool listening, {String? status}) {
+    if (_disposed) return;
     _isListening = listening;
     if (status != null) _statusMessage = status;
-    notifyListeners();
+    _notifyIfAlive();
   }
 
   void setRecordingState(bool recording, {String? mediaPath, String? status}) {
+    if (_disposed) return;
     _isRecording = recording;
     if (recording) {
       _activeSession = RecordingSession(startedAt: DateTime.now(), mediaFilePath: mediaPath);
@@ -150,14 +170,15 @@ class ReaderSessionController extends ChangeNotifier {
       );
     }
     if (status != null) _statusMessage = status;
-    notifyListeners();
+    _notifyIfAlive();
   }
 
   void onSpeechTranscript(String transcript, {bool isFinal = true}) {
+    if (_disposed) return;
     _liveTranscript = transcript;
     if (_tokens.isEmpty) {
       _displayIndex = 0;
-      notifyListeners();
+      _notifyIfAlive();
       return;
     }
 
@@ -195,6 +216,12 @@ class ReaderSessionController extends ChangeNotifier {
       _displayIndex = _currentIndex > 0 ? _currentIndex - 1 : 0;
       _isLiveMatchPreview = false;
     }
-    notifyListeners();
+    _notifyIfAlive();
+  }
+  @override
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    super.dispose();
   }
 }
