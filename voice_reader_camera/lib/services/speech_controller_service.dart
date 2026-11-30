@@ -78,14 +78,14 @@ class SpeechControllerService {
       ready = await initialize();
     } catch (error) {
       if (generation == _requestGeneration) {
-        _statusListener?.call('Speech service initialization failed: $error');
+        _statusListener?.call('Speech error: service initialization failed: $error');
       }
       return false;
     }
     if (generation != _requestGeneration) return false;
     if (!ready) {
       _statusListener?.call(
-        'Speech recognition is unavailable. Check microphone permission and the device speech service.',
+        'Speech recognition unavailable: check microphone permission and the device speech service.',
       );
       return false;
     }
@@ -95,7 +95,7 @@ class SpeechControllerService {
       if (generation != _requestGeneration) return false;
       if (resolvedLocale == null) {
         _statusListener?.call(
-          'The selected language ($localeId) is not available in the installed speech-recognition services. Install its language pack or choose another supported language.',
+          'selected language ($localeId) is not available in the installed speech-recognition services. Install its language pack or choose another supported language.',
         );
         return false;
       }
