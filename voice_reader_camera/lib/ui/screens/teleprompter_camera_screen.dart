@@ -201,6 +201,23 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
+  Future<void> _restoreSilentPreview() async {
+    if (!mounted || _cameraService.isRecordingVideo) return;
+    try {
+      await _cameraService.initCamera(
+        useFrontCamera: _sessionController.settings.isFrontCamera,
+        enableAudio: false,
+      );
+      if (mounted) setState(() {});
+    } catch (error) {
+      if (mounted) {
+        _sessionController.setStatusMessage(
+          'Recording has stopped, but camera preview could not restart: $error',
+        );
+      }
+    }
+  }
+
   Future<void> _toggleRecord() async {
     if (_sessionController.isRecording) {
       try {
@@ -211,11 +228,16 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           false,
           mediaPath: savedPath,
           status: _cameraService.lastFilterWarning ??
-            (savedPath != null ? 'Saved: $savedPath' : 'Recording stopped'),
+              (savedPath != null ? 'Saved: $savedPath' : 'Recording stopped'),
         );
       } catch (error) {
-        _sessionController.setRecordingState(false, status: 'Could not stop recording: $error');
+        _sessionController.setRecordingState(
+          false,
+          status: 'Could not stop recording: $error',
+        );
       }
+      // Reopen the preview without audio capture after every stop attempt.
+      await _restoreSilentPreview();
       return;
     }
 
@@ -238,6 +260,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       }
     } catch (error) {
       _sessionController.setStatusMessage('Could not start recording: $error');
+      await _restoreSilentPreview();
     }
   }
 
