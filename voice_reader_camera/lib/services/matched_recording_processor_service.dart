@@ -107,12 +107,6 @@ class MatchedRecordingProcessorService {
 
     final tokens = _scriptLoader.parseFromString(scriptText);
     if (tokens.isEmpty) throw ArgumentError('The script contains no readable words.');
-    final alignment = _lineAlignment.align(
-      scriptTokens: tokens,
-      segments: segments,
-    );
-    final acceptedLines = alignment.acceptedLines;
-    if (acceptedLines.isEmpty) return null;
     final durationMs = (recognition['durationMs'] as num?)?.toInt();
     if (durationMs == null || durationMs <= 0) {
       throw PlatformException(
@@ -120,6 +114,13 @@ class MatchedRecordingProcessorService {
         message: 'The source audio duration could not be verified. The original recording was kept.',
       );
     }
+    final alignment = _lineAlignment.align(
+      scriptTokens: tokens,
+      segments: segments,
+      mediaDurationMs: durationMs,
+    );
+    final acceptedLines = alignment.acceptedLines;
+    if (acceptedLines.isEmpty) return null;
     final windows = _clipPlanner.planAcceptedWindows(
       acceptedLines: acceptedLines,
       preRollMs: preRollMs,
