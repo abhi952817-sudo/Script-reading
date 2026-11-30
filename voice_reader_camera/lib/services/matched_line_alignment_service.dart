@@ -34,22 +34,247 @@ class MatchedLineAlignmentResult {
   final int pendingWordCount;
 }
 
-/// Aligns timestamped words against script lines in order. Recognition segment
-/// boundaries are not assumed to equal script line boundaries: a single
-/// provider segment may contain several complete lines, and one line may span
-/// several segments.
+/// One update emitted for each word received by a live matching session.
+class LiveAlignmentUpdate {
+  const LiveAlignmentUpdate({
+    this.acceptedLine,
+    required this.rejectedAttempt,
+    required this.acceptedLineCount,
+    required this.rejectedAttemptCount,
+    required this.pendingWordCount,
+    required this.isComplete,
+  });
+
+  /// Non-null only when this word completed the next exact script line.
+  final AcceptedLineTiming? acceptedLine;
+  final bool rejectedAttempt;
+  final int acceptedLineCount;
+  final int rejectedAttemptCount;
+  final int pendingWordCount;
+  final bool isComplete;
+}
+
+/// Incremental, ordered whole-line matcher for live recognition callbacks.
 ///
-/// A rejected attempt opens a conservative exclusion range. That range closes
-/// only when a later complete line is accepted, so the unknown end of a
-/// rejected final word cannot leak into a clean clip. A trailing pending or
-/// rejected attempt is excluded through the end of the source recording.
+/// It retains only the current line attempt and a small amount of timing
+/// metadata. It does not retain the source audio, video, or a full transcript.
+/// Call [finish] once recording has stopped to close any rejected/pending range.
+class LiveMatchedLineAlignmentSession {
+  LiveMatchedLineAlignmentSession({
+    required List<ScriptToken> scriptTokens,
+    StrictLineMatcherService matcher = const StrictLineMatcherService(),
+  })  : _scriptTokens = List.unmodifiable(scriptTokens),
+        _matcher = matcher {
+    if (_scriptTokens.isEmpty) {
+      throw ArgumentError.value(scriptTokens, 'scriptTokens', 'Script is empty.');
+    }
+  }
+
+  final List<ScriptToken> _scriptTokens;
+  final StrictLineMatcherService _matcher;
+  static const int _lastWordTailMs = 500;
+
+  final List<AcceptedLineTiming> _accepted = [];
+  final List<ExcludedRecognitionRange> _excluded = [];
+  final List<TimedRecognitionWord> _pending = [];
+
+  int _cursor = 0;
+  int _rejected = 0;
+  int? _openExcludedStartMs;
+  int? _lastTimestampMs;
+  bool _skippingRejectedAttempt = false;
+  bool _finished = false;
+
+  int get currentScriptIndex => _cursor;
+  int get acceptedLineCount => _accepted.length;
+  int get rejectedAttemptCount => _rejected;
+  int get pendingWordCount => _pending.length;
+  bool get isComplete => _cursor >= _scriptTokens.length;
+  bool get isFinished => _finished;
+
+  LiveAlignmentUpdate addWord(TimedRecognitionWord word) {
+    if (_finished) {
+      throw StateError('Cannot add recognition words after the live session is finished.');
+    }
+    if (word.timestampMs < 0) {
+      throw RangeError('Recognition timestamps cannot be negative.');
+    }
+    final previousTimestamp = _lastTimestampMs;
+    if (previousTimestamp != null && word.timestampMs < previousTimestamp) {
+      throw RangeError(
+        'Recognition timestamps must be chronological: '
+        '${word.timestampMs} followed ${previousTimestamp}.',
+      );
+    }
+    _lastTimestampMs = word.timestampMs;
+
+    if (isComplete) {
+      final isNewRejectedAttempt = !_skippingRejectedAttempt;
+      if (isNewRejectedAttempt) _rejected++;
+      _skippingRejectedAttempt = true;
+      _openExclusion(word.timestampMs);
+      return _update(rejectedAttempt: isNewRejectedAttempt);
+    }
+
+    final line = _matcher.matchNextLine(
+      transcript: '',
+      tokens: _scriptTokens,
+      currentIndex: _cursor,
+      isFinal: false,
+    );
+    final expected = line.expectedWords;
+    if (expected.isEmpty) {
+      throw StateError('The current script line contains no matchable words.');
+    }
+
+    final normalizedWord = TextNormalizer.clean(word.text);
+    if (normalizedWord.isEmpty) return _update();
+
+    // After a mismatch, ignore the rest of that attempt. A retry can begin
+    // only when the first expected word is heard again.
+    if (_skippingRejectedAttempt && _pending.isEmpty) {
+      if (normalizedWord != expected.first) {
+        _openExclusion(word.timestampMs);
+        return _update();
+      }
+      _skippingRejectedAttempt = false;
+    }
+
+    _pending.add(TimedRecognitionWord(
+      text: normalizedWord,
+      timestampMs: word.timestampMs,
+    ));
+
+    final actual = _pending
+        .map((item) => TextNormalizer.clean(item.text))
+        .where((item) => item.isNotEmpty)
+        .toList(growable: false);
+    final isPrefix = actual.length <= expected.length &&
+        actual.asMap().entries.every(
+              (entry) => entry.value == expected[entry.key],
+            );
+
+    if (isPrefix && actual.length < expected.length) {
+      return _update();
+    }
+
+    if (isPrefix && actual.length == expected.length) {
+      final startMs = _pending.first.timestampMs;
+      final accepted = AcceptedLineTiming(
+        lineIndex: line.lineStartIndex,
+        startMs: startMs,
+        // This is a timeline estimate used only for the clip tail. The final
+        // recording duration is checked and applied by [finish].
+        endMs: _pending.last.timestampMs + _lastWordTailMs,
+      );
+      _closeExclusionAt(startMs);
+      _accepted.add(accepted);
+      _cursor = line.lineEndIndex;
+      _pending.clear();
+      _skippingRejectedAttempt = false;
+      return _update(acceptedLine: accepted);
+    }
+
+    // A changed, reordered, or extra word rejects the entire current attempt.
+    final rejectedStartMs = _pending.first.timestampMs;
+    _rejected++;
+    _openExclusion(rejectedStartMs);
+    _pending.clear();
+    _skippingRejectedAttempt = true;
+    return _update(rejectedAttempt: true);
+  }
+
+  MatchedLineAlignmentResult finish({required int mediaDurationMs}) {
+    if (_finished) {
+      throw StateError('The live matching session has already been finished.');
+    }
+    if (mediaDurationMs <= 0) {
+      throw ArgumentError.value(mediaDurationMs, 'mediaDurationMs');
+    }
+    final lastTimestamp = _lastTimestampMs;
+    if (lastTimestamp != null && lastTimestamp > mediaDurationMs) {
+      throw RangeError(
+        'Recognition timestamp $lastTimestamp is outside the source recording.',
+      );
+    }
+
+    final pendingCount = _pending.length;
+    if (_pending.isNotEmpty) {
+      _openExclusion(_pending.first.timestampMs);
+    }
+    _closeExclusionAt(mediaDurationMs);
+    _finished = true;
+
+    final boundedAccepted = _accepted
+        .map((line) => AcceptedLineTiming(
+              lineIndex: line.lineIndex,
+              startMs: line.startMs,
+              endMs: line.endMs.clamp(0, mediaDurationMs).toInt(),
+            ))
+        .where((line) => line.endMs > line.startMs)
+        .toList(growable: false);
+
+    return MatchedLineAlignmentResult(
+      acceptedLines: List.unmodifiable(boundedAccepted),
+      excludedRanges: List.unmodifiable(_excluded),
+      rejectedAttemptCount: _rejected,
+      pendingWordCount: pendingCount,
+    );
+  }
+
+  LiveAlignmentUpdate _update({
+    AcceptedLineTiming? acceptedLine,
+    bool rejectedAttempt = false,
+  }) {
+    return LiveAlignmentUpdate(
+      acceptedLine: acceptedLine,
+      rejectedAttempt: rejectedAttempt,
+      acceptedLineCount: _accepted.length,
+      rejectedAttemptCount: _rejected,
+      pendingWordCount: _pending.length,
+      isComplete: isComplete,
+    );
+  }
+
+  void _openExclusion(int startMs) {
+    if (startMs < 0) return;
+    final current = _openExcludedStartMs;
+    if (current == null || startMs < current) {
+      _openExcludedStartMs = startMs;
+    }
+  }
+
+  void _closeExclusionAt(int endMs) {
+    final startMs = _openExcludedStartMs;
+    if (startMs == null) return;
+    if (endMs > startMs) {
+      _excluded.add(ExcludedRecognitionRange(
+        startMs: startMs,
+        endMs: endMs,
+      ));
+    }
+    _openExcludedStartMs = null;
+  }
+}
+
+/// Aligns timestamped words against script lines in order. Provider segment
+/// boundaries are not assumed to equal script line boundaries. Batch alignment
+/// is implemented by feeding the same incremental session used for live capture.
 class MatchedLineAlignmentService {
   const MatchedLineAlignmentService({
     StrictLineMatcherService matcher = const StrictLineMatcherService(),
   }) : _matcher = matcher;
 
   final StrictLineMatcherService _matcher;
-  static const int _lastWordTailMs = 500;
+
+  LiveMatchedLineAlignmentSession startLiveSession({
+    required List<ScriptToken> scriptTokens,
+  }) {
+    return LiveMatchedLineAlignmentSession(
+      scriptTokens: scriptTokens,
+      matcher: _matcher,
+    );
+  }
 
   MatchedLineAlignmentResult align({
     required List<ScriptToken> scriptTokens,
@@ -60,141 +285,12 @@ class MatchedLineAlignmentService {
       throw ArgumentError.value(mediaDurationMs, 'mediaDurationMs');
     }
 
-    final accepted = <AcceptedLineTiming>[];
-    final excluded = <ExcludedRecognitionRange>[];
-    final pending = <TimedRecognitionWord>[];
-    var cursor = 0;
-    var rejected = 0;
-    int? openExcludedStartMs;
-    var skippingRejectedAttempt = false;
-
-    void openExclusion(int startMs) {
-      if (startMs < 0) return;
-      final current = openExcludedStartMs;
-      if (current == null || startMs < current) {
-        openExcludedStartMs = startMs;
-      }
-    }
-
-    void closeExclusionAt(int endMs) {
-      final startMs = openExcludedStartMs;
-      if (startMs == null) return;
-      if (endMs > startMs) {
-        excluded.add(ExcludedRecognitionRange(
-          startMs: startMs,
-          endMs: endMs,
-        ));
-      }
-      openExcludedStartMs = null;
-    }
-
+    final session = startLiveSession(scriptTokens: scriptTokens);
     for (final segment in segments) {
       for (final word in segment.words) {
-        if (word.timestampMs < 0 || word.timestampMs > mediaDurationMs) {
-          throw RangeError(
-            'Recognition timestamp ${word.timestampMs} is outside the source recording.',
-          );
-        }
-
-        if (cursor >= scriptTokens.length) {
-          if (!skippingRejectedAttempt) {
-            rejected++;
-            skippingRejectedAttempt = true;
-          }
-          openExclusion(word.timestampMs);
-          continue;
-        }
-
-        final line = _matcher.matchNextLine(
-          transcript: '',
-          tokens: scriptTokens,
-          currentIndex: cursor,
-          isFinal: false,
-        );
-        final expected = line.expectedWords;
-        if (expected.isEmpty) {
-          throw StateError('The current script line contains no matchable words.');
-        }
-
-        final normalizedWord = TextNormalizer.clean(word.text);
-        if (normalizedWord.isEmpty) continue;
-
-        // After a rejected attempt, ignore its remaining words until a new
-        // attempt visibly begins with the first word of the current script line.
-        if (skippingRejectedAttempt && pending.isEmpty) {
-          if (normalizedWord != expected.first) {
-            openExclusion(word.timestampMs);
-            continue;
-          }
-          skippingRejectedAttempt = false;
-        }
-
-        pending.add(TimedRecognitionWord(
-          text: normalizedWord,
-          timestampMs: word.timestampMs,
-        ));
-
-        final actual = pending
-            .map((item) => TextNormalizer.clean(item.text))
-            .where((item) => item.isNotEmpty)
-            .toList(growable: false);
-
-        final isPrefix = actual.length <= expected.length &&
-            actual.asMap().entries.every(
-                  (entry) => entry.value == expected[entry.key],
-                );
-
-        if (isPrefix && actual.length < expected.length) {
-          continue;
-        }
-
-        if (isPrefix && actual.length == expected.length) {
-          final startMs = pending.first.timestampMs;
-          final endMs = (pending.last.timestampMs + _lastWordTailMs)
-              .clamp(0, mediaDurationMs)
-              .toInt();
-          if (startMs >= 0 && endMs > startMs) {
-            // Any earlier wrong attempt is excluded all the way up to this
-            // verified retry. This may shorten pre-roll, but cannot retain the
-            // unbounded tail of rejected speech.
-            closeExclusionAt(startMs);
-            accepted.add(AcceptedLineTiming(
-              lineIndex: line.lineStartIndex,
-              startMs: startMs,
-              endMs: endMs,
-            ));
-            cursor = line.lineEndIndex;
-            pending.clear();
-            skippingRejectedAttempt = false;
-          } else {
-            rejected++;
-            openExclusion(startMs);
-            pending.clear();
-            skippingRejectedAttempt = true;
-          }
-          continue;
-        }
-
-        // A changed, reordered or extra word rejects the current whole-line
-        // attempt. Do not advance the script cursor or accept partial words.
-        rejected++;
-        openExclusion(pending.first.timestampMs);
-        pending.clear();
-        skippingRejectedAttempt = true;
+        session.addWord(word);
       }
     }
-
-    final pendingCount = pending.length;
-    if (pending.isNotEmpty) {
-      openExclusion(pending.first.timestampMs);
-    }
-    closeExclusionAt(mediaDurationMs);
-
-    return MatchedLineAlignmentResult(
-      acceptedLines: List.unmodifiable(accepted),
-      excludedRanges: List.unmodifiable(excluded),
-      rejectedAttemptCount: rejected,
-      pendingWordCount: pendingCount,
-    );
+    return session.finish(mediaDurationMs: mediaDurationMs);
   }
 }

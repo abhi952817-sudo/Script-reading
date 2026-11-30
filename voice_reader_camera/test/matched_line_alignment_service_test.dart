@@ -161,4 +161,93 @@ void main() {
       throwsRangeError,
     );
   });
+
+
+  test('live session emits an accepted line as soon as its last word arrives', () {
+    final session = aligner.startLiveSession(
+      scriptTokens: loader.parseFromString('first line\\nsecond line'),
+    );
+
+    final first = session.addWord(
+      const TimedRecognitionWord(text: 'first', timestampMs: 100),
+    );
+    expect(first.acceptedLine, isNull);
+    expect(first.pendingWordCount, 1);
+    expect(first.acceptedLineCount, 0);
+
+    final second = session.addWord(
+      const TimedRecognitionWord(text: 'line', timestampMs: 350),
+    );
+    expect(second.acceptedLine, isNotNull);
+    expect(second.acceptedLine!.lineIndex, 0);
+    expect(second.acceptedLine!.startMs, 100);
+    expect(second.acceptedLine!.endMs, 850);
+    expect(second.acceptedLineCount, 1);
+    expect(second.isComplete, isFalse);
+    expect(session.currentScriptIndex, 2);
+
+    final result = session.finish(mediaDurationMs: 1000);
+    expect(result.acceptedLines, hasLength(1));
+    expect(result.acceptedLines.single.endMs, 850);
+  });
+
+  test('live session rejects a mismatch immediately and accepts a later retry', () {
+    final session = aligner.startLiveSession(
+      scriptTokens: loader.parseFromString('correct line'),
+    );
+
+    session.addWord(
+      const TimedRecognitionWord(text: 'correct', timestampMs: 100),
+    );
+    final rejected = session.addWord(
+      const TimedRecognitionWord(text: 'wrong', timestampMs: 300),
+    );
+    expect(rejected.rejectedAttempt, isTrue);
+    expect(rejected.acceptedLineCount, 0);
+    expect(rejected.pendingWordCount, 0);
+
+    session.addWord(
+      const TimedRecognitionWord(text: 'correct', timestampMs: 1500),
+    );
+    final accepted = session.addWord(
+      const TimedRecognitionWord(text: 'line', timestampMs: 1800),
+    );
+    expect(accepted.acceptedLine, isNotNull);
+    expect(accepted.acceptedLine!.startMs, 1500);
+
+    final result = session.finish(mediaDurationMs: 3000);
+    expect(result.acceptedLines, hasLength(1));
+    expect(result.rejectedAttemptCount, 1);
+    expect(result.excludedRanges.single.startMs, 100);
+    expect(result.excludedRanges.single.endMs, 1500);
+  });
+
+  test('live session rejects non-chronological recognition timestamps', () {
+    final session = aligner.startLiveSession(
+      scriptTokens: loader.parseFromString('one two'),
+    );
+    session.addWord(
+      const TimedRecognitionWord(text: 'one', timestampMs: 500),
+    );
+    expect(
+      () => session.addWord(
+        const TimedRecognitionWord(text: 'two', timestampMs: 400),
+      ),
+      throwsRangeError,
+    );
+  });
+
+  test('live session cannot accept words after it is finalized', () {
+    final session = aligner.startLiveSession(
+      scriptTokens: loader.parseFromString('one two'),
+    );
+    session.finish(mediaDurationMs: 1000);
+    expect(
+      () => session.addWord(
+        const TimedRecognitionWord(text: 'one', timestampMs: 100),
+      ),
+      throwsStateError,
+    );
+  });
+
 }
