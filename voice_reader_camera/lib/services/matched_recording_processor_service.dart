@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 
 import '../models/reader_settings.dart';
-import '../models/script_token.dart';
 import 'matched_clip_planner.dart';
 import 'script_loader_service.dart';
 import 'strict_line_matcher_service.dart';
@@ -172,8 +171,8 @@ class MatchedRecordingProcessorService {
       preRollMs: preRollMs,
       postRollMs: postRollMs,
     ).map((window) => <String, Object>{
-      'startMs': window.startMs.clamp(0, durationMs),
-      'endMs': window.endMs.clamp(0, durationMs),
+      'startMs': window.startMs.clamp(0, durationMs).toInt(),
+      'endMs': window.endMs.clamp(0, durationMs).toInt(),
     }).where((window) => (window['endMs'] as int) > (window['startMs'] as int))
       .toList(growable: false);
     if (windows.isEmpty) return null;
