@@ -303,6 +303,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _openRecordings() async {
+    if (_sessionController.isRecording) {
+      _sessionController.setStatusMessage(
+        'Stop recording and wait for the video to save before opening recordings',
+      );
+      return;
+    }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => const SavedRecordingsScreen(),
