@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioFormat
 import android.media.AudioRecord
+import android.media.AudioTimestamp
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
@@ -264,7 +265,7 @@ class LiveMatchedAudioEngine(
             if (audioRecorder.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
                 throw IllegalStateException("The microphone did not enter the recording state.")
             }
-            session.audioStartNanos = SystemClock.elapsedRealtimeNanos()
+            session.audioStartNanos = readAudioStreamOriginNanos(audioRecorder, CAPTURE_RATE)
             session.captureThread = Thread({ captureAudio(session) }, "live-audio-capture").apply { start() }
 
             synchronized(stateLock) { active = session }
@@ -350,6 +351,28 @@ class LiveMatchedAudioEngine(
                 }
             }
         }, "live-audio-finalize").start()
+    }
+
+    private fun readAudioStreamOriginNanos(
+        recorder: AudioRecord,
+        sampleRate: Int,
+    ): Long {
+        val timestamp = AudioTimestamp()
+        repeat(20) {
+            val status = recorder.getTimestamp(timestamp, AudioTimestamp.TIMEBASE_BOOTTIME)
+            if (status == AudioRecord.SUCCESS && timestamp.framePosition >= 0L &&
+                timestamp.nanoTime > 0L
+            ) {
+                val elapsedFramesNanos =
+                    timestamp.framePosition * 1_000_000_000L / sampleRate
+                val originNanos = timestamp.nanoTime - elapsedFramesNanos
+                if (originNanos > 0L) return originNanos
+            }
+            Thread.sleep(10L)
+        }
+        throw IllegalStateException(
+            "AudioRecord did not provide a BOOTTIME frame timestamp. Strict Live capture stopped to avoid unsynchronized audio/video.",
+        )
     }
 
     fun monotonicTimeNanos(): Long = SystemClock.elapsedRealtimeNanos()
