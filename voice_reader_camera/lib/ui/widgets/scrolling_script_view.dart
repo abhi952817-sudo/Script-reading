@@ -21,6 +21,18 @@ class ScrollingScriptView extends StatefulWidget {
   State<ScrollingScriptView> createState() => _ScrollingScriptViewState();
 }
 
+class _NormalLine {
+  const _NormalLine({
+    required this.start,
+    required this.end,
+    this.blankRowsBefore = 0,
+  });
+
+  final int start;
+  final int end;
+  final int blankRowsBefore;
+}
+
 class _FocusLine {
   const _FocusLine({
     required this.start,
@@ -390,35 +402,77 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
             MediaQuery.textScalerOf(context).scale(widget.settings.fontSize);
         final start = chunkIndex * _normalChunkSize;
         final end = (start + _normalChunkSize).clamp(0, widget.tokens.length);
+
+        final lines = <_NormalLine>[];
+        var lineStart = start;
+        var blankRowsBefore = widget.tokens[start].lineBreaksBefore > 0
+            ? widget.tokens[start].lineBreaksBefore - 1
+            : 0;
+
+        for (var i = start + 1; i < end; i++) {
+          final token = widget.tokens[i];
+          if (token.lineBreaksBefore > 0) {
+            lines.add(
+              _NormalLine(
+                start: lineStart,
+                end: i,
+                blankRowsBefore: blankRowsBefore,
+              ),
+            );
+            lineStart = i;
+            blankRowsBefore = token.lineBreaksBefore - 1;
+          }
+        }
+        lines.add(
+          _NormalLine(
+            start: lineStart,
+            end: end,
+            blankRowsBefore: blankRowsBefore,
+          ),
+        );
+
         return Padding(
           key: _normalChunkKeys[chunkIndex],
           padding: const EdgeInsets.only(bottom: 12),
           child: LayoutBuilder(
             builder: (context, constraints) {
               final children = <Widget>[];
-              for (var i = start; i < end; i++) {
-                final token = widget.tokens[i];
-                if (token.lineBreaksBefore > 0) {
+              for (var lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+                final line = lines[lineIndex];
+                if (lineIndex > 0) {
+                  children.add(const SizedBox(height: 8));
+                }
+                if (line.blankRowsBefore > 0) {
                   children.add(
                     SizedBox(
-                      width: constraints.maxWidth,
-                      height: (token.lineBreaksBefore - 1) *
-                          effectiveFontSize * widget.settings.lineHeight,
+                      height: line.blankRowsBefore *
+                          effectiveFontSize *
+                          widget.settings.lineHeight,
                     ),
                   );
                 }
                 children.add(
-                  _wordWidget(
-                    token,
-                    fontSize: widget.settings.fontSize,
-                    maxWidth: (constraints.maxWidth - 8)
-                        .clamp(1.0, double.infinity)
-                        .toDouble(),
-                    focusStyle: false,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (var i = line.start; i < line.end; i++)
+                        _wordWidget(
+                          widget.tokens[i],
+                          fontSize: widget.settings.fontSize,
+                          maxWidth: (constraints.maxWidth - 8)
+                              .clamp(1.0, double.infinity)
+                              .toDouble(),
+                          focusStyle: false,
+                        ),
+                    ],
                   ),
                 );
               }
-              return Wrap(spacing: 8, runSpacing: 8, children: children);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: children,
+              );
             },
           ),
         );
