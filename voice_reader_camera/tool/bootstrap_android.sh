@@ -292,6 +292,7 @@ native_dir="android/app/src/main/kotlin/com/voicereader/voice_reader_camera"
 mkdir -p "$native_dir"
 cp "tool/android/MatchedRecordingProcessor.kt" "$native_dir/MatchedRecordingProcessor.kt"
 cp "tool/android/LiveMatchedAudioEngine.kt" "$native_dir/LiveMatchedAudioEngine.kt"
+cp "tool/android/LiveCamera2SegmentEngine.kt" "$native_dir/LiveCamera2SegmentEngine.kt"
 
 python3 - <<'PY'
 from pathlib import Path
@@ -310,7 +311,9 @@ if "MatchedRecordingProcessor(applicationContext)" not in content:
         property_anchor
         + "\n    private val matchedRecordingProcessor by lazy { MatchedRecordingProcessor(applicationContext) }"
         + "\n    private var liveAudioEventSink: io.flutter.plugin.common.EventChannel.EventSink? = null"
-        + "\n    private val liveAudioEngine by lazy { LiveMatchedAudioEngine(applicationContext) { event -> runOnUiThread { liveAudioEventSink?.success(event) } } }",
+        + "\n    private val liveAudioEngine by lazy { LiveMatchedAudioEngine(applicationContext) { event -> runOnUiThread { liveAudioEventSink?.success(event) } } }"
+        + "\n    private var liveCamera2EventSink: io.flutter.plugin.common.EventChannel.EventSink? = null"
+        + "\n    private var liveCamera2Engine: LiveCamera2SegmentEngine? = null",
         1,
     )
 
@@ -401,6 +404,91 @@ channel_replacement = """                exportFilteredVideo(inputPath, outputPa
                 else -> result.notImplemented()
             }
         }
+
+        liveCamera2Engine = LiveCamera2SegmentEngine(
+            this,
+            flutterEngine.renderer,
+        ) { event ->
+            runOnUiThread { liveCamera2EventSink?.success(event) }
+        }
+
+        io.flutter.plugin.common.EventChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.voicereader/live_camera2_events"
+        ).setStreamHandler(object : io.flutter.plugin.common.EventChannel.StreamHandler {
+            override fun onListen(arguments: Any?, events: io.flutter.plugin.common.EventChannel.EventSink?) {
+                liveCamera2EventSink = events
+            }
+            override fun onCancel(arguments: Any?) {
+                liveCamera2EventSink = null
+            }
+        })
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.voicereader/live_camera2"
+        ).setMethodCallHandler { call, result ->
+            val engine = liveCamera2Engine
+            when (call.method) {
+                "startRecording" -> {
+                    val front = call.argument<Boolean>("useFrontCamera") ?: false
+                    val directory = call.argument<String>("segmentsDirectory")
+                    val retain = call.argument<Boolean>("retainOriginal") ?: true
+                    val ring = call.argument<Number>("ringBufferMs")?.toInt() ?: 20000
+                    if (directory.isNullOrBlank()) {
+                        result.error("INVALID_ARGUMENT", "A private segment directory is required.", null)
+                    } else if (engine == null) {
+                        result.error("CAMERA2_UNAVAILABLE", "Camera2 engine is not initialized.", null)
+                    } else {
+                        engine.startRecording(front, directory, retain, ring, result)
+                    }
+                }
+                "commitWindow" -> {
+                    val start = call.argument<Number>("startMs")?.toLong()
+                    val end = call.argument<Number>("endMs")?.toLong()
+                    if (start == null || end == null) {
+                        result.error("INVALID_ARGUMENT", "Accepted clip window start and end are required.", null)
+                    } else if (engine == null) {
+                        result.error("CAMERA2_UNAVAILABLE", "Camera2 engine is not initialized.", null)
+                    } else {
+                        engine.commitWindow(start, end, result)
+                    }
+                }
+                "setZoomLevel" -> {
+                    val level = call.argument<Number>("level")?.toDouble()
+                    if (level == null) result.error("INVALID_ARGUMENT", "Zoom level is required.", null)
+                    else if (engine == null) result.error("CAMERA2_UNAVAILABLE", "Camera2 engine is not initialized.", null)
+                    else engine.setZoomLevel(level, result)
+                }
+                "setExposureOffset" -> {
+                    val ev = call.argument<Number>("ev")?.toDouble()
+                    if (ev == null) result.error("INVALID_ARGUMENT", "Exposure EV is required.", null)
+                    else if (engine == null) result.error("CAMERA2_UNAVAILABLE", "Camera2 engine is not initialized.", null)
+                    else engine.setExposureOffset(ev, result)
+                }
+                "focusAndExposeAt" -> {
+                    val x = call.argument<Number>("x")?.toDouble()
+                    val y = call.argument<Number>("y")?.toDouble()
+                    if (x == null || y == null) result.error("INVALID_ARGUMENT", "Focus coordinates are required.", null)
+                    else if (engine == null) result.error("CAMERA2_UNAVAILABLE", "Camera2 engine is not initialized.", null)
+                    else engine.focusAndExposeAt(x, y, result)
+                }
+                "setTorchEnabled" -> {
+                    val enabled = call.argument<Boolean>("enabled") ?: false
+                    if (engine == null) result.error("CAMERA2_UNAVAILABLE", "Camera2 engine is not initialized.", null)
+                    else engine.setTorchEnabled(enabled, result)
+                }
+                "stopRecording" -> {
+                    if (engine == null) result.error("CAMERA2_UNAVAILABLE", "Camera2 engine is not initialized.", null)
+                    else engine.stopRecording(result)
+                }
+                "abortRecording" -> {
+                    engine?.close()
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
     }
 
     @OptIn(UnstableApi::class)
@@ -411,7 +499,7 @@ content = content.replace(channel_anchor, channel_replacement, 1)
 if "override fun onDestroy()" not in content:
     content = content.replace(
         "    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {",
-        "    override fun onDestroy() {\n        try { liveAudioEngine.close() } catch (_: Exception) {}\n        super.onDestroy()\n    }\n\n    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {",
+        "    override fun onDestroy() {\n        try { liveAudioEngine.close() } catch (_: Exception) {}\n        try { liveCamera2Engine?.close() } catch (_: Exception) {}\n        liveCamera2Engine = null\n        super.onDestroy()\n    }\n\n    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {",
         1,
     )
     main_activity.write_text(content)
