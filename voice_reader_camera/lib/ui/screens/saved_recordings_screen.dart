@@ -106,6 +106,15 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
     }
   }
 
+  Future<void> _playAudio(File file) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AudioPlaybackScreen(file: file),
+      ),
+    );
+    if (mounted) await _loadRecordings();
+  }
+
   Future<void> _playRecording(File file) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -179,7 +188,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 subtitle: Text(details),
-                                onTap: isAudio ? () => _shareRecording(file) : () => _playRecording(file),
+                                onTap: isAudio ? () => _playAudio(file) : () => _playRecording(file),
                                 trailing: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -201,6 +210,140 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
                         },
                       ),
                     ),
+    );
+  }
+}
+
+class AudioPlaybackScreen extends StatefulWidget {
+  const AudioPlaybackScreen({super.key, required this.file});
+
+  final File file;
+
+  @override
+  State<AudioPlaybackScreen> createState() => _AudioPlaybackScreenState();
+}
+
+class _AudioPlaybackScreenState extends State<AudioPlaybackScreen> {
+  late final VideoPlayerController _controller;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = VideoPlayerController.file(widget.file);
+    _controller.addListener(_onChanged);
+    _controller.initialize().then((_) {
+      if (mounted) setState(() {});
+    }).catchError((Object error) {
+      if (mounted) setState(() => _error = 'Audio could not be opened: $error');
+    });
+  }
+
+  void _onChanged() {
+    if (mounted) setState(() {});
+  }
+
+  String _formatTime(Duration duration) {
+    final hours = duration.inHours;
+    final minutes = duration.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final seconds = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return hours > 0 ? '$hours:$minutes:$seconds' : '$minutes:$seconds';
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onChanged);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final initialized = _controller.value.isInitialized;
+    final duration = initialized ? _controller.value.duration : Duration.zero;
+    final position = initialized ? _controller.value.position : Duration.zero;
+    final maxMs = duration.inMilliseconds.toDouble();
+    final currentMs = position.inMilliseconds
+        .clamp(0, duration.inMilliseconds)
+        .toDouble();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Clean Audio'),
+        actions: [
+          IconButton(
+            tooltip: 'Share clean audio',
+            onPressed: () => SharePlus.instance.share(
+              ShareParams(
+                files: [XFile(widget.file.path)],
+                subject: 'Voice Reader clean audio',
+                title: 'Share clean audio',
+              ),
+            ),
+            icon: const Icon(Icons.share_outlined),
+          ),
+        ],
+      ),
+      body: Center(
+        child: _error != null
+            ? Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(_error!, textAlign: TextAlign.center),
+              )
+            : !initialized
+                ? const CircularProgressIndicator()
+                : Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.graphic_eq, size: 76),
+                        const SizedBox(height: 16),
+                        Text(
+                          widget.file.uri.pathSegments.last,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 24),
+                        Slider(
+                          min: 0,
+                          max: maxMs > 0 ? maxMs : 1,
+                          value: currentMs.clamp(0, maxMs > 0 ? maxMs : 1).toDouble(),
+                          onChanged: (value) => _controller.seekTo(
+                            Duration(milliseconds: value.round()),
+                          ),
+                        ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(_formatTime(position)),
+                            Text(_formatTime(duration)),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        IconButton.filled(
+                          iconSize: 38,
+                          onPressed: () {
+                            if (_controller.value.isPlaying) {
+                              _controller.pause();
+                            } else {
+                              if (_controller.value.position >= duration) {
+                                _controller.seekTo(Duration.zero);
+                              }
+                              _controller.play();
+                            }
+                          },
+                          icon: Icon(
+                            _controller.value.isPlaying
+                                ? Icons.pause
+                                : Icons.play_arrow,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+      ),
     );
   }
 }
