@@ -30,9 +30,6 @@ class SpeechControllerService {
     return const {
       'error_no_match',
       'error_speech_timeout',
-      'error_network_timeout',
-      'error_server_disconnected',
-      'error_busy',
     }.any(message.contains);
   }
 
