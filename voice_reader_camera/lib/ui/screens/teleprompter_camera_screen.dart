@@ -49,6 +49,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     _cameraInitializing = true;
     try {
       final permission = await Permission.camera.request();
+      if (!mounted) return;
       if (!permission.isGranted) {
         _sessionController.setStatusMessage('Camera permission is required for preview and recording');
         return;
@@ -182,8 +183,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       return;
     }
 
-    if (!await _requestMicrophonePermission()) return;
-    _sessionController.setListeningState(true, status: 'Starting offline voice recognition...');
+    if (!await _requestMicrophonePermission() || !mounted) return;
+    _sessionController.setListeningState(
+      true,
+      status: _sessionController.settings.allowNetworkRecognition
+          ? 'Starting voice recognition (network allowed)...'
+          : 'Starting on-device voice recognition...',
+    );
     final started = await _startSpeechListening();
     if (!started && mounted) {
       _sessionController.setListeningState(
@@ -211,13 +217,17 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       return;
     }
 
-    if (!await _requestMicrophonePermission()) return;
+    if (!await _requestMicrophonePermission() || !mounted) return;
     try {
       // Enable microphone capture only after the user explicitly grants permission.
       await _cameraService.initCamera(
         useFrontCamera: _sessionController.settings.isFrontCamera,
         enableAudio: true,
       );
+      if (!mounted) {
+        await _cameraService.dispose();
+        return;
+      }
       await _cameraService.startVideoRecording();
       if (_cameraService.isRecordingVideo) {
         _sessionController.setRecordingState(true, status: 'Recording video + audio...');
