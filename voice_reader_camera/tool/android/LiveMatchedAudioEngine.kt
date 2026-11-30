@@ -413,6 +413,55 @@ class LiveMatchedAudioEngine(
         }
     }
 
+    private fun cleanupSessionAfterFailure(
+        session: Session,
+        reason: String,
+        result: MethodChannel.Result?,
+    ) {
+        session.running.set(false)
+        try { session.recorder.stop() } catch (_: Exception) {}
+        try { session.recognizer.cancel() } catch (_: Exception) {}
+        session.speechQueue.clear()
+        session.speechQueue.offer(session.speechEnd)
+        try { session.writePipe.close() } catch (_: Exception) {}
+
+        Thread({
+            try { session.captureThread?.join(5_000L) } catch (_: Exception) {}
+            try { session.pipeThread?.join(3_000L) } catch (_: Exception) {}
+            session.captureThread?.interrupt()
+            session.pipeThread?.interrupt()
+
+            if (session.captureThread?.isAlive != true &&
+                session.captureResourcesReleased.compareAndSet(false, true)
+            ) {
+                try { session.recorder.release() } catch (_: Exception) {}
+                try { session.encoder.stop() } catch (_: Exception) {}
+                try { session.encoder.release() } catch (_: Exception) {}
+                try { session.muxer?.stop() } catch (_: Exception) {}
+                try { session.muxer?.release() } catch (_: Exception) {}
+                session.muxer = null
+            }
+
+            synchronized(stateLock) {
+                if (active === session) active = null
+            }
+            mainHandler.post {
+                try { session.recognizer.destroy() } catch (_: Exception) {}
+                try { session.readPipe.close() } catch (_: Exception) {}
+                try { session.writePipe.close() } catch (_: Exception) {}
+                // Keep any partial AAC source. It may be the only remaining
+                // recovery media if the encoder had already written samples.
+                result?.error(
+                    "LIVE_AUDIO_STOP_FAILED",
+                    reason + (if (session.audioPath.isFile && session.audioPath.length() > 0L)
+                        " Partial audio was preserved at " + session.audioPath.absolutePath
+                        else ""),
+                    null,
+                )
+            }
+        }, "live-audio-failure-cleanup").start()
+    }
+
     fun stop(result: MethodChannel.Result) {
         val session = synchronized(stateLock) { active }
         if (session == null) {
@@ -466,10 +515,11 @@ class LiveMatchedAudioEngine(
                     }
                 }
             } catch (failure: Exception) {
-                mainHandler.post {
-                    synchronized(stateLock) { if (active === session) active = null }
-                    result.error("LIVE_AUDIO_STOP_FAILED", failure.message ?: "Could not finalize live audio.", null)
-                }
+                cleanupSessionAfterFailure(
+                    session,
+                    failure.message ?: "Could not finalize live audio.",
+                    result,
+                )
             }
         }, "live-audio-finalize").start()
     }
@@ -662,13 +712,11 @@ class LiveMatchedAudioEngine(
 
     override fun close() {
         val session = synchronized(stateLock) { active } ?: return
-        session.running.set(false)
-        try { session.recorder.stop() } catch (_: Exception) {}
-        try { session.recognizer.cancel() } catch (_: Exception) {}
-        try { session.recognizer.destroy() } catch (_: Exception) {}
-        try { session.readPipe.close() } catch (_: Exception) {}
-        try { session.writePipe.close() } catch (_: Exception) {}
-        synchronized(stateLock) { active = null }
+        cleanupSessionAfterFailure(
+            session,
+            "The Android recording Activity closed before live capture could finish normally.",
+            null,
+        )
     }
 
     private companion object {

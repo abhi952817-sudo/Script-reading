@@ -28,6 +28,7 @@ import io.flutter.plugin.common.MethodChannel
 import io.flutter.view.TextureRegistry
 import java.io.File
 import java.nio.ByteBuffer
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 import kotlin.math.max
@@ -66,6 +67,7 @@ class LiveCamera2SegmentEngine(
     private var drainRunning = AtomicBoolean(false)
     @Volatile private var drainError: String? = null
     private val encoderEosSignaled = AtomicBoolean(false)
+    private val startupCleanupInProgress = AtomicBoolean(false)
     private var segmentDirectory: File? = null
     private var keepOriginal = true
     private var ringBufferMs = DEFAULT_RING_BUFFER_MS
@@ -198,11 +200,9 @@ class LiveCamera2SegmentEngine(
             configureEncoder()
             openCamera(result)
         } catch (failure: Exception) {
-            releaseResources(deleteUncommitted = true)
-            result.error(
-                "CAMERA2_START_FAILED",
+            failStart(
+                result,
                 failure.message ?: "Could not start the native Camera2 recording pipeline.",
-                null,
             )
         }
     }
@@ -235,6 +235,8 @@ class LiveCamera2SegmentEngine(
         sensorToElapsedOffsetsNanos.clear()
         pendingStartResult = null
         startResultSent = false
+        startupCleanupInProgress.set(false)
+        encoderEosSignaled.set(false)
     }
 
     private fun selectCamera(front: Boolean): Pair<String, CameraCharacteristics> {
@@ -341,10 +343,10 @@ class LiveCamera2SegmentEngine(
             if (Build.VERSION.SDK_INT >= 29) setInteger(MediaFormat.KEY_MAX_B_FRAMES, 0)
         }
         val videoEncoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+        encoder = videoEncoder
         videoEncoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
         encoderSurface = videoEncoder.createInputSurface()
         videoEncoder.start()
-        encoder = videoEncoder
         drainRunning.set(true)
         drainThread = Thread({ drainEncoderLoop(videoEncoder) }, "strict-video-encoder").apply { start() }
     }
@@ -1024,15 +1026,71 @@ class LiveCamera2SegmentEngine(
     }
 
     private fun failStart(result: MethodChannel.Result, message: String) {
-        mainHandler.post {
-            synchronized(segmentLock) {
-                if (startResultSent) return@post
-                startResultSent = true
-                pendingStartResult = null
+        synchronized(segmentLock) {
+            if (startResultSent || !startupCleanupInProgress.compareAndSet(false, true)) {
+                return
             }
-            releaseResources(deleteUncommitted = true)
-            result.error("CAMERA2_CONFIGURATION_FAILED", message, null)
+            startResultSent = true
+            pendingStartResult = null
+            recording = false
+            active = false
+            drainError = drainError ?: message
         }
+
+        Thread({
+            try {
+                val cameraClosed = CountDownLatch(1)
+                val handler = cameraHandler
+                if (handler != null) {
+                    handler.post {
+                        try { captureSession?.stopRepeating() } catch (_: Exception) {}
+                        try { captureSession?.abortCaptures() } catch (_: Exception) {}
+                        try { captureSession?.close() } catch (_: Exception) {}
+                        captureSession = null
+                        try { cameraDevice?.close() } catch (_: Exception) {}
+                        cameraDevice = null
+                        cameraClosed.countDown()
+                    }
+                    cameraClosed.await(CAMERA_FAILURE_CLEANUP_TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
+                }
+
+                if (drainRunning.get() && encoderEosSignaled.compareAndSet(false, true)) {
+                    try { encoder?.signalEndOfInputStream() } catch (failure: Exception) {
+                        drainError = drainError ?: failure.message
+                        drainRunning.set(false)
+                    }
+                }
+                drainThread?.join(ENCODER_STOP_TIMEOUT_MS)
+                if (drainThread?.isAlive == true) {
+                    drainRunning.set(false)
+                    drainThread?.interrupt()
+                    drainThread?.join(CAMERA_FAILURE_CLEANUP_TIMEOUT_MS)
+                }
+
+                // Preserve every valid segment written before the startup/runtime
+                // failure. Do not prune or delete user-recoverable camera data here.
+                synchronized(segmentLock) {
+                    val base = basePresentationTimeUs ?: lastPresentationTimeUs
+                    val endOffset = (lastPresentationTimeUs - base + FRAME_DURATION_US).coerceAtLeast(1L)
+                    try { closeCurrentSegment(endOffset) } catch (failure: Exception) {
+                        drainError = drainError ?: failure.message
+                    }
+                }
+                releaseResources(deleteUncommitted = false)
+            } catch (failure: Exception) {
+                drainError = drainError ?: failure.message
+                // Keep segment files on disk even when native cleanup is incomplete.
+                releaseResources(deleteUncommitted = false)
+            } finally {
+                mainHandler.post {
+                    result.error(
+                        "CAMERA2_CONFIGURATION_FAILED",
+                        message + (drainError?.let { " Recovery detail: $it" } ?: ""),
+                        null,
+                    )
+                }
+            }
+        }, "strict-camera2-start-failure-cleanup").start()
     }
 
     private fun releaseResources(deleteUncommitted: Boolean) {
@@ -1105,6 +1163,7 @@ class LiveCamera2SegmentEngine(
         const val FRAME_DURATION_US = 1_000_000L / TARGET_FRAME_RATE
         const val ENCODER_DRAIN_TIMEOUT_US = 10_000L
         const val ENCODER_STOP_TIMEOUT_MS = 20_000L
+        const val CAMERA_FAILURE_CLEANUP_TIMEOUT_MS = 5_000L
         const val MIN_FREE_STORAGE_BYTES = 512L * 1024L * 1024L
         const val STORAGE_WARNING_BYTES = 2L * 1024L * 1024L * 1024L
         const val MIN_RING_BUFFER_MS = 10_000
