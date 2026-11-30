@@ -64,11 +64,7 @@ class LiveMatchedLineAlignmentSession {
     required List<ScriptToken> scriptTokens,
     StrictLineMatcherService matcher = const StrictLineMatcherService(),
   })  : _scriptTokens = List.unmodifiable(scriptTokens),
-        _matcher = matcher {
-    if (_scriptTokens.isEmpty) {
-      throw ArgumentError.value(scriptTokens, 'scriptTokens', 'Script is empty.');
-    }
-  }
+        _matcher = matcher;
 
   final List<ScriptToken> _scriptTokens;
   final StrictLineMatcherService _matcher;
