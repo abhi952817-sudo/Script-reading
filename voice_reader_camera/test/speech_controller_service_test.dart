@@ -35,7 +35,7 @@ void main() {
       );
     });
 
-    test('does not silently switch to a different language', () {
+    test('does not silently switch to a different language in on-device mode', () {
       expect(
         SpeechLocaleResolver.resolve(
           preferredLocaleId: 'hi_IN',
@@ -45,7 +45,29 @@ void main() {
       );
     });
 
-    test('returns null when the provider exposes no locales', () {
+    test('keeps the requested locale for network mode when the on-device list omits its language', () {
+      expect(
+        SpeechLocaleResolver.resolve(
+          preferredLocaleId: 'hi_IN',
+          availableLocaleIds: ['en_US', 'fr_FR'],
+          allowUnlistedPreferredLocale: true,
+        ),
+        'hi_IN',
+      );
+    });
+
+    test('keeps the requested locale for network mode when locale enumeration is empty', () {
+      expect(
+        SpeechLocaleResolver.resolve(
+          preferredLocaleId: 'en_IN',
+          availableLocaleIds: [],
+          allowUnlistedPreferredLocale: true,
+        ),
+        'en_IN',
+      );
+    });
+
+    test('requires an advertised locale in on-device mode when enumeration is empty', () {
       expect(
         SpeechLocaleResolver.resolve(
           preferredLocaleId: 'hi_IN',
@@ -54,22 +76,33 @@ void main() {
         isNull,
       );
     });
+
+    test('rejects a blank preferred locale', () {
+      expect(
+        SpeechLocaleResolver.resolve(
+          preferredLocaleId: ' ',
+          availableLocaleIds: ['hi_IN'],
+        ),
+        isNull,
+      );
+    });
   });
 
-  group('Speech session status normalization', () {
-    test('recognizes terminal statuses without case or separator sensitivity', () {
-      expect(SpeechControllerService.isSessionEndedStatus('done'), isTrue);
-      expect(SpeechControllerService.isSessionEndedStatus('DONE'), isTrue);
-      expect(SpeechControllerService.isSessionEndedStatus('notListening'), isTrue);
-      expect(SpeechControllerService.isSessionEndedStatus('not_listening'), isTrue);
-      expect(SpeechControllerService.isSessionEndedStatus('session-ended'), isTrue);
-      expect(SpeechControllerService.isSessionEndedStatus('completed'), isTrue);
+  group('Speech session completion status', () {
+    test('recognizes the plugin completion status after final results', () {
+      expect(SpeechControllerService.isSessionCompletedStatus('done'), isTrue);
+      expect(SpeechControllerService.isSessionCompletedStatus('DONE'), isTrue);
     });
 
-    test('does not treat active or transient statuses as terminal', () {
-      expect(SpeechControllerService.isSessionEndedStatus('listening'), isFalse);
-      expect(SpeechControllerService.isSessionEndedStatus('notListeningNow'), isFalse);
-      expect(SpeechControllerService.isSessionEndedStatus(''), isFalse);
+    test('does not restart on notListening because final results may still be pending', () {
+      expect(SpeechControllerService.isSessionCompletedStatus('notListening'), isFalse);
+      expect(SpeechControllerService.isSessionCompletedStatus('not_listening'), isFalse);
+    });
+
+    test('does not treat active or unrelated statuses as complete', () {
+      expect(SpeechControllerService.isSessionCompletedStatus('listening'), isFalse);
+      expect(SpeechControllerService.isSessionCompletedStatus('completed'), isFalse);
+      expect(SpeechControllerService.isSessionCompletedStatus(''), isFalse);
     });
   });
 }
