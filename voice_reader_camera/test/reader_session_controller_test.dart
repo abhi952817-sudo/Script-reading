@@ -55,7 +55,8 @@ void main() {
     controller.setRecordingState(true);
     controller.onSpeechTranscript('alpha gamma');
 
-    expect(controller.currentIndex, 3);
+    expect(controller.currentIndex, 2);
+    expect(controller.confirmedIndex, 3);
     expect(
       controller.activeSession!.logs.map((entry) => entry.wordIndex).toList(),
       [0, 2],
@@ -70,11 +71,11 @@ void main() {
 
     controller.onSpeechTranscript('नमस्ते', isFinal: false);
     expect(controller.liveTranscript, 'नमस्ते');
-    expect(controller.currentIndex, 1);
+    expect(controller.currentIndex, 0);
     expect(controller.confirmedIndex, 0);
 
     controller.onSpeechTranscript('नमस्ते', isFinal: true);
-    expect(controller.currentIndex, 1);
+    expect(controller.currentIndex, 0);
     expect(controller.confirmedIndex, 1);
     controller.dispose();
   });
@@ -84,10 +85,10 @@ void main() {
     await controller.loadScriptFromText('Welcome to the presentation');
 
     controller.onSpeechTranscript('Welcome to', isFinal: false);
-    expect(controller.currentIndex, 2);
+    expect(controller.currentIndex, 1);
     expect(controller.confirmedIndex, 0);
     controller.onSpeechTranscript('Welcome to the', isFinal: true);
-    expect(controller.currentIndex, 3);
+    expect(controller.currentIndex, 2);
     expect(controller.confirmedIndex, 3);
     controller.dispose();
   });
