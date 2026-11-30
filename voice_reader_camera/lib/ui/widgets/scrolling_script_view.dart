@@ -22,7 +22,10 @@ class ScrollingScriptView extends StatefulWidget {
 
 class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   final ScrollController _scrollController = ScrollController();
+  final ScrollController _focusScrollController = ScrollController();
   List<GlobalKey> _wordKeys = const [];
+  List<GlobalKey> _lineKeys = const [];
+  int? _lastRevealedFocusLine;
 
   void _ensureWordKeys() {
     if (_wordKeys.length != widget.tokens.length) {
@@ -116,9 +119,22 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     }
   }
 
+  void _revealFocusLine(int lineIndex) {
+    if (lineIndex < 0 || lineIndex >= _lineKeys.length) return;
+    final targetContext = _lineKeys[lineIndex].currentContext;
+    if (targetContext == null) return;
+    Scrollable.ensureVisible(
+      targetContext,
+      alignment: 0.5,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOutCubic,
+    );
+  }
+
   @override
   void dispose() {
     _scrollController.dispose();
+    _focusScrollController.dispose();
     super.dispose();
   }
 
@@ -129,10 +145,17 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     final start = _lineStarts[lineIndex];
     final end = _lineEnds[lineIndex];
     final baseSize = widget.settings.fontSize;
+    final currentLine = _lineStarts.lastIndexWhere(
+      (lineStart) => lineStart <= widget.currentIndex,
+    );
+    final distance = (lineIndex - currentLine).abs();
+    final adjacent = distance == 1;
     final style = TextStyle(
-      fontSize: primary ? baseSize : baseSize * 0.58,
+      fontSize: primary ? baseSize : baseSize * (adjacent ? 0.58 : 0.42),
       height: primary ? widget.settings.lineHeight : 1.15,
-      color: primary ? Colors.white : Colors.white.withValues(alpha: 0.32),
+      color: primary
+          ? Colors.white
+          : Colors.white.withValues(alpha: adjacent ? 0.32 : 0.12),
       fontWeight: primary ? FontWeight.w700 : FontWeight.w400,
     );
     final spans = <InlineSpan>[];
@@ -150,11 +173,12 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
       ));
     }
     return GestureDetector(
+      key: _lineKeys.length > lineIndex ? _lineKeys[lineIndex] : null,
       behavior: HitTestBehavior.opaque,
       onTap: () => widget.onTapWord?.call(start),
       child: AnimatedOpacity(
         duration: const Duration(milliseconds: 220),
-        opacity: primary ? 1 : 0.62,
+        opacity: primary ? 1 : (adjacent ? 0.62 : 0.20),
         child: Padding(
           padding: EdgeInsets.symmetric(vertical: primary ? 16 : 9, horizontal: 12),
           child: FittedBox(
@@ -175,33 +199,23 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     final safeCurrentIndex =
         widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt();
     final currentLine = _lineStarts.lastIndexWhere((start) => start <= safeCurrentIndex);
-    return Center(
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 260),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeInCubic,
-        transitionBuilder: (child, animation) => FadeTransition(
-          opacity: animation,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, 0.10),
-              end: Offset.zero,
-            ).animate(animation),
-            child: child,
-          ),
-        ),
-        child: Column(
-          key: ValueKey<int>(currentLine),
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-          if (currentLine > 0)
-            _focusLine(currentLine - 1, primary: false),
-          _focusLine(currentLine, primary: true),
-          if (currentLine + 1 < _lineStarts.length)
-            _focusLine(currentLine + 1, primary: false),
-          ],
-        ),
+    if (_lineKeys.length != _lineStarts.length) {
+      _lineKeys = List<GlobalKey>.generate(_lineStarts.length, (_) => GlobalKey());
+      _lastRevealedFocusLine = null;
+    }
+    if (_lastRevealedFocusLine != currentLine) {
+      _lastRevealedFocusLine = currentLine;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _revealFocusLine(currentLine);
+      });
+    }
+    return ListView.builder(
+      controller: _focusScrollController,
+      padding: const EdgeInsets.symmetric(vertical: 72, horizontal: 12),
+      itemCount: _lineStarts.length,
+      itemBuilder: (context, index) => _focusLine(
+        index,
+        primary: index == currentLine,
       ),
     );
   }
