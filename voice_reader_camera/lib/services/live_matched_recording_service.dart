@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 
 import '../models/script_token.dart';
 import '../utils/text_normalizer.dart';
-import 'matched_clip_planner.dart';
 import 'matched_line_alignment_service.dart';
 
 typedef LiveAlignmentUpdateCallback = void Function(LiveAlignmentUpdate update);
