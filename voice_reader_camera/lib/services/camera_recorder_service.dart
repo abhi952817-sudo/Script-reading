@@ -76,7 +76,8 @@ class CameraRecorderService {
     // Persist and verify the cache output before any filter/export work.
     // The library only lists files from this app-private documents directory.
     final savedFile = await _recordingFileStore.persistRecording(File(video.path));
-    if (filterPreset == CameraFilterPreset.none) return savedFile.path;
+    final destination = savedFile.path;
+    if (filterPreset == CameraFilterPreset.none) return destination;
 
     final filteredPath = '$destination.filtered.mp4';
     final backupPath = '$destination.original.tmp';
