@@ -248,7 +248,7 @@ class SettingsFilterSheet extends StatelessWidget {
                 if (settings.matchedRecordingMode == MatchedRecordingMode.strictMatchedClips) ...[
                   const SizedBox(height: 8),
                   const Text(
-                    'Strict mode checks complete script lines against on-device recognition from the saved recording. It creates matched video and separate clean audio. Word-timing support depends on Android version and the installed speech service; if timing is unavailable, the original recording is kept and matched export is stopped.',
+                    'Strict mode always uses the Android on-device recognizer (no online fallback), then checks complete script lines and creates matched video plus separate clean audio. Word-timing support depends on Android version and the installed speech service; if unavailable, the original recording is kept and matched export is stopped.',
                     style: TextStyle(fontSize: 12),
                   ),
                   const SizedBox(height: 8),
