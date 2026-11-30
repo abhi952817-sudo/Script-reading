@@ -9,6 +9,7 @@ import '../../controllers/reader_session_controller.dart';
 import '../../models/reader_settings.dart';
 import '../../services/camera_recorder_service.dart';
 import '../../services/matched_recording_processor_service.dart';
+import '../../services/live_matched_recording_service.dart';
 import '../../services/speech_controller_service.dart';
 import '../widgets/camera_background_view.dart';
 import '../widgets/scrolling_script_view.dart';
@@ -30,6 +31,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   final CameraRecorderService _cameraService = CameraRecorderService();
   final MatchedRecordingProcessorService _matchedRecordingProcessor =
       MatchedRecordingProcessorService();
+  final LiveMatchedRecordingService _liveMatchedRecordingService =
+      LiveMatchedRecordingService();
   final TextEditingController _pasteController = TextEditingController();
   bool _cameraInitializing = false;
   bool _torchEnabled = false;
@@ -240,6 +243,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
+
   Future<void> _stopAndFinalizeRecording({required bool backgrounded}) async {
     if (_isFinalizingRecording) return;
     _isFinalizingRecording = true;
@@ -250,71 +254,67 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       final strictMode =
           settings.matchedRecordingMode == MatchedRecordingMode.strictMatchedClips;
       String? savedPath;
+      LiveMatchedAudioCaptureResult? liveAudio;
+      Future<LiveMatchedAudioCaptureResult>? stopAudioFuture;
+
+      if (strictMode && _liveMatchedRecordingService.isActive) {
+        // Start native AudioRecord shutdown just before the camera stop request.
+        stopAudioFuture = _liveMatchedRecordingService.stop();
+      }
+
       try {
         savedPath = await _cameraService.stopVideoRecording(
-          // Strict-mode effects apply only to accepted clips, not the source.
           filterPreset: strictMode ? CameraFilterPreset.none : settings.filterPreset,
         );
+        if (stopAudioFuture != null) {
+          liveAudio = await stopAudioFuture;
+        }
         _sessionController.setRecordingState(
           false,
           mediaPath: savedPath,
           status: savedPath == null
               ? 'Recording stopped'
               : (strictMode
-                  ? 'Source saved. Finalizing strict matches and clean audio…'
+                  ? 'Live capture stopped. Synchronizing camera and microphone tracks…'
                   : (_cameraService.lastFilterWarning ?? 'Saved: $savedPath')),
         );
       } catch (error) {
         _sessionController.setRecordingState(
           false,
-          status: 'Could not stop recording safely: $error',
+          mediaPath: savedPath,
+          status: 'Could not safely finalize both recording sources: $error',
         );
         return;
       }
 
       if (!strictMode || savedPath == null) return;
+      if (liveAudio == null) {
+        _sessionController.setStatusMessage(
+          'Live microphone capture was not available. The camera source was preserved at $savedPath; no matched clips were created.',
+        );
+        return;
+      }
+
       try {
-        final matched = await _matchedRecordingProcessor.process(
-          inputPath: savedPath,
-          scriptText: _sessionController.lastScriptText,
-          localeId: settings.localeId,
+        final matched = await _matchedRecordingProcessor.processLive(
+          inputVideoPath: savedPath,
+          audioPath: liveAudio.audioPath,
+          audioOffsetUs: _liveMatchedRecordingService.audioOffsetUs,
+          liveSession: _liveMatchedRecordingService,
           preRollMs: settings.preRollSeconds * 1000,
           postRollMs: settings.postRollSeconds * 1000,
           retainOriginalRecording: settings.retainOriginalRecording,
           filterPreset: settings.filterPreset,
         );
         if (!mounted) return;
-        if (matched == null) {
-          _sessionController.setStatusMessage(
-            'No safe complete-line clip was created. The original recording was kept: $savedPath',
-          );
-          return;
-        }
-        _sessionController.setRecordingState(
-          false,
-          mediaPath: matched.videoPath,
-          status: 'Matched video saved (${matched.acceptedLineCount} accepted lines). '
-              '${matched.rejectedAttemptCount} rejected attempts and '
-              '${matched.pendingWordCount} pending words excluded. '
-              'Clean audio saved: ${matched.audioPath}. '
-              '${matched.originalRetained ? 'Original kept.' : 'Original removed after both output files were checked.'}',
-        );
-      } catch (error) {
-        if (mounted) {
-          _sessionController.setStatusMessage(
-            'Matched export could not be verified; the original was preserved at $savedPath. $error',
-          );
-        }
-      }
-      if (backgrounded && mounted) {
-        _sessionController.setStatusMessage(_sessionController.statusMessage);
-      }
-    } finally {
-      _isFinalizingRecording = false;
-      if (mounted) setState(() {});
-    }
-  }
-
+        if (matched.videoPath == null || matched.audioPath == null) {
+          _sessionController.setRecordingState(
+            false,
+            mediaPath: matched.originalSourcePath,
+            status: 'No safe complete-line matched clips were exported. '
+                'The synchronized full original is preserved at ${matched.originalSourcePath}. '
+                '${matched.rejectedAttemptCount} rejected attempts and '
+                '${matched.pending
   Future<void> _toggleRecord() async {
     if (_isFinalizingRecording) {
       _sessionController.setStatusMessage(
@@ -332,8 +332,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     final strictMode =
         settings.matchedRecordingMode == MatchedRecordingMode.strictMatchedClips;
     if (strictMode) {
-      // Always match against the exact text visible in the editor, even when
-      // the user starts recording without manually pressing the Save button.
       await _sessionController.loadScriptFromText(_pasteController.text);
       if (!mounted) return;
       if (_sessionController.tokens.isEmpty) {
@@ -346,18 +344,18 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     if (strictMode && _sessionController.isListening) {
       _sessionController.setListeningState(
         false,
-        status: 'Preparing the single recorded audio source for strict matching…',
+        status: 'Strict mode uses its own single live microphone source.',
       );
       await _speechService.stopListening();
     }
     if (!await _requestMicrophonePermission() || !mounted) return;
+
     try {
-      // The camera records one file-backed audio/video source. On stop, the
-      // same source is decoded for on-device recognition and clipped for both
-      // outputs. This avoids two simultaneous microphone consumers.
+      // Normal Video uses CameraX's built-in mic path. Strict mode disables
+      // CameraX audio and gives AudioRecord exclusive microphone ownership.
       await _cameraService.initCamera(
         useFrontCamera: settings.isFrontCamera,
-        enableAudio: true,
+        enableAudio: !strictMode,
       );
       _zoomLevel = _cameraService.zoomLevel;
       _exposureOffset = _cameraService.exposureOffset;
@@ -365,24 +363,89 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         await _cameraService.dispose();
         return;
       }
-      await _cameraService.startVideoRecording();
-      if (_cameraService.isRecordingVideo) {
-        _sessionController.setRecordingState(
-          true,
-          status: strictMode
-              ? 'Strict Matched Clips: recording source audio/video to local storage. Matching and trimming run after stop.'
-              : 'Recording video + audio…',
-        );
-      } else {
-        _sessionController.setStatusMessage(
-          'Camera is not ready. Wait for the preview, then try again.',
+
+      if (!strictMode) {
+        await _cameraService.startVideoRecording();
+        if (_cameraService.isRecordingVideo) {
+          _sessionController.setRecordingState(true, status: 'Recording video + audio…');
+        }
+        return;
+      }
+
+      final cameraStartBefore =
+          await _liveMatchedRecordingService.getMonotonicTimeNanos();
+      await _cameraService.startVideoRecording(requireAudio: false);
+      final cameraStartAfter =
+          await _liveMatchedRecordingService.getMonotonicTimeNanos();
+      if (!_cameraService.isRecordingVideo) {
+        throw StateError('The camera did not start video-only capture.');
+      }
+
+      final audioPath = await _cameraService.createProcessingFilePath(
+        prefix: 'live_audio',
+        extension: 'm4a',
+      );
+      final videoStartEstimate =
+          cameraStartBefore + ((cameraStartAfter - cameraStartBefore) ~/ 2);
+      await _liveMatchedRecordingService.start(
+        scriptTokens: _sessionController.tokens,
+        localeId: settings.localeId,
+        audioPath: audioPath,
+        estimatedVideoStartElapsedRealtimeNanos: videoStartEstimate,
+        onUpdate: (alignmentUpdate) {
+          if (!mounted) return;
+          if (alignmentUpdate.acceptedLine != null) {
+            _sessionController.setStatusMessage(
+              'Live matching: ${alignmentUpdate.acceptedLineCount} complete script lines accepted.',
+            );
+          } else if (alignmentUpdate.rejectedAttempt) {
+            _sessionController.setStatusMessage(
+              'A spoken line did not match exactly and was excluded. Retry from the line start.',
+            );
+          }
+        },
+        onError: (message) {
+          if (mounted) {
+            _sessionController.setStatusMessage(
+              'Live matching stopped safely: $message. The full recording will be preserved.',
+            );
+          }
+        },
+      );
+      if (_liveMatchedRecordingService.hasFailed) {
+        throw StateError(
+          _liveMatchedRecordingService.failureMessage ??
+              'The on-device recognizer did not provide reliable live word timing.',
         );
       }
+      _sessionController.setRecordingState(
+        true,
+        status: 'Strict Live Matched Clips: high-quality video and one local microphone source. Exact script lines are matched during recording; synchronized clip export runs after stop.',
+      );
     } catch (error) {
-      _sessionController.setStatusMessage('Could not start recording: $error');
+      if (_cameraService.isRecordingVideo) {
+        try {
+          final preserved = await _cameraService.stopVideoRecording(
+            filterPreset: CameraFilterPreset.none,
+          );
+          _sessionController.setRecordingState(
+            false,
+            mediaPath: preserved,
+            status: 'Strict live capture could not start: $error. Available camera source preserved at $preserved. Normal Video mode remains available.',
+          );
+        } catch (stopError) {
+          _sessionController.setRecordingState(
+            false,
+            status: 'Strict live capture failed: $error. Camera cleanup also failed: $stopError.',
+          );
+        }
+      } else {
+        _sessionController.setStatusMessage('Could not start recording: $error');
+      }
       await _restoreSilentPreview();
     }
   }
+
   Future<void> _saveCurrentScript() async {
     await _sessionController.loadScriptFromText(_pasteController.text);
     if (mounted) {
@@ -601,6 +664,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _focusIndicatorTimer?.cancel();
+    unawaited(_liveMatchedRecordingService.dispose());
     _speechService.stopListening();
     unawaited(_cameraService.dispose(
       filterPreset: _sessionController.settings.filterPreset,
