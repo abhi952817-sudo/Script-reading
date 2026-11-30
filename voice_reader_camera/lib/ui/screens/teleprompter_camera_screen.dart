@@ -306,11 +306,17 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     final settings = _sessionController.settings;
     final strictMode =
         settings.matchedRecordingMode == MatchedRecordingMode.strictMatchedClips;
-    if (strictMode && _sessionController.tokens.isEmpty) {
-      _sessionController.setStatusMessage(
-        'Load a script before starting Strict Matched Clips recording.',
-      );
-      return;
+    if (strictMode) {
+      // Always match against the exact text visible in the editor, even when
+      // the user starts recording without manually pressing the Save button.
+      await _sessionController.loadScriptFromText(_pasteController.text);
+      if (!mounted) return;
+      if (_sessionController.tokens.isEmpty) {
+        _sessionController.setStatusMessage(
+          'Load a non-empty script before starting Strict Matched Clips recording.',
+        );
+        return;
+      }
     }
     if (strictMode && _sessionController.isListening) {
       _sessionController.setListeningState(
