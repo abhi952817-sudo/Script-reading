@@ -27,64 +27,113 @@ class SettingsFilterSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Reading Settings',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              const Text(
+                'Reading Settings',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 12),
-              Text('Font size: ${settings.fontSize.toStringAsFixed(0)}'),
+              _SettingLabel(
+                icon: Icons.text_fields,
+                label: 'Font size: ${settings.fontSize.toStringAsFixed(0)}',
+              ),
               Slider(
-                min: 16, max: 42,
+                min: 16,
+                max: 42,
                 value: settings.fontSize.clamp(16, 42).toDouble(),
                 onChanged: (v) => onChanged(settings.copyWith(fontSize: v)),
               ),
-              Text('Line spacing: ${settings.lineHeight.toStringAsFixed(1)}'),
+              _SettingLabel(
+                icon: Icons.format_line_spacing,
+                label: 'Line spacing: ${settings.lineHeight.toStringAsFixed(1)}',
+              ),
               Slider(
-                min: 1.1, max: 2.2,
+                min: 1.1,
+                max: 2.2,
                 value: settings.lineHeight.clamp(1.1, 2.2).toDouble(),
                 onChanged: (v) => onChanged(settings.copyWith(lineHeight: v)),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
+                secondary: const Icon(Icons.swap_vert),
                 title: const Text('Auto-scroll by default'),
                 value: settings.autoScrollEnabled,
-                onChanged: (v) => onChanged(settings.copyWith(autoScrollEnabled: v)),
+                onChanged: (v) => onChanged(
+                  settings.copyWith(autoScrollEnabled: v),
+                ),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
+                secondary: const Icon(Icons.center_focus_strong),
                 title: const Text('Focus Line mode'),
-                subtitle: const Text('Keep the current reading line large and clear; fade nearby lines.'),
+                subtitle: const Text(
+                  'Keep the current reading line large and clear; fade nearby lines.',
+                ),
                 value: settings.focusLineMode,
-                onChanged: (v) => onChanged(settings.copyWith(focusLineMode: v)),
+                onChanged: (v) => onChanged(
+                  settings.copyWith(focusLineMode: v),
+                ),
               ),
-              Text('Auto-scroll speed: ${settings.autoScrollSpeed.toStringAsFixed(0)}'),
+              _SettingLabel(
+                icon: Icons.speed,
+                label: 'Auto-scroll speed: ${settings.autoScrollSpeed.toStringAsFixed(0)}',
+              ),
               Slider(
-                min: 5, max: 100, divisions: 19,
+                min: 5,
+                max: 100,
+                divisions: 19,
                 value: settings.autoScrollSpeed.clamp(5, 100).toDouble(),
-                onChanged: (v) => onChanged(settings.copyWith(autoScrollSpeed: v)),
+                onChanged: (v) => onChanged(
+                  settings.copyWith(autoScrollSpeed: v),
+                ),
               ),
               if (showVoiceSettings) ...[
                 const Divider(height: 28),
-                const Text('Voice Matching',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                Text('Word matching look-ahead: ${settings.lookAheadWindow} words'),
+                const _SectionLabel(
+                  icon: Icons.graphic_eq,
+                  label: 'Voice Matching',
+                ),
+                _SettingLabel(
+                  icon: Icons.manage_search,
+                  label: 'Word matching look-ahead: ${settings.lookAheadWindow} words',
+                ),
                 Slider(
-                  min: 3, max: 20, divisions: 17,
+                  min: 3,
+                  max: 20,
+                  divisions: 17,
                   value: settings.lookAheadWindow.clamp(3, 20).toDouble(),
-                  onChanged: (v) => onChanged(settings.copyWith(lookAheadWindow: v.round())),
+                  onChanged: (v) => onChanged(
+                    settings.copyWith(lookAheadWindow: v.round()),
+                  ),
                 ),
                 DropdownButtonFormField<String>(
                   initialValue: settings.localeId,
-                  decoration: const InputDecoration(labelText: 'Speech language'),
+                  decoration: const InputDecoration(
+                    labelText: 'Speech language',
+                    prefixIcon: Icon(Icons.language),
+                  ),
                   items: const [
-                    DropdownMenuItem(value: 'hi_IN', child: Text('Hindi (India)')),
-                    DropdownMenuItem(value: 'en_IN', child: Text('English (India)')),
-                    DropdownMenuItem(value: 'en_US', child: Text('English (US)')),
+                    DropdownMenuItem(
+                      value: 'hi_IN',
+                      child: Text('Hindi (India)'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'en_IN',
+                      child: Text('English (India)'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'en_US',
+                      child: Text('English (US)'),
+                    ),
                   ],
                   onChanged: (v) {
-                    if (v != null) onChanged(settings.copyWith(localeId: v));
+                    if (v != null) {
+                      onChanged(settings.copyWith(localeId: v));
+                    }
                   },
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
+                  secondary: const Icon(Icons.cloud_outlined),
                   title: const Text('Allow network speech recognition'),
                   subtitle: const Text(
                     'If enabled, the speech provider may use internet and process audio remotely.',
@@ -97,16 +146,25 @@ class SettingsFilterSheet extends StatelessWidget {
               ],
               if (showCameraSettings) ...[
                 const Divider(height: 28),
-                const Text('Camera & Effects',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                const _SectionLabel(
+                  icon: Icons.camera_alt_outlined,
+                  label: 'Camera & Effects',
+                ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
+                  secondary: const Icon(Icons.cameraswitch_outlined),
                   title: const Text('Use front camera'),
                   value: settings.isFrontCamera,
-                  onChanged: (v) => onChanged(settings.copyWith(isFrontCamera: v)),
+                  onChanged: (v) => onChanged(
+                    settings.copyWith(isFrontCamera: v),
+                  ),
                 ),
                 const SizedBox(height: 8),
-                const Text('Camera effect'),
+                const _SettingLabel(
+                  icon: Icons.filter_vintage_outlined,
+                  label: 'Camera effect',
+                ),
+                const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
                   runSpacing: 6,
@@ -130,6 +188,48 @@ class SettingsFilterSheet extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          Icon(icon, size: 20),
+          const SizedBox(width: 10),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SettingLabel extends StatelessWidget {
+  const _SettingLabel({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 18),
+        const SizedBox(width: 10),
+        Expanded(child: Text(label)),
+      ],
     );
   }
 }
