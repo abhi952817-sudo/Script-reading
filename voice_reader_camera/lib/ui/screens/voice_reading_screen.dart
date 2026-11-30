@@ -51,6 +51,11 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen> with WidgetsBin
  TextField(controller:_editor,minLines:2,maxLines:3,decoration:const InputDecoration(hintText:'Paste your script here',border:OutlineInputBorder()),onChanged:(v){_scriptEditDebounce?.cancel();_scriptEditDebounce=Timer(const Duration(milliseconds:450),(){if(mounted)_session.loadScriptFromText(v);});},onEditingComplete:(){_scriptEditDebounce?.cancel();_session.loadScriptFromText(_editor.text);}),
  const SizedBox(height:8),Row(children:[OutlinedButton.icon(onPressed:_pick,icon:const Icon(Icons.file_open),label:const Text('Open TXT')),const Spacer(),FilledButton.icon(onPressed:_toggle,icon:Icon(_session.isListening?Icons.pause:Icons.mic),label:Text(_session.isListening?'Pause voice':'Start voice match'))])])),
  Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:Text(_session.statusMessage,maxLines:2,overflow:TextOverflow.ellipsis)),
+ if(_session.liveTranscript.isNotEmpty)
+  Padding(padding:const EdgeInsets.fromLTRB(12,4,12,8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   Text('Heard: ${_session.liveTranscript}',maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:13)),
+   Text(_session.currentIndex>0?'Matched: ${_session.tokens[_session.currentIndex-1].rawText}':'No script word matched yet',maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12,color:Colors.lightBlueAccent)),
+  ])),
  Expanded(child:ScrollingScriptView(tokens:_session.tokens,currentIndex:_session.currentIndex,settings:_session.settings,onTapWord:_session.jumpToIndex))
  ]))));
 }
