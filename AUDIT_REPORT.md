@@ -692,3 +692,52 @@ The user requires two selectable, independent ways to advance the reading focus.
 ### Current disposition
 - Implementation is substantially integrated on `feature/unified-reading-recording-modes`, but **not ready to merge** while the ARM64 build and physical-device checks remain incomplete.
 - `main` remains unchanged. Do not merge or delete branches without explicit user approval.
+
+
+---
+
+## Re-check: real implementation vs placeholders — 2026-11-30
+
+### Branch identity
+- Rechecked and continued work on `feature/unified-reading-recording-modes` (not the older feature branch).
+- Current implementation head: `d3aeca31651bbf8f4d714abf8daa370d03cbf33a`.
+- `main` remains at `0dd564c05c4c4f35a706bcde12edc6577c1200ff`; no merge was performed.
+- The prior `feature/matched-audio-video-recording` branch remains untouched.
+
+### Real failure discovered in the earlier implementation
+- CI run [46365864419](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46365864419) on head `4c937c9b1620e8b07195c1f91f00fe6a95e685d9` passed Flutter Analyze and unit tests but **failed the ARM64 APK build**.
+- Kotlin compiler errors:
+  - `RequiresApi` unresolved in `MatchedRecordingProcessor.kt`.
+  - `RecognitionPart.text` unresolved; the Android API exposes raw recognized text instead.
+- Corrected on the continuation branch in commit `849c602eea4af0578e182cbb02c9cefc6234e070`: use Android `TargetApi(34)` and `RecognitionPart.rawText`.
+- Do not describe the previous commit as build-successful.
+
+### Real matching/export logic hardened
+- `MatchedLineAlignmentService` previously assumed one Android recognition segment equaled one script line. Android speech providers may return multiple script lines in one segment, or split a single line across segments.
+- Reworked the alignment service to consume timestamped words in order, advance only after a complete exact line, and support multiple lines within one recognition segment.
+- Added conservative rejection handling: a rejected attempt's exclusion starts at its first word and remains open until a later accepted retry starts. A trailing rejected or pending attempt is excluded through the full source-recording duration. This prevents an unknown long final word of a rejected attempt from leaking into clean output, but may shorten pre-roll around the later accepted retry.
+- Added source-duration validation to recognition timestamps.
+- Added tests for multiple complete lines in one provider segment, split lines, same-segment retry, missing/changed/reordered/extra words, trailing rejected/pending ranges and out-of-duration timestamps.
+- Core changes: `486ae12736376cfb1ad32488bc855a32a84a9266`, `f7656bbecb8349fb4e1c42abfa851757362446fd`, and test commit `b47d5859e2595bbfb19608c95c6666e12c48257d`.
+
+### UI/session race fixed
+- After capture stopped, strict processing ran while the UI marked recording as stopped. This allowed the user to attempt another recording or open the recordings library before the previous export finished.
+- Added a local finalizing state and guards against overlapping capture, camera switching and opening Saved Recordings until processing completes.
+- Commit: `d3aeca31651bbf8f4d714abf8daa370d03cbf33a`.
+
+### Placeholder/demo check
+- GitHub code search scoped to `feature/unified-reading-recording-modes` returned zero matches for `TODO`, `FIXME`, `placeholder`, `demo`, `mock` and `UnimplementedError`.
+- The checked feature path is connected to real Android `SpeechRecognizer`, Media3 Transformer, local recording files and the recording library; the earlier build failure shows why static code inspection alone was insufficient.
+- This search is a source scan, not proof that every physical-device interaction works.
+
+### Exact-head automated verification
+- Latest CI run: [46368068974](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46368068974), exact head `d3aeca31651bbf8f4d714abf8daa370d03cbf33a`.
+- At this report update: clean Android project generation, dependency installation, Flutter Analyze and all unit tests succeeded; ARM64 release APK build was still running; artifact upload had not yet run.
+- Do not close the Android build gate until the exact-head APK build and artifact upload complete successfully.
+
+### Remaining verified limits (do not mislabel as complete)
+- This is disk-backed post-capture processing, **not a live circular/ring buffer**. It saves the full source MP4 and extracts matched clips after Stop. This is real file processing, not demo data, but uses more storage than a bounded rolling buffer and does not give live per-line accept/reject feedback during capture.
+- Android 14/API 34+ and an installed on-device speech recognizer with injected-audio, segmented and per-word timestamp support are required. Unsupported services fail closed and preserve the original recording.
+- RecognitionPart gives word-start timestamps, not guaranteed word-end timestamps. The current accepted-line boundary includes a 500 ms tail before configured post-roll; this is not sample-accurate word-end detection.
+- Physical-device verification is still required for Hindi/English installed language packs, injected PCM support, A/V alignment, actual MP4+M4A playback, clip boundary quality, low-storage behavior and lifecycle interruption.
+- No merge to `main` and no branch deletion.
