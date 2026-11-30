@@ -599,11 +599,16 @@ class MatchedRecordingProcessor(private val context: Context) {
             val videoInfo = MediaCodec.BufferInfo()
             val audioInfo = MediaCodec.BufferInfo()
 
+            // Ring-buffer retention can begin well after the original start.
+            // Rebase the joined source to its first retained segment so its MP4
+            // starts at PTS zero; Dart subtracts this same origin from clip windows.
+            val timelineOriginUs = videoSegments.first().startUs
             var segmentIndex = 0
             var segmentStartUs = 0L
             var segmentEndUs = 0L
             var firstLocalVideoPtsUs = 0L
             var videoSize = -1
+            var videoGlobalTimeUs = Long.MAX_VALUE
             var videoTimeUs = Long.MAX_VALUE
 
             fun openNextVideoSegment(): Boolean {
@@ -652,7 +657,8 @@ class MatchedRecordingProcessor(private val context: Context) {
                         segmentEndUs = segment.endUs
                         firstLocalVideoPtsUs = extractor.sampleTime.coerceAtLeast(0L)
                         videoSize = size
-                        videoTimeUs = segmentStartUs
+                        videoGlobalTimeUs = segmentStartUs
+                        videoTimeUs = segmentStartUs - timelineOriginUs
                         return true
                     } catch (failure: Exception) {
                         try { extractor.release() } catch (_: Exception) {}
@@ -686,7 +692,8 @@ class MatchedRecordingProcessor(private val context: Context) {
                     return
                 }
                 videoSize = size
-                videoTimeUs = globalPts
+                videoGlobalTimeUs = globalPts
+                videoTimeUs = globalPts - timelineOriginUs
             }
 
             // Audio PTS is monotonic. Advance one interval cursor instead
@@ -707,7 +714,8 @@ class MatchedRecordingProcessor(private val context: Context) {
             audioBuffer.clear()
             var audioSize = audioExtractor.readSampleData(audioBuffer, 0)
             var rawAudioTimeUs = if (audioSize >= 0) audioExtractor.sampleTime else Long.MAX_VALUE
-            var audioTimeUs = if (audioSize >= 0) rawAudioTimeUs + audioOffsetUs else Long.MAX_VALUE
+            var audioGlobalTimeUs = if (audioSize >= 0) rawAudioTimeUs + audioOffsetUs else Long.MAX_VALUE
+            var audioTimeUs = if (audioSize >= 0) audioGlobalTimeUs - timelineOriginUs else Long.MAX_VALUE
 
             while (videoSize >= 0 || audioSize >= 0) {
                 val writeVideo = videoSize >= 0 &&
@@ -721,7 +729,7 @@ class MatchedRecordingProcessor(private val context: Context) {
                     activeMuxer.writeSampleData(muxVideoTrack, videoBuffer, videoInfo)
                     advanceVideoSample()
                 } else {
-                    if (audioSize > 0 && audioIsWithinRetainedVideo(audioTimeUs)) {
+                    if (audioSize > 0 && audioIsWithinRetainedVideo(audioGlobalTimeUs)) {
                         audioInfo.set(0, audioSize, audioTimeUs, audioExtractor.sampleFlags)
                         audioBuffer.position(0)
                         audioBuffer.limit(audioSize)
@@ -734,13 +742,15 @@ class MatchedRecordingProcessor(private val context: Context) {
                     } else {
                         audioSize = audioExtractor.readSampleData(audioBuffer, 0)
                         rawAudioTimeUs = if (audioSize >= 0) audioExtractor.sampleTime else Long.MAX_VALUE
-                        audioTimeUs = if (audioSize >= 0) rawAudioTimeUs + audioOffsetUs else Long.MAX_VALUE
+                        audioGlobalTimeUs = if (audioSize >= 0) rawAudioTimeUs + audioOffsetUs else Long.MAX_VALUE
+                        audioTimeUs = if (audioSize >= 0) audioGlobalTimeUs - timelineOriginUs else Long.MAX_VALUE
                     }
                 }
             }
 
             activeMuxer.stop()
-            return (videoSegments.maxOf { it.endUs } / 1000L).coerceAtLeast(1L)
+            return ((videoSegments.maxOf { it.endUs } - timelineOriginUs) / 1000L)
+                .coerceAtLeast(1L)
         } finally {
             try { videoExtractor?.release() } catch (_: Exception) {}
             try { audioExtractor.release() } catch (_: Exception) {}
