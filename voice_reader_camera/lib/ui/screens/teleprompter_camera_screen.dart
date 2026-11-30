@@ -1003,11 +1003,18 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   @override
   Widget build(BuildContext context) {
     return PopScope<Object?>(
-      canPop: !_sessionController.isRecording && !_isFinalizingRecording,
+      canPop: !_sessionController.isRecording &&
+          !_isFinalizingRecording &&
+          !_liveCamera2Service.isActive &&
+          !_cameraService.isRecordingVideo,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && (_sessionController.isRecording || _isFinalizingRecording)) {
+        if (!didPop &&
+            (_sessionController.isRecording ||
+                _isFinalizingRecording ||
+                _liveCamera2Service.isActive ||
+                _cameraService.isRecordingVideo)) {
           _sessionController.setStatusMessage(
-            'Recording is still active or saving. Stop recording and wait for finalization before leaving this screen.',
+            'Recording is starting, active, or saving. Stop recording and wait for finalization before leaving this screen.',
           );
         }
       },
