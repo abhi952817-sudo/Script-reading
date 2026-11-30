@@ -75,7 +75,15 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   double? _cachedFontSize;
   double? _cachedScaledFontSize;
   TextDirection? _cachedTextDirection;
-  FocusContentMode? _cachedContentMode;
+  int? _cachedFocusWordCount;
+
+  FontWeight _fontWeightForSettings(ReaderFontWeight weight) =>
+      switch (weight) {
+        ReaderFontWeight.light => FontWeight.w300,
+        ReaderFontWeight.normal => FontWeight.w400,
+        ReaderFontWeight.medium => FontWeight.w500,
+        ReaderFontWeight.bold => FontWeight.w700,
+      };
 
   void _ensureKeys(
     List<GlobalKey> keys,
@@ -125,7 +133,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
         _cachedFontSize == widget.settings.fontSize &&
         _cachedScaledFontSize == scaledFontSize &&
         _cachedTextDirection == textDirection &&
-        _cachedContentMode == widget.settings.focusContentMode) {
+        _cachedFocusWordCount == widget.settings.focusWordCount) {
       return false;
     }
 
@@ -138,7 +146,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
 
     final style = TextStyle(
       fontSize: widget.settings.fontSize,
-      fontWeight: FontWeight.w700,
+      fontWeight: _fontWeightForSettings(widget.settings.fontWeight),
     );
 
     double measure(List<String> words) {
@@ -192,101 +200,51 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     _cachedFontSize = widget.settings.fontSize;
     _cachedScaledFontSize = scaledFontSize;
     _cachedTextDirection = textDirection;
-    _cachedContentMode = widget.settings.focusContentMode;
+    _cachedFocusWordCount = widget.settings.focusWordCount;
     return true;
   }
 
   List<_FocusBlock> _createFocusBlocks() {
-    final mode = widget.settings.focusContentMode;
+    final targetWordCount = widget.settings.focusWordCount.clamp(1, 10);
+    final blocks = <_FocusBlock>[];
+    var groupLines = <_FocusLine>[];
+    var groupWordCount = 0;
 
-    if (mode == FocusContentMode.oneWord) {
-      return List<_FocusBlock>.generate(widget.tokens.length, (index) {
-        final token = widget.tokens[index];
-        return _FocusBlock(
-          lines: [
-            _FocusLine(
-              start: index,
-              end: index + 1,
-              blankRowsBefore:
-                  token.lineBreaksBefore > 0 ? token.lineBreaksBefore - 1 : 0,
-            ),
-          ],
-        );
-      });
+    void finishGroup() {
+      if (groupLines.isEmpty) return;
+      blocks.add(_FocusBlock(lines: List.unmodifiable(groupLines)));
+      groupLines = [];
+      groupWordCount = 0;
     }
 
-    if (mode == FocusContentMode.twoWords) {
-      final blocks = <_FocusBlock>[];
-      var start = 0;
-      for (var i = 1; i <= widget.tokens.length; i++) {
-        final atEnd = i == widget.tokens.length;
-        final explicitNewLine = !atEnd && widget.tokens[i].lineBreaksBefore > 0;
-        final reachedTwoWords = i - start >= 2;
-        if (atEnd || explicitNewLine || reachedTwoWords) {
-          final firstToken = widget.tokens[start];
-          blocks.add(
-            _FocusBlock(
-              lines: [
-                _FocusLine(
-                  start: start,
-                  end: i,
-                  blankRowsBefore: firstToken.lineBreaksBefore > 0
-                      ? firstToken.lineBreaksBefore - 1
-                      : 0,
-                ),
-              ],
-            ),
-          );
-          start = i;
-        }
+    // Group by word count, not by line count. The existing measured lines
+    // continue to handle width, font size and Android system TextScaler.
+    for (var lineIndex = 0; lineIndex < _lineStarts.length; lineIndex++) {
+      final lineStart = _lineStarts[lineIndex];
+      final lineEnd = _lineEnds[lineIndex];
+      final blankRowsBefore = _lineBlankRowsBefore[lineIndex];
+      if (blankRowsBefore > 0 && groupLines.isNotEmpty) finishGroup();
+
+      var cursor = lineStart;
+      while (cursor < lineEnd) {
+        final remaining = targetWordCount - groupWordCount;
+        final segmentEnd =
+            cursor + remaining < lineEnd ? cursor + remaining : lineEnd;
+        groupLines.add(_FocusLine(
+          start: cursor,
+          end: segmentEnd,
+          blankRowsBefore: cursor == lineStart && groupLines.isEmpty
+              ? blankRowsBefore
+              : 0,
+        ));
+        groupWordCount += segmentEnd - cursor;
+        cursor = segmentEnd;
+        if (groupWordCount >= targetWordCount) finishGroup();
       }
-      return blocks;
     }
 
-    final lines = List<_FocusLine>.generate(
-      _lineStarts.length,
-      (index) => _FocusLine(
-        start: _lineStarts[index],
-        end: _lineEnds[index],
-        blankRowsBefore: _lineBlankRowsBefore[index],
-      ),
-    );
-
-    if (mode == FocusContentMode.threeLines) {
-      final blocks = <_FocusBlock>[];
-      var group = <_FocusLine>[];
-      for (final line in lines) {
-        if (line.blankRowsBefore > 0 && group.isNotEmpty) {
-          blocks.add(_FocusBlock(lines: List.unmodifiable(group)));
-          group = [];
-        }
-        group.add(line);
-        if (group.length == 3) {
-          blocks.add(_FocusBlock(lines: List.unmodifiable(group)));
-          group = [];
-        }
-      }
-      if (group.isNotEmpty) blocks.add(_FocusBlock(lines: List.unmodifiable(group)));
-      return blocks;
-    }
-
-    if (mode == FocusContentMode.paragraph) {
-      final blocks = <_FocusBlock>[];
-      var group = <_FocusLine>[];
-      for (final line in lines) {
-        if (line.blankRowsBefore > 0 && group.isNotEmpty) {
-          blocks.add(_FocusBlock(lines: List.unmodifiable(group)));
-          group = [];
-        }
-        group.add(line);
-      }
-      if (group.isNotEmpty) blocks.add(_FocusBlock(lines: List.unmodifiable(group)));
-      return blocks;
-    }
-
-    return lines
-        .map((line) => _FocusBlock(lines: [line]))
-        .toList(growable: false);
+    finishGroup();
+    return blocks;
   }
 
   int _findActiveFocusBlock(int tokenIndex) {
@@ -327,7 +285,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     if (widget.settings.focusLineMode &&
         (oldWidget.currentIndex != widget.currentIndex ||
             oldWidget.settings.focusLineMode != widget.settings.focusLineMode ||
-            oldWidget.settings.focusContentMode != widget.settings.focusContentMode)) {
+            oldWidget.settings.focusWordCount != widget.settings.focusWordCount)) {
       _lastRevealedFocusChunk = null;
     }
   }
@@ -344,9 +302,11 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     required double fontSize,
     required double maxWidth,
     required bool focusStyle,
+    required bool highlightGroup,
   }) {
     final isCurrent = token.index == widget.currentIndex;
     final isRead = token.index < widget.currentIndex;
+    final isHighlighted = isCurrent || highlightGroup;
     return GestureDetector(
       onTap: () => widget.onTapWord?.call(token.index),
       child: AnimatedOpacity(
@@ -358,14 +318,9 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
                 : isCurrent
                     ? 1
                     : 0.88,
-        child: Container(
+        // Text-only highlight: no colored strip, chip or background rectangle.
+        child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-          decoration: isCurrent
-              ? BoxDecoration(
-                  color: Colors.lightBlueAccent.withValues(alpha: 0.25),
-                  borderRadius: BorderRadius.circular(6),
-                )
-              : null,
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: maxWidth),
             child: Text(
@@ -374,8 +329,8 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
               style: TextStyle(
                 fontSize: fontSize,
                 height: widget.settings.lineHeight,
-                color: isCurrent ? Colors.lightBlueAccent : Colors.white,
-                fontWeight: isCurrent ? FontWeight.bold : FontWeight.w500,
+                color: isHighlighted ? Colors.lightBlueAccent : Colors.white,
+                fontWeight: _fontWeightForSettings(widget.settings.fontWeight),
                 shadows: const [Shadow(blurRadius: 6, color: Colors.black87)],
               ),
             ),
@@ -464,6 +419,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
                               .clamp(1.0, double.infinity)
                               .toDouble(),
                           focusStyle: false,
+                          highlightGroup: false,
                         ),
                     ],
                   ),
@@ -523,6 +479,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
                       fontSize: blockFontSize,
                       maxWidth: maxWordWidth,
                       focusStyle: true,
+                      highlightGroup: primary,
                     ),
                 ],
               ),
