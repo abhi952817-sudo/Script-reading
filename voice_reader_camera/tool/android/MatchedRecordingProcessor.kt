@@ -1,5 +1,6 @@
 package com.voicereader.voice_reader_camera
 
+import android.annotation.TargetApi
 import android.content.Context
 import android.content.Intent
 import android.media.AudioFormat
@@ -275,7 +276,7 @@ class MatchedRecordingProcessor(private val context: Context) {
         }
     }
 
-    @RequiresApi(34)
+    @TargetApi(34)
     private fun startOnDeviceRecognition(pcm: DecodedPcm, localeId: String, result: MethodChannel.Result) {
         val recognizer = try {
             SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
@@ -317,7 +318,7 @@ class MatchedRecordingProcessor(private val context: Context) {
                 null
             } ?: return emptyList()
             return parts.mapNotNull { part ->
-                val text = part.text.toString().trim()
+                val text = part.rawText.trim()
                 val timestamp = part.timestampMillis
                 if (text.isEmpty() || timestamp < 0L) null else mapOf(
                     "text" to text,
