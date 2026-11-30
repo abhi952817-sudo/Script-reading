@@ -16,6 +16,7 @@ class SavedRecordingsScreen extends StatefulWidget {
 class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
   final RecordingLibraryService _library = RecordingLibraryService();
   List<File> _recordings = const [];
+  List<File> _audioRecordings = const [];
   bool _loading = true;
   String? _error;
 
@@ -32,9 +33,11 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
     });
     try {
       final recordings = await _library.listRecordings();
+      final audioRecordings = await _library.listAudioRecordings();
       if (!mounted) return;
       setState(() {
         _recordings = recordings;
+        _audioRecordings = audioRecordings;
         _loading = false;
       });
     } catch (error) {
@@ -134,7 +137,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
                     child: Text(_error!, textAlign: TextAlign.center),
                   ),
                 )
-              : _recordings.isEmpty
+              : _recordings.isEmpty && _audioRecordings.isEmpty
                   ? const Center(
                       child: Text('No saved recordings yet.'),
                     )
@@ -142,10 +145,21 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
                       onRefresh: _loadRecordings,
                       child: ListView.separated(
                         padding: const EdgeInsets.all(12),
-                        itemCount: _recordings.length,
+                        itemCount: _recordings.length +
+                            (_audioRecordings.isEmpty ? 0 : _audioRecordings.length + 1),
                         separatorBuilder: (context, index) => const Divider(),
                         itemBuilder: (context, index) {
-                          final file = _recordings[index];
+                          if (index == _recordings.length && _audioRecordings.isNotEmpty) {
+                            return const ListTile(
+                              leading: Icon(Icons.audio_file_outlined),
+                              title: Text('Clean Audio'),
+                              subtitle: Text('Audio-only exports from accepted script lines'),
+                            );
+                          }
+                          final isAudio = index > _recordings.length;
+                          final file = isAudio
+                              ? _audioRecordings[index - _recordings.length - 1]
+                              : _recordings[index];
                           return FutureBuilder<FileStat>(
                             future: file.stat(),
                             builder: (context, snapshot) {
@@ -156,8 +170,8 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
                                   : '${_formatSize(stat.size)} • '
                                       '${modified?.toLocal().toString().substring(0, 16) ?? ''}';
                               return ListTile(
-                                leading: const CircleAvatar(
-                                  child: Icon(Icons.play_arrow),
+                                leading: CircleAvatar(
+                                  child: Icon(isAudio ? Icons.audio_file_outlined : Icons.play_arrow),
                                 ),
                                 title: Text(
                                   file.uri.pathSegments.last,
@@ -165,13 +179,13 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 subtitle: Text(details),
-                                onTap: () => _playRecording(file),
+                                onTap: isAudio ? () => _shareRecording(file) : () => _playRecording(file),
                                 trailing: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     IconButton(
                                       icon: const Icon(Icons.share_outlined),
-                                      tooltip: 'Share recording',
+                                      tooltip: isAudio ? 'Share clean audio' : 'Share recording',
                                       onPressed: () => _shareRecording(file),
                                     ),
                                     IconButton(
