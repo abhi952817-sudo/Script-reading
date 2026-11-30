@@ -19,6 +19,7 @@ class ReaderSessionController extends ChangeNotifier {
   List<ScriptToken> _tokens = const [];
   int _currentIndex = 0;
   int _displayIndex = 0;
+  bool _isLiveMatchPreview = false;
   bool _isListening = false;
   bool _isRecording = false;
   String _liveTranscript = '';
@@ -30,6 +31,7 @@ class ReaderSessionController extends ChangeNotifier {
   List<ScriptToken> get tokens => _tokens;
   int get currentIndex => _displayIndex;
   int get confirmedIndex => _currentIndex;
+  bool get isLiveMatchPreview => _isLiveMatchPreview;
   bool get isListening => _isListening;
   bool get isRecording => _isRecording;
   String get liveTranscript => _liveTranscript;
@@ -61,6 +63,7 @@ class ReaderSessionController extends ChangeNotifier {
     _tokens = _scriptLoader.parseFromString(text);
     _currentIndex = 0;
     _displayIndex = 0;
+    _isLiveMatchPreview = false;
     _statusMessage = _tokens.isEmpty
         ? 'No words found in script'
         : 'Script loaded (${_tokens.length} words)';
@@ -95,6 +98,7 @@ class ReaderSessionController extends ChangeNotifier {
       _tokens = _scriptLoader.parseFromString(content);
       _currentIndex = 0;
       _displayIndex = 0;
+      _isLiveMatchPreview = false;
       _statusMessage = _tokens.isEmpty
           ? 'File empty'
           : 'File loaded (${_tokens.length} words)';
@@ -109,6 +113,7 @@ class ReaderSessionController extends ChangeNotifier {
     if (_tokens.isEmpty) return;
     _currentIndex = index.clamp(0, _tokens.length - 1).toInt();
     _displayIndex = _currentIndex;
+    _isLiveMatchPreview = false;
     notifyListeners();
   }
 
@@ -168,6 +173,7 @@ class ReaderSessionController extends ChangeNotifier {
     _displayIndex = matchedIndices.isEmpty
         ? _currentIndex
         : matchedIndices.last + 1;
+    _isLiveMatchPreview = !isFinal && matchedIndices.isNotEmpty;
 
     if (isFinal && matchedIndices.isNotEmpty) {
       final newLogs = List<MatchedWordLog>.from(_activeSession?.logs ?? const []);
@@ -185,6 +191,7 @@ class ReaderSessionController extends ChangeNotifier {
       }
     } else if (isFinal) {
       _displayIndex = _currentIndex;
+      _isLiveMatchPreview = false;
     }
     notifyListeners();
   }
