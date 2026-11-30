@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_reader_camera/models/reader_settings.dart';
 import 'package:voice_reader_camera/models/script_token.dart';
@@ -131,7 +131,7 @@ void main() {
     expect(groupedWord.style?.color, Colors.lightBlueAccent);
     expect(activeWord.style?.fontWeight, FontWeight.w700);
     expect(
-      tester.widgetList<Container>().where((container) => container.decoration != null),
+      tester.widgetList<Container>(find.byType(Container)).where((container) => container.decoration != null),
       isEmpty,
     );
     expect(tester.takeException(), isNull);
