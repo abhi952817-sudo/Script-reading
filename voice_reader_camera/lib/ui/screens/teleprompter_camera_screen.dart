@@ -480,7 +480,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           final preserved = await _cameraService.stopVideoRecording(
             filterPreset: CameraFilterPreset.none,
           );
-          if (stoppedAudio != null && liveAudioPath != null) {
+          if (preserved == null) {
+            _sessionController.setRecordingState(
+              false,
+              status: 'Strict live capture stopped, but the camera did not return a finalized video file. ' +
+                  error.toString(),
+            );
+          } else if (stoppedAudio != null && liveAudioPath != null) {
             try {
               // If recognition failed after capture began, still mux and retain
               // the complete original A/V file; processLive fails closed.
@@ -494,13 +500,14 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                 retainOriginalRecording: true,
                 filterPreset: CameraFilterPreset.none,
               );
+              final recoveryPath = recovered.originalSourcePath ?? preserved;
               _sessionController.setRecordingState(
                 false,
-                mediaPath: recovered.originalSourcePath ?? preserved,
+                mediaPath: recoveryPath,
                 status: 'Strict live start failed: ' +
                     error.toString() +
                     '. The available full original was preserved at ' +
-                    (recovered.originalSourcePath ?? preserved) +
+                    recoveryPath +
                     '. Normal Video mode remains available.',
               );
             } catch (recoveryError) {
