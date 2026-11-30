@@ -61,6 +61,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   bool _cameraPermissionNeedsSettings = false;
   bool _microphonePermissionDenied = false;
   bool _microphonePermissionNeedsSettings = false;
+  bool _microphonePermissionWasRequested = false;
 
   @override
   void initState() {
@@ -117,6 +118,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<bool> _requestMicrophonePermission({bool requestIfDenied = true}) {
+    if (requestIfDenied) _microphonePermissionWasRequested = true;
     return _ensurePermission(
       Permission.microphone,
       permissionName: 'Microphone',
@@ -187,7 +189,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     if (!mounted || !_foregroundState.isForeground) return;
     // Re-check both permissions after returning from Android App Settings.
     // Do not automatically show another system prompt on resume.
-    await _requestMicrophonePermission(requestIfDenied: false);
+    if (_microphonePermissionWasRequested) {
+      await _requestMicrophonePermission(requestIfDenied: false);
+    }
     if (!mounted || !_foregroundState.isForeground) return;
     await _initCamera(requestIfDenied: false);
   }
