@@ -265,13 +265,28 @@ class CameraRecorderService {
     });
   }
 
-  Future<void> startVideoRecording() {
+  Future<String> createProcessingFilePath({
+    required String prefix,
+    required String extension,
+  }) {
+    return _recordingFileStore.createProcessingFilePath(
+      prefix: prefix,
+      extension: extension,
+    );
+  }
+
+  Future<void> startVideoRecording({bool requireAudio = true}) {
     return _serialize(() async {
       final ctrl = _controller;
       if (ctrl == null || !ctrl.value.isInitialized || _isRecordingVideo) return;
-      if (!_enableAudio) {
+      if (requireAudio && !_enableAudio) {
         throw StateError(
           'Microphone permission and audio-enabled camera initialization are required',
+        );
+      }
+      if (!requireAudio && _enableAudio) {
+        throw StateError(
+          'Strict live capture must initialize the camera with audio disabled so AudioRecord remains the only microphone owner.',
         );
       }
       await ctrl.startVideoRecording();
