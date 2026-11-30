@@ -49,4 +49,24 @@ void main() {
       expect(large.focusContentMode, mode);
     }
   });
+  test('focus word count and font weight stay independent of font size and speed', () {
+    const original = ReaderSettings(
+      fontSize: 30,
+      autoScrollSpeed: 55,
+      focusLineMode: true,
+      focusWordCount: 4,
+      fontWeight: ReaderFontWeight.light,
+    );
+    final updated = original.copyWith(focusWordCount: 9);
+    expect(updated.focusWordCount, 9);
+    expect(updated.fontWeight, ReaderFontWeight.light);
+    expect(updated.fontSize, 30);
+    expect(updated.autoScrollSpeed, 55);
+    expect(updated.focusLineMode, isTrue);
+  });
+
+  test('focus word count is clamped to one through ten', () {
+    expect(const ReaderSettings(focusWordCount: 0).sanitized().focusWordCount, 1);
+    expect(const ReaderSettings(focusWordCount: 11).sanitized().focusWordCount, 10);
+  });
 }
