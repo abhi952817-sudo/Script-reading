@@ -143,9 +143,12 @@ class ReaderSessionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void onSpeechTranscript(String transcript) {
+  void onSpeechTranscript(String transcript, {bool isFinal = true}) {
     _liveTranscript = transcript;
-    if (_tokens.isEmpty) {
+    // Android speech providers commonly send cumulative interim transcripts
+    // (e.g. 'hello', then 'hello world'). Do not commit interim words: a later
+    // correction could otherwise advance the reader twice or to the wrong line.
+    if (!isFinal || _tokens.isEmpty) {
       notifyListeners();
       return;
     }
