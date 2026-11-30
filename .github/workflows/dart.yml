@@ -2,7 +2,7 @@ name: Android APK CI
 
 on:
   push:
-    branches: ["main", "fix/phase-1-voice-speech"]
+    branches: ["main", "fix/phase-1-voice-speech", "feature/matched-audio-video-recording"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
