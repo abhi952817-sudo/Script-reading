@@ -10,6 +10,7 @@ class VoiceMatcherService {
     required String transcript,
     required List<ScriptToken> tokens,
     required int currentIndex,
+    bool allowPartial = true,
   }) {
     if (tokens.isEmpty) return const [];
 
@@ -27,11 +28,15 @@ class VoiceMatcherService {
         final target = tokens[i].normalized;
         if (target.isEmpty) continue;
 
-        final isMatch = target == spoken ||
-            (spoken.length >= 3 && target.startsWith(spoken)) ||
-            (target.length >= 3 && spoken.startsWith(target));
-
-        if (isMatch) {
+        // A complete spoken word must never match a shorter script token
+        // merely because the longer word starts with that token (cat/catalog).
+        // Prefix matching is preview-only and only in the safe direction:
+        // the transcript may contain the beginning of the expected word.
+        final isExactMatch = target == spoken;
+        final isPartialPrefixMatch = allowPartial &&
+            spoken.runes.length >= 2 &&
+            target.startsWith(spoken);
+        if (isExactMatch || isPartialPrefixMatch) {
           matchedIndices.add(i);
           nextIndex = i + 1;
           break;
@@ -45,11 +50,13 @@ class VoiceMatcherService {
     required String transcript,
     required List<ScriptToken> tokens,
     required int currentIndex,
+    bool allowPartial = true,
   }) {
     final matched = matchTranscriptIndices(
       transcript: transcript,
       tokens: tokens,
       currentIndex: currentIndex,
+      allowPartial: allowPartial,
     );
     if (matched.isEmpty) {
       return currentIndex.clamp(0, tokens.length).toInt();
