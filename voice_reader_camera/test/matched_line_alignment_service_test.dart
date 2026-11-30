@@ -223,6 +223,73 @@ void main() {
     expect(result.excludedRanges.single.endMs, 1500);
   });
 
+  test('live session rejects a line before pending words exceed the hard cap', () {
+    final words = List<String>.filled(
+      LiveMatchedLineAlignmentSession.maxPendingWords + 1,
+      'word',
+    );
+    final session = aligner.startLiveSession(
+      scriptTokens: loader.parseFromString(words.join(' ')),
+    );
+
+    LiveAlignmentUpdate? lastUpdate;
+    for (var index = 0; index < words.length; index++) {
+      lastUpdate = session.addWord(TimedRecognitionWord(
+        text: words[index],
+        timestampMs: index * 100,
+      ));
+    }
+
+    expect(lastUpdate!.rejectedAttempt, isTrue);
+    expect(lastUpdate.resolvedPendingStartMs, 0);
+    expect(lastUpdate.pendingWordCount, 0);
+    expect(lastUpdate.acceptedLineCount, 0);
+    final result = session.finish(mediaDurationMs: 30000);
+    expect(result.acceptedLines, isEmpty);
+    expect(result.rejectedAttemptCount, 1);
+    expect(result.pendingWordCount, 0);
+  });
+
+  test('live session rejects a pending line that exceeds the time cap', () {
+    final session = aligner.startLiveSession(
+      scriptTokens: loader.parseFromString('first second'),
+    );
+    session.addWord(
+      const TimedRecognitionWord(text: 'first', timestampMs: 100),
+    );
+    final rejected = session.addWord(
+      const TimedRecognitionWord(text: 'second', timestampMs: 60101),
+    );
+
+    expect(rejected.rejectedAttempt, isTrue);
+    expect(rejected.resolvedPendingStartMs, 100);
+    expect(rejected.pendingWordCount, 0);
+    expect(rejected.acceptedLineCount, 0);
+    final result = session.finish(mediaDurationMs: 61000);
+    expect(result.acceptedLines, isEmpty);
+    expect(result.rejectedAttemptCount, 1);
+  });
+
+  test('live session accepts a line exactly at the pending time limit', () {
+    final session = aligner.startLiveSession(
+      scriptTokens: loader.parseFromString('first second'),
+    );
+    session.addWord(
+      const TimedRecognitionWord(text: 'first', timestampMs: 100),
+    );
+    final accepted = session.addWord(
+      const TimedRecognitionWord(text: 'second', timestampMs: 60100),
+    );
+
+    expect(accepted.acceptedLine, isNotNull);
+    expect(accepted.acceptedLineCount, 1);
+    expect(accepted.pendingWordCount, 0);
+    expect(
+      session.finish(mediaDurationMs: 61000).acceptedLines,
+      hasLength(1),
+    );
+  });
+
   test('live session rejects non-chronological recognition timestamps', () {
     final session = aligner.startLiveSession(
       scriptTokens: loader.parseFromString('one two'),

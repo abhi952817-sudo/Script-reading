@@ -76,6 +76,11 @@ class LiveMatchedLineAlignmentSession {
   final StrictLineMatcherService _matcher;
   static const int _lastWordTailMs = 500;
 
+  /// Hard limits for a single live line attempt. These match the native
+  /// Camera2 rolling horizon (60s) and keep pending state bounded.
+  static const int maxPendingWords = 256;
+  static const int maxPendingDurationMs = 60000;
+
   final List<AcceptedLineTiming> _accepted = [];
   final List<ExcludedRecognitionRange> _excluded = [];
   final List<TimedRecognitionWord> _pending = [];
@@ -140,6 +145,24 @@ class LiveMatchedLineAlignmentSession {
         return _update();
       }
       _skippingRejectedAttempt = false;
+    }
+
+    final pendingStartMs =
+        _pending.isEmpty ? word.timestampMs : _pending.first.timestampMs;
+    final exceedsWordLimit = _pending.length >= maxPendingWords;
+    final exceedsDurationLimit =
+        word.timestampMs - pendingStartMs > maxPendingDurationMs;
+    if (exceedsWordLimit || exceedsDurationLimit) {
+      // Reject the whole attempt before retaining the over-limit word. It can
+      // never advance the script cursor or produce an accepted clip.
+      _rejected++;
+      _openExclusion(pendingStartMs);
+      _pending.clear();
+      _skippingRejectedAttempt = true;
+      return _update(
+        rejectedAttempt: true,
+        resolvedPendingStartMs: pendingStartMs,
+      );
     }
 
     _pending.add(TimedRecognitionWord(

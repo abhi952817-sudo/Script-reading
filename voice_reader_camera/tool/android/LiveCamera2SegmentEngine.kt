@@ -697,6 +697,9 @@ class LiveCamera2SegmentEngine(
     private fun overlapsPendingWindow(startMs: Long, endMs: Long): Boolean =
         pendingWindows.values.any { it.endMs > startMs && it.startMs < endMs }
 
+    private fun overlapsCommittedWindow(startMs: Long, endMs: Long): Boolean =
+        commitWindows.any { it.endMs > startMs && it.startMs < endMs }
+
     private fun latestTimelineMs(): Long {
         val base = basePresentationTimeUs ?: lastPresentationTimeUs
         return ((lastPresentationTimeUs - base + FRAME_DURATION_US).coerceAtLeast(0L) / 1000L)
@@ -708,7 +711,10 @@ class LiveCamera2SegmentEngine(
         val iterator = segments.iterator()
         while (iterator.hasNext()) {
             val segment = iterator.next()
+            // The committed-window ledger is authoritative as a second guard:
+            // an accepted clip must never be pruned even if segment metadata is stale.
             if (!segment.committed &&
+                !overlapsCommittedWindow(segment.startMs, segment.endMs) &&
                 !overlapsPendingWindow(segment.startMs, segment.endMs) &&
                 segment.endMs < cutoff
             ) {
@@ -731,6 +737,23 @@ class LiveCamera2SegmentEngine(
         }
         if (id.isBlank() || id.length > 80 || startMs < 0L || endMs <= startMs) {
             result.error("INVALID_PENDING_WINDOW", "Pending window identity or timing is invalid.", null)
+            return
+        }
+        // A pending line is temporary. Bound its pinned media to the configured
+        // rolling horizon plus the maximum 5s pre-roll and 5s post-roll.
+        // If the caller exceeds this guard, release only this temporary pin;
+        // committed accepted windows remain protected by pruneRingSegments().
+        val maximumPendingWindowMs = ringBufferMs.toLong() + MAX_CLIP_CONTEXT_MS
+        if (endMs - startMs > maximumPendingWindowMs) {
+            synchronized(segmentLock) {
+                pendingWindows.remove(id)
+                pruneRingSegments(latestTimelineMs())
+            }
+            result.error(
+                "PENDING_WINDOW_TOO_LONG",
+                "This pending line exceeded the safe rolling-window duration and was released without accepting it.",
+                null,
+            )
             return
         }
         synchronized(segmentLock) {
@@ -1186,5 +1209,6 @@ class LiveCamera2SegmentEngine(
         const val MIN_RING_BUFFER_MS = 10_000
         const val DEFAULT_RING_BUFFER_MS = 20_000
         const val MAX_RING_BUFFER_MS = 60_000
+        const val MAX_CLIP_CONTEXT_MS = 10_000L
     }
 }
