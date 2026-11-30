@@ -35,6 +35,21 @@ void main() {
     expect(await File('${saved.path}.partial').exists(), isFalse);
   });
 
+
+  test('does not overwrite an existing recording when timestamps collide', () async {
+    final existing = File('${root.path}/recordings/recording_123456789.mp4');
+    await existing.parent.create(recursive: true);
+    await existing.writeAsBytes([9, 9, 9]);
+    final source = File('${cache.path}/new_recording.mp4');
+    await source.writeAsBytes([1, 2, 3, 4]);
+
+    final saved = await store.persistRecording(source);
+
+    expect(saved.path, '${root.path}/recordings/recording_123456789_1.mp4');
+    expect(await existing.readAsBytes(), [9, 9, 9]);
+    expect(await saved.readAsBytes(), [1, 2, 3, 4]);
+  });
+
   test('uses a safe fallback extension when source has no extension', () async {
     final source = File('${cache.path}/camera_temp');
     await source.writeAsBytes([1, 2, 3]);
