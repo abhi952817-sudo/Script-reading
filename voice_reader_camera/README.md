@@ -170,3 +170,11 @@ PR #3 and PR #4 remain separate open pull requests in this audit snapshot. No me
 8. Test filtered MP4 export on the target handset for all four non-Original presets, including audio preservation, orientation, playback, export failure fallback, output size, processing time, and thermal impact.
 
 Physical target-device testing is still required on the intended POCO M6 5G / Android 15 / HyperOS 2 handset. Do not describe that testing as complete until the user has run the APK on the device and reported the results.
+
+### Background and local-file lifecycle
+
+- Simple Reading pauses its auto-scroll timer while the app is inactive/backgrounded and resumes only if it was running before the transition.
+- Voice Reading stops microphone recognition when the app backgrounds; it never silently restarts microphone capture on resume. The user must start voice matching again.
+- Camera Recording is stopped and saved when the camera screen receives a background lifecycle event. Camera preview is disposed and reinitialized on resume.
+- Camera plugin output is treated as temporary cache data. `RecordingFileStore` verifies the copied byte length in the app-private `Documents/recordings` directory before exposing the final path or deleting the temporary source. Partial copies are not listed as recordings.
+- Android may terminate an app process without delivering a final lifecycle callback. A recording interrupted by process death cannot be guaranteed recoverable by Dart lifecycle handling; physical-device tests must verify the actual camera plugin/device behavior.
