@@ -544,3 +544,28 @@ The user clarified that font adjustment must control not only character size but
 - These are incremental hardening commits on the same Phase 2 branch, not repeat audits.
 - Latest branch head: `2c404cf963ee470e0cf2e731da8943a4c33c128b`.
 - Latest exact-head CI: [46348421823](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46348421823), running at the time of this report update. Verify Analyze, all tests, APK build and artifact upload on this exact head before closing the automated gate.
+
+
+---
+
+## Phase 2 update — AND-010 CI result and confirmed Focus Line requirement (2026-11-30)
+
+### AND-010 — paragraph/newline preservation
+- Implementation commit: `baf21442b57d87d46469d264270a5df82d17f74c` on `fix/phase-2-script-rendering`.
+- CI run: [46346820186](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46346820186).
+- Result: **success** — Flutter setup, clean Android project generation, dependency installation, Flutter Analyze, unit tests, ARM64 release APK build, and artifact upload all completed successfully.
+- This confirms automated CI for this exact commit. Physical-device visual verification has not been separately documented.
+- Keep the branch unmerged; PR #5 remains draft.
+
+### Additional confirmed Focus Line behavior requirement — include in AND-011 design and implementation
+The user clarified that Focus Line must provide a **word-count range adjuster**, rather than a choice between fixed word/line/paragraph blocks:
+- User can select the number of highlighted words from **1 through 10** (or the maximum that fits the available display width); the selected count is the target number of words shown together in the prominent reading focus.
+- The focus must adapt to actual available width, font size, system text scaling, and screen orientation. If the selected number cannot fit safely, wrap/fit without clipping or hiding words; do not force a fixed line-height or change the existing vertical scrolling behavior.
+- The existing reading progression remains: the focus advances with the current reading/speech token, prior text fades/hides according to the existing behavior, and the next text enters the focus area. Preserve token indices, tap-to-seek, voice matching, and configured auto-scroll speed.
+- Font size and highlighted word count are independent settings. Changing font size must not reset the selected word count.
+- **Highlight only the words themselves** using text styling (e.g. color/weight/appropriate text emphasis). Do not render a colored bar, filled background strip, chip, or rectangular background behind the highlighted text.
+- Keep the existing adjustable font size and auto-scroll speed controls; do not replace them with the word-count control.
+- Inspect and reuse the existing `ReaderSettings`, `SettingsFilterSheet`, and `LocalAppStorage` settings/persistence flow. The current source has `FocusContentMode` presets (one word/two words/line/three lines/paragraph) and a current-word background decoration; these do not yet implement the newly clarified 1–10 word-count-only control and text-only highlight behavior.
+- Scope this as a Phase 2 AND-011 enhancement. Do not change voice matching semantics or scoring/other unrelated features.
+- Implementation is not yet complete; do not mark AND-011 complete until code review, regression tests, CI on the exact head, and required Android device verification are done.
+
