@@ -203,6 +203,7 @@ void main() {
       const TimedRecognitionWord(text: 'wrong', timestampMs: 300),
     );
     expect(rejected.rejectedAttempt, isTrue);
+    expect(rejected.resolvedPendingStartMs, 100);
     expect(rejected.acceptedLineCount, 0);
     expect(rejected.pendingWordCount, 0);
 
