@@ -18,6 +18,7 @@ class ReaderSessionController extends ChangeNotifier {
 
   List<ScriptToken> _tokens = const [];
   int _currentIndex = 0;
+  int _displayIndex = 0;
   bool _isListening = false;
   bool _isRecording = false;
   String _liveTranscript = '';
@@ -27,7 +28,8 @@ class ReaderSessionController extends ChangeNotifier {
   RecordingSession? _activeSession;
 
   List<ScriptToken> get tokens => _tokens;
-  int get currentIndex => _currentIndex;
+  int get currentIndex => _displayIndex;
+  int get confirmedIndex => _currentIndex;
   bool get isListening => _isListening;
   bool get isRecording => _isRecording;
   String get liveTranscript => _liveTranscript;
@@ -58,6 +60,7 @@ class ReaderSessionController extends ChangeNotifier {
     _lastScriptText = text;
     _tokens = _scriptLoader.parseFromString(text);
     _currentIndex = 0;
+    _displayIndex = 0;
     _statusMessage = _tokens.isEmpty
         ? 'No words found in script'
         : 'Script loaded (${_tokens.length} words)';
@@ -91,6 +94,7 @@ class ReaderSessionController extends ChangeNotifier {
       _lastScriptText = content;
       _tokens = _scriptLoader.parseFromString(content);
       _currentIndex = 0;
+      _displayIndex = 0;
       _statusMessage = _tokens.isEmpty
           ? 'File empty'
           : 'File loaded (${_tokens.length} words)';
@@ -104,6 +108,7 @@ class ReaderSessionController extends ChangeNotifier {
   void jumpToIndex(int index) {
     if (_tokens.isEmpty) return;
     _currentIndex = index.clamp(0, _tokens.length - 1).toInt();
+    _displayIndex = _currentIndex;
     notifyListeners();
   }
 
@@ -145,22 +150,26 @@ class ReaderSessionController extends ChangeNotifier {
 
   void onSpeechTranscript(String transcript, {bool isFinal = true}) {
     _liveTranscript = transcript;
-    // Android speech providers commonly send cumulative interim transcripts
-    // (e.g. 'hello', then 'hello world'). Do not commit interim words: a later
-    // correction could otherwise advance the reader twice or to the wrong line.
-    if (!isFinal || _tokens.isEmpty) {
+    if (_tokens.isEmpty) {
+      _displayIndex = 0;
       notifyListeners();
       return;
     }
 
+    // Match every interim update from the last confirmed position. Speech
+    // providers often send cumulative/corrected phrases, so interim matches
+    // are previews only and never advance the confirmed cursor or logs.
     final matcher = VoiceMatcherService(lookAheadWindow: _settings.lookAheadWindow);
     final matchedIndices = matcher.matchTranscriptIndices(
       transcript: transcript,
       tokens: _tokens,
       currentIndex: _currentIndex,
     );
+    _displayIndex = matchedIndices.isEmpty
+        ? _currentIndex
+        : matchedIndices.last + 1;
 
-    if (matchedIndices.isNotEmpty) {
+    if (isFinal && matchedIndices.isNotEmpty) {
       final newLogs = List<MatchedWordLog>.from(_activeSession?.logs ?? const []);
       for (final index in matchedIndices) {
         newLogs.add(MatchedWordLog(
@@ -170,9 +179,12 @@ class ReaderSessionController extends ChangeNotifier {
         ));
       }
       _currentIndex = matchedIndices.last + 1;
+      _displayIndex = _currentIndex;
       if (_activeSession != null) {
         _activeSession = _activeSession!.copyWith(logs: newLogs);
       }
+    } else if (isFinal) {
+      _displayIndex = _currentIndex;
     }
     notifyListeners();
   }
