@@ -59,6 +59,7 @@ class LiveMatchedAudioEngine(
         val captureFailed = AtomicBoolean(false)
 
         @Volatile var audioStartNanos = 0L
+        @Volatile var recognitionSessionStartNanos = 0L
         @Volatile var capturedFrames = 0L
         @Volatile var recognitionError: String? = null
         @Volatile var captureError: String? = null
@@ -247,6 +248,7 @@ class LiveMatchedAudioEngine(
                 putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE)
                 putExtra(RecognizerIntent.EXTRA_REQUEST_WORD_TIMING, true)
             }
+            session.recognitionSessionStartNanos = SystemClock.elapsedRealtimeNanos()
             onDeviceRecognizer.startListening(intent)
 
             session.running.set(true)
@@ -262,6 +264,7 @@ class LiveMatchedAudioEngine(
             result.success(mapOf(
                 "audioPath" to output.absolutePath,
                 "audioStartElapsedRealtimeNanos" to session.audioStartNanos,
+                "recognitionSessionStartElapsedRealtimeNanos" to session.recognitionSessionStartNanos,
                 "sampleRate" to CAPTURE_RATE,
                 "recognitionMode" to "on-device-injected-pcm",
             ))
@@ -325,6 +328,7 @@ class LiveMatchedAudioEngine(
                             "audioPath" to session.audioPath.absolutePath,
                             "durationMs" to durationMs,
                             "audioStartElapsedRealtimeNanos" to session.audioStartNanos,
+                            "recognitionSessionStartElapsedRealtimeNanos" to session.recognitionSessionStartNanos,
                             "recognitionComplete" to (recognizerEnded && !session.recognitionFailed.get()),
                             "recognitionError" to session.recognitionError,
                             "captureError" to session.captureError,

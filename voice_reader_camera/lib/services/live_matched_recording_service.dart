@@ -14,6 +14,7 @@ class LiveMatchedAudioCaptureResult {
     required this.audioPath,
     required this.durationMs,
     required this.audioStartElapsedRealtimeNanos,
+    required this.recognitionSessionStartElapsedRealtimeNanos,
     required this.recognitionComplete,
     required this.recognitionError,
     required this.captureError,
@@ -23,6 +24,7 @@ class LiveMatchedAudioCaptureResult {
   final String audioPath;
   final int durationMs;
   final int audioStartElapsedRealtimeNanos;
+  final int recognitionSessionStartElapsedRealtimeNanos;
   final bool recognitionComplete;
   final String? recognitionError;
   final String? captureError;
@@ -50,6 +52,7 @@ class LiveMatchedRecordingService {
   bool _failed = false;
   String? _failureMessage;
   int _audioOffsetMs = 0;
+  int _recognitionOffsetMs = 0;
 
   bool get isActive => _active;
   bool get hasFailed => _failed;
@@ -87,6 +90,7 @@ class LiveMatchedRecordingService {
     _failed = false;
     _failureMessage = null;
     _audioOffsetMs = 0;
+    _recognitionOffsetMs = 0;
     _onUpdate = onUpdate;
     _onStatus = onStatus;
     _onError = onError;
@@ -118,14 +122,22 @@ class LiveMatchedRecordingService {
       nativeStarted = true;
       _active = true;
       final audioStart = (result['audioStartElapsedRealtimeNanos'] as num?)?.toInt();
-      if (audioStart == null || audioStart <= 0) {
-        throw StateError('Android did not return the microphone start timestamp.');
+      final recognitionStart =
+          (result['recognitionSessionStartElapsedRealtimeNanos'] as num?)?.toInt();
+      if (audioStart == null || audioStart <= 0 ||
+          recognitionStart == null || recognitionStart <= 0) {
+        throw StateError('Android did not return both audio and recognition session timestamps.');
       }
-      if (audioStart < estimatedVideoStartElapsedRealtimeNanos) {
-        throw StateError('The microphone start timestamp preceded the camera start estimate.');
+      if (audioStart < estimatedVideoStartElapsedRealtimeNanos ||
+          recognitionStart < estimatedVideoStartElapsedRealtimeNanos) {
+        throw StateError('A live capture timestamp preceded the camera start estimate.');
       }
+      // Audio muxing uses the AudioRecord capture start; recognition word
+      // timestamps are relative to SpeechRecognizer.startListening().
       _audioOffsetMs =
           ((audioStart - estimatedVideoStartElapsedRealtimeNanos) / 1000000).round();
+      _recognitionOffsetMs =
+          ((recognitionStart - estimatedVideoStartElapsedRealtimeNanos) / 1000000).round();
       _onStatus?.call('Live on-device speech matching started.');
     } catch (_) {
       if (nativeStarted) {
@@ -192,7 +204,7 @@ class LiveMatchedRecordingService {
       return;
     }
 
-    final timestampMs = rawTimestamp.round() + _audioOffsetMs;
+    final timestampMs = rawTimestamp.round() + _recognitionOffsetMs;
     try {
       final update = _alignment?.addWord(
         TimedRecognitionWord(text: words.single, timestampMs: timestampMs),
@@ -248,6 +260,8 @@ class LiveMatchedRecordingService {
     final durationMs = (result['durationMs'] as num?)?.toInt();
     final startNanos =
         (result['audioStartElapsedRealtimeNanos'] as num?)?.toInt();
+    final recognitionStartNanos =
+        (result['recognitionSessionStartElapsedRealtimeNanos'] as num?)?.toInt();
     final frames = (result['capturedFrames'] as num?)?.toInt();
 
     if (audioPath == null ||
@@ -256,6 +270,8 @@ class LiveMatchedRecordingService {
         durationMs <= 0 ||
         startNanos == null ||
         startNanos <= 0 ||
+        recognitionStartNanos == null ||
+        recognitionStartNanos <= 0 ||
         frames == null ||
         frames <= 0) {
       throw StateError('The native audio file or its timing metadata is incomplete.');
@@ -265,6 +281,7 @@ class LiveMatchedRecordingService {
       audioPath: audioPath,
       durationMs: durationMs,
       audioStartElapsedRealtimeNanos: startNanos,
+      recognitionSessionStartElapsedRealtimeNanos: recognitionStartNanos,
       recognitionComplete: result['recognitionComplete'] == true && !_failed,
       recognitionError: nativeRecognitionError ?? _failureMessage,
       captureError: captureError,
