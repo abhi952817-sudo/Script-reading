@@ -80,8 +80,8 @@ class MatchedRecordingProcessor(private val context: Context) {
                     throw IllegalStateException("Could not create the private processing directory.")
                 }
                 val pcmFile = File(processingDirectory, "speech_${System.nanoTime()}.pcm")
-                decoded = decodeAudioToPcm(source, pcmFile)
-                val pcm = decoded
+                val pcm = decodeAudioToPcm(source, pcmFile)
+                decoded = pcm
                 mainHandler.post { startOnDeviceRecognition(pcm, localeId, result) }
             } catch (failure: Exception) {
                 decoded?.file?.let { safeDelete(it) }
@@ -151,9 +151,10 @@ class MatchedRecordingProcessor(private val context: Context) {
             val mime = inputFormat.getString(MediaFormat.KEY_MIME)
                 ?: throw IllegalStateException("The source audio codec is unknown.")
             extractor.selectTrack(audioTrackIndex)
-            decoder = MediaCodec.createDecoderByType(mime)
-            decoder.configure(inputFormat, null, null, 0)
-            decoder.start()
+            val activeDecoder = MediaCodec.createDecoderByType(mime)
+            decoder = activeDecoder
+            activeDecoder.configure(inputFormat, null, null, 0)
+            activeDecoder.start()
 
             val estimatedPcmBytes = mediaDurationMs * audioTimeline.sampleRate.toLong() *
                 audioTimeline.channelCount.toLong() * 2L / 1000L
@@ -173,34 +174,34 @@ class MatchedRecordingProcessor(private val context: Context) {
             FileOutputStream(output, false).use { stream ->
                 while (!outputDone) {
                     if (!inputDone) {
-                        val inputIndex = decoder.dequeueInputBuffer(10_000)
+                        val inputIndex = activeDecoder.dequeueInputBuffer(10_000)
                         if (inputIndex >= 0) {
-                            val inputBuffer = decoder.getInputBuffer(inputIndex)
+                            val inputBuffer = activeDecoder.getInputBuffer(inputIndex)
                                 ?: throw IllegalStateException("Audio decoder input buffer was unavailable.")
                             inputBuffer.clear()
                             val size = extractor.readSampleData(inputBuffer, 0)
                             if (size < 0) {
-                                decoder.queueInputBuffer(
+                                activeDecoder.queueInputBuffer(
                                     inputIndex, 0, 0, 0L, MediaCodec.BUFFER_FLAG_END_OF_STREAM,
                                 )
                                 inputDone = true
                             } else {
                                 val presentationTimeUs = extractor.sampleTime.coerceAtLeast(0L)
-                                decoder.queueInputBuffer(inputIndex, 0, size, presentationTimeUs, 0)
+                                activeDecoder.queueInputBuffer(inputIndex, 0, size, presentationTimeUs, 0)
                                 extractor.advance()
                             }
                         }
                     }
 
-                    val outputIndex = decoder.dequeueOutputBuffer(bufferInfo, 10_000)
+                    val outputIndex = activeDecoder.dequeueOutputBuffer(bufferInfo, 10_000)
                     when {
                         outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
-                            outputFormat = decoder.outputFormat
+                            outputFormat = activeDecoder.outputFormat
                         }
                         outputIndex >= 0 -> {
-                            val outputBuffer = decoder.getOutputBuffer(outputIndex)
+                            val outputBuffer = activeDecoder.getOutputBuffer(outputIndex)
                             if (outputBuffer != null && bufferInfo.size > 0) {
-                                val format = outputFormat ?: decoder.outputFormat
+                                val format = outputFormat ?: activeDecoder.outputFormat
                                 val encoding = if (format.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
                                     format.getInteger(MediaFormat.KEY_PCM_ENCODING)
                                 } else {
@@ -234,14 +235,14 @@ class MatchedRecordingProcessor(private val context: Context) {
                             if (bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) {
                                 outputDone = true
                             }
-                            decoder.releaseOutputBuffer(outputIndex, false)
+                            activeDecoder.releaseOutputBuffer(outputIndex, false)
                         }
                     }
                 }
                 stream.flush()
             }
 
-            val format = outputFormat ?: decoder.outputFormat
+            val format = outputFormat ?: activeDecoder.outputFormat
             val sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
             val channelCount = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
             val pcmLength = output.length()
@@ -441,58 +442,74 @@ class MatchedRecordingProcessor(private val context: Context) {
         val videoFinal = File(parent, "matched_${stamp}.mp4")
         val audioFinal = File(parent, "clean_audio_${stamp}.m4a")
 
-        exportComposition(source, videoTemp, windows, audioOnly = false, filterPreset = filterPreset) { videoError ->
-            if (videoError != null) {
-                safeDelete(videoTemp, audioTemp)
-                result.error(
-                    "MATCHED_VIDEO_EXPORT_FAILED",
-                    "Matched video export failed: ${videoError.message}. The original was preserved.",
-                    null,
-                )
-                return@exportComposition
-            }
-            exportComposition(source, audioTemp, windows, audioOnly = true, filterPreset = "none") { audioError ->
-                if (audioError != null) {
+        exportComposition(
+            source = source,
+            output = videoTemp,
+            windows = windows,
+            audioOnly = false,
+            filterPreset = filterPreset,
+            completion = videoExport@{ videoError ->
+                if (videoError != null) {
                     safeDelete(videoTemp, audioTemp)
                     result.error(
-                        "CLEAN_AUDIO_EXPORT_FAILED",
-                        "Clean-audio export failed: ${audioError.message}. The original was preserved.",
+                        "MATCHED_VIDEO_EXPORT_FAILED",
+                        "Matched video export failed: ${videoError.message}. The original was preserved.",
                         null,
                     )
-                    return@exportComposition
+                    return@videoExport
                 }
-                try {
-                    if (!videoTemp.isFile || videoTemp.length() <= 0L ||
-                        !audioTemp.isFile || audioTemp.length() <= 0L
-                    ) {
-                        throw IllegalStateException("The media exporter completed without both usable outputs.")
-                    }
-                    if (!videoTemp.renameTo(videoFinal)) {
-                        throw IllegalStateException("Could not finalize the matched video file.")
-                    }
-                    if (!audioTemp.renameTo(audioFinal)) {
-                        safeDelete(videoFinal)
-                        throw IllegalStateException("Could not finalize the clean-audio file.")
-                    }
-                    if (!retainOriginal) safeDelete(source)
-                    result.success(
-                        mapOf(
-                            "status" to "success",
-                            "videoPath" to videoFinal.absolutePath,
-                            "audioPath" to audioFinal.absolutePath,
-                            "originalRetained" to source.exists(),
-                        ),
-                    )
-                } catch (failure: Exception) {
-                    safeDelete(videoTemp, audioTemp, videoFinal, audioFinal)
-                    result.error(
-                        "MATCHED_OUTPUT_FINALIZATION_FAILED",
-                        "${failure.message ?: "Could not finalize the matched outputs."} The original was preserved.",
-                        null,
-                    )
-                }
-            }
-        }
+                exportComposition(
+                    source = source,
+                    output = audioTemp,
+                    windows = windows,
+                    audioOnly = true,
+                    filterPreset = "none",
+                    completion = audioExport@{ audioError ->
+                        if (audioError != null) {
+                            safeDelete(videoTemp, audioTemp)
+                            result.error(
+                                "CLEAN_AUDIO_EXPORT_FAILED",
+                                "Clean-audio export failed: ${audioError.message}. The original was preserved.",
+                                null,
+                            )
+                            return@audioExport
+                        }
+                        try {
+                            if (!videoTemp.isFile || videoTemp.length() <= 0L ||
+                                !audioTemp.isFile || audioTemp.length() <= 0L
+                            ) {
+                                throw IllegalStateException(
+                                    "The media exporter completed without both usable outputs.",
+                                )
+                            }
+                            if (!videoTemp.renameTo(videoFinal)) {
+                                throw IllegalStateException("Could not finalize the matched video file.")
+                            }
+                            if (!audioTemp.renameTo(audioFinal)) {
+                                safeDelete(videoFinal)
+                                throw IllegalStateException("Could not finalize the clean-audio file.")
+                            }
+                            if (!retainOriginal) safeDelete(source)
+                            result.success(
+                                mapOf(
+                                    "status" to "success",
+                                    "videoPath" to videoFinal.absolutePath,
+                                    "audioPath" to audioFinal.absolutePath,
+                                    "originalRetained" to source.exists(),
+                                ),
+                            )
+                        } catch (failure: Exception) {
+                            safeDelete(videoTemp, audioTemp, videoFinal, audioFinal)
+                            result.error(
+                                "MATCHED_OUTPUT_FINALIZATION_FAILED",
+                                "${failure.message ?: "Could not finalize the matched outputs."} The original was preserved.",
+                                null,
+                            )
+                        }
+                    },
+                )
+            },
+        )
     }
 
     @OptIn(UnstableApi::class)
