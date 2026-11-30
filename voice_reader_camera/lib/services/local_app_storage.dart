@@ -16,6 +16,8 @@ class LocalAppStorage {
   static const _autoScrollSpeedKey = 'auto_scroll_speed';
   static const _focusLineModeKey = 'focus_line_mode';
   static const _focusContentModeKey = 'focus_content_mode';
+  static const _focusWordCountKey = 'focus_word_count';
+  static const _fontWeightKey = 'reader_font_weight';
 
   final SharedPreferencesAsync _preferences = SharedPreferencesAsync();
 
@@ -29,6 +31,17 @@ class LocalAppStorage {
     final focusModeIndex = await _preferences.getInt(_focusContentModeKey) ?? 0;
     final safeFocusModeIndex =
         focusModeIndex.clamp(0, FocusContentMode.values.length - 1).toInt();
+    final legacyFocusMode = FocusContentMode.values[safeFocusModeIndex];
+    final migratedWordCount = switch (legacyFocusMode) {
+      FocusContentMode.oneWord => 1,
+      FocusContentMode.twoWords => 2,
+      _ => 3,
+    };
+    final focusWordCount =
+        await _preferences.getInt(_focusWordCountKey) ?? migratedWordCount;
+    final fontWeightIndex = await _preferences.getInt(_fontWeightKey) ?? 1;
+    final safeFontWeightIndex =
+        fontWeightIndex.clamp(0, ReaderFontWeight.values.length - 1).toInt();
 
     return ReaderSettings(
       fontSize: await _preferences.getDouble(_fontSizeKey) ?? 24,
@@ -37,7 +50,9 @@ class LocalAppStorage {
       lookAheadWindow: await _preferences.getInt(_lookAheadKey) ?? 8,
       localeId: await _preferences.getString(_localeKey) ?? 'hi_IN',
       filterPreset: CameraFilterPreset.values[safeFilterIndex],
-      focusContentMode: FocusContentMode.values[safeFocusModeIndex],
+      focusContentMode: legacyFocusMode,
+      focusWordCount: focusWordCount,
+      fontWeight: ReaderFontWeight.values[safeFontWeightIndex],
       isFrontCamera: await _preferences.getBool(_frontCameraKey) ?? true,
       allowNetworkRecognition:
           await _preferences.getBool(_allowNetworkRecognitionKey) ?? false,
@@ -55,6 +70,8 @@ class LocalAppStorage {
     await _preferences.setString(_localeKey, settings.localeId);
     await _preferences.setInt(_filterKey, settings.filterPreset.index);
     await _preferences.setInt(_focusContentModeKey, settings.focusContentMode.index);
+    await _preferences.setInt(_focusWordCountKey, settings.focusWordCount);
+    await _preferences.setInt(_fontWeightKey, settings.fontWeight.index);
     await _preferences.setBool(_frontCameraKey, settings.isFrontCamera);
     await _preferences.setBool(
       _allowNetworkRecognitionKey,
