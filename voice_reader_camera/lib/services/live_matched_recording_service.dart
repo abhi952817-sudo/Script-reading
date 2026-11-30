@@ -103,6 +103,7 @@ class LiveMatchedRecordingService {
       },
     );
 
+    var nativeStarted = false;
     try {
       final result = await _methodChannel.invokeMapMethod<String, dynamic>(
         'startCapture',
@@ -114,6 +115,8 @@ class LiveMatchedRecordingService {
       if (result == null) {
         throw StateError('Android did not confirm live audio capture startup.');
       }
+      nativeStarted = true;
+      _active = true;
       final audioStart = (result['audioStartElapsedRealtimeNanos'] as num?)?.toInt();
       if (audioStart == null || audioStart <= 0) {
         throw StateError('Android did not return the microphone start timestamp.');
@@ -123,9 +126,16 @@ class LiveMatchedRecordingService {
       }
       _audioOffsetMs =
           ((audioStart - estimatedVideoStartElapsedRealtimeNanos) / 1000000).round();
-      _active = true;
       _onStatus?.call('Live on-device speech matching started.');
     } catch (_) {
+      if (nativeStarted) {
+        try {
+          await _methodChannel.invokeMapMethod<String, dynamic>('stopCapture');
+        } catch (_) {
+          // Preserve any source file on disk; the caller reports the startup error.
+        }
+      }
+      _active = false;
       await _eventSubscription?.cancel();
       _eventSubscription = null;
       _alignment = null;

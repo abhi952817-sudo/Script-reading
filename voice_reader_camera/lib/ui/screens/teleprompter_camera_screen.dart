@@ -194,7 +194,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         _sessionController.settings.matchedRecordingMode ==
             MatchedRecordingMode.strictMatchedClips) {
       _sessionController.setStatusMessage(
-        'Strict Matched Clips uses the recorded audio after stop. Live speech matching is disabled during this recording.',
+        'Strict Live Matched Clips is already using its own microphone for script matching. Stop recording before starting separate voice reading.',
       );
       return;
     }
