@@ -70,6 +70,7 @@ class LiveCamera2SegmentEngine(
     @Volatile private var videoStartElapsedRealtimeNanos = 0L
     private var sensorTimestampSource = CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_UNKNOWN
     private var firstSensorTimestampNanos: Long? = null
+    private var sensorToElapsedRealtimeOffsetNanos = 0L
     private val sensorToElapsedOffsetsNanos = mutableListOf<Long>()
     private var pendingStartResult: MethodChannel.Result? = null
     @Volatile private var startResultSent = false
@@ -205,6 +206,7 @@ class LiveCamera2SegmentEngine(
         videoStartElapsedRealtimeNanos = 0L
         sensorTimestampSource = CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_UNKNOWN
         firstSensorTimestampNanos = null
+        sensorToElapsedRealtimeOffsetNanos = 0L
         sensorToElapsedOffsetsNanos.clear()
         pendingStartResult = null
         startResultSent = false
@@ -441,6 +443,8 @@ class LiveCamera2SegmentEngine(
             if (startResultSent) return
             result = pendingStartResult ?: return
             firstSensorTimestamp = firstSensorTimestampNanos ?: return
+            // Wait until the first encoded frame has established the MP4 PTS origin.
+            val firstEncodedPtsUs = basePresentationTimeUs ?: return
             sensorOffset = if (
                 sensorTimestampSource ==
                     CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
@@ -450,7 +454,9 @@ class LiveCamera2SegmentEngine(
                 if (sensorToElapsedOffsetsNanos.size < 12) return
                 sensorToElapsedOffsetsNanos.minOrNull() ?: return
             }
-            videoStartElapsedRealtimeNanos = firstSensorTimestamp + sensorOffset
+            sensorToElapsedRealtimeOffsetNanos = sensorOffset
+            videoStartElapsedRealtimeNanos =
+                firstEncodedPtsUs * 1000L + sensorToElapsedRealtimeOffsetNanos
             if (videoStartElapsedRealtimeNanos <= 0L) {
                 startResultSent = true
                 pendingStartResult = null
@@ -484,6 +490,7 @@ class LiveCamera2SegmentEngine(
                     "videoStartElapsedRealtimeNanos" to videoStartElapsedRealtimeNanos,
                     "sensorTimestampSource" to sensorTimestampSource,
                     "clockCalibrationSamples" to sensorToElapsedOffsetsNanos.size,
+                    "firstEncodedVideoPtsUs" to (basePresentationTimeUs ?: 0L),
                 ),
             )
             emit(mapOf(
@@ -536,7 +543,15 @@ class LiveCamera2SegmentEngine(
 
     private fun writeEncodedSample(source: ByteBuffer, info: MediaCodec.BufferInfo) {
         val ptsUs = info.presentationTimeUs
-        if (basePresentationTimeUs == null) basePresentationTimeUs = ptsUs
+        if (basePresentationTimeUs == null) {
+            basePresentationTimeUs = ptsUs
+            // Camera2's sensor timestamp is propagated to the encoder input
+            // Surface. Anchor the session clock to the first encoded frame,
+            // not to the method-call/callback arrival time.
+            val mappedFrameStart = ptsUs * 1000L + sensorToElapsedRealtimeOffsetNanos
+            if (mappedFrameStart > 0L) videoStartElapsedRealtimeNanos = mappedFrameStart
+            tryCompleteStartFromSensorClock()
+        }
         val base = basePresentationTimeUs ?: ptsUs
         val relativeUs = (ptsUs - base).coerceAtLeast(0L)
         lastPresentationTimeUs = max(lastPresentationTimeUs, ptsUs)
