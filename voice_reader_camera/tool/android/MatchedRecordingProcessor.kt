@@ -156,8 +156,10 @@ class MatchedRecordingProcessor(private val context: Context) {
             activeDecoder.configure(inputFormat, null, null, 0)
             activeDecoder.start()
 
-            val estimatedPcmBytes = mediaDurationMs * audioTimeline.sampleRate.toLong() *
-                audioTimeline.channelCount.toLong() * 2L / 1000L
+            val estimatedSampleRate = inputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+            val estimatedChannelCount = inputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+            val estimatedPcmBytes = mediaDurationMs * estimatedSampleRate.toLong() *
+                estimatedChannelCount.toLong() * 2L / 1000L
             val requiredBytes = estimatedPcmBytes + source.length() * 2L + 24L * 1024L * 1024L
             val availableBytes = StatFs(source.parentFile?.absolutePath ?: context.filesDir.absolutePath)
                 .availableBytes
