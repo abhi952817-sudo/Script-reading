@@ -277,6 +277,23 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
         .toList(growable: false);
   }
 
+  int _findActiveFocusBlock(int tokenIndex) {
+    var low = 0;
+    var high = _focusBlocks.length - 1;
+    var result = 0;
+
+    while (low <= high) {
+      final middle = low + ((high - low) ~/ 2);
+      if (_focusBlocks[middle].start <= tokenIndex) {
+        result = middle;
+        low = middle + 1;
+      } else {
+        high = middle - 1;
+      }
+    }
+    return result;
+  }
+
   @override
   void didUpdateWidget(covariant ScrollingScriptView oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -474,7 +491,9 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
       textScaler: textScaler,
       textDirection: textDirection,
     );
-    _focusBlocks = _createFocusBlocks();
+    if (layoutChanged || _focusBlocks.isEmpty) {
+      _focusBlocks = _createFocusBlocks();
+    }
 
     final chunkCount = (_focusBlocks.length / _focusChunkSize).ceil();
     if (layoutChanged || _focusChunkKeys.length != chunkCount) {
@@ -485,9 +504,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
 
     final safeCurrentIndex =
         widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt();
-    var activeBlockIndex =
-        _focusBlocks.lastIndexWhere((block) => block.start <= safeCurrentIndex);
-    if (activeBlockIndex < 0) activeBlockIndex = 0;
+    final activeBlockIndex = _findActiveFocusBlock(safeCurrentIndex);
 
     final activeChunkIndex = activeBlockIndex ~/ _focusChunkSize;
     if (_lastRevealedFocusChunk != activeChunkIndex) {
