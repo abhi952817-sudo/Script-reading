@@ -1,5 +1,10 @@
 enum CameraFilterPreset { none, vivid, warm, cool, mono }
 
+/// Legacy presets retained to migrate older saved reader preferences.
+enum FocusContentMode { automatic, oneWord, twoWords, oneLine, threeLines, paragraph }
+
+enum ReaderFontWeight { light, normal, medium, bold }
+
 enum FocusContentMode {
   automatic,
   oneWord,
@@ -12,6 +17,8 @@ enum FocusContentMode {
 class ReaderSettings {
   final double fontSize, lineHeight, readFadeOpacity, autoScrollSpeed;
   final int lookAheadWindow;
+  final int focusWordCount;
+  final ReaderFontWeight fontWeight;
   final String localeId;
   final CameraFilterPreset filterPreset;
   final FocusContentMode focusContentMode;
@@ -26,6 +33,8 @@ class ReaderSettings {
     this.autoScrollEnabled = true,
     this.focusLineMode = false,
     this.focusContentMode = FocusContentMode.automatic,
+    this.focusWordCount = 3,
+    this.fontWeight = ReaderFontWeight.normal,
     this.lookAheadWindow = 8,
     this.localeId = 'hi_IN',
     this.filterPreset = CameraFilterPreset.none,
@@ -49,6 +58,8 @@ class ReaderSettings {
       autoScrollEnabled: autoScrollEnabled,
       focusLineMode: focusLineMode,
       focusContentMode: focusContentMode,
+      focusWordCount: focusWordCount.clamp(1, 10),
+      fontWeight: fontWeight,
       lookAheadWindow: lookAheadWindow.clamp(3, 20),
       localeId: safeLocale,
       filterPreset: filterPreset,
@@ -63,6 +74,8 @@ class ReaderSettings {
     double? readFadeOpacity,
     double? autoScrollSpeed,
     int? lookAheadWindow,
+    int? focusWordCount,
+    ReaderFontWeight? fontWeight,
     String? localeId,
     CameraFilterPreset? filterPreset,
     FocusContentMode? focusContentMode,
@@ -78,6 +91,8 @@ class ReaderSettings {
     autoScrollEnabled: autoScrollEnabled ?? this.autoScrollEnabled,
     focusLineMode: focusLineMode ?? this.focusLineMode,
     focusContentMode: focusContentMode ?? this.focusContentMode,
+    focusWordCount: focusWordCount ?? this.focusWordCount,
+    fontWeight: fontWeight ?? this.fontWeight,
     lookAheadWindow: lookAheadWindow ?? this.lookAheadWindow,
     localeId: localeId ?? this.localeId,
     filterPreset: filterPreset ?? this.filterPreset,
