@@ -36,6 +36,33 @@ void main() {
         {'first.mp4', 'second.mov'});
   });
 
+
+  test('restores the original recording after an interrupted filter export swap', () async {
+    final directory = await service.getRecordingsDirectory();
+    final backup = File('${directory.path}/recover.mp4.original.tmp');
+    await backup.writeAsBytes([7, 8, 9]);
+
+    final recordings = await service.listRecordings();
+    final restored = File('${directory.path}/recover.mp4');
+
+    expect(await restored.readAsBytes(), [7, 8, 9]);
+    expect(await backup.exists(), isFalse);
+    expect(recordings.any((file) => file.path == restored.path), isTrue);
+  });
+
+  test('removes an obsolete original backup after a filtered file was committed', () async {
+    final directory = await service.getRecordingsDirectory();
+    final filtered = File('${directory.path}/finished.mp4');
+    final backup = File('${filtered.path}.original.tmp');
+    await filtered.writeAsBytes([1, 2, 3]);
+    await backup.writeAsBytes([7, 8, 9]);
+
+    await service.listRecordings();
+
+    expect(await filtered.readAsBytes(), [1, 2, 3]);
+    expect(await backup.exists(), isFalse);
+  });
+
   test('deletes a recording inside the app recordings directory', () async {
     final directory = await service.getRecordingsDirectory();
     final recording = File('${directory.path}/remove.mp4');
