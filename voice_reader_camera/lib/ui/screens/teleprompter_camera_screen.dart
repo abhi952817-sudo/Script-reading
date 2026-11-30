@@ -277,6 +277,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         false,
         mediaPath: matched.videoPath,
         status: 'Matched video saved (${matched.acceptedLineCount} accepted lines). '
+            '${matched.rejectedAttemptCount} rejected attempts and '
+            '${matched.pendingWordCount} pending words excluded. '
             'Clean audio saved: ${matched.audioPath}. '
             '${matched.originalRetained ? 'Original kept.' : 'Original removed after both exports were verified.'}',
       );
