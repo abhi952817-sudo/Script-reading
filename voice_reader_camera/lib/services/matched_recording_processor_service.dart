@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 
 import '../models/reader_settings.dart';
 import 'matched_clip_planner.dart';
+import 'matched_line_alignment_service.dart';
 import 'script_loader_service.dart';
-import 'strict_line_matcher_service.dart';
 import '../utils/text_normalizer.dart';
 
 class MatchedRecordingExportResult {
@@ -26,19 +26,14 @@ class MatchedRecordingExportResult {
   final String? audioPath;
 }
 
-class _TimedWord {
-  const _TimedWord(this.text, this.timestampMs);
-  final String text;
-  final int timestampMs;
-}
-
 /// Orchestrates on-device recognition, the existing strict line matcher,
 /// accepted-window planning, and synchronized Android media export.
 class MatchedRecordingProcessorService {
   static const MethodChannel _channel =
       MethodChannel('com.voicereader/matched_recording');
   final ScriptLoaderService _scriptLoader = ScriptLoaderService();
-  final StrictLineMatcherService _lineMatcher = const StrictLineMatcherService();
+  final MatchedLineAlignmentService _lineAlignment =
+      const MatchedLineAlignmentService();
   final MatchedClipPlanner _clipPlanner = const MatchedClipPlanner();
 
   Future<MatchedRecordingExportResult?> process({
@@ -72,10 +67,10 @@ class MatchedRecordingProcessorService {
         message: 'The installed on-device speech service did not provide reliable word timestamps. The original recording was kept.',
       );
     }
-    final segments = <List<_TimedWord>>[];
+    final segments = <TimedRecognitionSegment>[];
     for (final rawSegment in segmentsValue) {
       if (rawSegment is! List) continue;
-      final words = <_TimedWord>[];
+      final words = <TimedRecognitionWord>[];
       for (final rawWord in rawSegment) {
         if (rawWord is! Map) continue;
         final text = rawWord['text']?.toString() ?? '';
@@ -96,9 +91,12 @@ class MatchedRecordingProcessorService {
           }
           continue;
         }
-        words.add(_TimedWord(normalized.single, timestamp.round()));
+        words.add(TimedRecognitionWord(
+          text: normalized.single,
+          timestampMs: timestamp.round(),
+        ));
       }
-      if (words.isNotEmpty) segments.add(words);
+      if (words.isNotEmpty) segments.add(TimedRecognitionSegment(words));
     }
     if (segments.isEmpty) {
       throw PlatformException(
@@ -109,55 +107,11 @@ class MatchedRecordingProcessorService {
 
     final tokens = _scriptLoader.parseFromString(scriptText);
     if (tokens.isEmpty) throw ArgumentError('The script contains no readable words.');
-    final acceptedLines = <AcceptedLineTiming>[];
-    final pending = <_TimedWord>[];
-    var cursor = 0;
-    var rejectedAttempts = 0;
-
-    for (final segment in segments) {
-      if (cursor >= tokens.length) break;
-      pending.addAll(segment);
-      final transcript = pending.map((word) => word.text).join(' ');
-      final probe = _lineMatcher.matchNextLine(
-        transcript: transcript,
-        tokens: tokens,
-        currentIndex: cursor,
-        isFinal: false,
-      );
-      final expected = probe.expectedWords;
-      final actual = pending.map((word) => TextNormalizer.clean(word.text))
-          .where((word) => word.isNotEmpty).toList(growable: false);
-      final isPrefix = actual.length <= expected.length &&
-          actual.asMap().entries.every((entry) => entry.value == expected[entry.key]);
-      if (isPrefix && actual.length < expected.length) {
-        continue;
-      }
-      final finalMatch = _lineMatcher.matchNextLine(
-        transcript: transcript,
-        tokens: tokens,
-        currentIndex: cursor,
-        isFinal: true,
-      );
-      if (finalMatch.status == StrictLineMatchStatus.accepted) {
-        final firstMs = pending.first.timestampMs;
-        // RecognitionPart exposes the word start, not its duration. A small
-        // fixed tail protects the final syllable; configured post-roll is
-        // applied independently after this boundary.
-        final lastMs = pending.last.timestampMs + 500;
-        if (firstMs >= 0 && lastMs > firstMs) {
-          acceptedLines.add(AcceptedLineTiming(
-            lineIndex: cursor,
-            startMs: firstMs,
-            endMs: lastMs,
-          ));
-          cursor = finalMatch.lineEndIndex;
-        }
-      } else {
-        rejectedAttempts++;
-      }
-      pending.clear();
-    }
-
+    final alignment = _lineAlignment.align(
+      scriptTokens: tokens,
+      segments: segments,
+    );
+    final acceptedLines = alignment.acceptedLines;
     if (acceptedLines.isEmpty) return null;
     final durationMs = (recognition['durationMs'] as num?)?.toInt();
     if (durationMs == null || durationMs <= 0) {
@@ -170,6 +124,10 @@ class MatchedRecordingProcessorService {
       acceptedLines: acceptedLines,
       preRollMs: preRollMs,
       postRollMs: postRollMs,
+      excludedRanges: alignment.excludedRanges.map((range) => ExcludedClipRange(
+        startMs: range.startMs,
+        endMs: range.endMs,
+      )).toList(growable: false),
     ).map((window) => <String, Object>{
       'startMs': window.startMs.clamp(0, durationMs).toInt(),
       'endMs': window.endMs.clamp(0, durationMs).toInt(),
@@ -207,8 +165,8 @@ class MatchedRecordingProcessorService {
 
     return MatchedRecordingExportResult(
       acceptedLineCount: acceptedLines.length,
-      rejectedAttemptCount: rejectedAttempts,
-      pendingWordCount: pending.length,
+      rejectedAttemptCount: alignment.rejectedAttemptCount,
+      pendingWordCount: alignment.pendingWordCount,
       originalRetained: exported['originalRetained'] as bool? ?? true,
       videoPath: videoPath,
       audioPath: audioPath,
