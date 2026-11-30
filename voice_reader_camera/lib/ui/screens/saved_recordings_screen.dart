@@ -2,9 +2,8 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
-import 'package:share_plus/share_plus.dart';
-
 import '../../services/recording_library_service.dart';
+import '../../services/recording_share_service.dart';
 
 class SavedRecordingsScreen extends StatefulWidget {
   const SavedRecordingsScreen({super.key});
@@ -90,13 +89,8 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
 
   Future<void> _shareRecording(File file) async {
     try {
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(file.path)],
-          subject: 'Voice Reader recording',
-          title: 'Share recording',
-        ),
-      );
+      await RecordingShareService().share(file,
+          subject: 'Voice Reader recording', title: 'Share recording');
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -223,13 +217,15 @@ class AudioPlaybackScreen extends StatefulWidget {
   State<AudioPlaybackScreen> createState() => _AudioPlaybackScreenState();
 }
 
-class _AudioPlaybackScreenState extends State<AudioPlaybackScreen> {
+class _AudioPlaybackScreenState extends State<AudioPlaybackScreen> with WidgetsBindingObserver {
   late final VideoPlayerController _controller;
   String? _error;
+  double? _seekPreviewMs;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _controller = VideoPlayerController.file(widget.file);
     _controller.addListener(_onChanged);
     _controller.initialize().then((_) {
@@ -243,6 +239,21 @@ class _AudioPlaybackScreenState extends State<AudioPlaybackScreen> {
     if (mounted) setState(() {});
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && _controller.value.isPlaying) _controller.pause();
+  }
+
+  Future<void> _shareAudio() async {
+    try {
+      await RecordingShareService().share(widget.file,
+          subject: 'Voice Reader clean audio', title: 'Share clean audio');
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not share clean audio: $error')));
+    }
+  }
+
   String _formatTime(Duration duration) {
     final hours = duration.inHours;
     final minutes = duration.inMinutes.remainder(60).toString().padLeft(2, '0');
@@ -252,6 +263,7 @@ class _AudioPlaybackScreenState extends State<AudioPlaybackScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.removeListener(_onChanged);
     _controller.dispose();
     super.dispose();
@@ -273,13 +285,7 @@ class _AudioPlaybackScreenState extends State<AudioPlaybackScreen> {
         actions: [
           IconButton(
             tooltip: 'Share clean audio',
-            onPressed: () => SharePlus.instance.share(
-              ShareParams(
-                files: [XFile(widget.file.path)],
-                subject: 'Voice Reader clean audio',
-                title: 'Share clean audio',
-              ),
-            ),
+            onPressed: _shareAudio,
             icon: const Icon(Icons.share_outlined),
           ),
         ],
@@ -309,10 +315,12 @@ class _AudioPlaybackScreenState extends State<AudioPlaybackScreen> {
                         Slider(
                           min: 0,
                           max: maxMs > 0 ? maxMs : 1,
-                          value: currentMs.clamp(0, maxMs > 0 ? maxMs : 1).toDouble(),
-                          onChanged: (value) => _controller.seekTo(
-                            Duration(milliseconds: value.round()),
-                          ),
+                          value: (_seekPreviewMs ?? currentMs).clamp(0, maxMs > 0 ? maxMs : 1).toDouble(),
+                          onChanged: (value) => setState(() => _seekPreviewMs = value),
+                          onChangeEnd: (value) {
+                            setState(() => _seekPreviewMs = null);
+                            _controller.seekTo(Duration(milliseconds: value.round()));
+                          },
                         ),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -328,7 +336,7 @@ class _AudioPlaybackScreenState extends State<AudioPlaybackScreen> {
                             if (_controller.value.isPlaying) {
                               _controller.pause();
                             } else {
-                              if (_controller.value.position >= duration) {
+                              if (_controller.value.isCompleted || _controller.value.position >= duration) {
                                 _controller.seekTo(Duration.zero);
                               }
                               _controller.play();
@@ -357,13 +365,15 @@ class RecordingPlaybackScreen extends StatefulWidget {
   State<RecordingPlaybackScreen> createState() => _RecordingPlaybackScreenState();
 }
 
-class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
+class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> with WidgetsBindingObserver {
   late final VideoPlayerController _controller;
   String? _error;
+  double? _seekPreviewMs;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _controller = VideoPlayerController.file(widget.file);
     _controller.addListener(_onVideoChanged);
     _controller.initialize().then((_) {
@@ -377,6 +387,21 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
     if (mounted) setState(() {});
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && _controller.value.isPlaying) _controller.pause();
+  }
+
+  Future<void> _shareVideo() async {
+    try {
+      await RecordingShareService().share(widget.file,
+          subject: 'Voice Reader recording', title: 'Share recording');
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not share recording: $error')));
+    }
+  }
+
   String _time(Duration duration) {
     final minutes = duration.inMinutes.remainder(60).toString().padLeft(2, '0');
     final seconds = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
@@ -385,6 +410,7 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.removeListener(_onVideoChanged);
     _controller.dispose();
     super.dispose();
@@ -403,13 +429,7 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
         title: const Text('Play Recording'),
         actions: [
           IconButton(
-            onPressed: () => SharePlus.instance.share(
-              ShareParams(
-                files: [XFile(widget.file.path)],
-                subject: 'Voice Reader recording',
-                title: 'Share recording',
-              ),
-            ),
+            onPressed: _shareVideo,
             icon: const Icon(Icons.share_outlined),
             tooltip: 'Share recording',
           ),
@@ -440,6 +460,7 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
                               if (_controller.value.isPlaying) {
                                 _controller.pause();
                               } else {
+                                if (_controller.value.isCompleted || _controller.value.position >= duration) _controller.seekTo(Duration.zero);
                                 _controller.play();
                               }
                             },
@@ -454,10 +475,12 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
                             child: Slider(
                               min: 0,
                               max: maxMs > 0 ? maxMs : 1,
-                              value: currentMs.clamp(0, maxMs > 0 ? maxMs : 1).toDouble(),
-                              onChanged: (value) => _controller.seekTo(
-                                Duration(milliseconds: value.round()),
-                              ),
+                              value: (_seekPreviewMs ?? currentMs).clamp(0, maxMs > 0 ? maxMs : 1).toDouble(),
+                              onChanged: (value) => setState(() => _seekPreviewMs = value),
+                              onChangeEnd: (value) {
+                                setState(() => _seekPreviewMs = null);
+                                _controller.seekTo(Duration(milliseconds: value.round()));
+                              },
                             ),
                           ),
                         ],
