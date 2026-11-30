@@ -165,7 +165,7 @@ void main() {
 
   test('live session emits an accepted line as soon as its last word arrives', () {
     final session = aligner.startLiveSession(
-      scriptTokens: loader.parseFromString('first line\\nsecond line'),
+      scriptTokens: loader.parseFromString('first line\nsecond line'),
     );
 
     final first = session.addWord(
