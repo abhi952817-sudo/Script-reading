@@ -580,4 +580,42 @@ The user requires two selectable, independent ways to advance the reading focus.
 - If voice matching is selected but the user has not started matching or microphone/speech recognition is unavailable, keep the current focus stationary and show a clear status/control to start or resume matching; never silently fall back to speed-based scrolling.
 - Include tests for confirmed match advancement, unmatched/interim result not advancing, pause/no-match staying stationary, speed mode advancing without speech, and switching modes without resetting other settings.
 - This requirement is part of Phase 2, coordinated with AND-011 and the reading-session controls. It is a requirement only at this point; implementation and verification remain pending.
+---
 
+## Matched recording feature branch update — 2026-11-30
+
+### Branch and baseline
+- Created `feature/matched-audio-video-recording` from verified Phase 2 head `2c404cf963ee470e0cf2e731da8943a4c33c128b` (`fix/phase-2-script-rendering`).
+- Branch remains separate and unmerged. `main` and existing branches were left unchanged.
+- Home already provides distinct Simple Reading (speed auto-scroll), Voice Reading (speech matching), and Camera Recording routes. Do not duplicate screens or enable speech/camera services in Simple Reading.
+
+### Implemented on the feature branch
+- Added persisted `focusWordCount` constrained to 1–10, with migration from legacy one-word/two-word presets. Font size and auto-scroll speed remain independent.
+- Added persisted font weights: Light, Normal, Medium, Bold.
+- Replaced the old Focus Content dropdown with a word-count slider and font-weight selector.
+- Focus Line groups are constructed by word count over existing measured visual lines; width and system TextScaler measurements remain in use.
+- Removed filled current-word decoration; active words use text styling only.
+- Added `StrictLineMatcherService`: interim results remain Pending; final full-line equality after punctuation/case/spacing normalization is Accepted; missing, extra, changed, reordered, or cross-line words are Rejected.
+- Added a separate `ReaderSessionController.onStrictLineTranscript` path. The existing progressive Voice Reading matcher remains unchanged.
+- Added regression tests for strict line matching, settings independence, Focus Line styling and controller behavior.
+- Latest feature head at this report snapshot: `175096a92a80a472d633351f6ef163d5e7b53283`.
+
+### Automated verification
+- First feature CI run [46358032038](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46358032038) failed at Analyze because a new test called `tester.widgetList` without a `Finder`; the test was corrected.
+- Retry [46358301255](https://github.com/abhi952817-sudo/Script-reading/actions/runs/46358301255) on exact head `175096a92a80a472d633351f6ef163d5e7b53283`: Flutter Analyze passed and all unit tests passed; ARM64 release APK build was still in progress at this report snapshot. Re-check before closing the automated gate.
+- No physical Android device verification has been performed for these new settings or matched-recording requirements.
+
+### Matched audio/video recording — verified platform route and open requirements
+- Existing `speech_to_text` callback exposes transcript plus final/interim state but not Android `RecognitionPart` word timestamps. Existing `CameraRecorderService` records one continuous audio/video file.
+- Android documents an injected PCM audio source (`RecognizerIntent.EXTRA_AUDIO_SOURCE`) and segmented recognition from that source. `RecognitionPart` can carry per-word offsets when `EXTRA_REQUEST_WORD_TIMING` is requested; `getTimestampMillis()` is available from API 34. The on-device recognizer factory and availability check are available from API 31.
+- Official references: [RecognizerIntent](https://developer.android.com/reference/android/speech/RecognizerIntent), [SpeechRecognizer](https://developer.android.com/reference/android/speech/SpeechRecognizer), [RecognitionPart](https://developer.android.com/reference/android/speech/RecognitionPart), [RecognitionListener](https://developer.android.com/reference/android/speech/RecognitionListener).
+- This makes an Android-native bridge viable without adding a new recognition model: capture one PCM source, feed it to the platform recognizer and a local audio file, and record camera video without a second microphone capture.
+- Native capture, common audio/video timeline, configurable 0–5 second pre/post-roll, overlap/rejection masking, Media3 composition/export, separate clean-audio output, original-recording retention and temporary-file cleanup are not implemented yet.
+- Fail closed when the device/provider does not supply usable timestamps or on-device language support; do not silently use online recognition or inaccurate wall-clock transcript times. Older Android versions may support ordinary reading/video while strict matched-clip export is unavailable unless a reliable timing source exists.
+- Device checks remain required for microphone capture concurrency, language-pack availability, camera/video timestamp alignment, export synchronization, low-storage behavior and low-RAM operation.
+
+### Status
+- Focus word-count/font-weight/text-only highlight and strict matcher foundation: implemented; latest CI Analyze and unit tests passed; ARM64 APK build pending in run 46358301255 at report snapshot.
+- Strict matcher is not yet wired to matched-clip media export.
+- Matched audio/video segmentation and export: not complete.
+- Do not merge into `main` until native capture/export, exact-head CI, review and Android device tests pass, followed by explicit user approval.
