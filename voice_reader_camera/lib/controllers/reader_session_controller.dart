@@ -190,6 +190,7 @@ class ReaderSessionController extends ChangeNotifier {
       transcript: transcript,
       tokens: _tokens,
       currentIndex: _currentIndex,
+      allowPartial: !isFinal,
     );
     // The matcher cursor points to the next expected token, but the reader
     // highlight must remain on the last word actually spoken.
