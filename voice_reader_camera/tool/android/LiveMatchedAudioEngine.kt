@@ -114,7 +114,7 @@ class LiveMatchedAudioEngine(
             if (minBuffer <= 0) {
                 throw IllegalStateException("The microphone does not support the required PCM format.")
             }
-            recorder = AudioRecord.Builder()
+            val audioRecorder = AudioRecord.Builder()
                 .setAudioSource(MediaRecorder.AudioSource.MIC)
                 .setAudioFormat(
                     AudioFormat.Builder()
@@ -125,7 +125,8 @@ class LiveMatchedAudioEngine(
                 )
                 .setBufferSizeInBytes(maxOf(minBuffer * 2, CAPTURE_RATE))
                 .build()
-            if (recorder.state != AudioRecord.STATE_INITIALIZED) {
+            recorder = audioRecorder
+            if (audioRecorder.state != AudioRecord.STATE_INITIALIZED) {
                 throw IllegalStateException("The microphone recorder could not be initialized.")
             }
 
@@ -138,22 +139,26 @@ class LiveMatchedAudioEngine(
                 setInteger(MediaFormat.KEY_BIT_RATE, AAC_BIT_RATE)
                 setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16 * 1024)
             }
-            encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
-            encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-            encoder.start()
+            val aacEncoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
+            encoder = aacEncoder
+            aacEncoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            aacEncoder.start()
 
-            pipes = ParcelFileDescriptor.createPipe()
-            recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(appContext)
+            val descriptors = ParcelFileDescriptor.createPipe()
+            pipes = descriptors
+            val onDeviceRecognizer =
+                SpeechRecognizer.createOnDeviceSpeechRecognizer(appContext)
+            recognizer = onDeviceRecognizer
             val session = Session(
                 output,
-                recognizer,
-                pipes[0],
-                pipes[1],
-                recorder,
-                encoder,
+                onDeviceRecognizer,
+                descriptors[0],
+                descriptors[1],
+                audioRecorder,
+                aacEncoder,
             )
 
-            recognizer.setRecognitionListener(object : RecognitionListener {
+            onDeviceRecognizer.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: android.os.Bundle?) {
                     emit(mapOf("type" to "recognitionReady"))
                 }
@@ -236,12 +241,12 @@ class LiveMatchedAudioEngine(
                 putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_AUDIO_SOURCE)
                 putExtra(RecognizerIntent.EXTRA_REQUEST_WORD_TIMING, true)
             }
-            recognizer.startListening(intent)
+            onDeviceRecognizer.startListening(intent)
 
             session.running.set(true)
             session.pipeThread = Thread({ writeSpeechPipe(session) }, "live-speech-pipe").apply { start() }
-            recorder.startRecording()
-            if (recorder.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
+            audioRecorder.startRecording()
+            if (audioRecorder.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
                 throw IllegalStateException("The microphone did not enter the recording state.")
             }
             session.audioStartNanos = SystemClock.elapsedRealtimeNanos()
