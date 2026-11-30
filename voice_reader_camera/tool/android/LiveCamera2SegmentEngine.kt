@@ -20,6 +20,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
+import android.os.StatFs
 import android.util.Range
 import android.util.Size
 import android.view.Surface
@@ -64,6 +65,7 @@ class LiveCamera2SegmentEngine(
     @Volatile private var recording = false
     private var drainRunning = AtomicBoolean(false)
     @Volatile private var drainError: String? = null
+    private val encoderEosSignaled = AtomicBoolean(false)
     private var segmentDirectory: File? = null
     private var keepOriginal = true
     private var ringBufferMs = DEFAULT_RING_BUFFER_MS
@@ -152,6 +154,14 @@ class LiveCamera2SegmentEngine(
             result.error("SEGMENT_DIRECTORY_FAILED", "Could not create the private video segment directory.", null)
             return
         }
+        if (StatFs(directory.absolutePath).availableBytes < MIN_FREE_STORAGE_BYTES) {
+            result.error(
+                "INSUFFICIENT_STORAGE",
+                "Strict Live needs at least 512 MB of free storage before recording can start.",
+                null,
+            )
+            return
+        }
         if (directory.listFiles()?.isNotEmpty() == true) {
             result.error("SEGMENT_DIRECTORY_NOT_EMPTY", "A new, empty segment directory is required.", null)
             return
@@ -200,6 +210,7 @@ class LiveCamera2SegmentEngine(
             lastPresentationTimeUs = 0L
         }
         drainError = null
+        encoderEosSignaled.set(false)
         drainRunning.set(false)
         active = false
         recording = false
@@ -340,13 +351,23 @@ class LiveCamera2SegmentEngine(
                 override fun onDisconnected(device: CameraDevice) {
                     device.close()
                     cameraDevice = null
-                    failStart(result, "The camera disconnected during recording startup.")
+                    val message = "The camera disconnected during Strict Live capture."
+                    if (startResultSent) {
+                        requestRecoverableStop(message)
+                    } else {
+                        failStart(result, message)
+                    }
                 }
 
                 override fun onError(device: CameraDevice, error: Int) {
                     device.close()
                     cameraDevice = null
-                    failStart(result, "Camera2 failed to open the camera (error $error).")
+                    val message = "Camera2 failed during Strict Live capture (error $error)."
+                    if (startResultSent) {
+                        requestRecoverableStop(message)
+                    } else {
+                        failStart(result, message)
+                    }
                 }
             },
             handler,
@@ -585,9 +606,16 @@ class LiveCamera2SegmentEngine(
     }
 
     private fun startSegment(startPtsUs: Long, startOffsetUs: Long) {
+        val directory = segmentDirectory
+            ?: throw IllegalStateException("The segment directory is unavailable.")
+        if (StatFs(directory.absolutePath).availableBytes < MIN_FREE_STORAGE_BYTES) {
+            requestRecoverableStop(
+                "Strict Live recording stopped automatically because free storage reached the 512 MB safety reserve. Existing segments will be finalized.",
+            )
+            return
+        }
         val format = encoderFormat
             ?: throw IllegalStateException("Video encoder did not provide an output format.")
-        val directory = segmentDirectory ?: throw IllegalStateException("The segment directory is unavailable.")
         val file = File(
             directory,
             "video_segment_" + segmentSequence.toString().padStart(6, '0') + ".mp4",
@@ -609,13 +637,20 @@ class LiveCamera2SegmentEngine(
         val muxer = segmentMuxer
         segmentMuxer = null
         segmentTrack = -1
+        var muxerFinalized = false
         try {
             muxer?.stop()
+            muxerFinalized = true
+        } catch (failure: Exception) {
+            drainError = drainError ?: (
+                failure.message ?: "A Camera2 segment could not be finalized."
+            )
         } finally {
             try { muxer?.release() } catch (_: Exception) {}
         }
         segment.endMs = (endOffsetUs / 1000L).coerceAtLeast(segment.startMs + 1)
-        segment.complete = segment.file.isFile && segment.file.length() > 0L
+        segment.complete = muxerFinalized && segment.file.isFile && segment.file.length() > 0L
+        if (!segment.complete) safeDelete(segment.file)
         segment.committed = keepOriginal || overlapsWindow(segment.startMs, segment.endMs)
         segments.add(segment)
         pruneRingSegments(segment.endMs)
@@ -862,11 +897,31 @@ class LiveCamera2SegmentEngine(
         )
     }
 
+    private fun requestRecoverableStop(message: String) {
+        if (!recording) return
+        recording = false
+        drainError = drainError ?: message
+        emit(mapOf("type" to "cameraError", "message" to message))
+        cameraHandler?.post {
+            try { captureSession?.stopRepeating() } catch (_: Exception) {}
+            try { captureSession?.abortCaptures() } catch (_: Exception) {}
+            if (encoderEosSignaled.compareAndSet(false, true)) {
+                try {
+                    encoder?.signalEndOfInputStream()
+                } catch (failure: Exception) {
+                    drainError = drainError ?: failure.message
+                    drainRunning.set(false)
+                }
+            }
+        }
+    }
+
     fun stopRecording(result: MethodChannel.Result) {
-        if (!recording) {
+        if (!active) {
             result.error("CAMERA2_NOT_RECORDING", "No Camera2 recording is active.", null)
             return
         }
+        val wasRecording = recording
         recording = false
         synchronized(segmentLock) {
             // Unfinished lines are not accepted clips. Keep only accepted windows
@@ -874,16 +929,20 @@ class LiveCamera2SegmentEngine(
             pendingWindows.clear()
             pruneRingSegments(latestTimelineMs())
         }
-        try { captureSession?.stopRepeating() } catch (_: Exception) {}
-        try { captureSession?.abortCaptures() } catch (_: Exception) {}
+        if (wasRecording) {
+            try { captureSession?.stopRepeating() } catch (_: Exception) {}
+            try { captureSession?.abortCaptures() } catch (_: Exception) {}
+        }
         try { captureSession?.close() } catch (_: Exception) {}
         captureSession = null
 
-        try {
-            encoder?.signalEndOfInputStream()
-        } catch (failure: Exception) {
-            drainError = drainError ?: failure.message
-            drainRunning.set(false)
+        if (drainRunning.get() && encoderEosSignaled.compareAndSet(false, true)) {
+            try {
+                encoder?.signalEndOfInputStream()
+            } catch (failure: Exception) {
+                drainError = drainError ?: failure.message
+                drainRunning.set(false)
+            }
         }
 
         Thread({
@@ -897,7 +956,6 @@ class LiveCamera2SegmentEngine(
                     val endOffset = (lastPresentationTimeUs - base + FRAME_DURATION_US).coerceAtLeast(1L)
                     closeCurrentSegment(endOffset)
                 }
-                drainError?.let { throw IllegalStateException(it) }
                 val durationMs = synchronized(segmentLock) { segments.maxOfOrNull { it.endMs } ?: 0L }
                 val retainedSegments = synchronized(segmentLock) {
                     segments.filter { it.complete && it.file.isFile && it.file.length() > 0L }
@@ -922,6 +980,7 @@ class LiveCamera2SegmentEngine(
                         "totalSegmentCount" to totalSegmentsCreated,
                         "deletedSegmentCount" to deletedSegmentCount,
                         "retainedOriginal" to keepOriginal,
+                        "recordingError" to drainError,
                     )
                     releaseResources(deleteUncommitted = false)
                     result.success(response)
@@ -1021,6 +1080,7 @@ class LiveCamera2SegmentEngine(
         const val FRAME_DURATION_US = 1_000_000L / TARGET_FRAME_RATE
         const val ENCODER_DRAIN_TIMEOUT_US = 10_000L
         const val ENCODER_STOP_TIMEOUT_MS = 20_000L
+        const val MIN_FREE_STORAGE_BYTES = 512L * 1024L * 1024L
         const val MIN_RING_BUFFER_MS = 10_000
         const val DEFAULT_RING_BUFFER_MS = 20_000
         const val MAX_RING_BUFFER_MS = 60_000

@@ -400,7 +400,11 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
       _sessionController.setRecordingState(
         false,
-        status: 'Live capture stopped. Joining pinned Camera2 segments with synchronized microphone audio…',
+        status: cameraResult.recordingError == null
+            ? 'Live capture stopped. Joining pinned Camera2 segments with synchronized microphone audio…'
+            : 'Camera capture ended early: ' +
+                cameraResult.recordingError! +
+                ' Recovering and exporting available pinned segments…',
       );
 
       try {

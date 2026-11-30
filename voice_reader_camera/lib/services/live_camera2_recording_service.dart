@@ -106,6 +106,7 @@ class LiveCamera2RecordingResult {
     required this.totalSegmentCount,
     required this.deletedSegmentCount,
     required this.retainedOriginal,
+    this.recordingError,
   });
 
   final int videoStartElapsedRealtimeNanos;
@@ -114,6 +115,7 @@ class LiveCamera2RecordingResult {
   final int totalSegmentCount;
   final int deletedSegmentCount;
   final bool retainedOriginal;
+  final String? recordingError;
 }
 
 /// Native Camera2 + MediaCodec disk-backed segment recorder used only for
@@ -341,6 +343,7 @@ class LiveCamera2RecordingService {
       totalSegmentCount: (data['totalSegmentCount'] as num?)?.toInt() ?? segments.length,
       deletedSegmentCount: (data['deletedSegmentCount'] as num?)?.toInt() ?? 0,
       retainedOriginal: data['retainedOriginal'] == true,
+      recordingError: data['recordingError']?.toString() ?? _lastError,
     );
     await _releasePreviewState();
     return result;
