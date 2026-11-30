@@ -16,7 +16,6 @@ import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.MediaMuxer
-import android.media.MediaRecorder
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
@@ -242,7 +241,7 @@ class LiveCamera2SegmentEngine(
     private fun configureOutputSizes(characteristics: CameraCharacteristics) {
         val map = characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
             ?: throw IllegalStateException("The selected camera did not expose a stream configuration map.")
-        val videoSizes = map.getOutputSizes(MediaRecorder::class.java)
+        val videoSizes = map.getOutputSizes(MediaCodec::class.java)
             ?: throw IllegalStateException("The selected camera did not expose supported video sizes.")
         val preferred = videoSizes.firstOrNull {
             (it.width == 1920 && it.height == 1080) ||
@@ -540,12 +539,25 @@ class LiveCamera2SegmentEngine(
             return
         }
         synchronized(segmentLock) {
-            commitWindows.add(CommitWindow(startMs, endMs))
-            segments.filter { it.endMs > startMs && it.startMs < endMs }.forEach {
+            // Coalesce overlapping/touching windows so a long spoken line does
+            // not create one metadata record per recognition word.
+            var mergedStart = startMs
+            var mergedEnd = endMs
+            val iterator = commitWindows.iterator()
+            while (iterator.hasNext()) {
+                val existing = iterator.next()
+                if (existing.endMs >= mergedStart && existing.startMs <= mergedEnd) {
+                    mergedStart = min(mergedStart, existing.startMs)
+                    mergedEnd = max(mergedEnd, existing.endMs)
+                    iterator.remove()
+                }
+            }
+            commitWindows.add(CommitWindow(mergedStart, mergedEnd))
+            segments.filter { it.endMs > mergedStart && it.startMs < mergedEnd }.forEach {
                 it.committed = true
             }
             currentSegment?.let {
-                if (it.endMs > startMs && it.startMs < endMs) it.committed = true
+                if (it.endMs > mergedStart && it.startMs < mergedEnd) it.committed = true
             }
         }
         result.success(null)
