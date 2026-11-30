@@ -22,6 +22,27 @@ class ScrollingScriptView extends StatefulWidget {
 
 class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   final ScrollController _scrollController = ScrollController();
+  List<GlobalKey> _wordKeys = const [];
+
+  void _ensureWordKeys() {
+    if (_wordKeys.length != widget.tokens.length) {
+      _wordKeys = List<GlobalKey>.generate(widget.tokens.length, (_) => GlobalKey());
+    }
+  }
+
+  void _revealCurrentWord() {
+    if (widget.settings.focusLineMode || widget.tokens.isEmpty) return;
+    _ensureWordKeys();
+    final index = widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt();
+    final targetContext = _wordKeys[index].currentContext;
+    if (targetContext == null) return;
+    Scrollable.ensureVisible(
+      targetContext,
+      alignment: 0.42,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOutCubic,
+    );
+  }
   List<int> _lineStarts = const [];
   List<int> _lineEnds = const [];
   List<ScriptToken>? _cachedTokens;
@@ -83,18 +104,14 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   @override
   void didUpdateWidget(covariant ScrollingScriptView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.tokens != widget.tokens) {
+      _wordKeys = const [];
+    }
     if (!widget.settings.focusLineMode &&
-        oldWidget.currentIndex != widget.currentIndex &&
-        _scrollController.hasClients &&
-        widget.tokens.isNotEmpty) {
-      final progress = widget.currentIndex / widget.tokens.length;
-      final maxScroll = _scrollController.position.maxScrollExtent;
-      final targetOffset = (progress * maxScroll).clamp(0.0, maxScroll).toDouble();
-      _scrollController.animateTo(
-        targetOffset,
-        duration: const Duration(milliseconds: 280),
-        curve: Curves.easeOutCubic,
-      );
+        oldWidget.currentIndex != widget.currentIndex) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _revealCurrentWord();
+      });
     }
   }
 
@@ -158,16 +175,32 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
         widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt();
     final currentLine = _lineStarts.lastIndexWhere((start) => start <= safeCurrentIndex);
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 260),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 0.10),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
+        ),
+        child: Column(
+          key: ValueKey<int>(currentLine),
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
           if (currentLine > 0)
             _focusLine(currentLine - 1, primary: false),
           _focusLine(currentLine, primary: true),
           if (currentLine + 1 < _lineStarts.length)
             _focusLine(currentLine + 1, primary: false),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -189,6 +222,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
       );
     }
 
+    _ensureWordKeys();
     return SingleChildScrollView(
       controller: _scrollController,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 36),
@@ -205,6 +239,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
                   : 0.88;
 
           return GestureDetector(
+            key: _wordKeys[token.index],
             onTap: () => widget.onTapWord?.call(token.index),
             child: AnimatedOpacity(
               duration: const Duration(milliseconds: 250),
