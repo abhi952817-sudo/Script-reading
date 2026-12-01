@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui' show Offset;
 
 import 'package:file_picker/file_picker.dart';
@@ -13,6 +14,7 @@ import '../../services/camera_recorder_service.dart';
 import '../../services/matched_recording_processor_service.dart';
 import '../../services/live_matched_recording_service.dart';
 import '../../services/live_camera2_recording_service.dart';
+import '../../services/dual_camera_recording_service.dart';
 import '../../services/dual_camera_capability_service.dart';
 import '../../services/recording_file_store.dart';
 import '../../services/speech_controller_service.dart';
@@ -40,8 +42,15 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       LiveMatchedRecordingService();
   final LiveCamera2RecordingService _liveCamera2Service =
       LiveCamera2RecordingService();
+  final DualCameraRecordingService _dualCameraService =
+      DualCameraRecordingService();
   final RecordingFileStore _recordingFileStore = RecordingFileStore();
   LiveCamera2Capabilities? _liveCamera2Capabilities;
+  DualCameraPreview? _dualCameraPreview;
+  DualCameraCapability? _dualCameraCapability;
+  String? _dualCameraOutputPath;
+  StreamSubscription<Map<Object?, Object?>>? _dualCameraEventSubscription;
+  bool _dualCameraModeEnabled = false;
   late final Future<DualCameraCapability> _dualCameraCapabilityFuture =
       DualCameraCapabilityService().inspect();
   String? _liveCameraSegmentDirectory;
@@ -85,6 +94,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     await _sessionController.initialize();
     if (!mounted) return;
     _pasteController.text = _sessionController.lastScriptText;
+    final capability = await _dualCameraCapabilityFuture;
+    if (!mounted) return;
+    setState(() => _dualCameraCapability = capability);
     if (_foregroundState.isForeground) _queueCameraLifecycle(_initCamera);
   }
 
@@ -236,7 +248,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
     if (_sessionController.isRecording ||
         _cameraService.isRecordingVideo ||
-        _liveCamera2Service.isActive) {
+        _liveCamera2Service.isActive ||
+        _dualCameraService.isActive) {
       await _stopAndFinalizeRecording(backgrounded: true);
     }
 
@@ -357,7 +370,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
   Future<void> _restoreSilentPreview() async {
     if (!mounted || !_foregroundState.isForeground || _cameraService.isRecordingVideo ||
-        _liveCamera2Service.isActive) return;
+        _liveCamera2Service.isActive || _dualCameraService.isActive) return;
     if (!await _requestCameraPermission(requestIfDenied: false) ||
         !mounted || !_foregroundState.isForeground) return;
     _liveCamera2Capabilities = null;
@@ -457,6 +470,11 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       final settings = _sessionController.settings;
       final strictMode =
           settings.matchedRecordingMode == MatchedRecordingMode.strictMatchedClips;
+
+      if (_dualCameraService.isActive) {
+        await _finalizeDualCameraRecording();
+        return;
+      }
 
       if (!strictMode) {
         if (_cameraXHasSwitched || _cameraXSegmentPaths.isNotEmpty) {
@@ -718,6 +736,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     if (!await _requestMicrophonePermission() || !mounted) return;
 
     if (!strictMode) {
+      if (_dualCameraModeEnabled) {
+        await _startDualCameraRecording();
+        return;
+      }
       if (_cameraXSegmentPaths.isNotEmpty || _cameraXSegmentDirectory != null) {
         _sessionController.setStatusMessage(
           'A previous camera-switch recording still needs finalization or recovery. Its source segments are preserved at ${_cameraXSegmentDirectory ?? "the private processing folder"}.',
@@ -936,6 +958,174 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
+  Future<void> _startDualCameraRecording() async {
+    if (!mounted || !_foregroundState.isForeground) return;
+    final capability = _dualCameraCapability ?? await _dualCameraCapabilityFuture;
+    if (!capability.canOfferDualCameraCapture) {
+      _sessionController.setStatusMessage(
+        'Dual Camera is unavailable on this device: ${capability.reason} Normal Video remains available.',
+      );
+      setState(() => _dualCameraModeEnabled = false);
+      return;
+    }
+    if (_sessionController.settings.filterPreset != CameraFilterPreset.none) {
+      _sessionController.setStatusMessage(
+        'Dual Camera capture currently requires the Original filter. Select Filter: None before recording.',
+      );
+      return;
+    }
+
+    String? outputPath;
+    try {
+      // The dual engine owns both physical cameras and the microphone. Release
+      // CameraX first so two independent camera owners never contend.
+      await _cameraService.dispose();
+      await _liveCamera2Service.dispose();
+      if (!mounted || !_foregroundState.isForeground) return;
+
+      outputPath = await _recordingFileStore.createProcessingFilePath(
+        prefix: 'dual_camera',
+        extension: 'mp4',
+      );
+      _dualCameraOutputPath = outputPath;
+      await _dualCameraEventSubscription?.cancel();
+      _dualCameraEventSubscription = _dualCameraService.events.listen(
+        (event) {
+          if (event['type'] == 'stopped' &&
+              (event['error'] != null || event['outputValid'] != true) &&
+              !_isFinalizingRecording) {
+            unawaited(_recoverUnexpectedDualCameraStop(event));
+          }
+        },
+        onError: (Object error) {
+          if (!_isFinalizingRecording) {
+            unawaited(_recoverUnexpectedDualCameraStop({
+              'type': 'stopped',
+              'error': error.toString(),
+              'outputValid': false,
+            }));
+          }
+        },
+      );
+
+      final preview = await _dualCameraService.startRecording(
+        outputPath: outputPath,
+        layout: DualCameraLayout.split,
+      );
+      if (!mounted || !_foregroundState.isForeground) {
+        await _dualCameraService.stopRecording();
+        return;
+      }
+      setState(() => _dualCameraPreview = preview);
+      _sessionController.setRecordingState(
+        true,
+        status: 'Dual Camera recording: front + rear cameras are composed into one video with synchronized microphone audio.',
+      );
+    } catch (error) {
+      await _dualCameraService.close();
+      await _dualCameraEventSubscription?.cancel();
+      _dualCameraEventSubscription = null;
+      _dualCameraPreview = null;
+      final failedPath = outputPath;
+      if (failedPath != null) {
+        final partial = File(failedPath);
+        if (await partial.exists() && await partial.length() <= 1024) {
+          try { await partial.delete(); } catch (_) {}
+        }
+      }
+      if (!mounted || !_foregroundState.isForeground) return;
+
+      // Fail closed for the unsupported dual session, then fall back to the
+      // already-supported single-camera recording path.
+      _sessionController.setStatusMessage(
+        'Dual Camera could not start on this device/session. Falling back to Normal Video: $error',
+      );
+      try {
+        await _cameraService.initCamera(
+          useFrontCamera: _sessionController.settings.isFrontCamera,
+          settings: _sessionController.settings,
+          enableAudio: true,
+        );
+        await _cameraService.startVideoRecording();
+        if (_cameraService.isRecordingVideo) {
+          _sessionController.setRecordingState(
+            true,
+            status: 'Normal Video is recording. Dual Camera was unavailable; single-camera fallback is active.',
+          );
+        }
+      } catch (fallbackError) {
+        _sessionController.setRecordingState(
+          false,
+          status: 'Dual Camera and Normal Video could not start. $fallbackError',
+        );
+        await _restoreSilentPreview();
+      }
+    }
+  }
+
+  Future<void> _finalizeDualCameraRecording() async {
+    final outputPath = _dualCameraOutputPath;
+    try {
+      final result = await _dualCameraService.stopRecording();
+      final saved = await _recordingFileStore.persistRecording(File(result.path));
+      _sessionController.setRecordingState(
+        false,
+        mediaPath: saved.path,
+        status: 'Dual Camera video saved: ${saved.path} (${result.width}×${result.height}, ${result.durationMs ~/ 1000}s, audio included).',
+      );
+    } catch (error) {
+      _sessionController.setRecordingState(
+        false,
+        status: 'Dual Camera could not finalize a verified MP4: $error. Any source file remains in the private recovery folder ${outputPath ?? ""}.',
+      );
+    } finally {
+      _dualCameraPreview = null;
+      _dualCameraOutputPath = null;
+      await _dualCameraEventSubscription?.cancel();
+      _dualCameraEventSubscription = null;
+      if (mounted) setState(() {});
+      await _restoreSilentPreview();
+    }
+  }
+
+  Future<void> _recoverUnexpectedDualCameraStop(
+    Map<Object?, Object?> event,
+  ) async {
+    if (_isFinalizingRecording || !mounted) return;
+    _isFinalizingRecording = true;
+    if (mounted) setState(() {});
+    final outputPath = _dualCameraOutputPath;
+    try {
+      File? savedFile;
+      if (event['outputValid'] == true && outputPath != null) {
+        final source = File(outputPath);
+        if (await source.exists() && await source.length() > 1024) {
+          savedFile = await _recordingFileStore.persistRecording(source);
+        }
+      }
+      _sessionController.setRecordingState(
+        false,
+        mediaPath: savedFile?.path,
+        status: savedFile != null
+            ? 'Dual Camera stopped unexpectedly but the verified recording was recovered: ${savedFile.path}. ${event['error'] ?? ""}'
+            : 'Dual Camera stopped unexpectedly and no verified MP4 was produced. Check the private recovery file: ${outputPath ?? "not available"}. ${event['error'] ?? ""}',
+      );
+    } catch (error) {
+      _sessionController.setRecordingState(
+        false,
+        status: 'Dual Camera stopped unexpectedly; recovery could not complete: $error. Source: ${outputPath ?? "not available"}',
+      );
+    } finally {
+      _dualCameraPreview = null;
+      _dualCameraOutputPath = null;
+      await _dualCameraEventSubscription?.cancel();
+      _dualCameraEventSubscription = null;
+      _isFinalizingRecording = false;
+      if (mounted) setState(() {});
+      await _restoreSilentPreview();
+    }
+  }
+
   Future<void> _saveCurrentScript() async {
     if (_sessionController.isRecording || _isFinalizingRecording) {
       _sessionController.setStatusMessage(
@@ -1030,6 +1220,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _toggleTorch() async {
+    if (_dualCameraService.isActive) {
+      _sessionController.setStatusMessage('Torch control is not exposed while both cameras are recording.');
+      return;
+    }
     if (_sessionController.settings.isFrontCamera) {
       _sessionController.setStatusMessage('Torch is available only when the selected camera supports a flash.');
       return;
@@ -1052,6 +1246,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _toggleCameraLens() async {
+    if (_dualCameraService.isActive) {
+      _sessionController.setStatusMessage('Both front and rear cameras are active in Dual Camera mode.');
+      return;
+    }
     if (_isCameraSwitching) return;
     if (!mounted || !_foregroundState.isForeground) return;
     if (_isFinalizingRecording) {
@@ -1420,6 +1618,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     _focusIndicatorTimer?.cancel();
     unawaited(_liveMatchedRecordingService.dispose());
     unawaited(_liveCamera2Service.dispose());
+    unawaited(_dualCameraEventSubscription?.cancel());
+    unawaited(_dualCameraService.close());
     _speechService.stopListening();
     unawaited(_cameraService.dispose(
       filterPreset: _sessionController.settings.filterPreset,
@@ -1436,6 +1636,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           !_isStartingRecording &&
           !_isFinalizingRecording &&
           !_liveCamera2Service.isActive &&
+          !_dualCameraService.isActive &&
           !_cameraService.isRecordingVideo,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop &&
@@ -1443,6 +1644,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                 _isStartingRecording ||
                 _isFinalizingRecording ||
                 _liveCamera2Service.isActive ||
+                _dualCameraService.isActive ||
                 _cameraService.isRecordingVideo)) {
           _sessionController.setStatusMessage(
             'Recording is starting, active, or saving. Stop recording and wait for finalization before leaving this screen.',
@@ -1458,8 +1660,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         final minimumExposure = camera2?.minimumExposure ?? _cameraService.exposureRange.min;
         final maximumExposure = camera2?.maximumExposure ?? _cameraService.exposureRange.max;
         final exposureStep = camera2?.exposureStep ?? _cameraService.exposureRange.step;
-        final hasZoom = maximumZoom > minimumZoom;
-        final hasExposure = maximumExposure > minimumExposure && exposureStep > 0;
+        final hasZoom = _dualCameraPreview == null && maximumZoom > minimumZoom;
+        final hasExposure = _dualCameraPreview == null && maximumExposure > minimumExposure && exposureStep > 0;
         final exposureDivisions = hasExposure
             ? ((maximumExposure - minimumExposure) / exposureStep).round()
             : null;
@@ -1488,7 +1690,26 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
             backgroundColor: Colors.black54,
             foregroundColor: Colors.white,
             actions: [
-              if (!_sessionController.settings.isFrontCamera)
+              if (_dualCameraCapability?.canOfferDualCameraCapture == true &&
+                  _sessionController.settings.matchedRecordingMode == MatchedRecordingMode.normalVideo)
+                IconButton(
+                  onPressed: (_sessionController.isRecording || _isStartingRecording || _isFinalizingRecording)
+                      ? null
+                      : () {
+                          setState(() => _dualCameraModeEnabled = !_dualCameraModeEnabled);
+                          _sessionController.setStatusMessage(
+                            _dualCameraModeEnabled
+                                ? 'Dual Camera selected. Start Record to capture both cameras; if the actual device session fails, Normal Video starts automatically.'
+                                : 'Normal Video selected.',
+                          );
+                        },
+                  icon: Icon(
+                    Icons.picture_in_picture_alt_outlined,
+                    color: _dualCameraModeEnabled ? Colors.tealAccent : null,
+                  ),
+                  tooltip: _dualCameraModeEnabled ? 'Dual Camera selected' : 'Use Dual Camera',
+                ),
+              if (!_sessionController.settings.isFrontCamera && _dualCameraPreview == null)
                 IconButton(
                   onPressed: _toggleTorch,
                   icon: Icon(_torchEnabled ? Icons.flash_on : Icons.flash_off),
@@ -1513,7 +1734,19 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           ),
           body: Stack(
             children: [
-              if (_liveCamera2Capabilities != null)
+              if (_dualCameraPreview != null)
+                Positioned.fill(
+                  child: ColoredBox(
+                    color: Colors.black,
+                    child: Center(
+                      child: AspectRatio(
+                        aspectRatio: _dualCameraPreview!.width / _dualCameraPreview!.height,
+                        child: Texture(textureId: _dualCameraPreview!.textureId),
+                      ),
+                    ),
+                  ),
+                )
+              else if (_liveCamera2Capabilities != null)
                 Positioned.fill(
                   child: ColoredBox(
                     color: Colors.black,

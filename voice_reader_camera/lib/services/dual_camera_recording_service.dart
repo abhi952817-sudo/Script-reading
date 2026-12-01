@@ -149,7 +149,14 @@ class DualCameraRecordingService {
 
   Stream<Map<Object?, Object?>> get events =>
       _eventChannel.receiveBroadcastStream().where((event) => event is Map).map(
-            (event) => Map<Object?, Object?>.from(event as Map),
+            (event) {
+              final value = Map<Object?, Object?>.from(event as Map);
+              if (value['type'] == 'stopped') {
+                _active = false;
+                _paused = false;
+              }
+              return value;
+            },
           );
 
   Future<DualCameraPreview> startRecording({

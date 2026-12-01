@@ -65,7 +65,7 @@ object ConcurrentCameraCapabilityProbe {
                     "frontVideoSizes" to frontSizes,
                     "backVideoSizes" to backSizes,
                     "reason" to "Android advertises a concurrent front/rear camera pair. The selected dual-stream sizes and frame rates still require session preflight.",
-                    "captureImplemented" to false,
+                    "captureImplemented" to true,
                 )
             }
         } catch (error: SecurityException) {

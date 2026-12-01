@@ -258,7 +258,9 @@ The phase number identifies the original audit work order, not the commit in whi
 - One OpenGL ES 2 / EGL compositor samples both external textures. It supports side-by-side split composition and front-camera picture-in-picture, renders the same composed frames to the Flutter preview texture and a MediaCodec AVC input surface, and muxes one silent MP4 video track.
 - The output path is constrained to app-private storage, an existing file is never overwritten, and startup requires at least 512 MB free space. Sensor timestamp skew beyond the guard threshold aborts rather than silently composing badly desynchronized views.
 - Added a Dart MethodChannel service and response-validation tests. The Android bootstrap copies the Kotlin engine and installs its MethodChannel/EventChannel in newly generated host projects.
-- **Audio is still not implemented.** The engine now exposes native + Flutter Pause/Resume controls: both camera repeating requests stop on pause, the compositor stops submitting encoded frames, and resumed frames continue in the same MP4 with paused wall-clock time excluded from video presentation timestamps and reported duration. This is video-only pause/resume; microphone capture and audio pause/resume synchronization are still pending. It does not yet recover across activity/process death or integrate a dual-camera mode into the recording screen. Settings remains diagnostic and `captureImplemented` stays false until the complete user-facing feature is integrated. Normal Video and Strict Live continue using their original paths.
+- The native engine now captures microphone audio with `AudioRecord`, encodes AAC-LC at 48 kHz mono, and muxes audio + composed H.264 video into one MP4. Pause/resume controls coordinate both camera sessions, microphone capture and the shared media timeline.
+- The Flutter recording screen now exposes Dual Camera when Android advertises a concurrent front/rear pair. It starts the native engine, displays its composed preview texture, saves the finalized MP4 into the existing recordings library, and attempts a verified-source recovery after an unexpected native stop. If the real dual stream configuration fails, it falls back to the existing Normal Video path. Dual mode currently requires the Original filter and uses a fixed 1280×720 / 30 FPS composition profile.
+- This is not proof of compatibility on every phone. POCO M6 5G / Android 15 / HyperOS 2 must be physically tested for actual camera-session support, audio/video drift, pause/resume, thermal behavior, background interruptions and playback.
 - Exact-head Android build/CI and POCO M6 5G hardware verification are still required. No device-level success is inferred from source code or capability discovery.
 
 ### Other later-phase capabilities already implemented (not to be rebuilt)
@@ -331,12 +333,12 @@ This round re-checked the pending-window lifecycle, word-alignment limits, nativ
 - The engine checks camera and microphone runtime permissions, app-private output location, available storage, concurrent stream support and encoder startup. Failure is reported instead of returning a silent or incomplete audiovisual recording.
 - The typed Flutter bridge and tests now carry the actual `hasAudio` result for preview and finalized MP4 metadata.
 
-### Still required before enabling the Settings feature
+### Still required after initial Dual Camera integration
 
-- Integrate dual-camera start/stop/pause/resume into the existing recording screen and its permission flow.
-- Add lifecycle handling and recovery for app backgrounding, microphone revocation, camera disconnects and partial muxer/encoder failures.
-- Add a safe automatic fallback to the existing single-camera recording path when concurrent capture is unavailable or cannot start.
-- Enable the Settings control only after the integrated recording path and capability gating are complete.
-- Run exact-head CI and inspect native Kotlin/Android build output. Then validate audio/video drift, pause/resume, MP4 playback and camera concurrency on the POCO M6 5G / Android 15 / HyperOS 2. CI cannot replace physical-device verification.
+- Add user-selectable Split / PiP layout and independent position/size controls.
+- Apply the existing filter-export pipeline to Dual Camera recordings without sacrificing the original MP4.
+- Add lifecycle recovery for process death, microphone revocation, camera disconnects and partial muxer/encoder failures.
+- Expand dual camera source/output resolution and FPS selection only after supported combinations can be queried and verified on-device.
+- Run exact-head CI and inspect native Kotlin/Android build output. Then validate audio/video drift, pause/resume, MP4 playback, thermal behavior and camera concurrency on the POCO M6 5G / Android 15 / HyperOS 2. CI cannot replace physical-device verification.
 
-**Round 3 status:** simultaneous camera composition, AAC microphone capture and coordinated video/audio pause timelines are implemented in the native engine layer. They are not yet exposed as a user recording mode: existing recording-screen integration, automatic fallback, lifecycle recovery and physical-device validation remain open. Round 2 front/rear switching remains a separate already-implemented path.
+**Round 3 status:** simultaneous camera composition, AAC microphone capture, coordinated video/audio pause timelines, user-facing start/stop, app-private library save, capability gating and Normal Video fallback are integrated. Device-specific behavior, process-death recovery, filters and expanded layouts/settings remain open. Round 2 front/rear switching remains a separate path.
