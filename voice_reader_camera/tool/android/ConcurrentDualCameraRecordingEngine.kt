@@ -45,11 +45,12 @@ import kotlin.math.min
  * external textures and writes the composed frame to the MediaCodec input Surface
  * and to one Flutter preview texture. MediaMuxer writes one MP4 video track.
  *
- * Coordinated video-only Pause/Resume is supported: both camera repeating requests
- * stop, encoded-frame submission pauses, and resumed video timestamps exclude the
- * paused interval. Microphone capture/AAC muxing and audio pause/resume synchronization
- * are not implemented yet. Callers must not advertise this as a complete audiovisual
- * recording mode until those stages and recording-screen integration are complete.
+ * A microphone AudioRecord source is encoded as AAC-LC and muxed with the composed
+ * H.264 video track. Both encoder formats must be registered before the MP4 muxer starts.
+ * Audio PTS advances from captured PCM sample counts; video and audio share a zero-based
+ * timeline. Pause stops both camera requests and microphone capture; resume continues
+ * both timelines without including the paused interval. The Flutter recording-screen
+ * integration, fallback and lifecycle recovery are maintained by the host app.
  */
 class ConcurrentDualCameraRecordingEngine(
     private val activity: Activity,
@@ -95,7 +96,6 @@ class ConcurrentDualCameraRecordingEngine(
     @Volatile private var active = false
     @Volatile private var recording = false
     @Volatile private var paused = false
-    @Volatile private var audioCaptureStarted = false
     @Volatile private var audioNextPresentationTimeUs = 0L
     private var pauseStartedNanos = 0L
     @Volatile private var totalPausedNanos = 0L
@@ -346,7 +346,6 @@ class ConcurrentDualCameraRecordingEngine(
         if (recorder.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
             throw IllegalStateException("Android did not start microphone capture.")
         }
-        audioCaptureStarted = true
         audioInputThread = Thread({
             val pcm = ByteArray(AUDIO_PCM_CHUNK_BYTES)
             try {
