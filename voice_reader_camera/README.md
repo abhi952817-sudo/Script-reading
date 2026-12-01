@@ -301,3 +301,24 @@ This round re-checked the pending-window lifecycle, word-alignment limits, nativ
 - **Recording-time Front/Back switching is being added in this same Round 2.** Normal Video closes short CameraX AV segments at each switch and joins them into one final MP4 with Media3; each segment's audio is retained, and the short camera handoff interval is omitted from the joined timeline. Strict Live reconfigures the active Camera2 device while keeping its MediaCodec encoder and monotonic recording timeline alive; segment rotation differences are normalized before the synchronized audio/video mux.
 - Strict Live switching is intentionally fail-closed when both lenses do not expose a shared real-time sensor clock or the target lens cannot support the active encoder resolution. In those cases the app must not claim a successful switch; after a hardware failure that occurs once the active device has been released, existing segments are finalized and preserved.
 - Automated tests cover front/rear availability, missing requested lens, and devices reporting no cameras. Recording-time switching, controller recovery, media joining, audio/video synchronization, and UI behavior still require exact-head CI plus physical-device verification.
+
+## Phase 3 — Round 3: simultaneous front/rear camera capability and capture
+
+### Implemented in this increment
+
+- Added an Android Camera2 capability probe using `CameraManager.concurrentCameraIds` (Android 11 / API 30+).
+- The probe reports whether Android advertises a concurrently usable front/rear pair, the camera IDs, and each camera's encoder output sizes.
+- Added a typed Flutter service and unit tests for malformed, unsupported, and partially reported capability results.
+- The Android bootstrap copies and registers the native probe so regenerated Android host projects retain the channel.
+- The probe is read-only: it does not open cameras, reserve camera resources, or claim that simultaneous recording is implemented.
+
+### Still required before enabling the Settings feature
+
+- Open both cameras together only after checking the device-advertised concurrent camera set and supported stream combinations.
+- Add two synchronized capture sessions and bounded encoder/muxing for both views.
+- Add a selectable split-screen / picture-in-picture composition and a single final MP4 output.
+- Preserve microphone continuity, timestamps, orientation and failure recovery across both camera streams.
+- Add explicit capability gating and a safe single-camera fallback in Settings.
+- Run exact-head CI, then verify on the target POCO M6 5G / Android 15 / HyperOS 2. Do not mark hardware support or smooth dual capture complete from the capability probe alone.
+
+**Round 3 status:** capability-discovery foundation committed; simultaneous dual-camera capture, composition, Settings integration, and device verification remain open. Round 2 front/rear switching remains a separate already-implemented path.
