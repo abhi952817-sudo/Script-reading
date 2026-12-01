@@ -294,6 +294,7 @@ cp "tool/android/MatchedRecordingProcessor.kt" "$native_dir/MatchedRecordingProc
 cp "tool/android/LiveMatchedAudioEngine.kt" "$native_dir/LiveMatchedAudioEngine.kt"
 cp "tool/android/LiveCamera2SegmentEngine.kt" "$native_dir/LiveCamera2SegmentEngine.kt"
 cp "tool/android/ConcurrentCameraCapabilityProbe.kt" "$native_dir/ConcurrentCameraCapabilityProbe.kt"
+cp "tool/android/ConcurrentDualCameraRecordingEngine.kt" "$native_dir/ConcurrentDualCameraRecordingEngine.kt"
 
 python3 - <<'PY'
 from pathlib import Path
@@ -314,7 +315,9 @@ if "MatchedRecordingProcessor(applicationContext)" not in content:
         + "\n    private var liveAudioEventSink: io.flutter.plugin.common.EventChannel.EventSink? = null"
         + "\n    private val liveAudioEngine by lazy { LiveMatchedAudioEngine(applicationContext) { event -> runOnUiThread { liveAudioEventSink?.success(event) } } }"
         + "\n    private var liveCamera2EventSink: io.flutter.plugin.common.EventChannel.EventSink? = null"
-        + "\n    private var liveCamera2Engine: LiveCamera2SegmentEngine? = null",
+        + "\n    private var liveCamera2Engine: LiveCamera2SegmentEngine? = null"
+        + "\n    private var dualCameraEventSink: io.flutter.plugin.common.EventChannel.EventSink? = null"
+        + "\n    private var dualCameraRecordingEngine: ConcurrentDualCameraRecordingEngine? = null",
         1,
     )
 
@@ -568,7 +571,7 @@ content = content.replace(channel_anchor, channel_replacement, 1)
 if "override fun onDestroy()" not in content:
     content = content.replace(
         "    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {",
-        "    override fun onDestroy() {\n        try { liveAudioEngine.close() } catch (_: Exception) {}\n        try { liveCamera2Engine?.close() } catch (_: Exception) {}\n        liveCamera2Engine = null\n        super.onDestroy()\n    }\n\n    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {",
+        "    override fun onDestroy() {\n        try { liveAudioEngine.close() } catch (_: Exception) {}\n        try { liveCamera2Engine?.close() } catch (_: Exception) {}\n        liveCamera2Engine = null\n        try { dualCameraRecordingEngine?.close() } catch (_: Exception) {}\n        dualCameraRecordingEngine = null\n        super.onDestroy()\n    }\n\n    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {",
         1,
     )
     main_activity.write_text(content)
@@ -603,5 +606,80 @@ if "com.voicereader/camera_capabilities" not in content:
     if anchor not in content:
         raise SystemExit("Camera capability bootstrap could not find configureFlutterEngine anchor.")
     content = content.replace(anchor, anchor + registration, 1)
+    main_activity.write_text(content)
+PY
+
+# Register one shared native owner for dual-camera capture and GPU composition.
+python3 - <<'PY'
+from pathlib import Path
+
+main_activity = Path(
+    "android/app/src/main/kotlin/com/voicereader/voice_reader_camera/MainActivity.kt"
+)
+content = main_activity.read_text()
+anchor = '        liveCamera2Engine = LiveCamera2SegmentEngine(\n'
+if "ConcurrentDualCameraRecordingEngine(" not in content:
+    start = content.find(anchor)
+    if start < 0:
+        raise SystemExit("Dual-camera bootstrap could not find the existing Camera2 engine initialization.")
+    end_marker = '''        }
+
+        io.flutter.plugin.common.EventChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.voicereader/live_camera2_events"
+'''
+    end = content.find(end_marker, start)
+    if end < 0:
+        raise SystemExit("Dual-camera bootstrap could not find the Camera2 event channel boundary.")
+    registration = '''        dualCameraRecordingEngine = ConcurrentDualCameraRecordingEngine(
+            this,
+            flutterEngine.renderer,
+        ) { event ->
+            runOnUiThread { dualCameraEventSink?.success(event) }
+        }
+
+        io.flutter.plugin.common.EventChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.voicereader/dual_camera_events"
+        ).setStreamHandler(object : io.flutter.plugin.common.EventChannel.StreamHandler {
+            override fun onListen(arguments: Any?, events: io.flutter.plugin.common.EventChannel.EventSink?) {
+                dualCameraEventSink = events
+            }
+            override fun onCancel(arguments: Any?) {
+                dualCameraEventSink = null
+            }
+        })
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.voicereader/dual_camera"
+        ).setMethodCallHandler { call, result ->
+            val engine = dualCameraRecordingEngine
+            when (call.method) {
+                "startRecording" -> {
+                    val outputPath = call.argument<String>("outputPath")
+                    val layout = call.argument<String>("layout") ?: "split"
+                    if (outputPath.isNullOrBlank()) {
+                        result.error("INVALID_ARGUMENT", "A private output path is required.", null)
+                    } else if (engine == null) {
+                        result.error("DUAL_CAMERA_UNAVAILABLE", "The dual-camera engine is not initialized.", null)
+                    } else {
+                        engine.startRecording(outputPath, layout, result)
+                    }
+                }
+                "stopRecording" -> {
+                    if (engine == null) result.error("DUAL_CAMERA_UNAVAILABLE", "The dual-camera engine is not initialized.", null)
+                    else engine.stopRecording(result)
+                }
+                "close" -> {
+                    engine?.close()
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+'''
+    content = content[:end] + registration + content[end:]
     main_activity.write_text(content)
 PY
