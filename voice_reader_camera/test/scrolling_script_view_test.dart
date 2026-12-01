@@ -125,11 +125,21 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final activeWord = tester.widget<Text>(find.text('यहाँ'));
-    final groupedWord = tester.widget<Text>(find.text('पहला'));
-    expect(activeWord.style?.color, Colors.lightBlueAccent);
-    expect(groupedWord.style?.color, Colors.lightBlueAccent);
-    expect(activeWord.style?.fontWeight, FontWeight.w700);
+    final activeStyle = tester.widget<AnimatedDefaultTextStyle>(
+      find.ancestor(
+        of: find.text('यहाँ'),
+        matching: find.byType(AnimatedDefaultTextStyle),
+      ).first,
+    );
+    final groupedStyle = tester.widget<AnimatedDefaultTextStyle>(
+      find.ancestor(
+        of: find.text('पहला'),
+        matching: find.byType(AnimatedDefaultTextStyle),
+      ).first,
+    );
+    expect(activeStyle.style.color, Colors.lightBlueAccent);
+    expect(groupedStyle.style.color, Colors.lightBlueAccent);
+    expect(activeStyle.style.fontWeight, FontWeight.w700);
     expect(
       tester.widgetList<Container>(find.byType(Container)).where((container) => container.decoration != null),
       isEmpty,
