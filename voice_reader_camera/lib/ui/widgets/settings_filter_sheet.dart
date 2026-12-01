@@ -162,6 +162,26 @@ class SettingsFilterSheet extends StatelessWidget {
                 onChanged: (value) => onChanged(settings.copyWith(focusLineMode: value)),
               ),
               _SettingLabel(
+                icon: Icons.vertical_align_center,
+                label: 'Reading position: ${(settings.focusAnchorPosition * 100).round()}% from top',
+              ),
+              Slider(
+                min: 0.15,
+                max: 0.80,
+                divisions: 13,
+                value: settings.focusAnchorPosition.clamp(0.15, 0.80).toDouble(),
+                onChanged: (value) => onChanged(
+                  settings.copyWith(focusAnchorPosition: value),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'The reading lane stays at this screen position while text flows smoothly through it.',
+                  style: TextStyle(fontSize: 12),
+                ),
+              ),
+              _SettingLabel(
                 icon: Icons.center_focus_strong,
                 label: 'Focus words: ${settings.focusWordCount}',
               ),
