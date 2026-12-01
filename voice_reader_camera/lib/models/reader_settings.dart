@@ -1,5 +1,28 @@
 enum CameraFilterPreset { none, vivid, warm, cool, mono }
 
+/// CameraX quality targets for Normal Video. CameraX may select a lower
+/// supported quality on devices that cannot provide the requested target.
+enum CameraVideoQuality { p480, p720, p1080, p2160, maxAvailable }
+
+/// Standard frame rates exposed by the current CameraX recording path.
+/// High-speed 90/120/240 FPS requires a separate HighSpeedVideoSession.
+enum CameraFrameRate {
+  auto,
+  fps24,
+  fps30,
+  fps60;
+
+  int? get framesPerSecond => switch (this) {
+        CameraFrameRate.auto => null,
+        CameraFrameRate.fps24 => 24,
+        CameraFrameRate.fps30 => 30,
+        CameraFrameRate.fps60 => 60,
+      };
+}
+
+/// CameraX stabilization levels, filtered by the active camera's capabilities.
+enum CameraStabilizationMode { off, level1, level2, level3 }
+
 /// Legacy presets retained to migrate older saved reader preferences.
 enum ReaderFontWeight { light, normal, medium, bold }
 
@@ -32,6 +55,9 @@ class ReaderSettings {
   final FocusContentMode focusContentMode;
   final bool isFrontCamera, allowNetworkRecognition, autoScrollEnabled;
   final bool focusLineMode;
+  final CameraVideoQuality videoQuality;
+  final CameraFrameRate frameRate;
+  final CameraStabilizationMode stabilizationMode;
 
   const ReaderSettings({
     this.fontSize = 24.0,
@@ -53,6 +79,9 @@ class ReaderSettings {
     this.filterPreset = CameraFilterPreset.none,
     this.isFrontCamera = true,
     this.allowNetworkRecognition = false,
+    this.videoQuality = CameraVideoQuality.p720,
+    this.frameRate = CameraFrameRate.auto,
+    this.stabilizationMode = CameraStabilizationMode.off,
   });
 
   ReaderSettings sanitized() {
@@ -83,6 +112,9 @@ class ReaderSettings {
       filterPreset: filterPreset,
       isFrontCamera: isFrontCamera,
       allowNetworkRecognition: allowNetworkRecognition,
+      videoQuality: videoQuality,
+      frameRate: frameRate,
+      stabilizationMode: stabilizationMode,
     );
   }
 
@@ -106,6 +138,9 @@ class ReaderSettings {
     bool? allowNetworkRecognition,
     bool? autoScrollEnabled,
     bool? focusLineMode,
+    CameraVideoQuality? videoQuality,
+    CameraFrameRate? frameRate,
+    CameraStabilizationMode? stabilizationMode,
   }) => ReaderSettings(
     fontSize: fontSize ?? this.fontSize,
     lineHeight: lineHeight ?? this.lineHeight,
@@ -126,5 +161,8 @@ class ReaderSettings {
     filterPreset: filterPreset ?? this.filterPreset,
     isFrontCamera: isFrontCamera ?? this.isFrontCamera,
     allowNetworkRecognition: allowNetworkRecognition ?? this.allowNetworkRecognition,
+    videoQuality: videoQuality ?? this.videoQuality,
+    frameRate: frameRate ?? this.frameRate,
+    stabilizationMode: stabilizationMode ?? this.stabilizationMode,
   );
 }

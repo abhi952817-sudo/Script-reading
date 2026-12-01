@@ -100,6 +100,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
       await _cameraService.initCamera(
         useFrontCamera: _sessionController.settings.isFrontCamera,
+      settings: _sessionController.settings,
       );
       if (!mounted || !_foregroundState.isForeground) {
         await _cameraService.dispose();
@@ -108,6 +109,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       _torchEnabled = false;
       _zoomLevel = _cameraService.zoomLevel;
       _exposureOffset = _cameraService.exposureOffset;
+      if (_cameraService.lastConfigurationWarning != null) {
+        _sessionController.setStatusMessage(_cameraService.lastConfigurationWarning!);
+      }
       if (mounted) setState(() {});
     } catch (error) {
       if (mounted) _sessionController.setStatusMessage('Camera unavailable: $error');
@@ -363,6 +367,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     try {
       await _cameraService.initCamera(
         useFrontCamera: _sessionController.settings.isFrontCamera,
+        settings: _sessionController.settings,
         enableAudio: false,
       );
       _torchEnabled = false;
@@ -723,6 +728,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       try {
         await _cameraService.initCamera(
           useFrontCamera: settings.isFrontCamera,
+          settings: _sessionController.settings,
           enableAudio: true,
         );
         if (!mounted || !_foregroundState.isForeground) {
@@ -1146,6 +1152,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
       await _cameraService.initCamera(
         useFrontCamera: requestedIsFront,
+        settings: _sessionController.settings,
         enableAudio: true,
       );
       await _cameraService.startVideoRecording();
@@ -1187,6 +1194,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       try {
         await _cameraService.initCamera(
           useFrontCamera: previousIsFront,
+          settings: _sessionController.settings,
           enableAudio: true,
         );
         await _cameraService.startVideoRecording();
@@ -1260,7 +1268,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     final previousIsFrontCamera = _sessionController.settings.isFrontCamera;
     if (previousIsFrontCamera == useFrontCamera) return true;
     try {
-      await _cameraService.initCamera(useFrontCamera: useFrontCamera);
+      await _cameraService.initCamera(useFrontCamera: useFrontCamera, settings: _sessionController.settings);
       if (!mounted) return false;
       await _sessionController.updateSettings(
         _sessionController.settings.copyWith(isFrontCamera: useFrontCamera),
@@ -1282,6 +1290,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         try {
           await _cameraService.initCamera(
             useFrontCamera: previousIsFrontCamera,
+          settings: _sessionController.settings,
           );
           _zoomLevel = _cameraService.zoomLevel;
           _exposureOffset = _cameraService.exposureOffset;
@@ -1331,6 +1340,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         builder: (context, _) => SettingsFilterSheet(
           settings: _sessionController.settings,
           dualCameraCapabilityFuture: _dualCameraCapabilityFuture,
+          supportedFrameRates: _cameraService.supportedFrameRates,
+          supportedStabilizationModes: _cameraService.supportedStabilizationModes,
+          previewStreamSizeLabel: _cameraService.previewStreamSizeLabel,
           onChanged: (updated) async {
             final previous = _sessionController.settings;
             final recordingActive = _sessionController.isRecording ||
@@ -1338,7 +1350,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                 _liveCamera2Service.isActive ||
                 _cameraService.isRecordingVideo;
             final lensChanged = updated.isFrontCamera != previous.isFrontCamera;
+            final cameraConfigurationChanged =
+                previous.videoQuality != updated.videoQuality ||
+                previous.frameRate != updated.frameRate ||
+                previous.stabilizationMode != updated.stabilizationMode;
             final recordingConfigurationChanged =
+                cameraConfigurationChanged ||
                 previous.matchedRecordingMode != updated.matchedRecordingMode ||
                 previous.preRollSeconds != updated.preRollSeconds ||
                 previous.postRollSeconds != updated.postRollSeconds ||
@@ -1371,6 +1388,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
             if (!mounted) return;
             if (lensChanged && _foregroundState.isForeground) {
               await _switchCameraLens(useFrontCamera: updated.isFrontCamera);
+            } else if (cameraConfigurationChanged &&
+                _foregroundState.isForeground) {
+              await _initCamera();
             }
             if (restartSpeech && mounted) {
               _sessionController.setListeningState(

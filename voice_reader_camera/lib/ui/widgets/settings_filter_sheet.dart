@@ -11,7 +11,14 @@ class SettingsFilterSheet extends StatelessWidget {
     this.showCameraSettings = true,
     this.showVoiceSettings = true,
     this.dualCameraCapabilityFuture,
+    this.supportedFrameRates = const [],
+    this.supportedStabilizationModes = const [CameraStabilizationMode.off],
+    this.previewStreamSizeLabel,
   });
+
+  final List<int> supportedFrameRates;
+  final List<CameraStabilizationMode> supportedStabilizationModes;
+  final String? previewStreamSizeLabel;
 
   final ReaderSettings settings;
   final ValueChanged<ReaderSettings> onChanged;
@@ -33,6 +40,20 @@ class SettingsFilterSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final frameRateOptions = CameraFrameRate.values.where((rate) =>
+        rate == CameraFrameRate.auto ||
+        supportedFrameRates.contains(rate.framesPerSecond)).toList();
+    final selectedFrameRate = frameRateOptions.contains(settings.frameRate)
+        ? settings.frameRate
+        : CameraFrameRate.auto;
+    final stabilizationOptions = <CameraStabilizationMode>{
+      CameraStabilizationMode.off,
+      ...supportedStabilizationModes,
+    }.toList();
+    final selectedStabilization =
+        stabilizationOptions.contains(settings.stabilizationMode)
+            ? settings.stabilizationMode
+            : CameraStabilizationMode.off;
     return SafeArea(
       child: SingleChildScrollView(
         child: Padding(
@@ -230,6 +251,80 @@ class SettingsFilterSheet extends StatelessWidget {
                     settings.copyWith(isFrontCamera: value),
                   ),
                 ),
+                DropdownButtonFormField<CameraVideoQuality>(
+                  initialValue: settings.videoQuality,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Video quality (Normal Video)',
+                    prefixIcon: Icon(Icons.high_quality_outlined),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: CameraVideoQuality.p480, child: Text('480p')),
+                    DropdownMenuItem(value: CameraVideoQuality.p720, child: Text('720p')),
+                    DropdownMenuItem(value: CameraVideoQuality.p1080, child: Text('1080p')),
+                    DropdownMenuItem(value: CameraVideoQuality.p2160, child: Text('4K / 2160p')),
+                    DropdownMenuItem(value: CameraVideoQuality.maxAvailable, child: Text('Maximum available')),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) onChanged(settings.copyWith(videoQuality: value));
+                  },
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<CameraFrameRate>(
+                  initialValue: selectedFrameRate,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Frame rate (Normal Video)',
+                    prefixIcon: Icon(Icons.speed),
+                  ),
+                  items: [
+                    const DropdownMenuItem(value: CameraFrameRate.auto, child: Text('Auto')),
+                    ...frameRateOptions
+                        .where((rate) => rate != CameraFrameRate.auto)
+                        .map((rate) => DropdownMenuItem(
+                              value: rate,
+                              child: Text('${rate.framesPerSecond} FPS'),
+                            )),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) onChanged(settings.copyWith(frameRate: value));
+                  },
+                ),
+                DropdownButtonFormField<CameraStabilizationMode>(
+                  initialValue: selectedStabilization,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Video stabilization (Normal Video)',
+                    prefixIcon: Icon(Icons.videocam_outlined),
+                  ),
+                  items: stabilizationOptions.map((mode) {
+                    final label = switch (mode) {
+                      CameraStabilizationMode.off => 'Off',
+                      CameraStabilizationMode.level1 => 'Level 1',
+                      CameraStabilizationMode.level2 => 'Level 2',
+                      CameraStabilizationMode.level3 => 'Level 3',
+                    };
+                    return DropdownMenuItem(value: mode, child: Text(label));
+                  }).toList(),
+                  onChanged: (value) {
+                    if (value != null) onChanged(settings.copyWith(stabilizationMode: value));
+                  },
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, bottom: 8),
+                  child: Text(
+                    'FPS choices are limited to rates advertised by the active camera. Quality is a target; CameraX may choose a lower supported size. Stabilization options are limited to modes reported by this camera.',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+                if (previewStreamSizeLabel != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      'Current preview stream: $previewStreamSizeLabel. This does not guarantee the final encoded video dimensions.',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
                 const SizedBox(height: 8),
                 const _SettingLabel(
                   icon: Icons.filter_vintage_outlined,
@@ -347,6 +442,10 @@ class SettingsFilterSheet extends StatelessWidget {
                 ),
                 if (settings.matchedRecordingMode == MatchedRecordingMode.strictMatchedClips) ...[
                   const SizedBox(height: 8),
+                  const Text(
+                    'The quality, FPS and stabilization controls above apply to Normal Video. Strict Matched Clips currently uses its separate native Camera2 recording profile.',
+                    style: TextStyle(fontSize: 12),
+                  ),
                   const Text(
                     'Strict mode always uses the Android on-device recognizer (no online fallback), then checks complete script lines and creates matched video plus separate clean audio. Word-timing support depends on Android version and the installed speech service; if unavailable, the original recording is kept and matched export is stopped.',
                     style: TextStyle(fontSize: 12),

@@ -23,6 +23,9 @@ class LocalAppStorage {
   static const _preRollSecondsKey = 'matched_recording_pre_roll_seconds';
   static const _postRollSecondsKey = 'matched_recording_post_roll_seconds';
   static const _retainOriginalRecordingKey = 'retain_original_recording';
+  static const _videoQualityKey = 'camera_video_quality';
+  static const _frameRateKey = 'camera_frame_rate';
+  static const _stabilizationModeKey = 'camera_stabilization_mode';
 
   final SharedPreferencesAsync _preferences = SharedPreferencesAsync();
 
@@ -52,6 +55,19 @@ class LocalAppStorage {
     final safeProgressionModeIndex = progressionModeIndex
         .clamp(0, ReaderProgressionMode.values.length - 1).toInt();
     final fontWeightIndex = await _preferences.getInt(_fontWeightKey) ?? 1;
+    final videoQualityIndex = await _preferences.getInt(_videoQualityKey) ??
+        CameraVideoQuality.p720.index;
+    final safeVideoQualityIndex = videoQualityIndex
+        .clamp(0, CameraVideoQuality.values.length - 1).toInt();
+    final frameRateIndex = await _preferences.getInt(_frameRateKey) ??
+        CameraFrameRate.auto.index;
+    final safeFrameRateIndex = frameRateIndex
+        .clamp(0, CameraFrameRate.values.length - 1).toInt();
+    final stabilizationIndex =
+        await _preferences.getInt(_stabilizationModeKey) ??
+            CameraStabilizationMode.off.index;
+    final safeStabilizationIndex = stabilizationIndex
+        .clamp(0, CameraStabilizationMode.values.length - 1).toInt();
     final safeFontWeightIndex =
         fontWeightIndex.clamp(0, ReaderFontWeight.values.length - 1).toInt();
 
@@ -77,6 +93,9 @@ class LocalAppStorage {
       autoScrollEnabled: await _preferences.getBool(_autoScrollEnabledKey) ?? true,
       autoScrollSpeed: await _preferences.getDouble(_autoScrollSpeedKey) ?? 32.0,
       focusLineMode: await _preferences.getBool(_focusLineModeKey) ?? false,
+      videoQuality: CameraVideoQuality.values[safeVideoQualityIndex],
+      frameRate: CameraFrameRate.values[safeFrameRateIndex],
+      stabilizationMode: CameraStabilizationMode.values[safeStabilizationIndex],
     ).sanitized();
   }
 
@@ -106,5 +125,8 @@ class LocalAppStorage {
     await _preferences.setBool(_autoScrollEnabledKey, settings.autoScrollEnabled);
     await _preferences.setDouble(_autoScrollSpeedKey, settings.autoScrollSpeed);
     await _preferences.setBool(_focusLineModeKey, settings.focusLineMode);
+    await _preferences.setInt(_videoQualityKey, settings.videoQuality.index);
+    await _preferences.setInt(_frameRateKey, settings.frameRate.index);
+    await _preferences.setInt(_stabilizationModeKey, settings.stabilizationMode.index);
   }
 }

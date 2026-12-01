@@ -3,10 +3,61 @@ import 'dart:io';
 import 'dart:ui' show Offset;
 
 import 'package:camera/camera.dart';
+import 'package:flutter/services.dart';
 import '../models/reader_settings.dart';
 import 'camera_lens_selection.dart';
 import 'recording_file_store.dart';
 import 'video_filter_export_service.dart';
+
+class CameraRecordingCapabilities {
+  const CameraRecordingCapabilities({
+    required this.supportedFrameRates,
+    required this.reason,
+  });
+
+  final List<int> supportedFrameRates;
+  final String reason;
+
+  factory CameraRecordingCapabilities.fromMap(Map<Object?, Object?> map) {
+    final rawRates = map['supportedFrameRates'];
+    final rates = rawRates is List
+        ? rawRates.whereType<num>().map((value) => value.toInt()).toSet().toList()
+        : <int>[];
+    rates.sort();
+    return CameraRecordingCapabilities(
+      supportedFrameRates: List.unmodifiable(
+        rates.where((value) => const {24, 30, 60}.contains(value)),
+      ),
+      reason: map['reason']?.toString() ?? 'Camera capabilities are unavailable.',
+    );
+  }
+
+  static const unavailable = CameraRecordingCapabilities(
+    supportedFrameRates: [],
+    reason: 'Camera frame-rate capability inspection is unavailable; Auto will be used.',
+  );
+}
+
+class CameraRecordingCapabilityService {
+  static const MethodChannel _channel =
+      MethodChannel('com.voicereader/camera_recording_capabilities');
+
+  Future<CameraRecordingCapabilities> inspect(String cameraId) async {
+    if (cameraId.trim().isEmpty) return CameraRecordingCapabilities.unavailable;
+    try {
+      final result = await _channel.invokeMapMethod<Object?, Object?>(
+        'inspectCameraRecording',
+        {'cameraId': cameraId},
+      );
+      if (result == null) return CameraRecordingCapabilities.unavailable;
+      return CameraRecordingCapabilities.fromMap(result);
+    } on MissingPluginException {
+      return CameraRecordingCapabilities.unavailable;
+    } on PlatformException {
+      return CameraRecordingCapabilities.unavailable;
+    }
+  }
+}
 
 class CameraMeteringResult {
   const CameraMeteringResult({
@@ -60,7 +111,14 @@ class CameraRecorderService {
   CameraExposureRange _exposureRange =
       const CameraExposureRange(min: 0, max: 0, step: -1);
   double _exposureOffset = 0;
+  List<int> _supportedFrameRates = const [];
+  List<VideoStabilizationMode> _pluginStabilizationModes = const [
+    VideoStabilizationMode.off,
+  ];
+  String? _lastConfigurationWarning;
   String? lastFilterWarning;
+  final CameraRecordingCapabilityService _recordingCapabilityService =
+      CameraRecordingCapabilityService();
   Future<void> _operationQueue = Future<void>.value();
 
   final VideoFilterExportService _videoFilterExportService =
@@ -77,6 +135,42 @@ class CameraRecorderService {
   double get zoomLevel => _zoomLevel;
   CameraExposureRange get exposureRange => _exposureRange;
   double get exposureOffset => _exposureOffset;
+  List<int> get supportedFrameRates => List.unmodifiable(_supportedFrameRates);
+  List<CameraStabilizationMode> get supportedStabilizationModes =>
+      _pluginStabilizationModes.map(_fromPluginStabilizationMode).toSet().toList();
+  String? get lastConfigurationWarning => _lastConfigurationWarning;
+  String? get previewStreamSizeLabel {
+    final size = _controller?.value.previewSize;
+    if (size == null) return null;
+    return '${size.width.round()} × ${size.height.round()}';
+  }
+
+  static ResolutionPreset _resolutionPresetFor(CameraVideoQuality quality) =>
+      switch (quality) {
+        CameraVideoQuality.p480 => ResolutionPreset.medium,
+        CameraVideoQuality.p720 => ResolutionPreset.high,
+        CameraVideoQuality.p1080 => ResolutionPreset.veryHigh,
+        CameraVideoQuality.p2160 => ResolutionPreset.ultraHigh,
+        CameraVideoQuality.maxAvailable => ResolutionPreset.max,
+      };
+
+  static VideoStabilizationMode _toPluginStabilizationMode(
+    CameraStabilizationMode mode,
+  ) => switch (mode) {
+        CameraStabilizationMode.off => VideoStabilizationMode.off,
+        CameraStabilizationMode.level1 => VideoStabilizationMode.level1,
+        CameraStabilizationMode.level2 => VideoStabilizationMode.level2,
+        CameraStabilizationMode.level3 => VideoStabilizationMode.level3,
+      };
+
+  static CameraStabilizationMode _fromPluginStabilizationMode(
+    VideoStabilizationMode mode,
+  ) => switch (mode) {
+        VideoStabilizationMode.off => CameraStabilizationMode.off,
+        VideoStabilizationMode.level1 => CameraStabilizationMode.level1,
+        VideoStabilizationMode.level2 => CameraStabilizationMode.level2,
+        VideoStabilizationMode.level3 => CameraStabilizationMode.level3,
+      };
 
   /// Serializes camera plugin operations so lifecycle callbacks and user
   /// actions cannot initialize, stop, or dispose the same camera concurrently.
@@ -95,6 +189,7 @@ class CameraRecorderService {
   Future<void> initCamera({
     required bool useFrontCamera,
     bool enableAudio = false,
+    ReaderSettings settings = const ReaderSettings(),
   }) {
     return _serialize(() async {
       final cameras = await availableCameras();
@@ -128,6 +223,20 @@ class CameraRecorderService {
         (camera) => camera.lensDirection == selectedDirection,
       );
 
+      final captureCapabilities =
+          await _recordingCapabilityService.inspect(selected.name);
+      _supportedFrameRates = captureCapabilities.supportedFrameRates;
+      _lastConfigurationWarning = null;
+      final requestedFps = settings.frameRate.framesPerSecond;
+      final effectiveFps = requestedFps != null &&
+              _supportedFrameRates.contains(requestedFps)
+          ? requestedFps
+          : null;
+      if (requestedFps != null && effectiveFps == null) {
+        _lastConfigurationWarning =
+            'The selected ${requestedFps} FPS is not advertised by this camera; Auto frame rate is being used.';
+      }
+
       final previous = _controller;
       _controller = null;
       _enableAudio = false;
@@ -135,13 +244,41 @@ class CameraRecorderService {
 
       final next = CameraController(
         selected,
-        ResolutionPreset.high,
+        _resolutionPresetFor(settings.videoQuality),
         enableAudio: enableAudio,
+        fps: effectiveFps,
       );
       _controller = next;
       try {
         await next.initialize();
         _enableAudio = enableAudio;
+
+        try {
+          _pluginStabilizationModes =
+              (await next.getSupportedVideoStabilizationModes()).toList();
+          if (_pluginStabilizationModes.isEmpty) {
+            _pluginStabilizationModes = const [VideoStabilizationMode.off];
+          }
+          final requestedStabilization =
+              _toPluginStabilizationMode(settings.stabilizationMode);
+          if (_pluginStabilizationModes.contains(requestedStabilization)) {
+            await next.setVideoStabilizationMode(
+              requestedStabilization,
+              allowFallback: false,
+            );
+          } else if (requestedStabilization != VideoStabilizationMode.off) {
+            _appendConfigurationWarning(
+              'The selected stabilization mode is not supported by this camera; stabilization is off.',
+            );
+          }
+        } catch (_) {
+          _pluginStabilizationModes = const [VideoStabilizationMode.off];
+          if (settings.stabilizationMode != CameraStabilizationMode.off) {
+            _appendConfigurationWarning(
+              'Video stabilization controls are unavailable on this camera; stabilization is off.',
+            );
+          }
+        }
 
         // CameraX exposes the supported zoom range per active lens. Some
         // devices return a range of exactly 1x; keep those devices usable
@@ -189,6 +326,12 @@ class CameraRecorderService {
         rethrow;
       }
     });
+  }
+
+  void _appendConfigurationWarning(String warning) {
+    _lastConfigurationWarning = _lastConfigurationWarning == null
+        ? warning
+        : '$_lastConfigurationWarning $warning';
   }
 
   /// Applies a bounded zoom level supported by the active camera lens.

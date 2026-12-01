@@ -110,3 +110,38 @@ object ConcurrentCameraCapabilityProbe {
         "captureImplemented" to false,
     )
 }
+
+
+/**
+ * Reads standard recording FPS targets for the selected camera ID.
+ * High-speed 90/120/240 FPS needs a separate HighSpeedVideoSession and is
+ * deliberately not inferred from ordinary AE target ranges.
+ */
+object CameraRecordingCapabilityProbe {
+    fun inspect(context: Context, cameraId: String): Map<String, Any?> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP || cameraId.isBlank()) {
+            return mapOf(
+                "supportedFrameRates" to emptyList<Int>(),
+                "reason" to "Camera2 frame-rate capability inspection is unavailable.",
+            )
+        }
+        return try {
+            val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+            val ranges = manager.getCameraCharacteristics(cameraId).get(
+                CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES,
+            )?.toList().orEmpty()
+            val supported = listOf(24, 30, 60).filter { fps ->
+                ranges.any { range -> range.lower <= fps && range.upper >= fps }
+            }
+            mapOf(
+                "supportedFrameRates" to supported,
+                "reason" to "Rates are filtered from the active camera's Camera2 AE ranges.",
+            )
+        } catch (error: Exception) {
+            mapOf(
+                "supportedFrameRates" to emptyList<Int>(),
+                "reason" to (error.message ?: "Camera capabilities could not be inspected."),
+            )
+        }
+    }
+}

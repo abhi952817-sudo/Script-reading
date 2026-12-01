@@ -601,6 +601,23 @@ registration = '''        MethodChannel(
                 else -> result.notImplemented()
             }
         }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.voicereader/camera_recording_capabilities"
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "inspectCameraRecording" -> {
+                    val cameraId = call.argument<String>("cameraId")
+                    if (cameraId.isNullOrBlank()) {
+                        result.error("INVALID_ARGUMENT", "A camera ID is required.", null)
+                    } else {
+                        result.success(CameraRecordingCapabilityProbe.inspect(applicationContext, cameraId))
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
 '''
 if "com.voicereader/camera_capabilities" not in content:
     if anchor not in content:
