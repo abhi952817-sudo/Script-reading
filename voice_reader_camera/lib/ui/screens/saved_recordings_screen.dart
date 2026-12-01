@@ -143,6 +143,12 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: AppIconButton(
+          icon: AppIcons.arrowLeft,
+          label: 'Back',
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
         title: Row(
           children: [
             AppIcon(AppIcons.video, color: scheme.primary),
@@ -324,6 +330,12 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: AppIconButton(
+          icon: AppIcons.arrowLeft,
+          label: 'Back',
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
         title: Row(
           children: [
             AppIcon(AppIcons.play, color: scheme.primary),
