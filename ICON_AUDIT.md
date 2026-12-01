@@ -277,3 +277,10 @@ The GitHub connector's commit-fetch response did not expose the signature-verifi
 7. Update this report with each verified result. Keep `main` unchanged until the user explicitly approves a reviewed merge.
 
 **Checkpoint conclusion:** icon implementation is present on `feat/professional-tabler-icons`, but it is not yet validated for build/runtime correctness and is not ready to merge. The competing icon branch is divergent and contains non-icon changes.
+
+### 9.5 Tabler identifier documentation check — 2026-12-01
+
+The `AppIcons` constants in `app_icon.dart` were checked against the public `tabler_icons_plus` Dart API reference. All identifiers present in the file were found in the published API reference inspected (3.52.0 documentation), including the player, camera, file, language, settings, status, filter and typography glyphs. The package metadata also advertises 3.53.0, matching the branch's `^3.53.0` dependency constraint. This is a documentation-level symbol check, **not** a local compiler/analyzer result; the exact lockfile-resolved package and current branch build still need verification.
+
+Source: https://pub.dev/documentation/tabler_icons_plus/latest/tabler_icons_plus/TablerIcons-class.html
+
