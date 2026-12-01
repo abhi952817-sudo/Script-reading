@@ -51,6 +51,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   String? _dualCameraOutputPath;
   StreamSubscription<Map<Object?, Object?>>? _dualCameraEventSubscription;
   bool _dualCameraModeEnabled = false;
+  bool _dualCameraPaused = false;
   late final Future<DualCameraCapability> _dualCameraCapabilityFuture =
       DualCameraCapabilityService().inspect();
   String? _liveCameraSegmentDirectory;
@@ -1016,7 +1017,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         await _dualCameraService.stopRecording();
         return;
       }
-      setState(() => _dualCameraPreview = preview);
+      setState(() {
+        _dualCameraPreview = preview;
+        _dualCameraPaused = false;
+      });
       _sessionController.setRecordingState(
         true,
         status: 'Dual Camera recording: front + rear cameras are composed into one video with synchronized microphone audio.',
@@ -1063,6 +1067,28 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
+  Future<void> _toggleDualCameraPause() async {
+    if (!_dualCameraService.isActive) return;
+    try {
+      if (_dualCameraService.isPaused) {
+        await _dualCameraService.resumeRecording();
+      } else {
+        await _dualCameraService.pauseRecording();
+      }
+      if (!mounted) return;
+      setState(() => _dualCameraPaused = _dualCameraService.isPaused);
+      _sessionController.setStatusMessage(
+        _dualCameraService.isPaused
+            ? 'Dual Camera paused. Both video streams and microphone capture are paused.'
+            : 'Dual Camera resumed. Audio and video continue on the same MP4 timeline.',
+      );
+    } catch (error) {
+      if (mounted) {
+        _sessionController.setStatusMessage('Dual Camera pause/resume failed: $error');
+      }
+    }
+  }
+
   Future<void> _finalizeDualCameraRecording() async {
     final outputPath = _dualCameraOutputPath;
     try {
@@ -1080,6 +1106,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       );
     } finally {
       _dualCameraPreview = null;
+      _dualCameraPaused = false;
       _dualCameraOutputPath = null;
       await _dualCameraEventSubscription?.cancel();
       _dualCameraEventSubscription = null;
@@ -1117,6 +1144,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       );
     } finally {
       _dualCameraPreview = null;
+      _dualCameraPaused = false;
       _dualCameraOutputPath = null;
       await _dualCameraEventSubscription?.cancel();
       _dualCameraEventSubscription = null;
@@ -1989,6 +2017,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     onToggleRecord: _toggleRecord,
                     onOpenSettings: _openSettingsSheet,
                     onOpenRecordings: _openRecordings,
+                    canPause: _dualCameraPreview != null && _dualCameraService.isActive,
+                    isPaused: _dualCameraPaused,
+                    onTogglePause: _toggleDualCameraPause,
                   ),
                 ],
               ),

@@ -8,6 +8,9 @@ class SessionControlBar extends StatelessWidget {
   final VoidCallback onToggleRecord;
   final VoidCallback onOpenSettings;
   final VoidCallback onOpenRecordings;
+  final bool canPause;
+  final bool isPaused;
+  final VoidCallback? onTogglePause;
 
   const SessionControlBar({
     super.key,
@@ -18,6 +21,9 @@ class SessionControlBar extends StatelessWidget {
     required this.onToggleRecord,
     required this.onOpenSettings,
     required this.onOpenRecordings,
+    this.canPause = false,
+    this.isPaused = false,
+    this.onTogglePause,
   });
 
   @override
@@ -43,6 +49,13 @@ class SessionControlBar extends StatelessWidget {
             onPressed: onToggleListen,
             highlighted: isListening,
           ),
+          if (canPause && onTogglePause != null)
+            _ControlAction(
+              icon: isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+              label: isPaused ? 'फिर शुरू करें' : 'रोकें',
+              onPressed: onTogglePause!,
+              highlighted: isPaused,
+            ),
           _ControlAction(
             icon: isRecording ? Icons.stop_circle : Icons.fiber_manual_record,
             label: isRecording ? 'रिकॉर्ड रोकें' : 'रिकॉर्ड करें',
