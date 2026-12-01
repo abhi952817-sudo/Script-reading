@@ -284,3 +284,19 @@ The `AppIcons` constants in `app_icon.dart` were checked against the public `tab
 
 Source: https://pub.dev/documentation/tabler_icons_plus/latest/tabler_icons_plus/TablerIcons-class.html
 
+
+
+### 9.6 Newly added priority — fix icon-change regressions/failures
+
+**User instruction added on 2026-12-01:** In addition to completing the icon audit, identify and fix every failure/regression that occurred while adding or replacing icons.
+
+Required workflow:
+1. Compare the icon implementation branch with its exact merge-base / pre-icon baseline and isolate failures introduced by icon-related commits. Do not mix pre-existing failures into this regression list.
+2. Inspect the current GitHub failure reports and relevant logs for the icon branch/current icon commits. Record the failing file, symbol, error message, commit and reproducible cause.
+3. Check common icon-related causes: invalid or unavailable Tabler identifiers, missing/wrong package dependency or import, incompatible icon types, theme/color errors, layout overflow, missing tooltip/semantics, and tap-target regressions.
+4. Fix failures one at a time on the appropriate working branch. Keep unrelated behavior changes separate from icon-only fixes.
+5. After each fix, verify the affected source and run the narrowest relevant test; once the source review is complete, run full Flutter analysis, unit tests and Android release build on the exact updated branch head. CI remains deferred until the user reopens that stage.
+6. Record each failure as **introduced by icon change / pre-existing / not yet established**, with its fix commit and verification evidence. Do not mark a failure fixed until the relevant check passes.
+7. Do not merge to `main`, rewrite history, or delete branches as part of this task without explicit approval.
+
+**Priority:** This regression-fix work is now part of the active icon task and must be completed before the icon branch is considered ready for merge.
