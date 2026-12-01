@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/reader_settings.dart';
+import '../../services/dual_camera_capability_service.dart';
 
 class SettingsFilterSheet extends StatelessWidget {
   const SettingsFilterSheet({
@@ -9,12 +10,14 @@ class SettingsFilterSheet extends StatelessWidget {
     required this.onChanged,
     this.showCameraSettings = true,
     this.showVoiceSettings = true,
+    this.dualCameraCapabilityFuture,
   });
 
   final ReaderSettings settings;
   final ValueChanged<ReaderSettings> onChanged;
   final bool showCameraSettings;
   final bool showVoiceSettings;
+  final Future<DualCameraCapability>? dualCameraCapabilityFuture;
 
   String _progressionModeLabel(ReaderProgressionMode mode) => switch (mode) {
         ReaderProgressionMode.voiceMatching => 'Voice Matching',
@@ -250,6 +253,72 @@ class SettingsFilterSheet extends StatelessWidget {
                 const Text(
                   'The selected effect is applied to the preview and exported recording when you stop. Export may take extra time; if processing fails, the original recording is kept.',
                   style: TextStyle(fontSize: 12),
+                ),
+                const SizedBox(height: 12),
+                FutureBuilder<DualCameraCapability>(
+                  future: dualCameraCapabilityFuture,
+                  builder: (context, snapshot) {
+                    final capability = snapshot.data;
+                    final hardwareSupported = capability?.supported == true;
+                    final captureReady =
+                        capability?.canOfferDualCameraCapture == true;
+                    final title = snapshot.connectionState ==
+                            ConnectionState.waiting
+                        ? 'Checking device support…'
+                        : captureReady
+                            ? 'Dual-camera capture is ready'
+                            : hardwareSupported
+                                ? 'Device supports concurrent cameras'
+                                : 'Concurrent front/rear cameras unavailable';
+                    final detail = snapshot.connectionState ==
+                            ConnectionState.waiting
+                        ? 'Checking whether Android advertises a simultaneous front and rear camera pair.'
+                        : capability?.reason ??
+                            'Device capability information is unavailable.';
+                    return Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              captureReady
+                                  ? Icons.verified_outlined
+                                  : hardwareSupported
+                                      ? Icons.info_outline
+                                      : Icons.camera_alt_outlined,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    title,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    detail,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                  if (hardwareSupported && !captureReady) ...[
+                                    const SizedBox(height: 4),
+                                    const Text(
+                                      'The app’s simultaneous recording and single-video composition engine is still under development. Existing single-camera recording and lens switching remain available.',
+                                      style: TextStyle(fontSize: 12),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                 ),
                 const Divider(height: 28),
                 const _SectionLabel(
