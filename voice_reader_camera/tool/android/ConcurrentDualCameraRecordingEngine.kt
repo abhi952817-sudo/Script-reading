@@ -18,6 +18,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
+import android.os.StatFs
 import android.util.Range
 import android.util.Size
 import android.view.Surface
@@ -120,13 +121,47 @@ class ConcurrentDualCameraRecordingEngine(
         }
 
         val output = File(outputPath)
-        if (output.exists()) {
+        val canonicalOutput = try {
+            output.canonicalFile
+        } catch (failure: Exception) {
+            result.error("INVALID_OUTPUT_PATH", "The output path could not be resolved safely.", null)
+            return
+        }
+        val privateRoot = try {
+            File(context.applicationInfo.dataDir).canonicalPath + File.separator
+        } catch (failure: Exception) {
+            result.error("PRIVATE_STORAGE_UNAVAILABLE", "The app-private storage location could not be verified.", null)
+            return
+        }
+        if (!canonicalOutput.path.startsWith(privateRoot)) {
+            result.error("OUTPUT_NOT_PRIVATE", "Dual-camera output must be written inside the app-private storage directory.", null)
+            return
+        }
+        if (!canonicalOutput.name.endsWith(".mp4", ignoreCase = true)) {
+            result.error("INVALID_OUTPUT_EXTENSION", "Dual-camera output must use the .mp4 extension.", null)
+            return
+        }
+        if (canonicalOutput.exists()) {
             result.error("OUTPUT_ALREADY_EXISTS", "The output file already exists; choose a new private file path.", null)
             return
         }
-        val parent = output.parentFile
+        val parent = canonicalOutput.parentFile
         if (parent == null || (!parent.exists() && !parent.mkdirs()) || !parent.isDirectory) {
             result.error("OUTPUT_DIRECTORY_UNAVAILABLE", "Could not prepare the private output directory.", null)
+            return
+        }
+        val freeBytes = try {
+            StatFs(parent.absolutePath).availableBytes
+        } catch (failure: Exception) {
+            result.error("STORAGE_CHECK_FAILED", "Available recording storage could not be checked.", null)
+            return
+        }
+        if (freeBytes < MIN_FREE_STORAGE_BYTES) {
+            result.error(
+                "INSUFFICIENT_STORAGE",
+                "Dual-camera recording requires at least 512 MB of free app storage.",
+                null,
+            )
             return
         }
 
@@ -705,11 +740,11 @@ class ConcurrentDualCameraRecordingEngine(
         private const val DEFAULT_FRAME_RATE = 30
         private const val DEFAULT_BIT_RATE = 6_000_000
         private const val TARGET_ASPECT_RATIO = 16.0 / 9.0
-        private const val TARGET_INPUT_AREA = 1280.0 * 720.0
         private const val START_TIMEOUT_MS = 12_000L
         private const val STOP_DRAIN_TIMEOUT_MS = 8_000L
         private const val DRAIN_TIMEOUT_US = 10_000L
         private const val MIN_VALID_OUTPUT_BYTES = 1_024L
+        private const val MIN_FREE_STORAGE_BYTES = 512L * 1024L * 1024L
         const val LAYOUT_SPLIT = "split"
         const val LAYOUT_PIP = "pip"
     }
@@ -754,6 +789,7 @@ private class DualCameraGlCompositor(
     private val running = AtomicBoolean(false)
     private var firstFrameNanos = 0L
     private var renderScheduled = false
+    private var consecutiveTimestampSkews = 0
     private val positionBuffer = ByteBuffer.allocateDirect(8 * 4)
         .order(ByteOrder.nativeOrder()).asFloatBuffer().apply {
             put(floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f))
@@ -936,7 +972,20 @@ private class DualCameraGlCompositor(
         val backSource = backTextureSource ?: return
         if (frontPending.getAndSet(false)) frontSource.updateTexImage()
         if (backPending.getAndSet(false)) backSource.updateTexImage()
-        if (frontSource.timestamp <= 0L || backSource.timestamp <= 0L) return
+        val frontTimestamp = frontSource.timestamp
+        val backTimestamp = backSource.timestamp
+        if (frontTimestamp <= 0L || backTimestamp <= 0L) return
+        if (abs(frontTimestamp - backTimestamp) > MAX_SENSOR_TIMESTAMP_SKEW_NS) {
+            consecutiveTimestampSkews++
+            if (consecutiveTimestampSkews >= MAX_CONSECUTIVE_TIMESTAMP_SKEWS) {
+                running.set(false)
+                onFatalError(
+                    "The front and rear sensor timestamps drifted too far apart to compose a synchronized dual-camera frame.",
+                )
+            }
+            return
+        }
+        consecutiveTimestampSkews = 0
 
         if (firstFrameNanos == 0L) firstFrameNanos = System.nanoTime()
         val presentationTimeNs = (System.nanoTime() - firstFrameNanos).coerceAtLeast(1L)
@@ -1126,6 +1175,8 @@ private class DualCameraGlCompositor(
         private const val GL_INIT_TIMEOUT_MS = 5_000L
         private const val GL_STOP_TIMEOUT_MS = 3_000L
         private const val RENDER_INTERVAL_MS = 33L
+        private const val MAX_SENSOR_TIMESTAMP_SKEW_NS = 500_000_000L
+        private const val MAX_CONSECUTIVE_TIMESTAMP_SKEWS = 90
         private const val VERTEX_SHADER = """
             attribute vec4 aPosition;
             attribute vec2 aTexCoord;
