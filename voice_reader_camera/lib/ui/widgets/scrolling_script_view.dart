@@ -75,7 +75,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 36),
       child: Wrap(
         spacing: 8,
-        runSpacing: 8,
+        runSpacing: 4,
         children: widget.tokens.map((token) {
           final isRead = token.index < widget.currentIndex;
           final isCurrent = token.index == widget.currentIndex;
@@ -86,34 +86,42 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
                   : 0.88;
 
           return Semantics(
-            button: true,
-            label: 'Jump to word ${token.rawText}',
+            button: widget.onTapWord != null,
+            label: widget.onTapWord == null
+                ? 'Script word ${token.rawText}'
+                : 'Move reading position to ${token.rawText}',
             child: InkWell(
-              onTap: () => widget.onTapWord?.call(token.index),
+              onTap: widget.onTapWord == null
+                  ? null
+                  : () => widget.onTapWord!.call(token.index),
               borderRadius: BorderRadius.circular(6),
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 250),
-                opacity: opacity,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  decoration: isCurrent
-                      ? BoxDecoration(
-                          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
-                          borderRadius: BorderRadius.circular(6),
-                        )
-                      : null,
-                  child: Text(
-                    token.rawText,
-                    style: TextStyle(
-                      fontSize: widget.settings.fontSize,
-                      height: widget.settings.lineHeight,
-                      color: isCurrent
-                          ? Theme.of(context).colorScheme.primary
-                          : Theme.of(context).colorScheme.onSurface,
-                      fontWeight: isCurrent ? FontWeight.bold : FontWeight.w500,
-                      shadows: const [
-                        Shadow(blurRadius: 6, color: Colors.black87),
-                      ],
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 250),
+                  opacity: opacity,
+                  child: Container(
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                    decoration: isCurrent
+                        ? BoxDecoration(
+                            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
+                            borderRadius: BorderRadius.circular(6),
+                          )
+                        : null,
+                    child: Text(
+                      token.rawText,
+                      style: TextStyle(
+                        fontSize: widget.settings.fontSize,
+                        height: widget.settings.lineHeight,
+                        color: isCurrent
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.onSurface,
+                        fontWeight: isCurrent ? FontWeight.bold : FontWeight.w500,
+                        shadows: const [
+                          Shadow(blurRadius: 6, color: Colors.black87),
+                        ],
+                      ),
                     ),
                   ),
                 ),
