@@ -21,6 +21,22 @@ void main() {
     expect(safe.lookAheadWindow, 20);
     expect(safe.localeId, 'hi_IN');
     expect(safe.focusContentMode, FocusContentMode.automatic);
+    expect(safe.focusAnchorPosition, 0.42);
+  });
+
+  test('clamps and copies the fixed reading anchor independently', () {
+    expect(
+      const ReaderSettings(focusAnchorPosition: 0.95).sanitized().focusAnchorPosition,
+      0.80,
+    );
+    expect(
+      const ReaderSettings(focusAnchorPosition: 0.05).sanitized().focusAnchorPosition,
+      0.15,
+    );
+    const original = ReaderSettings(fontSize: 30, focusAnchorPosition: 0.42);
+    final moved = original.copyWith(focusAnchorPosition: 0.68);
+    expect(moved.focusAnchorPosition, 0.68);
+    expect(moved.fontSize, 30);
   });
 
   test('copies selected focus content mode without changing other settings', () {
