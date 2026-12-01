@@ -122,7 +122,8 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
         : ((30000 / widget.settings.autoScrollSpeed) *
                 widget.settings.focusWordCount)
             .round()
-            .clamp(300, 5000);
+            .clamp(300, 5000)
+            .toInt();
     Scrollable.ensureVisible(
       targetContext,
       alignment: widget.settings.focusAnchorPosition,
@@ -296,7 +297,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
         (oldWidget.currentIndex != widget.currentIndex ||
             oldWidget.settings.focusLineMode != widget.settings.focusLineMode ||
             oldWidget.settings.focusWordCount != widget.settings.focusWordCount)) {
-      _lastRevealedFocusChunk = null;
+      _lastRevealedFocusBlock = null;
     }
   }
 
