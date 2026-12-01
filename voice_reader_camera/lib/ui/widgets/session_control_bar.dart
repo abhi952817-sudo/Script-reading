@@ -84,7 +84,7 @@ class SessionControlBar extends StatelessWidget {
               ),
               _action(
                 context,
-                icon: isRecording ? AppIcons.stop : AppIcons.record,
+                icon: isRecording ? AppIcons.stop : AppIcons.video,
                 tooltip: isRecording ? 'Stop video recording' : 'Start video recording',
                 visibleLabel: isRecording ? 'Stop' : 'Record',
                 color: isRecording ? scheme.error : null,
