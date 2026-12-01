@@ -667,6 +667,14 @@ if "ConcurrentDualCameraRecordingEngine(" not in content:
                         engine.startRecording(outputPath, layout, result)
                     }
                 }
+                "pauseRecording" -> {
+                    if (engine == null) result.error("DUAL_CAMERA_UNAVAILABLE", "The dual-camera engine is not initialized.", null)
+                    else engine.pauseRecording(result)
+                }
+                "resumeRecording" -> {
+                    if (engine == null) result.error("DUAL_CAMERA_UNAVAILABLE", "The dual-camera engine is not initialized.", null)
+                    else engine.resumeRecording(result)
+                }
                 "stopRecording" -> {
                     if (engine == null) result.error("DUAL_CAMERA_UNAVAILABLE", "The dual-camera engine is not initialized.", null)
                     else engine.stopRecording(result)
