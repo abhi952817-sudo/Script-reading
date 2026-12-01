@@ -856,6 +856,9 @@ class ConcurrentDualCameraRecordingEngine(
         }
         drainRunning.set(false)
 
+        val bothTracksMuxed = synchronized(muxerLock) {
+            muxerStarted && muxerTrack >= 0 && audioMuxerTrack >= 0
+        }
         try {
             synchronized(muxerLock) { if (muxerStarted) muxer?.stop(); muxerStarted = false; muxerLock.notifyAll() }
         } catch (_: Exception) { muxerStarted = false }
@@ -890,7 +893,8 @@ class ConcurrentDualCameraRecordingEngine(
         val elapsedMs = if (startedAtNanos > 0L) {
             ((SystemClock.elapsedRealtimeNanos() - startedAtNanos - totalPausedNanos) / 1_000_000L).coerceAtLeast(0L)
         } else 0L
-        val validOutput = file?.isFile == true && (file.length() > MIN_VALID_OUTPUT_BYTES)
+        val validOutput = bothTracksMuxed && file?.isFile == true &&
+            (file.length() > MIN_VALID_OUTPUT_BYTES)
         active = false
         releasePreview()
         workerThread?.quitSafely()
