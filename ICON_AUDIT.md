@@ -156,3 +156,59 @@ The names below are Flutter Material `Icons.*` identifiers. Final availability s
 ## 7. Audit boundary
 
 This is a complete icon-focused audit of the UI files present in the current repository tree, not a claim that physical-device UI testing has been completed. No app source files, dependencies, or runtime behavior were modified. The next implementation step should be a separate, reviewable UI change based on this mapping.
+
+
+---
+
+## 8. Second-pass audit — additional findings (2026-12-01)
+
+A second pass re-read every Dart source file in the recursive `main` tree, the complete README, `pubspec.yaml`, the Android/iOS platform metadata, the CI workflow, and the existing audit. A repository-wide code search was also run for icon declarations and common interactive widgets. The code search confirms that the UI controls are concentrated in the two screens and four UI widgets; the remaining Dart files are controllers, models, services, and utilities rather than additional screens.
+
+### Additional icon placements to include in the implementation plan
+
+| # | UI location / state | Proposed icon | Decision |
+|---:|---|---|---|
+| 57 | Mono camera filter chip | `contrast` | Add; this preset was missing from the first map |
+| 58 | Camera initialization / preview loading | `progress_activity` | Add as a temporary state indicator, not an action |
+| 59 | Camera switch action/state, if exposed as a dedicated control | `flip_camera_android` | Conditional; currently the camera is switched through a settings toggle |
+| 60 | Script successfully loaded/restored | `check_circle_outline` | Add beside a concise success status only if the status UI is redesigned to show state icons |
+| 61 | TXT file read/import failure | `error_outline` | Add beside the existing error status |
+| 62 | Local script/settings save failure | `save` plus error state | Conditional; do not imply saving succeeded when persistence failed |
+| 63 | Recording automatically stopped on app background | `pause_circle_outline` | Add as a status indicator if this lifecycle message is surfaced with a visual state |
+| 64 | Speech service error / offline language pack unavailable | `record_voice_over` with error treatment | Add beside the existing speech error status; do not use a generic cloud/offline icon that misrepresents on-device recognition |
+| 65 | Script input field clear action | `clear` | Conditional; there is no clear button in current source |
+| 66 | Script input paste shortcut | `content_paste` | Conditional; Android text-field context-menu paste already exists, so do not add a redundant button unless a visible dedicated action is intentionally designed |
+| 67 | Filter preset group heading | `filter_alt` | Existing proposal; apply once to the group rather than repeating on every chip |
+| 68 | Current script word / tap-to-seek affordance | `my_location` or `vertical_align_center` | Conditional; current word is highlighted in text and tappable, but no separate jump button exists |
+
+**Revised planning total: 68 placements**, including conditional placements and mutually exclusive states. This is a placement count, not 68 icons to display simultaneously. The first-pass count of 56 omitted the mono filter and several camera, import, speech, lifecycle, and status-state opportunities.
+
+### Complete interactive-control inventory verified in source
+
+- `teleprompter_camera_screen.dart`: app bar; script `TextField`; Load button; camera preview; status text; tappable script words; session control bar; camera and microphone permission requests; speech start/stop; recording start/stop; navigation to recordings; settings bottom sheet; camera front/back selection; lifecycle pause/resume handling.
+- `session_control_bar.dart`: file picker icon button; voice-sync elevated button with dynamic mic icon; record elevated button with dynamic camera/stop icon; recordings icon button; settings icon button.
+- `settings_filter_sheet.dart`: four sliders (font size, read fade, line spacing, voice look-ahead); speech-language dropdown; front-camera switch; five filter choice chips (none, vivid, warm, cool, mono). The first map missed the mono chip.
+- `saved_recordings_screen.dart`: refresh icon button; loading spinner; error state; empty state; recording list rows; play row affordance; share and delete icon buttons; delete confirmation dialog; playback loading/error state; video player; play/pause icon button; seek slider and elapsed/total time.
+- `scrolling_script_view.dart`: empty-script prompt; each word is tappable; current word is highlighted; scroll position follows the matched word. These are text/navigation affordances, not a reason to put an icon on every word.
+- Other Dart files implement data, speech, camera, storage, matching, and controller logic; they do not add another visual screen or icon-bearing control in the current tree.
+
+### Items deliberately excluded (avoid inventing UI)
+
+- No separate paste button exists; use the platform text selection menu unless a dedicated paste control is intentionally added.
+- No clear-script button exists; a clear icon is conditional on adding that action.
+- No dedicated camera-flip button exists; front/back selection currently lives in the settings switch.
+- No playback speed, skip-10-second, or overflow menu exists. Keep those icons conditional and do not implement the feature as part of an icon-only change.
+- No network/cloud icon should imply uploads: the README states that scripts, preferences, and recordings remain local and are not uploaded.
+- Do not put icons on every word, every slider tick, or every recording metadata fragment. Use section labels and status states sparingly.
+
+### Documentation and platform checks
+
+- The recursive `main` tree contains one app README (`voice_reader_camera/README.md`), the project `pubspec.yaml`, the CI workflow, platform manifests, Dart source, and tests. No additional product/feature Markdown guide was present in that tree. The audit report itself is on `docs/icon-audit`, not `main`.
+- `pubspec.yaml` imports `material_ui` and declares no `flutter: uses-material-design: true` block. This needs a build-level verification before implementation; do not assume that a package named `material_ui` guarantees the standard Material Icons font is bundled.
+- The README says filters affect camera preview only, not the encoded recording. Iconography must not suggest that filters are applied to saved video.
+- The README and code show no backend or upload flow. Avoid upload/cloud iconography for local file import or local recordings.
+- The README explicitly identifies physical-device checks still needed for camera preview, microphone permission, recording, camera switching, background/resume, and offline Hindi recognition. An icon audit cannot certify those runtime flows.
+
+### Final scope statement
+
+This remains a read-only icon audit. The only repository change is this Markdown report on `docs/icon-audit`; no Dart source, dependency, Android/iOS manifest, workflow, or `main` branch file has been changed. The icon implementation, SDK identifier validation, accessibility review, CI run, and physical-device QA remain pending.
