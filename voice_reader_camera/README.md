@@ -32,6 +32,7 @@ Script-reading/
     │   │   ├── voice_matcher_service.dart      # Spoken text to script position
     │   │   ├── camera_recorder_service.dart    # Normal CameraX video capture
     │   │   ├── live_camera2_recording_service.dart # Strict Camera2 segment capture
+     │   │   ├── dual_camera_recording_service.dart # Concurrent dual-camera GPU composition bridge
     │   │   ├── live_matched_recording_service.dart # Live speech-to-line bridge
     │   │   ├── matched_recording_processor_service.dart # Segment join + matched export
     │   │   ├── recording_file_store.dart       # Private segment/audio work paths
@@ -60,7 +61,9 @@ Script-reading/
     │   └── android/
     │       ├── MatchedRecordingProcessor.kt # Segment/A-V muxing and Media3 clip export
     │       ├── LiveMatchedAudioEngine.kt    # Single AudioRecord + AAC + on-device speech
-    │       └── LiveCamera2SegmentEngine.kt  # Camera2 + MediaCodec disk segment buffer
+     │   │       ├── LiveCamera2SegmentEngine.kt # Camera2 + MediaCodec disk segment buffer
+     │   │       ├── ConcurrentCameraCapabilityProbe.kt # Android concurrent front/rear discovery
+     │   │       └── ConcurrentDualCameraRecordingEngine.kt # Dual sessions + EGL compositor + one MP4
     └── pubspec.yaml               # Flutter dependencies and package config
 ```
 
@@ -244,6 +247,17 @@ The phase number identifies the original audit work order, not the commit in whi
 | AND-012 — filtered export progress/cancel and stale processing cleanup | Media3 filter export exists and preserves the original on export failure. The requested progress/cancel UI and safe stale `.processing` cleanup after process death are not evidenced as complete. | **Open; do not treat the export pipeline itself as missing.** |
 | AND-013 — validate real filtered MP4 output | Unit/MethodChannel coverage exists, but physical/instrumented verification of playability, audio, rotation, duration and metadata for actual Media3 outputs is not established. | **Verification gap open.** |
 | AND-014 — stop/save recovery under interruptions | Normal and Strict Live stop/finalize paths, low-storage stop handling, background stop/finalize, bounded native EOS/recovery and preservation of recoverable source files are implemented in parts of the current branch. | **Partially implemented; process-death, plugin-failure, low-storage and large-file device tests remain open.** |
+
+### Round 3 — implementation increment: simultaneous capture + GPU composition
+
+- Added a dedicated `ConcurrentDualCameraRecordingEngine`; it is separate from, and does not replace or duplicate, the existing Normal Video CameraX recorder or Strict Live single-camera Camera2 segment engine.
+- The native owner selects a front/rear pair from Android's advertised concurrent-camera sets and requires both camera sensors to report the shared REALTIME timestamp source before opening them.
+- Each camera has one Camera2 capture session feeding its own SurfaceTexture input. Android session configuration is treated as the final stream-combination check; if either session is rejected, startup fails closed and does not claim that dual capture began.
+- One OpenGL ES 2 / EGL compositor samples both external textures. It supports side-by-side split composition and front-camera picture-in-picture, renders the same composed frames to the Flutter preview texture and a MediaCodec AVC input surface, and muxes one silent MP4 video track.
+- The output path is constrained to app-private storage, an existing file is never overwritten, and startup requires at least 512 MB free space. Sensor timestamp skew beyond the guard threshold aborts rather than silently composing badly desynchronized views.
+- Added a Dart MethodChannel service and response-validation tests. The Android bootstrap copies the Kotlin engine and installs its MethodChannel/EventChannel in newly generated host projects.
+- **This increment is video-only.** It does not yet record microphone audio, pause/resume, recover across activity/process death, or integrate a dual-camera mode into the recording screen. Settings remains diagnostic and `captureImplemented` stays false until the complete user-facing feature is integrated. Normal Video and Strict Live continue using their original paths.
+- Exact-head Android build/CI and POCO M6 5G hardware verification are still required. No device-level success is inferred from source code or capability discovery.
 
 ### Other later-phase capabilities already implemented (not to be rebuilt)
 
