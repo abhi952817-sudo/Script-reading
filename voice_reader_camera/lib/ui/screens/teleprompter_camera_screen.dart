@@ -269,7 +269,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   IconData _statusIcon(String message) {
     final lower = message.toLowerCase();
     if (lower.contains('error') || lower.contains('could not') ||
-        lower.contains('unavailable') || lower.contains('required')) {
+        lower.contains('unavailable') || lower.contains('required') || lower.contains('stop recording before')) {
       return AppIcons.error;
     }
     if (lower.contains('not ready')) return AppIcons.error;
