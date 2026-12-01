@@ -1416,7 +1416,24 @@ private class DualCameraGlCompositor(
         width: Int,
         height: Int,
     ) {
-        android.opengl.GLES20.glViewport(x, y, width, height)
+        // Fit the complete camera frame inside its composition cell. The old
+        // center-crop path used the full sensor ratio against a narrow split
+        // viewport, cutting off faces/objects near either edge. A centered
+        // letterbox is preferable to cropping or distorting the source.
+        var fittedX = x
+        var fittedY = y
+        var fittedWidth = width
+        var fittedHeight = height
+        val sourceAspect = sourceSize.width.toFloat() / sourceSize.height.toFloat()
+        val targetAspect = width.toFloat() / height.toFloat()
+        if (sourceAspect > targetAspect) {
+            fittedHeight = (width / sourceAspect).toInt().coerceAtLeast(1)
+            fittedY += (height - fittedHeight) / 2
+        } else if (sourceAspect < targetAspect) {
+            fittedWidth = (height * sourceAspect).toInt().coerceAtLeast(1)
+            fittedX += (width - fittedWidth) / 2
+        }
+        android.opengl.GLES20.glViewport(fittedX, fittedY, fittedWidth, fittedHeight)
         android.opengl.GLES20.glUseProgram(program)
         positionBuffer.position(0)
         coordinateBuffer.position(0)
@@ -1426,11 +1443,7 @@ private class DualCameraGlCompositor(
         android.opengl.GLES20.glVertexAttribPointer(texCoordLocation, 2, android.opengl.GLES20.GL_FLOAT, false, 0, coordinateBuffer)
         android.opengl.GLES20.glUniformMatrix4fv(matrixLocation, 1, false, textureMatrix, 0)
         android.opengl.GLES20.glUniform1f(mirrorLocation, if (mirror) 1f else 0f)
-        val sourceAspect = sourceSize.width.toFloat() / sourceSize.height.toFloat()
-        val targetAspect = width.toFloat() / height.toFloat()
-        val cropX = if (sourceAspect > targetAspect) targetAspect / sourceAspect else 1f
-        val cropY = if (sourceAspect < targetAspect) sourceAspect / targetAspect else 1f
-        android.opengl.GLES20.glUniform2f(cropLocation, cropX, cropY)
+        android.opengl.GLES20.glUniform2f(cropLocation, 1f, 1f)
         android.opengl.GLES20.glActiveTexture(android.opengl.GLES20.GL_TEXTURE0)
         android.opengl.GLES20.glBindTexture(android.opengl.GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texture)
         android.opengl.GLES20.glDrawArrays(android.opengl.GLES20.GL_TRIANGLE_STRIP, 0, 4)
