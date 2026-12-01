@@ -17,6 +17,7 @@ class LocalAppStorage {
   static const _focusLineModeKey = 'focus_line_mode';
   static const _focusContentModeKey = 'focus_content_mode';
   static const _focusWordCountKey = 'focus_word_count';
+  static const _focusAnchorPositionKey = 'focus_anchor_position';
   static const _fontWeightKey = 'reader_font_weight';
   static const _matchedRecordingModeKey = 'matched_recording_mode';
   static const _progressionModeKey = 'reader_progression_mode';
@@ -80,6 +81,7 @@ class LocalAppStorage {
       filterPreset: CameraFilterPreset.values[safeFilterIndex],
       focusContentMode: legacyFocusMode,
       focusWordCount: focusWordCount,
+      focusAnchorPosition: await _preferences.getDouble(_focusAnchorPositionKey) ?? 0.42,
       matchedRecordingMode: MatchedRecordingMode.values[safeRecordingModeIndex],
       progressionMode: ReaderProgressionMode.values[safeProgressionModeIndex],
       preRollSeconds: await _preferences.getInt(_preRollSecondsKey) ?? 3,
@@ -108,6 +110,7 @@ class LocalAppStorage {
     await _preferences.setInt(_filterKey, settings.filterPreset.index);
     await _preferences.setInt(_focusContentModeKey, settings.focusContentMode.index);
     await _preferences.setInt(_focusWordCountKey, settings.focusWordCount);
+    await _preferences.setDouble(_focusAnchorPositionKey, settings.focusAnchorPosition);
     await _preferences.setInt(_matchedRecordingModeKey, settings.matchedRecordingMode.index);
     await _preferences.setInt(_progressionModeKey, settings.progressionMode.index);
     await _preferences.setInt(_preRollSecondsKey, settings.preRollSeconds);
