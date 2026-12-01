@@ -293,6 +293,7 @@ mkdir -p "$native_dir"
 cp "tool/android/MatchedRecordingProcessor.kt" "$native_dir/MatchedRecordingProcessor.kt"
 cp "tool/android/LiveMatchedAudioEngine.kt" "$native_dir/LiveMatchedAudioEngine.kt"
 cp "tool/android/LiveCamera2SegmentEngine.kt" "$native_dir/LiveCamera2SegmentEngine.kt"
+cp "tool/android/ConcurrentCameraCapabilityProbe.kt" "$native_dir/ConcurrentCameraCapabilityProbe.kt"
 
 python3 - <<'PY'
 from pathlib import Path
@@ -573,4 +574,34 @@ if "override fun onDestroy()" not in content:
     main_activity.write_text(content)
 
 main_activity.write_text(content)
+PY
+
+
+# Add a read-only Camera2 concurrent front/rear capability probe. The probe
+# does not open cameras or claim dual capture is implemented.
+python3 - <<'PY'
+from pathlib import Path
+
+main_activity = Path(
+    "android/app/src/main/kotlin/com/voicereader/voice_reader_camera/MainActivity.kt"
+)
+content = main_activity.read_text()
+anchor = "        super.configureFlutterEngine(flutterEngine)\\n"
+registration = '''        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.voicereader/camera_capabilities"
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "inspectConcurrentCameras" -> result.success(
+                    ConcurrentCameraCapabilityProbe.probe(applicationContext)
+                )
+                else -> result.notImplemented()
+            }
+        }
+'''
+if "com.voicereader/camera_capabilities" not in content:
+    if anchor not in content:
+        raise SystemExit("Camera capability bootstrap could not find configureFlutterEngine anchor.")
+    content = content.replace(anchor, anchor + registration, 1)
+    main_activity.write_text(content)
 PY
