@@ -272,11 +272,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         lower.contains('unavailable') || lower.contains('required')) {
       return AppIcons.error;
     }
-    if (lower.contains('saved') || lower.contains('loaded') || lower.contains('ready')) {
+    if (lower.contains('not ready')) return AppIcons.error;
+    if (lower.contains('paused') || lower.contains('stopped')) return AppIcons.pause;
+    if (lower.contains('saved') || lower.contains('loaded') || lower == 'ready') {
       return AppIcons.success;
     }
     if (lower.contains('recording')) return AppIcons.record;
-    if (lower.contains('paused') || lower.contains('stopped')) return AppIcons.pause;
     if (lower.contains('voice') || lower.contains('speech')) return AppIcons.microphone;
     if (lower.contains('camera')) return AppIcons.camera;
     return AppIcons.info;
@@ -288,7 +289,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         lower.contains('unavailable') || lower.contains('required')) {
       return scheme.error;
     }
-    if (lower.contains('saved') || lower.contains('loaded') || lower.contains('ready')) {
+    if (lower.contains('not ready')) return scheme.error;
+    if (lower.contains('saved') || lower.contains('loaded') || lower == 'ready') {
       return scheme.primary;
     }
     if (lower.contains('recording')) return scheme.error;
