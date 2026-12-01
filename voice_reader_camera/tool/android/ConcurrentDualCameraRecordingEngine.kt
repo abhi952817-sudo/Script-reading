@@ -1004,8 +1004,10 @@ private class DualCameraGlCompositor(
         if (firstFrameNanos == 0L) firstFrameNanos = System.nanoTime()
         val presentationTimeNs = (System.nanoTime() - firstFrameNanos).coerceAtLeast(1L)
         drawToSurface(encoderEglSurface, presentationTimeNs)
-        drawToSurface(previewEglSurface, null)
+        // Complete the Start handshake as soon as an encoded frame is submitted.
+        // Flutter can then attach the Texture widget before the preview queue fills.
         onFrameRendered()
+        drawToSurface(previewEglSurface, null)
     }
 
     private fun drawToSurface(
