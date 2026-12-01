@@ -323,7 +323,12 @@ class ConcurrentDualCameraRecordingEngine(
             setInteger(MediaFormat.KEY_BIT_RATE, AUDIO_BIT_RATE)
             setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, bufferSize)
         }
-        val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
+        val codec = try {
+            MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
+        } catch (failure: Exception) {
+            recorder.release()
+            throw failure
+        }
         try {
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             codec.start()
@@ -373,6 +378,10 @@ class ConcurrentDualCameraRecordingEngine(
                     while (offset < count && audioInputRunning.get() && !paused) {
                         val inputIndex = codec.dequeueInputBuffer(AUDIO_CODEC_TIMEOUT_US)
                         if (inputIndex < 0) continue
+                        if (paused || !audioInputRunning.get()) {
+                            codec.queueInputBuffer(inputIndex, 0, 0, audioNextPresentationTimeUs, 0)
+                            break
+                        }
                         val input = codec.getInputBuffer(inputIndex)
                             ?: throw IllegalStateException("AAC encoder input buffer is unavailable.")
                         input.clear()
