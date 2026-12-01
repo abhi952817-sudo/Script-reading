@@ -11,9 +11,12 @@ import android.hardware.camera2.CameraDevice
 import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CaptureRequest
 import android.media.MediaCodec
+import android.media.AudioFormat
+import android.media.AudioRecord
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.MediaMuxer
+import android.media.MediaRecorder
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
@@ -74,9 +77,18 @@ class ConcurrentDualCameraRecordingEngine(
 
     private var encoder: MediaCodec? = null
     private var encoderInputSurface: Surface? = null
+    private var audioEncoder: MediaCodec? = null
+    private var audioRecord: AudioRecord? = null
+    private var audioInputThread: Thread? = null
+    private var audioDrainThread: Thread? = null
+    private val audioInputRunning = AtomicBoolean(false)
+    private val audioDrainRunning = AtomicBoolean(false)
+    private var encoderInputSurfaceUnused: Surface? = null
     private var muxer: MediaMuxer? = null
     private var muxerTrack = -1
-    private var muxerStarted = false
+    private var audioMuxerTrack = -1
+    @Volatile private var muxerStarted = false
+    private val muxerLock = Object()
     private var drainThread: Thread? = null
     private val drainRunning = AtomicBoolean(false)
     private val frameCount = AtomicLong(0L)
@@ -84,6 +96,7 @@ class ConcurrentDualCameraRecordingEngine(
     @Volatile private var active = false
     @Volatile private var recording = false
     @Volatile private var paused = false
+    @Volatile private var audioCaptureStarted = false
     private var pauseStartedNanos = 0L
     private var totalPausedNanos = 0L
     @Volatile private var fatalError: String? = null
@@ -117,6 +130,10 @@ class ConcurrentDualCameraRecordingEngine(
         }
         if (activity.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             result.error("CAMERA_PERMISSION_REQUIRED", "Camera permission has not been granted.", null)
+            return
+        }
+        if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            result.error("MICROPHONE_PERMISSION_REQUIRED", "Microphone permission has not been granted.", null)
             return
         }
         if (outputPath.isBlank()) {
@@ -223,6 +240,7 @@ class ConcurrentDualCameraRecordingEngine(
             ?: throw IllegalStateException("The rear camera has no supported SurfaceTexture output size.")
 
         configureVideoEncoder()
+        configureAudioCapture()
         val preview = textureRegistry.createSurfaceTexture()
         previewEntry = preview
         preview.surfaceTexture().setDefaultBufferSize(outputWidth, outputHeight)
@@ -277,6 +295,150 @@ class ConcurrentDualCameraRecordingEngine(
         videoEncoder.start()
         encoder = videoEncoder
         muxer = MediaMuxer(output.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+    }
+
+    private fun configureAudioCapture() {
+        val sampleRate = AUDIO_SAMPLE_RATE
+        val channelConfig = AudioFormat.CHANNEL_IN_MONO
+        val minBuffer = AudioRecord.getMinBufferSize(
+            sampleRate,
+            channelConfig,
+            AudioFormat.ENCODING_PCM_16BIT,
+        )
+        if (minBuffer <= 0) throw IllegalStateException("The microphone does not support the required PCM audio format.")
+        val bufferSize = max(minBuffer * 2, AUDIO_PCM_CHUNK_BYTES)
+        val recorder = AudioRecord(
+            MediaRecorder.AudioSource.MIC,
+            sampleRate,
+            channelConfig,
+            AudioFormat.ENCODING_PCM_16BIT,
+            bufferSize,
+        )
+        if (recorder.state != AudioRecord.STATE_INITIALIZED) {
+            recorder.release()
+            throw IllegalStateException("Android could not initialize microphone capture.")
+        }
+        val format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, sampleRate, 1).apply {
+            setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
+            setInteger(MediaFormat.KEY_BIT_RATE, AUDIO_BIT_RATE)
+            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, bufferSize)
+        }
+        val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
+        try {
+            codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            codec.start()
+        } catch (failure: Exception) {
+            codec.release()
+            recorder.release()
+            throw failure
+        }
+        audioRecord = recorder
+        audioEncoder = codec
+    }
+
+    private fun startAudioPipelines() {
+        val recorder = audioRecord ?: throw IllegalStateException("Microphone recorder is unavailable.")
+        val codec = audioEncoder ?: throw IllegalStateException("AAC encoder is unavailable.")
+        audioInputRunning.set(true)
+        audioDrainRunning.set(true)
+        recorder.startRecording()
+        if (recorder.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
+            throw IllegalStateException("Android did not start microphone capture.")
+        }
+        audioCaptureStarted = true
+        audioInputThread = Thread({
+            val pcm = ByteArray(AUDIO_PCM_CHUNK_BYTES)
+            try {
+                while (audioInputRunning.get()) {
+                    if (paused) {
+                        try { Thread.sleep(12L) } catch (_: InterruptedException) { Thread.currentThread().interrupt(); break }
+                        continue
+                    }
+                    if (recorder.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
+                        try { recorder.startRecording() } catch (failure: Exception) {
+                            if (audioInputRunning.get() && !paused) throw failure
+                        }
+                        if (recorder.recordingState != AudioRecord.RECORDSTATE_RECORDING) continue
+                    }
+                    val count = recorder.read(pcm, 0, pcm.size, AudioRecord.READ_BLOCKING)
+                    if (count <= 0) {
+                        if (!paused && audioInputRunning.get()) throw IllegalStateException("Microphone PCM capture failed (code $count).")
+                        continue
+                    }
+                    var offset = 0
+                    while (offset < count && audioInputRunning.get() && !paused) {
+                        val inputIndex = codec.dequeueInputBuffer(AUDIO_CODEC_TIMEOUT_US)
+                        if (inputIndex < 0) continue
+                        val input = codec.getInputBuffer(inputIndex)
+                            ?: throw IllegalStateException("AAC encoder input buffer is unavailable.")
+                        input.clear()
+                        val chunk = min(count - offset, input.remaining())
+                        input.put(pcm, offset, chunk)
+                        val elapsed = (SystemClock.elapsedRealtimeNanos() - startedAtNanos - totalPausedNanos).coerceAtLeast(0L)
+                        val ptsUs = elapsed / 1_000L
+                        codec.queueInputBuffer(inputIndex, 0, chunk, ptsUs, 0)
+                        offset += chunk
+                    }
+                }
+            } catch (failure: Exception) {
+                if (audioInputRunning.get() && !paused) {
+                    worker?.post { failActive("DUAL_CAMERA_AUDIO_CAPTURE_FAILED", failure.message ?: "Microphone capture failed.") }
+                }
+            }
+        }, "dual-camera-audio-input").apply { isDaemon = true; start() }
+        audioDrainThread = Thread({
+            val info = MediaCodec.BufferInfo()
+            var eos = false
+            try {
+                while (audioDrainRunning.get() && !eos) {
+                    val index = codec.dequeueOutputBuffer(info, DRAIN_TIMEOUT_US)
+                    when {
+                        index == MediaCodec.INFO_TRY_AGAIN_LATER -> Unit
+                        index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                            synchronized(muxerLock) {
+                                if (audioMuxerTrack >= 0) throw IllegalStateException("AAC encoder changed its output format more than once.")
+                                audioMuxerTrack = muxer?.addTrack(codec.outputFormat)
+                                    ?: throw IllegalStateException("MP4 muxer is unavailable for audio.")
+                                startMuxerIfReadyLocked()
+                            }
+                        }
+                        index >= 0 -> {
+                            val buffer = codec.getOutputBuffer(index)
+                            if (buffer != null && info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
+                                awaitMuxerStarted()
+                                synchronized(muxerLock) {
+                                    buffer.position(info.offset)
+                                    buffer.limit(info.offset + info.size)
+                                    muxer?.writeSampleData(audioMuxerTrack, buffer, info)
+                                }
+                            }
+                            eos = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+                            codec.releaseOutputBuffer(index, false)
+                        }
+                    }
+                }
+            } catch (failure: Exception) {
+                worker?.post { failActive("DUAL_CAMERA_AUDIO_ENCODER_FAILED", failure.message ?: "AAC encoding failed.") }
+            } finally { audioDrainRunning.set(false) }
+        }, "dual-camera-audio-drain").apply { isDaemon = true; start() }
+    }
+
+    private fun startMuxerIfReadyLocked() {
+        if (!muxerStarted && muxerTrack >= 0 && audioMuxerTrack >= 0) {
+            muxer?.start() ?: throw IllegalStateException("MP4 muxer is unavailable.")
+            muxerStarted = true
+            muxerLock.notifyAll()
+        }
+    }
+
+    private fun awaitMuxerStarted() {
+        synchronized(muxerLock) {
+            val deadline = SystemClock.elapsedRealtime() + MUXER_START_TIMEOUT_MS
+            while (!muxerStarted && active && SystemClock.elapsedRealtime() < deadline) {
+                muxerLock.wait(100L)
+            }
+            if (!muxerStarted) throw IllegalStateException("MP4 muxer did not receive both audio and video formats in time.")
+        }
     }
 
     private fun findConcurrentFrontRearPair(): Pair<String, String>? {
@@ -470,6 +632,12 @@ class ConcurrentDualCameraRecordingEngine(
             pending
         } ?: return
         startedAtNanos = SystemClock.elapsedRealtimeNanos()
+        try {
+            startAudioPipelines()
+        } catch (failure: Exception) {
+            failActive("DUAL_CAMERA_AUDIO_START_FAILED", failure.message ?: "Could not start synchronized microphone capture.")
+            return
+        }
         mainHandler.post {
             result.success(
                 mapOf(
@@ -483,7 +651,7 @@ class ConcurrentDualCameraRecordingEngine(
                     "backStreamWidth" to (backStreamSize?.width ?: 0),
                     "backStreamHeight" to (backStreamSize?.height ?: 0),
                     "layout" to layout,
-                    "hasAudio" to false,
+                    "hasAudio" to true,
                     "videoStartElapsedRealtimeNanos" to startedAtNanos,
                 ),
             )
@@ -493,7 +661,7 @@ class ConcurrentDualCameraRecordingEngine(
             "layout" to layout,
             "width" to outputWidth,
             "height" to outputHeight,
-            "hasAudio" to false,
+            "hasAudio" to true,
             "firstComposedFrame" to true,
         ))
     }
@@ -510,21 +678,24 @@ class ConcurrentDualCameraRecordingEngine(
                     when {
                         index == MediaCodec.INFO_TRY_AGAIN_LATER -> Unit
                         index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
-                            if (muxerStarted) throw IllegalStateException("Video encoder changed its output format more than once.")
-                            val outputFormat = codec.outputFormat
-                            muxerTrack = muxer?.addTrack(outputFormat)
-                                ?: throw IllegalStateException("MP4 muxer is unavailable.")
-                            muxer?.start()
-                            muxerStarted = true
+                            synchronized(muxerLock) {
+                                if (muxerTrack >= 0) throw IllegalStateException("Video encoder changed its output format more than once.")
+                                muxerTrack = muxer?.addTrack(codec.outputFormat)
+                                    ?: throw IllegalStateException("MP4 muxer is unavailable.")
+                                startMuxerIfReadyLocked()
+                            }
                         }
                         index >= 0 -> {
                             val buffer = codec.getOutputBuffer(index)
-                            if (buffer != null && info.size > 0 && muxerStarted &&
+                            if (buffer != null && info.size > 0 &&
                                 info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0
                             ) {
-                                buffer.position(info.offset)
-                                buffer.limit(info.offset + info.size)
-                                muxer?.writeSampleData(muxerTrack, buffer, info)
+                                awaitMuxerStarted()
+                                synchronized(muxerLock) {
+                                    buffer.position(info.offset)
+                                    buffer.limit(info.offset + info.size)
+                                    muxer?.writeSampleData(muxerTrack, buffer, info)
+                                }
                             }
                             eos = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
                             codec.releaseOutputBuffer(index, false)
@@ -577,6 +748,7 @@ class ConcurrentDualCameraRecordingEngine(
                 backSession?.stopRepeating()
                 paused = true
                 pauseStartedNanos = SystemClock.elapsedRealtimeNanos()
+                try { audioRecord?.stop() } catch (_: Exception) {}
                 compositor?.setRecordingPaused(true)
                 emit(mapOf("type" to "paused"))
                 mainHandler.post { result.success(null) }
@@ -628,6 +800,13 @@ class ConcurrentDualCameraRecordingEngine(
             pauseStartedNanos = 0L
         }
         paused = false
+        audioInputRunning.set(false)
+        try { audioRecord?.stop() } catch (_: Exception) {}
+        try { audioInputThread?.join(AUDIO_THREAD_STOP_TIMEOUT_MS) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
+        audioEncoder?.let { codec -> try {
+            val inputIndex = codec.dequeueInputBuffer(AUDIO_CODEC_TIMEOUT_US)
+            if (inputIndex >= 0) codec.queueInputBuffer(inputIndex, 0, 0, ((SystemClock.elapsedRealtimeNanos() - startedAtNanos - totalPausedNanos).coerceAtLeast(0L) / 1_000L), MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+        } catch (_: Exception) {} }
         closeCameraInputs()
         try {
             compositor?.stop()
@@ -639,6 +818,11 @@ class ConcurrentDualCameraRecordingEngine(
         } catch (_: Exception) {
         }
 
+        val audioDrain = audioDrainThread
+        if (audioDrain != null && audioDrain !== Thread.currentThread()) {
+            try { audioDrain.join(STOP_DRAIN_TIMEOUT_MS) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
+        }
+        audioDrainRunning.set(false)
         val drain = drainThread
         if (drain != null && drain !== Thread.currentThread()) {
             try {
@@ -650,15 +834,20 @@ class ConcurrentDualCameraRecordingEngine(
         drainRunning.set(false)
 
         try {
-            if (muxerStarted) muxer?.stop()
-        } catch (_: Exception) {
-        }
-        muxerStarted = false
+            synchronized(muxerLock) { if (muxerStarted) muxer?.stop(); muxerStarted = false; muxerLock.notifyAll() }
+        } catch (_: Exception) { muxerStarted = false }
         try {
             muxer?.release()
         } catch (_: Exception) {
         }
         muxer = null
+        try { audioEncoder?.stop() } catch (_: Exception) {}
+        try { audioEncoder?.release() } catch (_: Exception) {}
+        audioEncoder = null
+        try { audioRecord?.release() } catch (_: Exception) {}
+        audioRecord = null
+        audioInputThread = null
+        audioDrainThread = null
         try {
             encoder?.stop()
         } catch (_: Exception) {
@@ -720,7 +909,7 @@ class ConcurrentDualCameraRecordingEngine(
                             "width" to outputWidth,
                             "height" to outputHeight,
                             "frameCount" to frameCount.get(),
-                            "hasAudio" to false,
+                            "hasAudio" to true,
                             "layout" to layout,
                         ),
                     )
@@ -730,7 +919,7 @@ class ConcurrentDualCameraRecordingEngine(
         emit(mapOf(
             "type" to "stopped",
             "durationMs" to elapsedMs,
-            "hasAudio" to false,
+            "hasAudio" to true,
             "outputValid" to validOutput,
             "error" to failureMessage,
         ))
@@ -764,6 +953,14 @@ class ConcurrentDualCameraRecordingEngine(
         try { compositor?.stop() } catch (_: Exception) {}
         compositor = null
         drainRunning.set(false)
+        audioInputRunning.set(false)
+        audioDrainRunning.set(false)
+        try { audioRecord?.stop() } catch (_: Exception) {}
+        try { audioEncoder?.stop() } catch (_: Exception) {}
+        try { audioEncoder?.release() } catch (_: Exception) {}
+        audioEncoder = null
+        try { audioRecord?.release() } catch (_: Exception) {}
+        audioRecord = null
         try { encoder?.signalEndOfInputStream() } catch (_: Exception) {}
         try { drainThread?.join(1_000L) } catch (_: Exception) {}
         try { if (muxerStarted) muxer?.stop() } catch (_: Exception) {}
@@ -835,6 +1032,12 @@ class ConcurrentDualCameraRecordingEngine(
         private const val MIN_INPUT_HEIGHT = 360
         private const val MAX_ASPECT_ERROR = 0.08
         private const val DEFAULT_FRAME_RATE = 30
+        private const val AUDIO_SAMPLE_RATE = 48_000
+        private const val AUDIO_BIT_RATE = 128_000
+        private const val AUDIO_PCM_CHUNK_BYTES = 4_096
+        private const val AUDIO_CODEC_TIMEOUT_US = 10_000L
+        private const val AUDIO_THREAD_STOP_TIMEOUT_MS = 2_000L
+        private const val MUXER_START_TIMEOUT_MS = 5_000L
         private const val DEFAULT_BIT_RATE = 6_000_000
         private const val TARGET_ASPECT_RATIO = 16.0 / 9.0
         private const val START_TIMEOUT_MS = 12_000L
