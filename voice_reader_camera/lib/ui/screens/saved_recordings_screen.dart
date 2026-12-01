@@ -326,7 +326,6 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
                           AppIconButton(
                             icon: _controller.value.isPlaying ? AppIcons.pause : AppIcons.play,
                             label: _controller.value.isPlaying ? 'Pause recording' : 'Play recording',
-                            iconSize: 30,
                             onPressed: () {
                               setState(() {
                                 if (_controller.value.isPlaying) {
