@@ -61,6 +61,8 @@ class ConcurrentDualCameraRecordingEngine(
     private var backDevice: CameraDevice? = null
     private var frontSession: CameraCaptureSession? = null
     private var backSession: CameraCaptureSession? = null
+    private var frontRecordRequest: CaptureRequest? = null
+    private var backRecordRequest: CaptureRequest? = null
     private var frontInputSurface: Surface? = null
     private var backInputSurface: Surface? = null
     private var previewEntry: TextureRegistry.SurfaceTextureEntry? = null
@@ -78,6 +80,9 @@ class ConcurrentDualCameraRecordingEngine(
 
     @Volatile private var active = false
     @Volatile private var recording = false
+    @Volatile private var paused = false
+    private var pauseStartedNanos = 0L
+    private var totalPausedNanos = 0L
     @Volatile private var fatalError: String? = null
     private var startResult: MethodChannel.Result? = null
     private var stopResult: MethodChannel.Result? = null
@@ -170,6 +175,9 @@ class ConcurrentDualCameraRecordingEngine(
         layout = requestedLayout
         active = true
         recording = true
+        paused = false
+        pauseStartedNanos = 0L
+        totalPausedNanos = 0L
         fatalError = null
         frameCount.set(0L)
         configuredSessionCount = 0
@@ -407,8 +415,15 @@ class ConcurrentDualCameraRecordingEngine(
                             set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, it)
                         }
                     }
-                    session.setRepeatingRequest(request.build(), null, worker)
-                    if (isFront) frontSession = session else backSession = session
+                    val builtRequest = request.build()
+                    session.setRepeatingRequest(builtRequest, null, worker)
+                    if (isFront) {
+                        frontSession = session
+                        frontRecordRequest = builtRequest
+                    } else {
+                        backSession = session
+                        backRecordRequest = builtRequest
+                    }
                     configuredSessionCount++
                     if (configuredSessionCount == 2) onBothSessionsReady()
                 } catch (failure: Exception) {
@@ -543,8 +558,73 @@ class ConcurrentDualCameraRecordingEngine(
             ?: result.error("DUAL_CAMERA_NOT_READY", "The dual-camera worker thread is unavailable.", null)
     }
 
+    fun pauseRecording(result: MethodChannel.Result) {
+        val handler = worker
+        if (!active || !recording) {
+            result.error("DUAL_CAMERA_NOT_RECORDING", "There is no active dual-camera recording to pause.", null)
+            return
+        }
+        if (paused) {
+            result.error("DUAL_CAMERA_ALREADY_PAUSED", "The dual-camera recording is already paused.", null)
+            return
+        }
+        handler?.post {
+            try {
+                frontSession?.stopRepeating()
+                backSession?.stopRepeating()
+                paused = true
+                pauseStartedNanos = SystemClock.elapsedRealtimeNanos()
+                compositor?.setRecordingPaused(true)
+                emit(mapOf("type" to "paused"))
+                mainHandler.post { result.success(null) }
+            } catch (failure: Exception) {
+                failActive("DUAL_CAMERA_PAUSE_FAILED", failure.message ?: "Could not pause both camera streams.")
+                mainHandler.post { result.error("DUAL_CAMERA_PAUSE_FAILED", failure.message, null) }
+            }
+        } ?: result.error("DUAL_CAMERA_NOT_READY", "The dual-camera worker thread is unavailable.", null)
+    }
+
+    fun resumeRecording(result: MethodChannel.Result) {
+        val handler = worker
+        if (!active || !recording || !paused) {
+            result.error("DUAL_CAMERA_NOT_PAUSED", "The dual-camera recording is not paused.", null)
+            return
+        }
+        handler?.post {
+            try {
+                val front = frontSession ?: throw IllegalStateException("Front camera session is unavailable.")
+                val back = backSession ?: throw IllegalStateException("Rear camera session is unavailable.")
+                front.setRepeatingRequest(
+                    frontRecordRequest ?: throw IllegalStateException("Front camera request is unavailable."),
+                    null,
+                    worker,
+                )
+                back.setRepeatingRequest(
+                    backRecordRequest ?: throw IllegalStateException("Rear camera request is unavailable."),
+                    null,
+                    worker,
+                )
+                val now = SystemClock.elapsedRealtimeNanos()
+                totalPausedNanos += (now - pauseStartedNanos).coerceAtLeast(0L)
+                pauseStartedNanos = 0L
+                paused = false
+                compositor?.setRecordingPaused(false)
+                emit(mapOf("type" to "resumed"))
+                mainHandler.post { result.success(null) }
+            } catch (failure: Exception) {
+                failActive("DUAL_CAMERA_RESUME_FAILED", failure.message ?: "Could not resume both camera streams.")
+                mainHandler.post { result.error("DUAL_CAMERA_RESUME_FAILED", failure.message, null) }
+            }
+        } ?: result.error("DUAL_CAMERA_NOT_READY", "The dual-camera worker thread is unavailable.", null)
+    }
+
     private fun finalizeRecording(failureMessage: String?) {
         recording = false
+        if (paused && pauseStartedNanos > 0L) {
+            totalPausedNanos += (SystemClock.elapsedRealtimeNanos() - pauseStartedNanos).coerceAtLeast(0L)
+            pauseStartedNanos = 0L
+        }
+        paused = false
         closeCameraInputs()
         try {
             compositor?.stop()
@@ -593,7 +673,7 @@ class ConcurrentDualCameraRecordingEngine(
 
         val file = outputFile
         val elapsedMs = if (startedAtNanos > 0L) {
-            ((SystemClock.elapsedRealtimeNanos() - startedAtNanos) / 1_000_000L).coerceAtLeast(0L)
+            ((SystemClock.elapsedRealtimeNanos() - startedAtNanos - totalPausedNanos) / 1_000_000L).coerceAtLeast(0L)
         } else 0L
         val validOutput = file?.isFile == true && (file.length() > MIN_VALID_OUTPUT_BYTES)
         active = false
@@ -708,6 +788,8 @@ class ConcurrentDualCameraRecordingEngine(
         try { backSession?.close() } catch (_: Exception) {}
         frontSession = null
         backSession = null
+        frontRecordRequest = null
+        backRecordRequest = null
         try { frontDevice?.close() } catch (_: Exception) {}
         try { backDevice?.close() } catch (_: Exception) {}
         frontDevice = null
@@ -803,6 +885,9 @@ private class DualCameraGlCompositor(
     private var firstFrameNanos = 0L
     private var renderScheduled = false
     private var consecutiveTimestampSkews = 0
+    @Volatile private var recordingPaused = false
+    private var pauseStartedElapsedNs = 0L
+    private var accumulatedPauseNs = 0L
     private val positionBuffer = ByteBuffer.allocateDirect(8 * 4)
         .order(ByteOrder.nativeOrder()).asFloatBuffer().apply {
             put(floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f))
@@ -813,6 +898,20 @@ private class DualCameraGlCompositor(
             put(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f))
             position(0)
         }
+
+    fun setRecordingPaused(paused: Boolean) {
+        val target = handler ?: return
+        target.post {
+            if (paused && !recordingPaused) {
+                recordingPaused = true
+                pauseStartedElapsedNs = SystemClock.elapsedRealtimeNanos()
+            } else if (!paused && recordingPaused) {
+                accumulatedPauseNs += (SystemClock.elapsedRealtimeNanos() - pauseStartedElapsedNs).coerceAtLeast(0L)
+                pauseStartedElapsedNs = 0L
+                recordingPaused = false
+            }
+        }
+    }
 
     fun start(): Pair<Surface, Surface> {
         val latch = CountDownLatch(1)
@@ -1002,12 +1101,17 @@ private class DualCameraGlCompositor(
         consecutiveTimestampSkews = 0
 
         if (firstFrameNanos == 0L) firstFrameNanos = System.nanoTime()
-        val presentationTimeNs = (System.nanoTime() - firstFrameNanos).coerceAtLeast(1L)
-        drawToSurface(encoderEglSurface, presentationTimeNs)
-        // Complete the Start handshake as soon as an encoded frame is submitted.
-        // Flutter can then attach the Texture widget before the preview queue fills.
-        onFrameRendered()
-        drawToSurface(previewEglSurface, null)
+        if (!recordingPaused) {
+            val now = SystemClock.elapsedRealtimeNanos()
+            val pausedSoFar = accumulatedPauseNs +
+                if (pauseStartedElapsedNs > 0L) (now - pauseStartedElapsedNs).coerceAtLeast(0L) else 0L
+            val presentationTimeNs =
+                (System.nanoTime() - firstFrameNanos - pausedSoFar).coerceAtLeast(1L)
+            drawToSurface(encoderEglSurface, presentationTimeNs)
+            // Complete the Start handshake as soon as an encoded frame is submitted.
+            onFrameRendered()
+            drawToSurface(previewEglSurface, null)
+        }
     }
 
     private fun drawToSurface(
