@@ -2,6 +2,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_reader_camera/services/dual_camera_recording_service.dart';
 
 void main() {
+  group('DualCameraRecordingService state guards', () {
+    test('pause and resume reject invalid state transitions', () async {
+      final service = DualCameraRecordingService();
+
+      expect(service.isActive, isFalse);
+      expect(service.isPaused, isFalse);
+      await expectLater(service.pauseRecording(), throwsStateError);
+      await expectLater(service.resumeRecording(), throwsStateError);
+      await expectLater(service.stopRecording(), throwsStateError);
+    });
+  });
+
   group('DualCameraPreview', () {
     test('parses the shared preview texture and both stream configurations', () {
       final preview = DualCameraPreview.fromMap({
