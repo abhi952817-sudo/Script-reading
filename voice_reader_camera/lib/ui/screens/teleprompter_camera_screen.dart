@@ -6,6 +6,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../../controllers/reader_session_controller.dart';
 import '../../services/camera_recorder_service.dart';
 import '../../services/speech_controller_service.dart';
+import '../widgets/app_icon.dart';
 import '../widgets/camera_background_view.dart';
 import '../widgets/scrolling_script_view.dart';
 import '../widgets/session_control_bar.dart';
@@ -136,8 +137,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       localeId: _sessionController.settings.localeId,
       onResult: (text, _) => _sessionController.onSpeechTranscript(text),
       onStatus: (status) {
-        // Android/iOS speech sessions may end after a pause. Restart only
-        // after the plugin reports completion, not from every final result.
         if (status == 'done' && mounted && _sessionController.isListening) {
           unawaited(_restartSpeechListening());
         } else if (mounted &&
@@ -249,6 +248,21 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     );
   }
 
+  IconData _statusIcon(String message) {
+    final lower = message.toLowerCase();
+    if (lower.contains('error') || lower.contains('could not') ||
+        lower.contains('unavailable') || lower.contains('required')) {
+      return AppIcons.error;
+    }
+    if (lower.contains('saved') || lower.contains('loaded') || lower.contains('ready')) {
+      return AppIcons.success;
+    }
+    if (lower.contains('voice') || lower.contains('speech') || lower.contains('recording')) {
+      return AppIcons.microphone;
+    }
+    return AppIcons.info;
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -261,15 +275,30 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return AnimatedBuilder(
       animation: _sessionController,
       builder: (context, _) {
+        final status = _sessionController.statusMessage;
+        final statusLower = status.toLowerCase();
+        final statusColor = statusLower.contains('error') ||
+                statusLower.contains('could not') ||
+                statusLower.contains('unavailable') ||
+                statusLower.contains('required')
+            ? scheme.error
+            : scheme.onSurface;
         return Scaffold(
           backgroundColor: Colors.black,
           appBar: AppBar(
-            title: const Text('Voice Reader & Camera'),
-            backgroundColor: Colors.black54,
-            foregroundColor: Colors.white,
+            title: Row(
+              children: [
+                AppIcon(AppIcons.microphone, size: 22, color: scheme.primary),
+                const SizedBox(width: 10),
+                const Flexible(child: Text('Voice Reader & Camera')),
+              ],
+            ),
+            backgroundColor: scheme.surface,
+            foregroundColor: scheme.onSurface,
           ),
           body: Stack(
             children: [
@@ -286,12 +315,16 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         Expanded(
                           child: TextField(
                             controller: _pasteController,
-                            style: const TextStyle(color: Colors.white),
+                            style: TextStyle(color: scheme.onSurface),
                             decoration: InputDecoration(
                               hintText: 'Paste text here...',
-                              hintStyle: const TextStyle(color: Colors.white60),
+                              prefixIcon: Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: AppIcon(AppIcons.fileText, color: scheme.onSurfaceVariant),
+                              ),
+                              hintStyle: TextStyle(color: scheme.onSurfaceVariant),
                               filled: true,
-                              fillColor: Colors.black54,
+                              fillColor: scheme.surface.withValues(alpha: 0.94),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10),
                               ),
@@ -299,19 +332,33 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                           ),
                         ),
                         const SizedBox(width: 8),
-                        ElevatedButton(
+                        ElevatedButton.icon(
                           onPressed: () async {
                             await _sessionController.loadScriptFromText(_pasteController.text);
                           },
-                          child: const Text('Load'),
+                          icon: const AppIcon(AppIcons.uploadFile, size: 18),
+                          label: const Text('Load'),
+                          style: ElevatedButton.styleFrom(minimumSize: const Size(0, 48)),
                         ),
                       ],
                     ),
                   ),
-                  Text(
-                    _sessionController.statusMessage,
-                    style: const TextStyle(color: Colors.amberAccent, fontSize: 12),
-                  ),
+                  if (status.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                      child: Row(
+                        children: [
+                          AppIcon(_statusIcon(status), size: 18, color: statusColor),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              status,
+                              style: TextStyle(color: statusColor, fontSize: 12),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   Expanded(
                     child: ScrollingScriptView(
                       tokens: _sessionController.tokens,
