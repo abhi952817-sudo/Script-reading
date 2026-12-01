@@ -33,7 +33,7 @@ void main() {
             'backStreamWidth': 1280,
             'backStreamHeight': 720,
             'layout': 'split',
-            'hasAudio': false,
+            'hasAudio': true,
             'videoStartElapsedRealtimeNanos': 9000000,
           };
         }
@@ -45,7 +45,7 @@ void main() {
             'height': 720,
             'frameCount': 360,
             'layout': 'split',
-            'hasAudio': false,
+            'hasAudio': true,
           };
         }
         return null;
@@ -64,6 +64,7 @@ void main() {
       final result = await service.stopRecording();
 
       expect(result.path, '/private/recordings/dual.mp4');
+      expect(result.hasAudio, isTrue);
       expect(service.isActive, isFalse);
       expect(calls, <String>[
         'startRecording',
@@ -75,7 +76,7 @@ void main() {
   });
 
   group('DualCameraPreview', () {
-    test('parses the shared preview texture and both stream configurations', () {
+    test('parses the shared preview texture, stream configurations and AAC track', () {
       final preview = DualCameraPreview.fromMap({
         'textureId': 7,
         'width': 1280,
@@ -87,7 +88,7 @@ void main() {
         'backStreamWidth': 1280,
         'backStreamHeight': 720,
         'layout': 'split',
-        'hasAudio': false,
+        'hasAudio': true,
         'videoStartElapsedRealtimeNanos': 9000000,
       });
 
@@ -95,27 +96,7 @@ void main() {
       expect(preview.frontCameraId, '1');
       expect(preview.backCameraId, '0');
       expect(preview.layout, DualCameraLayout.split);
-      expect(preview.hasAudio, isFalse);
-    });
-
-    test('rejects a response that falsely reports an audio track', () {
-      expect(
-        () => DualCameraPreview.fromMap({
-          'textureId': 7,
-          'width': 1280,
-          'height': 720,
-          'frontCameraId': '1',
-          'backCameraId': '0',
-          'frontStreamWidth': 1280,
-          'frontStreamHeight': 720,
-          'backStreamWidth': 1280,
-          'backStreamHeight': 720,
-          'layout': 'pip',
-          'hasAudio': true,
-          'videoStartElapsedRealtimeNanos': 9000000,
-        }),
-        throwsFormatException,
-      );
+      expect(preview.hasAudio, isTrue);
     });
 
     test('rejects invalid texture and unsupported layout values', () {
@@ -140,7 +121,7 @@ void main() {
   });
 
   group('DualCameraRecordingResult', () {
-    test('accepts only complete silent MP4 results', () {
+    test('accepts complete audiovisual MP4 results', () {
       final result = DualCameraRecordingResult.fromMap({
         'path': '/private/recordings/dual.mp4',
         'durationMs': 12000,
@@ -148,13 +129,13 @@ void main() {
         'height': 720,
         'frameCount': 360,
         'layout': 'pip',
-        'hasAudio': false,
+        'hasAudio': true,
       });
 
       expect(result.path, '/private/recordings/dual.mp4');
       expect(result.frameCount, 360);
       expect(result.layout, DualCameraLayout.pictureInPicture);
-      expect(result.hasAudio, isFalse);
+      expect(result.hasAudio, isTrue);
     });
   });
 }
