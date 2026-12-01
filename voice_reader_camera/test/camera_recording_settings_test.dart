@@ -25,7 +25,7 @@ void main() {
     });
 
     test('sanitized settings preserve valid camera preferences', () {
-      const settings = ReaderSettings(
+      final settings = const ReaderSettings(
         videoQuality: CameraVideoQuality.p2160,
         frameRate: CameraFrameRate.fps30,
         stabilizationMode: CameraStabilizationMode.level2,
