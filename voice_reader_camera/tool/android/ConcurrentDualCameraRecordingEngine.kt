@@ -346,6 +346,10 @@ class ConcurrentDualCameraRecordingEngine(
         if (recorder.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
             throw IllegalStateException("Android did not start microphone capture.")
         }
+        // Anchor the first captured PCM sample to the same elapsed-realtime
+        // origin used by the composed video track, then advance by sample count.
+        audioNextPresentationTimeUs =
+            ((SystemClock.elapsedRealtimeNanos() - startedAtNanos).coerceAtLeast(0L) / 1_000L)
         audioInputThread = Thread({
             val pcm = ByteArray(AUDIO_PCM_CHUNK_BYTES)
             try {
@@ -635,7 +639,11 @@ class ConcurrentDualCameraRecordingEngine(
         try {
             startAudioPipelines()
         } catch (failure: Exception) {
-            failActive("DUAL_CAMERA_AUDIO_START_FAILED", failure.message ?: "Could not start synchronized microphone capture.")
+            val message = failure.message ?: "Could not start synchronized microphone capture."
+            mainHandler.post {
+                result.error("DUAL_CAMERA_AUDIO_START_FAILED", message, null)
+            }
+            failActive("DUAL_CAMERA_AUDIO_START_FAILED", message)
             return
         }
         mainHandler.post {
