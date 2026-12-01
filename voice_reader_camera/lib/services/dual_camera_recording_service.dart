@@ -144,7 +144,7 @@ class DualCameraRecordingResult {
 }
 
 /// Flutter bridge for the one native owner that opens both cameras and composes
-/// them through one EGL pipeline into one silent MP4.
+/// them through one EGL pipeline into one MP4 video track.
 class DualCameraRecordingService {
   static const MethodChannel _methodChannel =
       MethodChannel('com.voicereader/dual_camera');
@@ -152,8 +152,10 @@ class DualCameraRecordingService {
       EventChannel('com.voicereader/dual_camera_events');
 
   bool _active = false;
+  bool _paused = false;
 
   bool get isActive => _active;
+  bool get isPaused => _paused;
 
   Stream<Map<Object?, Object?>> get events =>
       _eventChannel.receiveBroadcastStream().where((event) => event is Map).map(
@@ -183,7 +185,24 @@ class DualCameraRecordingService {
     }
     final preview = DualCameraPreview.fromMap(data);
     _active = true;
+    _paused = false;
     return preview;
+  }
+
+  Future<void> pauseRecording() async {
+    if (!_active || _paused) {
+      throw StateError('The dual-camera recording is not currently running.');
+    }
+    await _methodChannel.invokeMethod<void>('pauseRecording');
+    _paused = true;
+  }
+
+  Future<void> resumeRecording() async {
+    if (!_active || !_paused) {
+      throw StateError('The dual-camera recording is not currently paused.');
+    }
+    await _methodChannel.invokeMethod<void>('resumeRecording');
+    _paused = false;
   }
 
   Future<DualCameraRecordingResult> stopRecording() async {
@@ -198,11 +217,13 @@ class DualCameraRecordingService {
     }
     final result = DualCameraRecordingResult.fromMap(data);
     _active = false;
+    _paused = false;
     return result;
   }
 
   Future<void> close() async {
     await _methodChannel.invokeMethod<void>('close');
     _active = false;
+    _paused = false;
   }
 }
