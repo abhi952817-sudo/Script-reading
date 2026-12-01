@@ -227,7 +227,10 @@ class ConcurrentDualCameraRecordingEngine(
             outputWidth = outputWidth,
             outputHeight = outputHeight,
             layout = layout,
-            onFrameRendered = { frameCount.incrementAndGet() },
+            onFrameRendered = {
+                frameCount.incrementAndGet()
+                worker?.post { completeStartAfterFirstFrame() }
+            },
             onFatalError = { message ->
                 worker?.post { failActive("DUAL_CAMERA_RENDER_FAILED", message) }
             },
@@ -315,6 +318,8 @@ class ConcurrentDualCameraRecordingEngine(
         }
         return sixteenByNine.maxByOrNull { it.width.toLong() * it.height }
             ?: bounded.maxByOrNull { it.width.toLong() * it.height }
+            ?: choices.filter { it.width <= MAX_INPUT_WIDTH && it.height <= MAX_INPUT_HEIGHT }
+                .maxByOrNull { it.width.toLong() * it.height }
             ?: choices.minByOrNull { it.width.toLong() * it.height }
             ?: throw IllegalStateException("Camera $cameraId has no usable output size.")
     }
@@ -435,6 +440,12 @@ class ConcurrentDualCameraRecordingEngine(
     }
 
     private fun onBothSessionsReady() {
+        emit(mapOf("type" to "sessionsConfigured", "layout" to layout))
+    }
+
+    /** Do not report Start as successful until both camera streams have supplied a frame. */
+    private fun completeStartAfterFirstFrame() {
+        if (!active || frameCount.get() <= 0L) return
         val result = synchronized(resultLock) {
             val pending = startResult
             startResult = null
@@ -465,6 +476,7 @@ class ConcurrentDualCameraRecordingEngine(
             "width" to outputWidth,
             "height" to outputHeight,
             "hasAudio" to false,
+            "firstComposedFrame" to true,
         ))
     }
 
