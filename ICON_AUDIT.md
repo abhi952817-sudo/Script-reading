@@ -212,3 +212,68 @@ A second pass re-read every Dart source file in the recursive `main` tree, the c
 ### Final scope statement
 
 This remains a read-only icon audit. The only repository change is this Markdown report on `docs/icon-audit`; no Dart source, dependency, Android/iOS manifest, workflow, or `main` branch file has been changed. The icon implementation, SDK identifier validation, accessibility review, CI run, and physical-device QA remain pending.
+
+
+---
+
+## 9. Continuation checkpoint — 2026-12-01
+
+**Work resumed from:** icon implementation and remaining branch comparison.  
+**Repository default branch:** `main` (currently unchanged by this checkpoint).  
+**No merge, force-push, branch deletion, or application-source write was performed.**
+
+### 9.1 Current branch comparison evidence
+
+All comparisons below were made against the current `main` head `0dd564c05c4c4f35a706bcde12edc6577c1200ff`.
+
+| Branch | Current comparison | Finding |
+|---|---|---|
+| `feat/professional-tabler-icons` | 28 ahead, 0 behind; 9 changed files | Contains shared Tabler icon wrapper and changes across the primary UI screens/widgets plus pubspec |
+| `feat/complete-app-icons-launcher` | 13 ahead, 0 behind; 10 changed files | Separate implementation line; also changes speech, storage, workflow and Android bootstrap behavior, so it is not a pure icon-only branch |
+| `feat/universal-reading-modes` | 144 ahead, 0 behind; 28 changed files | Larger feature baseline with additional reading modes, services and tests; shares several UI files with icon branch |
+| `feature/unified-reading-recording-modes` | 376 ahead, 0 behind; extensive shared UI/service changes | Much larger recording/reading implementation; must be audited separately before selecting it as a base |
+| `docs/audit-report-2026-11-30` | 15 ahead, 0 behind; adds `AUDIT_REPORT.md` | Documentation-only audit branch |
+
+The icon branch and the complete-app-icons branch have diverged from their common main baseline. The unified-reading branch and universal-reading branch also contain overlapping UI paths but substantially different feature scopes. Do not merge either branch wholesale based on commit count.
+
+### 9.2 Icon implementation source review
+
+Reviewed on `feat/professional-tabler-icons`:
+- `lib/ui/widgets/app_icon.dart`
+- `lib/ui/widgets/session_control_bar.dart`
+- `lib/ui/widgets/settings_filter_sheet.dart`
+- `lib/ui/screens/teleprompter_camera_screen.dart`
+- `lib/ui/screens/saved_recordings_screen.dart`
+- `pubspec.yaml`
+- `lib/main.dart`
+- `README.md`
+
+Confirmed in source:
+- A central `AppIcons` mapping uses `tabler_icons_plus`.
+- `AppIconButton` sets tooltip text and a minimum 48x48 logical-pixel target.
+- The settings filter mapping covers all five presets, including mono.
+- The icon branch declares `tabler_icons_plus: ^3.53.0` and `uses-material-design: true`.
+- The icon branch also changes app behavior beyond iconography (camera initialization/loading state, script-field synchronization after TXT import, camera-switch error recovery, and scroll-controlled settings sheet). These behavioral changes must be reviewed independently rather than treated as icon-only work.
+- The current main screen still uses the earlier text-only / basic control implementation; icon work has not been merged into main.
+
+Not yet verified:
+- Whether every referenced Tabler glyph exists in the exact resolved package version.
+- Current-head `flutter analyze`, `flutter test`, Android release build and rendered UI.
+- Accessibility/TalkBack behavior and real 48x48 effective hit targets after layout.
+- Physical-device camera, speech, recording, lifecycle and narrow-screen behavior.
+
+### 9.3 Unverified commit status
+
+The GitHub connector's commit-fetch response did not expose the signature-verification payload for the inspected commit. Therefore the exact reason GitHub displays `Unverified` is **not established** by this source check. Do not label the commits invalid, unsigned, or compromised without checking GitHub's signature verification details for the exact commit(s).
+
+### 9.4 Next actions
+
+1. Continue comparing the icon branch against the larger reading-mode/recording branches at file and behavior level.
+2. Validate all Tabler icon identifiers against the resolved package source/version.
+3. Review every remaining UI screen/widget and search for old Material icons, missing tooltips, inconsistent sizing, and unaddressed audit placements.
+4. Identify behavior changes mixed into the icon branch and decide whether they belong in the icon work or a separate fix branch.
+5. Run current-head Flutter analysis, tests and Android build only after the source review is complete; CI remains deferred per the current work order.
+6. Inspect GitHub's exact signature verification result for representative `Unverified` commits before proposing any signing/history action.
+7. Update this report with each verified result. Keep `main` unchanged until the user explicitly approves a reviewed merge.
+
+**Checkpoint conclusion:** icon implementation is present on `feat/professional-tabler-icons`, but it is not yet validated for build/runtime correctness and is not ready to merge. The competing icon branch is divergent and contains non-icon changes.
