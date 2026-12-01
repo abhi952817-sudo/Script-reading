@@ -47,6 +47,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   Future<void> _initCamera() async {
     if (_cameraInitializing || !mounted) return;
     _cameraInitializing = true;
+    setState(() {});
     try {
       final permission = await Permission.camera.request();
       if (!permission.isGranted) {
@@ -62,6 +63,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       if (mounted) _sessionController.setStatusMessage('Camera unavailable: $error');
     } finally {
       _cameraInitializing = false;
+      if (mounted) setState(() {});
     }
   }
 
@@ -127,6 +129,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     final path = result.files.first.path;
     if (path != null) {
       await _sessionController.loadScriptFromPath(path);
+      if (mounted) {
+        _pasteController.value = TextEditingValue(
+          text: _sessionController.lastScriptText,
+          selection: TextSelection.collapsed(offset: _sessionController.lastScriptText.length),
+        );
+      }
     } else if (mounted) {
       _sessionController.setStatusMessage('Could not access the selected file');
     }
@@ -222,26 +230,36 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   void _openSettingsSheet() {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       builder: (context) => AnimatedBuilder(
         animation: _sessionController,
         builder: (context, _) => SettingsFilterSheet(
           settings: _sessionController.settings,
           onChanged: (updated) async {
-            final lensChanged =
-                updated.isFrontCamera != _sessionController.settings.isFrontCamera;
+            final previous = _sessionController.settings;
+            final lensChanged = updated.isFrontCamera != previous.isFrontCamera;
             if (lensChanged && _cameraService.isRecordingVideo) {
               _sessionController.setStatusMessage('Stop recording before switching cameras');
               return;
             }
-            await _sessionController.updateSettings(updated);
+
             if (lensChanged) {
               try {
                 await _cameraService.initCamera(useFrontCamera: updated.isFrontCamera);
-                if (mounted) setState(() {});
               } catch (error) {
+                try {
+                  await _cameraService.initCamera(useFrontCamera: previous.isFrontCamera);
+                } catch (_) {
+                  // Keep the original switch error visible; camera retry can be done by resuming the app.
+                }
                 _sessionController.setStatusMessage('Could not switch camera: $error');
+                if (mounted) setState(() {});
+                return;
               }
             }
+
+            await _sessionController.updateSettings(updated);
+            if (lensChanged && mounted) setState(() {});
           },
         ),
       ),
@@ -257,10 +275,24 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     if (lower.contains('saved') || lower.contains('loaded') || lower.contains('ready')) {
       return AppIcons.success;
     }
-    if (lower.contains('voice') || lower.contains('speech') || lower.contains('recording')) {
-      return AppIcons.microphone;
-    }
+    if (lower.contains('recording')) return AppIcons.record;
+    if (lower.contains('paused') || lower.contains('stopped')) return AppIcons.pause;
+    if (lower.contains('voice') || lower.contains('speech')) return AppIcons.microphone;
+    if (lower.contains('camera')) return AppIcons.camera;
     return AppIcons.info;
+  }
+
+  Color _statusColor(ColorScheme scheme, String message) {
+    final lower = message.toLowerCase();
+    if (lower.contains('error') || lower.contains('could not') ||
+        lower.contains('unavailable') || lower.contains('required')) {
+      return scheme.error;
+    }
+    if (lower.contains('saved') || lower.contains('loaded') || lower.contains('ready')) {
+      return scheme.primary;
+    }
+    if (lower.contains('recording')) return scheme.error;
+    return scheme.onSurface;
   }
 
   @override
@@ -280,13 +312,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       animation: _sessionController,
       builder: (context, _) {
         final status = _sessionController.statusMessage;
-        final statusLower = status.toLowerCase();
-        final statusColor = statusLower.contains('error') ||
-                statusLower.contains('could not') ||
-                statusLower.contains('unavailable') ||
-                statusLower.contains('required')
-            ? scheme.error
-            : scheme.onSurface;
         return Scaffold(
           backgroundColor: Colors.black,
           appBar: AppBar(
@@ -305,6 +330,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               CameraBackgroundView(
                 controller: _cameraService.controller,
                 filterPreset: _sessionController.settings.filterPreset,
+                isLoading: _cameraInitializing,
               ),
               Column(
                 children: [
@@ -313,50 +339,60 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     child: Row(
                       children: [
                         Expanded(
-                          child: TextField(
-                            controller: _pasteController,
-                            style: TextStyle(color: scheme.onSurface),
-                            decoration: InputDecoration(
-                              hintText: 'Paste text here...',
-                              prefixIcon: Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: AppIcon(AppIcons.fileText, color: scheme.onSurfaceVariant),
-                              ),
-                              hintStyle: TextStyle(color: scheme.onSurfaceVariant),
-                              filled: true,
-                              fillColor: scheme.surface.withValues(alpha: 0.94),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
+                          child: Semantics(
+                            label: 'Script text input',
+                            textField: true,
+                            child: TextField(
+                              controller: _pasteController,
+                              style: TextStyle(color: scheme.onSurface),
+                              decoration: InputDecoration(
+                                hintText: 'Paste text here...',
+                                prefixIcon: Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child: AppIcon(AppIcons.edit, color: scheme.onSurfaceVariant),
+                                ),
+                                hintStyle: TextStyle(color: scheme.onSurfaceVariant),
+                                filled: true,
+                                fillColor: scheme.surface.withValues(alpha: 0.94),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
                               ),
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
-                        ElevatedButton.icon(
-                          onPressed: () async {
-                            await _sessionController.loadScriptFromText(_pasteController.text);
-                          },
-                          icon: const AppIcon(AppIcons.uploadFile, size: 18),
-                          label: const Text('Load'),
-                          style: ElevatedButton.styleFrom(minimumSize: const Size(0, 48)),
+                        Tooltip(
+                          message: 'Load text from the script field',
+                          child: ElevatedButton.icon(
+                            onPressed: () async {
+                              await _sessionController.loadScriptFromText(_pasteController.text);
+                            },
+                            icon: const AppIcon(AppIcons.fileText),
+                            label: const Text('Load'),
+                            style: ElevatedButton.styleFrom(minimumSize: const Size(0, 48)),
+                          ),
                         ),
                       ],
                     ),
                   ),
                   if (status.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                      child: Row(
-                        children: [
-                          AppIcon(_statusIcon(status), size: 18, color: statusColor),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              status,
-                              style: TextStyle(color: statusColor, fontSize: 12),
+                    Semantics(
+                      liveRegion: true,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                        child: Row(
+                          children: [
+                            AppIcon(_statusIcon(status), size: 22, color: _statusColor(scheme, status)),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                status,
+                                style: TextStyle(color: _statusColor(scheme, status), fontSize: 12),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   Expanded(
