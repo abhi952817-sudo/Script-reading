@@ -73,8 +73,6 @@ class AppIcons {
   static const cameraOff = TablerIcons.cameraOff;
   static const edit = TablerIcons.edit;
   static const importFile = TablerIcons.fileImport;
-  static const uploadFile = TablerIcons.fileUpload;
-  static const txtFile = TablerIcons.fileTypeTxt;
   static const book = TablerIcons.book;
   static const info = TablerIcons.infoCircle;
   static const error = TablerIcons.alertCircle;
@@ -89,7 +87,5 @@ class AppIcons {
   static const snowflake = TablerIcons.snowflake;
   static const contrast = TablerIcons.contrast;
   static const success = TablerIcons.circleCheck;
-  static const save = TablerIcons.deviceFloppy;
-  static const loading = TablerIcons.loader2;
   static const fileText = TablerIcons.fileText;
 }
