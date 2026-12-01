@@ -390,9 +390,9 @@ class ConcurrentDualCameraRecordingEngine(
                     return
                 }
                 try {
-                    val device = if (isFront) frontDevice else backDevice
+                    val device = (if (isFront) frontDevice else backDevice)
                         ?: throw IllegalStateException("A concurrent camera device was released.")
-                    val target = if (isFront) frontInputSurface else backInputSurface
+                    val target = (if (isFront) frontInputSurface else backInputSurface)
                         ?: throw IllegalStateException("A camera GPU input surface was released.")
                     val request = device.createCaptureRequest(CameraDevice.TEMPLATE_RECORD).apply {
                         addTarget(target)
@@ -778,6 +778,7 @@ private class DualCameraGlCompositor(
     private var texCoordLocation = -1
     private var matrixLocation = -1
     private var mirrorLocation = -1
+    private var cropLocation = -1
     private var frontTexture = 0
     private var backTexture = 0
     private var frontTextureSource: SurfaceTexture? = null
@@ -895,6 +896,7 @@ private class DualCameraGlCompositor(
         texCoordLocation = android.opengl.GLES20.glGetAttribLocation(program, "aTexCoord")
         matrixLocation = android.opengl.GLES20.glGetUniformLocation(program, "uTexMatrix")
         mirrorLocation = android.opengl.GLES20.glGetUniformLocation(program, "uMirror")
+        cropLocation = android.opengl.GLES20.glGetUniformLocation(program, "uCrop")
         checkGl("shader initialization")
     }
 
@@ -1014,12 +1016,13 @@ private class DualCameraGlCompositor(
         frontTextureSource?.getTransformMatrix(frontMatrix)
         backTextureSource?.getTransformMatrix(backMatrix)
         if (layout == ConcurrentDualCameraRecordingEngine.LAYOUT_PIP) {
-            drawTexture(backTexture, backMatrix, mirror = false, 0, 0, w, h)
+            drawTexture(backTexture, backMatrix, backSize, mirror = false, 0, 0, w, h)
             val insetWidth = (w * 0.34f).toInt().coerceAtLeast(1)
             val insetHeight = (h * 0.34f).toInt().coerceAtLeast(1)
             drawTexture(
                 frontTexture,
                 frontMatrix,
+                frontSize,
                 mirror = true,
                 (w - insetWidth - w * 0.035f).toInt().coerceAtLeast(0),
                 (h - insetHeight - h * 0.035f).toInt().coerceAtLeast(0),
@@ -1028,12 +1031,14 @@ private class DualCameraGlCompositor(
             )
         } else {
             val leftWidth = w / 2
-            drawTexture(backTexture, backMatrix, mirror = false, 0, 0, leftWidth, h)
-            drawTexture(frontTexture, frontMatrix, mirror = true, leftWidth, 0, w - leftWidth, h)
+            drawTexture(backTexture, backMatrix, backSize, mirror = false, 0, 0, leftWidth, h)
+            drawTexture(frontTexture, frontMatrix, frontSize, mirror = true, leftWidth, 0, w - leftWidth, h)
         }
 
-        if (presentationTimeNs != null) {
-            android.opengl.EGLExt.eglPresentationTimeANDROID(display, target, presentationTimeNs)
+        if (presentationTimeNs != null &&
+            !android.opengl.EGLExt.eglPresentationTimeANDROID(display, target, presentationTimeNs)
+        ) {
+            throw IllegalStateException("The EGL encoder surface rejected the frame presentation timestamp.")
         }
         if (!android.opengl.EGL14.eglSwapBuffers(display, target)) {
             throw IllegalStateException("Could not submit a composed frame to the output surface.")
@@ -1043,6 +1048,7 @@ private class DualCameraGlCompositor(
     private fun drawTexture(
         texture: Int,
         textureMatrix: FloatArray,
+        sourceSize: Size,
         mirror: Boolean,
         x: Int,
         y: Int,
@@ -1059,6 +1065,11 @@ private class DualCameraGlCompositor(
         android.opengl.GLES20.glVertexAttribPointer(texCoordLocation, 2, android.opengl.GLES20.GL_FLOAT, false, 0, coordinateBuffer)
         android.opengl.GLES20.glUniformMatrix4fv(matrixLocation, 1, false, textureMatrix, 0)
         android.opengl.GLES20.glUniform1f(mirrorLocation, if (mirror) 1f else 0f)
+        val sourceAspect = sourceSize.width.toFloat() / sourceSize.height.toFloat()
+        val targetAspect = width.toFloat() / height.toFloat()
+        val cropX = if (sourceAspect > targetAspect) targetAspect / sourceAspect else 1f
+        val cropY = if (sourceAspect < targetAspect) sourceAspect / targetAspect else 1f
+        android.opengl.GLES20.glUniform2f(cropLocation, cropX, cropY)
         android.opengl.GLES20.glActiveTexture(android.opengl.GLES20.GL_TEXTURE0)
         android.opengl.GLES20.glBindTexture(android.opengl.GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texture)
         android.opengl.GLES20.glDrawArrays(android.opengl.GLES20.GL_TRIANGLE_STRIP, 0, 4)
@@ -1182,11 +1193,13 @@ private class DualCameraGlCompositor(
             attribute vec2 aTexCoord;
             uniform mat4 uTexMatrix;
             uniform float uMirror;
+            uniform vec2 uCrop;
             varying vec2 vTexCoord;
             void main() {
                 gl_Position = aPosition;
                 vec2 coordinate = aTexCoord;
                 if (uMirror > 0.5) coordinate.x = 1.0 - coordinate.x;
+                coordinate = (coordinate - vec2(0.5, 0.5)) * uCrop + vec2(0.5, 0.5);
                 vTexCoord = (uTexMatrix * vec4(coordinate, 0.0, 1.0)).xy;
             }
         """
