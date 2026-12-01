@@ -7,11 +7,13 @@ import 'app_icon.dart';
 class CameraBackgroundView extends StatelessWidget {
   final CameraController? controller;
   final CameraFilterPreset filterPreset;
+  final bool isLoading;
 
   const CameraBackgroundView({
     super.key,
     required this.controller,
     required this.filterPreset,
+    this.isLoading = false,
   });
 
   ColorFilter? _buildFilter(CameraFilterPreset preset) {
@@ -61,12 +63,17 @@ class CameraBackgroundView extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AppIcon(AppIcons.cameraOff, size: 36, color: scheme.onSurfaceVariant),
-                const SizedBox(height: 10),
-                Text(
-                  'Camera preview not available',
-                  style: TextStyle(color: scheme.onSurfaceVariant),
-                ),
+                if (isLoading) ...[
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 12),
+                  AppIcon(AppIcons.camera, size: 28, color: scheme.onSurfaceVariant),
+                  const SizedBox(height: 8),
+                  Text('Starting camera...', style: TextStyle(color: scheme.onSurfaceVariant)),
+                ] else ...[
+                  AppIcon(AppIcons.cameraOff, size: 36, color: scheme.onSurfaceVariant),
+                  const SizedBox(height: 10),
+                  Text('Camera preview not available', style: TextStyle(color: scheme.onSurfaceVariant)),
+                ],
               ],
             ),
           ),
