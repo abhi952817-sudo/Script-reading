@@ -1,7 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_reader_camera/services/dual_camera_recording_service.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('DualCameraRecordingService state guards', () {
     test('pause and resume reject invalid state transitions', () async {
       final service = DualCameraRecordingService();
@@ -11,6 +13,64 @@ void main() {
       await expectLater(service.pauseRecording(), throwsStateError);
       await expectLater(service.resumeRecording(), throwsStateError);
       await expectLater(service.stopRecording(), throwsStateError);
+    });
+
+    test('pause and resume call native methods and preserve one recording session', () async {
+      const channel = MethodChannel('com.voicereader/dual_camera');
+      final calls = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        if (call.method == 'startRecording') {
+          return <String, Object>{
+            'textureId': 7,
+            'width': 1280,
+            'height': 720,
+            'frontCameraId': '1',
+            'backCameraId': '0',
+            'frontStreamWidth': 1280,
+            'frontStreamHeight': 720,
+            'backStreamWidth': 1280,
+            'backStreamHeight': 720,
+            'layout': 'split',
+            'hasAudio': false,
+            'videoStartElapsedRealtimeNanos': 9000000,
+          };
+        }
+        if (call.method == 'stopRecording') {
+          return <String, Object>{
+            'path': '/private/recordings/dual.mp4',
+            'durationMs': 12000,
+            'width': 1280,
+            'height': 720,
+            'frameCount': 360,
+            'layout': 'split',
+            'hasAudio': false,
+          };
+        }
+        return null;
+      });
+      addTearDown(() => TestDefaultBinaryMessengerBinding
+          .instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null));
+
+      final service = DualCameraRecordingService();
+      await service.startRecording(outputPath: '/private/recordings/dual.mp4');
+      expect(service.isActive, isTrue);
+      await service.pauseRecording();
+      expect(service.isPaused, isTrue);
+      await service.resumeRecording();
+      expect(service.isPaused, isFalse);
+      final result = await service.stopRecording();
+
+      expect(result.path, '/private/recordings/dual.mp4');
+      expect(service.isActive, isFalse);
+      expect(calls, <String>[
+        'startRecording',
+        'pauseRecording',
+        'resumeRecording',
+        'stopRecording',
+      ]);
     });
   });
 
