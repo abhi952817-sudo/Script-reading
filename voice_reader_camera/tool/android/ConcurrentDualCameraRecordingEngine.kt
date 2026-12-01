@@ -1343,13 +1343,13 @@ private class DualCameraGlCompositor(
         }
         consecutiveTimestampSkews = 0
 
-        if (firstFrameNanos == 0L) firstFrameNanos = System.nanoTime()
+        if (firstFrameNanos == 0L) firstFrameNanos = SystemClock.elapsedRealtimeNanos()
         if (!recordingPaused) {
             val now = SystemClock.elapsedRealtimeNanos()
             val pausedSoFar = accumulatedPauseNs +
                 if (pauseStartedElapsedNs > 0L) (now - pauseStartedElapsedNs).coerceAtLeast(0L) else 0L
             val presentationTimeNs =
-                (System.nanoTime() - firstFrameNanos - pausedSoFar).coerceAtLeast(1L)
+                (now - firstFrameNanos - pausedSoFar).coerceAtLeast(1L)
             drawToSurface(encoderEglSurface, presentationTimeNs)
             // Complete the Start handshake as soon as an encoded frame is submitted.
             onFrameRendered()
