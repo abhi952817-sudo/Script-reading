@@ -129,7 +129,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AppIcon(AppIcons.video, size: 40, color: scheme.onSurfaceVariant),
+            AppIcon(AppIcons.videoOff, size: 40, color: scheme.onSurfaceVariant),
             const SizedBox(height: 12),
             const Text('No saved recordings yet.'),
           ],
@@ -145,7 +145,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
       appBar: AppBar(
         title: Row(
           children: [
-            AppIcon(AppIcons.video, size: 22, color: scheme.primary),
+            AppIcon(AppIcons.video, color: scheme.primary),
             const SizedBox(width: 10),
             const Text('Saved Recordings'),
           ],
@@ -184,6 +184,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
                         separatorBuilder: (_, __) => const Divider(height: 1),
                         itemBuilder: (context, index) {
                           final file = _recordings[index];
+                          final fileName = file.uri.pathSegments.last;
                           return FutureBuilder<FileStat>(
                             future: file.stat(),
                             builder: (context, snapshot) {
@@ -200,7 +201,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
                                   child: AppIcon(AppIcons.play, color: scheme.onPrimaryContainer),
                                 ),
                                 title: Text(
-                                  file.uri.pathSegments.last,
+                                  fileName,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -211,12 +212,12 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
                                   children: [
                                     AppIconButton(
                                       icon: AppIcons.share,
-                                      label: 'Share ${file.uri.pathSegments.last}',
+                                      label: 'Share $fileName',
                                       onPressed: () => _shareRecording(file),
                                     ),
                                     AppIconButton(
                                       icon: AppIcons.delete,
-                                      label: 'Delete ${file.uri.pathSegments.last}',
+                                      label: 'Delete $fileName',
                                       color: scheme.error,
                                       onPressed: () => _deleteRecording(file),
                                     ),
@@ -268,20 +269,64 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
     super.dispose();
   }
 
+  Widget _playbackControls() {
+    return ValueListenableBuilder<VideoPlayerValue>(
+      valueListenable: _controller,
+      builder: (context, value, _) {
+        final duration = value.duration;
+        final position = value.position;
+        final maxMs = duration.inMilliseconds.toDouble();
+        final currentMs = position.inMilliseconds
+            .clamp(0, duration.inMilliseconds)
+            .toDouble();
+
+        return Column(
+          children: [
+            Row(
+              children: [
+                AppIconButton(
+                  icon: value.isPlaying ? AppIcons.pause : AppIcons.play,
+                  label: value.isPlaying ? 'Pause recording' : 'Play recording',
+                  onPressed: () {
+                    if (value.isPlaying) {
+                      _controller.pause();
+                    } else {
+                      _controller.play();
+                    }
+                  },
+                ),
+                Expanded(
+                  child: Slider(
+                    min: 0,
+                    max: maxMs > 0 ? maxMs : 1,
+                    value: currentMs.clamp(0, maxMs > 0 ? maxMs : 1).toDouble(),
+                    label: 'Playback position ${_time(position)}',
+                    semanticFormatterCallback: (value) =>
+                        'Playback position ${_time(Duration(milliseconds: value.round()))}',
+                    onChanged: (value) => _controller.seekTo(
+                      Duration(milliseconds: value.round()),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Text('${_time(position)} / ${_time(duration)}'),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final initialized = _controller.value.isInitialized;
-    final duration = initialized ? _controller.value.duration : Duration.zero;
-    final position = initialized ? _controller.value.position : Duration.zero;
-    final maxMs = duration.inMilliseconds.toDouble();
-    final currentMs = position.inMilliseconds.clamp(0, duration.inMilliseconds).toDouble();
 
     return Scaffold(
       appBar: AppBar(
         title: Row(
           children: [
-            AppIcon(AppIcons.play, size: 22, color: scheme.primary),
+            AppIcon(AppIcons.play, color: scheme.primary),
             const SizedBox(width: 10),
             const Text('Play Recording'),
           ],
@@ -321,37 +366,7 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
                         child: VideoPlayer(_controller),
                       ),
                       const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          AppIconButton(
-                            icon: _controller.value.isPlaying ? AppIcons.pause : AppIcons.play,
-                            label: _controller.value.isPlaying ? 'Pause recording' : 'Play recording',
-                            onPressed: () {
-                              setState(() {
-                                if (_controller.value.isPlaying) {
-                                  _controller.pause();
-                                } else {
-                                  _controller.play();
-                                }
-                              });
-                            },
-                          ),
-                          Expanded(
-                            child: Slider(
-                              min: 0,
-                              max: maxMs > 0 ? maxMs : 1,
-                              value: currentMs.clamp(0, maxMs > 0 ? maxMs : 1).toDouble(),
-                              label: 'Playback position ${_time(position)}',
-                              semanticFormatterCallback: (value) =>
-                                  'Playback position ${_time(Duration(milliseconds: value.round()))}',
-                              onChanged: (value) => _controller.seekTo(
-                                Duration(milliseconds: value.round()),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      Text('${_time(position)} / ${_time(duration)}'),
+                      _playbackControls(),
                     ],
                   ),
       ),
