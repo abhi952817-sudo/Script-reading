@@ -139,6 +139,7 @@ class SettingsFilterSheet extends StatelessWidget {
               children: CameraFilterPreset.values.map((preset) {
                 final selected = settings.filterPreset == preset;
                 return ChoiceChip(
+                  showCheckmark: false,
                   avatar: AppIcon(
                     _filterIcon(preset),
                     size: 22,
