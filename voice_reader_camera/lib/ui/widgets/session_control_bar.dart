@@ -26,7 +26,7 @@ class SessionControlBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Material(
-      color: scheme.surface.withValues(alpha: 0.94),
+      color: scheme.surface.withValues(alpha: 0.96),
       elevation: 8,
       child: SafeArea(
         top: false,
@@ -37,41 +37,20 @@ class SessionControlBar extends StatelessWidget {
             children: [
               AppIconButton(
                 icon: AppIcons.importFile,
-                label: 'Load a TXT script',
+                label: 'Import a TXT script',
                 onPressed: onPickFile,
               ),
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: onToggleListen,
-                  icon: AppIcon(
-                    isListening ? AppIcons.microphoneOff : AppIcons.microphone,
-                    size: 20,
-                  ),
-                  label: Text(isListening ? 'Stop Voice' : 'Voice Sync'),
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    backgroundColor: isListening ? scheme.secondaryContainer : scheme.primary,
-                    foregroundColor: isListening ? scheme.onSecondaryContainer : scheme.onPrimary,
-                  ),
-                ),
+              AppIconButton(
+                icon: isListening ? AppIcons.microphoneOff : AppIcons.microphone,
+                label: isListening ? 'Stop voice sync' : 'Start voice sync',
+                color: isListening ? scheme.primary : scheme.onSurface,
+                onPressed: onToggleListen,
               ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: onToggleRecord,
-                  icon: AppIcon(
-                    isRecording ? AppIcons.stop : AppIcons.record,
-                    size: 20,
-                  ),
-                  label: Text(isRecording ? 'Stop' : 'Record'),
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    backgroundColor: isRecording ? scheme.error : scheme.secondary,
-                    foregroundColor: isRecording ? scheme.onError : scheme.onSecondary,
-                  ),
-                ),
+              AppIconButton(
+                icon: isRecording ? AppIcons.stop : AppIcons.record,
+                label: isRecording ? 'Stop video recording' : 'Start video recording',
+                color: isRecording ? scheme.error : scheme.onSurface,
+                onPressed: onToggleRecord,
               ),
               AppIconButton(
                 icon: AppIcons.video,
