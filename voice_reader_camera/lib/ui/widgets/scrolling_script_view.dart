@@ -63,7 +63,8 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
 
   List<GlobalKey> _normalChunkKeys = const [];
   List<GlobalKey> _focusChunkKeys = const [];
-  int? _lastRevealedFocusChunk;
+  List<GlobalKey> _focusBlockKeys = const [];
+  int? _lastRevealedFocusBlock;
 
   List<int> _lineStarts = const [];
   List<int> _lineEnds = const [];
@@ -110,15 +111,23 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     );
   }
 
-  void _revealFocusChunk(int chunkIndex) {
-    if (chunkIndex < 0 || chunkIndex >= _focusChunkKeys.length) return;
-    final targetContext = _focusChunkKeys[chunkIndex].currentContext;
+  void _revealFocusBlock(int blockIndex) {
+    if (blockIndex < 0 || blockIndex >= _focusBlockKeys.length) return;
+    final targetContext = _focusBlockKeys[blockIndex].currentContext;
     if (targetContext == null) return;
+    // Keep the reading lane fixed; linear movement avoids repeated easing stops.
+    final durationMs = widget.settings.progressionMode ==
+            ReaderProgressionMode.voiceMatching
+        ? 420
+        : ((30000 / widget.settings.autoScrollSpeed) *
+                widget.settings.focusWordCount)
+            .round()
+            .clamp(300, 5000);
     Scrollable.ensureVisible(
       targetContext,
-      alignment: 0.42,
-      duration: const Duration(milliseconds: 260),
-      curve: Curves.easeInOutCubic,
+      alignment: widget.settings.focusAnchorPosition,
+      duration: Duration(milliseconds: durationMs),
+      curve: Curves.linear,
     );
   }
 
@@ -271,7 +280,8 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
       _normalChunkKeys = const [];
       _focusChunkKeys = const [];
       _cachedTokens = null;
-      _lastRevealedFocusChunk = null;
+      _focusBlockKeys = const [];
+      _lastRevealedFocusBlock = null;
     }
 
     if (!widget.settings.focusLineMode &&
@@ -323,9 +333,9 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: maxWidth),
-            child: Text(
-              token.rawText,
-              softWrap: true,
+            child: AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 520),
+              curve: Curves.linear,
               style: TextStyle(
                 fontSize: fontSize,
                 height: widget.settings.lineHeight,
@@ -333,6 +343,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
                 fontWeight: _fontWeightForSettings(widget.settings.fontWeight),
                 shadows: const [Shadow(blurRadius: 6, color: Colors.black87)],
               ),
+              child: Text(token.rawText, softWrap: true),
             ),
           ),
         ),
@@ -510,18 +521,21 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     if (layoutChanged || _focusChunkKeys.length != chunkCount) {
       _focusChunkKeys =
           List<GlobalKey>.generate(chunkCount, (_) => GlobalKey());
-      _lastRevealedFocusChunk = null;
+    }
+    if (layoutChanged || _focusBlockKeys.length != _focusBlocks.length) {
+      _focusBlockKeys =
+          List<GlobalKey>.generate(_focusBlocks.length, (_) => GlobalKey());
+      _lastRevealedFocusBlock = null;
     }
 
     final safeCurrentIndex =
         widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt();
     final activeBlockIndex = _findActiveFocusBlock(safeCurrentIndex);
 
-    final activeChunkIndex = activeBlockIndex ~/ _focusChunkSize;
-    if (_lastRevealedFocusChunk != activeChunkIndex) {
-      _lastRevealedFocusChunk = activeChunkIndex;
+    if (_lastRevealedFocusBlock != activeBlockIndex) {
+      _lastRevealedFocusBlock = activeBlockIndex;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _revealFocusChunk(activeChunkIndex);
+        if (mounted) _revealFocusBlock(activeBlockIndex);
       });
     }
 
@@ -536,7 +550,10 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
           key: _focusChunkKeys[chunkIndex],
           children: [
             for (var blockIndex = start; blockIndex < end; blockIndex++)
-              _buildFocusBlock(blockIndex, activeBlockIndex, maxWordWidth),
+              KeyedSubtree(
+                key: _focusBlockKeys[blockIndex],
+                child: _buildFocusBlock(blockIndex, activeBlockIndex, maxWordWidth),
+              ),
           ],
         );
       },
