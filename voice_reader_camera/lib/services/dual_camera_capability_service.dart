@@ -34,11 +34,16 @@ class DualCameraCapability {
   factory DualCameraCapability.fromMap(Map<Object?, Object?> map) {
     List<CameraVideoSize> sizes(Object? value) {
       if (value is! List) return const [];
-      return value
-          .whereType<Map>()
-          .map((item) => CameraVideoSize.fromMap(item))
-          .whereType<CameraVideoSize>()
-          .toList(growable: false);
+      final parsed = <CameraVideoSize>[];
+      for (final item in value.whereType<Map>()) {
+        try {
+          parsed.add(CameraVideoSize.fromMap(item));
+        } on FormatException {
+          // Ignore malformed individual size entries without discarding the
+          // rest of a valid platform capability report.
+        }
+      }
+      return List.unmodifiable(parsed);
     }
 
     final supported = map['supported'] == true;
