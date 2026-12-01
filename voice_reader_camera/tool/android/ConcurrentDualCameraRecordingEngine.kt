@@ -83,7 +83,6 @@ class ConcurrentDualCameraRecordingEngine(
     private var audioDrainThread: Thread? = null
     private val audioInputRunning = AtomicBoolean(false)
     private val audioDrainRunning = AtomicBoolean(false)
-    private var encoderInputSurfaceUnused: Surface? = null
     private var muxer: MediaMuxer? = null
     private var muxerTrack = -1
     private var audioMuxerTrack = -1
@@ -98,7 +97,7 @@ class ConcurrentDualCameraRecordingEngine(
     @Volatile private var paused = false
     @Volatile private var audioCaptureStarted = false
     private var pauseStartedNanos = 0L
-    private var totalPausedNanos = 0L
+    @Volatile private var totalPausedNanos = 0L
     @Volatile private var fatalError: String? = null
     private var startResult: MethodChannel.Result? = null
     private var stopResult: MethodChannel.Result? = null
@@ -348,6 +347,7 @@ class ConcurrentDualCameraRecordingEngine(
         audioCaptureStarted = true
         audioInputThread = Thread({
             val pcm = ByteArray(AUDIO_PCM_CHUNK_BYTES)
+            var nextAudioPtsUs = 0L
             try {
                 while (audioInputRunning.get()) {
                     if (paused) {
@@ -374,9 +374,9 @@ class ConcurrentDualCameraRecordingEngine(
                         input.clear()
                         val chunk = min(count - offset, input.remaining())
                         input.put(pcm, offset, chunk)
-                        val elapsed = (SystemClock.elapsedRealtimeNanos() - startedAtNanos - totalPausedNanos).coerceAtLeast(0L)
-                        val ptsUs = elapsed / 1_000L
-                        codec.queueInputBuffer(inputIndex, 0, chunk, ptsUs, 0)
+                        codec.queueInputBuffer(inputIndex, 0, chunk, nextAudioPtsUs, 0)
+                        nextAudioPtsUs += (chunk.toLong() * 1_000_000L) /
+                            (AUDIO_SAMPLE_RATE.toLong() * 2L)
                         offset += chunk
                     }
                 }
@@ -803,10 +803,25 @@ class ConcurrentDualCameraRecordingEngine(
         audioInputRunning.set(false)
         try { audioRecord?.stop() } catch (_: Exception) {}
         try { audioInputThread?.join(AUDIO_THREAD_STOP_TIMEOUT_MS) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
-        audioEncoder?.let { codec -> try {
-            val inputIndex = codec.dequeueInputBuffer(AUDIO_CODEC_TIMEOUT_US)
-            if (inputIndex >= 0) codec.queueInputBuffer(inputIndex, 0, 0, ((SystemClock.elapsedRealtimeNanos() - startedAtNanos - totalPausedNanos).coerceAtLeast(0L) / 1_000L), MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-        } catch (_: Exception) {} }
+        audioEncoder?.let { codec ->
+            try {
+                val eosDeadline = SystemClock.elapsedRealtime() + AUDIO_EOS_TIMEOUT_MS
+                var queuedEos = false
+                while (!queuedEos && SystemClock.elapsedRealtime() < eosDeadline) {
+                    val inputIndex = codec.dequeueInputBuffer(AUDIO_CODEC_TIMEOUT_US)
+                    if (inputIndex >= 0) {
+                        codec.queueInputBuffer(
+                            inputIndex,
+                            0,
+                            0,
+                            audioInputThread?.let { 0L } ?: 0L,
+                            MediaCodec.BUFFER_FLAG_END_OF_STREAM,
+                        )
+                        queuedEos = true
+                    }
+                }
+            } catch (_: Exception) {}
+        }
         closeCameraInputs()
         try {
             compositor?.stop()
@@ -1037,6 +1052,7 @@ class ConcurrentDualCameraRecordingEngine(
         private const val AUDIO_PCM_CHUNK_BYTES = 4_096
         private const val AUDIO_CODEC_TIMEOUT_US = 10_000L
         private const val AUDIO_THREAD_STOP_TIMEOUT_MS = 2_000L
+        private const val AUDIO_EOS_TIMEOUT_MS = 2_000L
         private const val MUXER_START_TIMEOUT_MS = 5_000L
         private const val DEFAULT_BIT_RATE = 6_000_000
         private const val TARGET_ASPECT_RATIO = 16.0 / 9.0
