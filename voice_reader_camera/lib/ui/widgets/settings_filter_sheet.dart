@@ -15,7 +15,7 @@ class SettingsFilterSheet extends StatelessWidget {
   Widget _settingLabel(BuildContext context, IconData icon, String label) {
     return Row(
       children: [
-        AppIcon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
+        AppIcon(icon, size: 22, color: Theme.of(context).colorScheme.primary),
         const SizedBox(width: 10),
         Expanded(child: Text(label)),
       ],
@@ -27,7 +27,7 @@ class SettingsFilterSheet extends StatelessWidget {
       case CameraFilterPreset.none:
         return AppIcons.camera;
       case CameraFilterPreset.vivid:
-        return AppIcons.sun;
+        return AppIcons.flare;
       case CameraFilterPreset.warm:
         return AppIcons.sun;
       case CameraFilterPreset.cool:
@@ -49,7 +49,7 @@ class SettingsFilterSheet extends StatelessWidget {
           children: [
             Row(
               children: [
-                AppIcon(AppIcons.settings, size: 24, color: scheme.primary),
+                AppIcon(AppIcons.settings, size: 22, color: scheme.primary),
                 const SizedBox(width: 10),
                 const Expanded(
                   child: Text(
@@ -66,6 +66,7 @@ class SettingsFilterSheet extends StatelessWidget {
               max: 42,
               value: settings.fontSize.clamp(16, 42).toDouble(),
               label: 'Font size ${settings.fontSize.toStringAsFixed(0)}',
+              semanticFormatterCallback: (value) => 'Font size ${value.round()}',
               onChanged: (v) => onChanged(settings.copyWith(fontSize: v)),
             ),
             const SizedBox(height: 8),
@@ -74,7 +75,8 @@ class SettingsFilterSheet extends StatelessWidget {
               min: 0.0,
               max: 0.6,
               value: settings.readFadeOpacity.clamp(0.0, 0.6).toDouble(),
-              label: 'Read fade opacity',
+              label: 'Read fade opacity ${settings.readFadeOpacity.toStringAsFixed(2)}',
+              semanticFormatterCallback: (value) => 'Read fade opacity ${value.toStringAsFixed(2)}',
               onChanged: (v) => onChanged(settings.copyWith(readFadeOpacity: v)),
             ),
             const SizedBox(height: 8),
@@ -84,6 +86,7 @@ class SettingsFilterSheet extends StatelessWidget {
               max: 2.2,
               value: settings.lineHeight.clamp(1.1, 2.2).toDouble(),
               label: 'Line spacing ${settings.lineHeight.toStringAsFixed(1)}',
+              semanticFormatterCallback: (value) => 'Line spacing ${value.toStringAsFixed(1)}',
               onChanged: (v) => onChanged(settings.copyWith(lineHeight: v)),
             ),
             const SizedBox(height: 8),
@@ -94,6 +97,7 @@ class SettingsFilterSheet extends StatelessWidget {
               divisions: 17,
               value: settings.lookAheadWindow.clamp(3, 20).toDouble(),
               label: 'Look ahead ${settings.lookAheadWindow} words',
+              semanticFormatterCallback: (value) => 'Voice match look-ahead ${value.round()} words',
               onChanged: (v) => onChanged(settings.copyWith(lookAheadWindow: v.round())),
             ),
             const SizedBox(height: 12),
@@ -117,7 +121,10 @@ class SettingsFilterSheet extends StatelessWidget {
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              secondary: AppIcon(AppIcons.cameraRotate, color: scheme.primary),
+              secondary: AppIcon(
+                settings.isFrontCamera ? AppIcons.camera : AppIcons.cameraRotate,
+                color: scheme.primary,
+              ),
               title: const Text('Use front camera'),
               value: settings.isFrontCamera,
               onChanged: (value) => onChanged(settings.copyWith(isFrontCamera: value)),
@@ -133,7 +140,7 @@ class SettingsFilterSheet extends StatelessWidget {
                 return ChoiceChip(
                   avatar: AppIcon(
                     _filterIcon(preset),
-                    size: 18,
+                    size: 22,
                     color: selected ? scheme.onSecondaryContainer : scheme.onSurfaceVariant,
                   ),
                   label: Text(preset.name.toUpperCase()),
