@@ -318,23 +318,23 @@ This round re-checked the pending-window lifecycle, word-alignment limits, nativ
 
 ## Phase 3 — Round 3: simultaneous front/rear camera capability and capture
 
-### Implemented in this increment
+### Implemented engine foundation
 
-- Added an Android Camera2 capability probe using `CameraManager.concurrentCameraIds` (Android 11 / API 30+).
-- The probe reports whether Android advertises a concurrently usable front/rear pair, the camera IDs, and each camera's encoder output sizes.
-- Added a typed Flutter service and unit tests for malformed, unsupported, and partially reported capability results.
-- The Android bootstrap copies and registers the native probe so regenerated Android host projects retain the channel.
-- The probe is read-only: it does not open cameras, reserve camera resources, or claim that simultaneous recording is implemented.
-- The existing Material icon set from `material_ui` is reused in the Settings sheet; no duplicate icon package or generated icon assets were added.
-- Settings now displays a live capability diagnostic using the existing camera/status icons. It distinguishes Android-advertised concurrent hardware from app-level capture readiness and explicitly says the recording/composition engine is still under development. It is diagnostic only—not an Enable switch or a false claim that dual capture works.
+- Android 11+ concurrent-camera discovery uses `CameraManager.concurrentCameraIds` and verifies a front/rear pair with compatible real-time sensor timestamp sources.
+- Two independent Camera2 capture sessions feed a shared EGL/OpenGL compositor. Split-screen and picture-in-picture layouts are encoded as one H.264 video track and exposed through one Flutter preview texture.
+- Start is not reported as successful until the first composed frame reaches the encoder. Unsupported concurrent stream combinations fail closed.
+- A microphone `AudioRecord` source feeds an AAC-LC MediaCodec encoder (48 kHz mono). The same MP4 muxer writes the composed H.264 video and AAC audio tracks.
+- Both encoder output formats must be registered before the MP4 muxer starts. Audio/video sample timestamps share a zero-based presentation timeline; audio timestamps advance by captured PCM sample count rather than wall-clock chunk arrival time.
+- Pause stops both camera repeating requests, stops microphone capture, and pauses composed video submission. Resume restarts both camera streams and microphone capture; the video compositor removes paused wall time and the AAC input timeline advances only for captured samples, so neither track includes a pause gap.
+- The engine checks camera and microphone runtime permissions, app-private output location, available storage, concurrent stream support and encoder startup. Failure is reported instead of returning a silent or incomplete audiovisual recording.
+- The typed Flutter bridge and tests now carry the actual `hasAudio` result for preview and finalized MP4 metadata.
 
 ### Still required before enabling the Settings feature
 
-- Open both cameras together only after checking the device-advertised concurrent camera set and supported stream combinations.
-- Add two synchronized capture sessions and bounded encoder/muxing for both views.
-- Add a selectable split-screen / picture-in-picture composition and a single final MP4 output.
-- Preserve microphone continuity, timestamps, orientation and failure recovery across both camera streams.
-- Add explicit capability gating and a safe single-camera fallback in Settings.
-- Run exact-head CI, then verify on the target POCO M6 5G / Android 15 / HyperOS 2. Do not mark hardware support or smooth dual capture complete from the capability probe alone.
+- Integrate dual-camera start/stop/pause/resume into the existing recording screen and its permission flow.
+- Add lifecycle handling and recovery for app backgrounding, microphone revocation, camera disconnects and partial muxer/encoder failures.
+- Add a safe automatic fallback to the existing single-camera recording path when concurrent capture is unavailable or cannot start.
+- Enable the Settings control only after the integrated recording path and capability gating are complete.
+- Run exact-head CI and inspect native Kotlin/Android build output. Then validate audio/video drift, pause/resume, MP4 playback and camera concurrency on the POCO M6 5G / Android 15 / HyperOS 2. CI cannot replace physical-device verification.
 
-**Round 3 status:** capability-discovery foundation and honest Settings diagnostics are committed; simultaneous dual-camera capture, synchronized composition into one MP4, audio continuity, recovery/fallback integration, and physical-device verification remain open. Do not enable a dual-capture switch until those engine stages are implemented and validated. Round 2 front/rear switching remains a separate already-implemented path.
+**Round 3 status:** simultaneous camera composition, AAC microphone capture and coordinated video/audio pause timelines are implemented in the native engine layer. They are not yet exposed as a user recording mode: existing recording-screen integration, automatic fallback, lifecycle recovery and physical-device validation remain open. Round 2 front/rear switching remains a separate already-implemented path.
