@@ -66,11 +66,6 @@ class DualCameraPreview {
     }
 
     final hasAudio = map['hasAudio'] == true;
-    if (hasAudio) {
-      throw const FormatException(
-        'This engine increment is video-only; an unexpected audio track was reported.',
-      );
-    }
 
     return DualCameraPreview(
       textureId: requiredInt('textureId'),
@@ -83,7 +78,7 @@ class DualCameraPreview {
       backStreamWidth: requiredInt('backStreamWidth'),
       backStreamHeight: requiredInt('backStreamHeight'),
       layout: layout.first,
-      hasAudio: false,
+      hasAudio: hasAudio,
       videoStartElapsedRealtimeNanos:
           requiredInt('videoStartElapsedRealtimeNanos'),
     );
@@ -126,11 +121,6 @@ class DualCameraRecordingResult {
     if (path is! String || path.isEmpty || layout.isEmpty) {
       throw const FormatException('Native dual-camera result is incomplete.');
     }
-    if (map['hasAudio'] == true) {
-      throw const FormatException(
-        'This engine increment does not mux microphone audio.',
-      );
-    }
     return DualCameraRecordingResult(
       path: path,
       durationMs: number('durationMs'),
@@ -138,7 +128,7 @@ class DualCameraRecordingResult {
       height: number('height'),
       frameCount: number('frameCount'),
       layout: layout.first,
-      hasAudio: false,
+      hasAudio: map['hasAudio'] == true,
     );
   }
 }
