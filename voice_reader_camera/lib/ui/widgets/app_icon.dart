@@ -57,6 +57,8 @@ class AppIconButton extends StatelessWidget {
 
 /// Centralized icon names prevent inconsistent glyph choices across screens.
 class AppIcons {
+  static const arrowLeft = TablerIcons.arrowLeft;
+  static const chevronDown = TablerIcons.chevronDown;
   static const microphone = TablerIcons.microphone;
   static const microphoneOff = TablerIcons.microphoneOff;
   static const record = TablerIcons.playerRecord;
