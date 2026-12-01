@@ -680,6 +680,7 @@ if "ConcurrentDualCameraRecordingEngine(" not in content:
         }
 
 '''
-    insertion_point = end + len("        }")\n    content = content[:insertion_point] + "\\n\\n" + registration + content[insertion_point:]
+    insertion_point = end + len("        }")
+    content = content[:insertion_point] + "\n\n" + registration + content[insertion_point:]
     main_activity.write_text(content)
 PY
