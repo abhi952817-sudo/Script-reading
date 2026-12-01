@@ -69,72 +69,62 @@ class CameraBackgroundView extends StatelessWidget {
       preview = ColorFiltered(colorFilter: filter, child: preview);
     }
 
-    // Keep the sensor's real aspect ratio. BoxFit.cover can crop a portrait
-    // camera preview substantially on phones with different sensor ratios,
-    // making framing look unexpectedly tight.
+    // CameraPreview already applies the camera sensor/display rotation and
+    // its own preview aspect ratio. Wrapping it in another AspectRatio using
+    // the unrotated sensor ratio constrains a portrait preview to a landscape
+    // box (or vice versa), which visibly clips the center of the image.
     return Positioned.fill(
       child: ColoredBox(
         color: Colors.black,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Center(
-              child: AspectRatio(
-                aspectRatio: ctrl.value.aspectRatio,
-                child: LayoutBuilder(
-                  builder: (context, constraints) => GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapDown: onTapFocus == null
-                        ? null
-                        : (details) {
-                            final width = constraints.maxWidth;
-                            final height = constraints.maxHeight;
-                            if (width <= 0 || height <= 0) return;
-                            onTapFocus!(Offset(
-                              (details.localPosition.dx / width)
-                                  .clamp(0.0, 1.0)
-                                  .toDouble(),
-                              (details.localPosition.dy / height)
-                                  .clamp(0.0, 1.0)
-                                  .toDouble(),
-                            ));
-                          },
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        preview,
-                        if (focusIndicator != null)
-                          Align(
-                            alignment: Alignment(
-                              focusIndicator!.dx * 2 - 1,
-                              focusIndicator!.dy * 2 - 1,
-                            ),
-                            child: IgnorePointer(
-                              child: Container(
-                                width: 46,
-                                height: 46,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: Colors.amberAccent,
-                                    width: 2,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
+        child: LayoutBuilder(
+          builder: (context, constraints) => Stack(
+            fit: StackFit.expand,
+            children: [
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapDown: onTapFocus == null
+                    ? null
+                    : (details) {
+                        final width = constraints.maxWidth;
+                        final height = constraints.maxHeight;
+                        if (width <= 0 || height <= 0) return;
+                        onTapFocus!(Offset(
+                          (details.localPosition.dx / width)
+                              .clamp(0.0, 1.0)
+                              .toDouble(),
+                          (details.localPosition.dy / height)
+                              .clamp(0.0, 1.0)
+                              .toDouble(),
+                        ));
+                      },
+                child: preview,
+              ),
+              if (focusIndicator != null)
+                Align(
+                  alignment: Alignment(
+                    focusIndicator!.dx * 2 - 1,
+                    focusIndicator!.dy * 2 - 1,
+                  ),
+                  child: IgnorePointer(
+                    child: Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.amberAccent,
+                          width: 2,
+                        ),
+                      ),
                     ),
                   ),
                 ),
+              // Keep teleprompter text readable without darkening the preview.
+              IgnorePointer(
+                child: ColoredBox(color: Colors.black.withValues(alpha: 0.20)),
               ),
-            ),
-            // A subtle overlay keeps teleprompter text readable without
-            // unnecessarily darkening the camera image.
-            IgnorePointer(
-              child: ColoredBox(color: Colors.black.withValues(alpha: 0.20)),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
