@@ -2,6 +2,7 @@ import 'package:camera/camera.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/reader_settings.dart';
+import 'app_icon.dart';
 
 class CameraBackgroundView extends StatelessWidget {
   final CameraController? controller;
@@ -52,7 +53,25 @@ class CameraBackgroundView extends StatelessWidget {
   Widget build(BuildContext context) {
     final ctrl = controller;
     if (ctrl == null || !ctrl.value.isInitialized) {
-      return Container(color: Colors.black);
+      final scheme = Theme.of(context).colorScheme;
+      return Positioned.fill(
+        child: ColoredBox(
+          color: scheme.surface,
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppIcon(AppIcons.cameraOff, size: 36, color: scheme.onSurfaceVariant),
+                const SizedBox(height: 10),
+                Text(
+                  'Camera preview not available',
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
     }
 
     Widget preview = CameraPreview(ctrl);
