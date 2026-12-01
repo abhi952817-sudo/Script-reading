@@ -96,6 +96,7 @@ class ConcurrentDualCameraRecordingEngine(
     @Volatile private var recording = false
     @Volatile private var paused = false
     @Volatile private var audioCaptureStarted = false
+    @Volatile private var audioNextPresentationTimeUs = 0L
     private var pauseStartedNanos = 0L
     @Volatile private var totalPausedNanos = 0L
     @Volatile private var fatalError: String? = null
@@ -340,6 +341,7 @@ class ConcurrentDualCameraRecordingEngine(
         val codec = audioEncoder ?: throw IllegalStateException("AAC encoder is unavailable.")
         audioInputRunning.set(true)
         audioDrainRunning.set(true)
+        audioNextPresentationTimeUs = 0L
         recorder.startRecording()
         if (recorder.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
             throw IllegalStateException("Android did not start microphone capture.")
@@ -347,7 +349,6 @@ class ConcurrentDualCameraRecordingEngine(
         audioCaptureStarted = true
         audioInputThread = Thread({
             val pcm = ByteArray(AUDIO_PCM_CHUNK_BYTES)
-            var nextAudioPtsUs = 0L
             try {
                 while (audioInputRunning.get()) {
                     if (paused) {
@@ -374,8 +375,8 @@ class ConcurrentDualCameraRecordingEngine(
                         input.clear()
                         val chunk = min(count - offset, input.remaining())
                         input.put(pcm, offset, chunk)
-                        codec.queueInputBuffer(inputIndex, 0, chunk, nextAudioPtsUs, 0)
-                        nextAudioPtsUs += (chunk.toLong() * 1_000_000L) /
+                        codec.queueInputBuffer(inputIndex, 0, chunk, audioNextPresentationTimeUs, 0)
+                        audioNextPresentationTimeUs += (chunk.toLong() * 1_000_000L) /
                             (AUDIO_SAMPLE_RATE.toLong() * 2L)
                         offset += chunk
                     }
@@ -814,7 +815,7 @@ class ConcurrentDualCameraRecordingEngine(
                             inputIndex,
                             0,
                             0,
-                            audioInputThread?.let { 0L } ?: 0L,
+                            audioNextPresentationTimeUs,
                             MediaCodec.BUFFER_FLAG_END_OF_STREAM,
                         )
                         queuedEos = true
