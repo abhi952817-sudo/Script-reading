@@ -246,7 +246,19 @@ class ConcurrentDualCameraRecordingEngine(
         return cameraManager.concurrentCameraIds.firstNotNullOfOrNull { group ->
             val front = group.firstOrNull { it in frontIds }
             val back = group.firstOrNull { it in backIds }
-            if (front != null && back != null) front to back else null
+            if (front == null || back == null) {
+                null
+            } else {
+                val frontClock = cameraManager.getCameraCharacteristics(front).get(
+                    CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE,
+                )
+                val backClock = cameraManager.getCameraCharacteristics(back).get(
+                    CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE,
+                )
+                if (frontClock == CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME &&
+                    backClock == CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
+                ) front to back else null
+            }
         }
     }
 
@@ -259,13 +271,15 @@ class ConcurrentDualCameraRecordingEngine(
         if (choices.isEmpty()) {
             throw IllegalStateException("Camera $cameraId cannot output to a GPU SurfaceTexture.")
         }
-        return choices
-            .filter { it.width <= MAX_INPUT_WIDTH && it.height <= MAX_INPUT_HEIGHT }
-            .minByOrNull { size ->
-                val ratioPenalty = abs((size.width.toDouble() / size.height) - TARGET_ASPECT_RATIO)
-                val areaPenalty = abs((size.width * size.height).toDouble() - TARGET_INPUT_AREA) / TARGET_INPUT_AREA
-                ratioPenalty * 4.0 + areaPenalty
-            }
+        val bounded = choices.filter {
+            it.width <= MAX_INPUT_WIDTH && it.height <= MAX_INPUT_HEIGHT &&
+                it.width >= MIN_INPUT_WIDTH && it.height >= MIN_INPUT_HEIGHT
+        }
+        val sixteenByNine = bounded.filter {
+            abs((it.width.toDouble() / it.height) - TARGET_ASPECT_RATIO) <= MAX_ASPECT_ERROR
+        }
+        return sixteenByNine.maxByOrNull { it.width.toLong() * it.height }
+            ?: bounded.maxByOrNull { it.width.toLong() * it.height }
             ?: choices.minByOrNull { it.width.toLong() * it.height }
             ?: throw IllegalStateException("Camera $cameraId has no usable output size.")
     }
@@ -685,6 +699,9 @@ class ConcurrentDualCameraRecordingEngine(
         private const val DEFAULT_OUTPUT_HEIGHT = 720
         private const val MAX_INPUT_WIDTH = 1280
         private const val MAX_INPUT_HEIGHT = 720
+        private const val MIN_INPUT_WIDTH = 640
+        private const val MIN_INPUT_HEIGHT = 360
+        private const val MAX_ASPECT_ERROR = 0.08
         private const val DEFAULT_FRAME_RATE = 30
         private const val DEFAULT_BIT_RATE = 6_000_000
         private const val TARGET_ASPECT_RATIO = 16.0 / 9.0
@@ -737,6 +754,16 @@ private class DualCameraGlCompositor(
     private val running = AtomicBoolean(false)
     private var firstFrameNanos = 0L
     private var renderScheduled = false
+    private val positionBuffer = ByteBuffer.allocateDirect(8 * 4)
+        .order(ByteOrder.nativeOrder()).asFloatBuffer().apply {
+            put(floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f))
+            position(0)
+        }
+    private val coordinateBuffer = ByteBuffer.allocateDirect(8 * 4)
+        .order(ByteOrder.nativeOrder()).asFloatBuffer().apply {
+            put(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f))
+            position(0)
+        }
 
     fun start(): Pair<Surface, Surface> {
         val latch = CountDownLatch(1)
@@ -956,7 +983,6 @@ private class DualCameraGlCompositor(
             drawTexture(frontTexture, frontMatrix, mirror = true, leftWidth, 0, w - leftWidth, h)
         }
 
-        android.opengl.GLES20.glFinish()
         if (presentationTimeNs != null) {
             android.opengl.EGLExt.eglPresentationTimeANDROID(display, target, presentationTimeNs)
         }
@@ -976,18 +1002,8 @@ private class DualCameraGlCompositor(
     ) {
         android.opengl.GLES20.glViewport(x, y, width, height)
         android.opengl.GLES20.glUseProgram(program)
-        val positions = floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)
-        val coordinates = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)
-        val positionBuffer = java.nio.ByteBuffer.allocateDirect(positions.size * 4)
-            .order(ByteOrder.nativeOrder()).asFloatBuffer().apply {
-                put(positions)
-                position(0)
-            }
-        val coordinateBuffer = java.nio.ByteBuffer.allocateDirect(coordinates.size * 4)
-            .order(ByteOrder.nativeOrder()).asFloatBuffer().apply {
-                put(coordinates)
-                position(0)
-            }
+        positionBuffer.position(0)
+        coordinateBuffer.position(0)
         android.opengl.GLES20.glEnableVertexAttribArray(positionLocation)
         android.opengl.GLES20.glVertexAttribPointer(positionLocation, 2, android.opengl.GLES20.GL_FLOAT, false, 0, positionBuffer)
         android.opengl.GLES20.glEnableVertexAttribArray(texCoordLocation)
@@ -1033,6 +1049,16 @@ private class DualCameraGlCompositor(
         backTextureSource = null
         if (display != android.opengl.EGL14.EGL_NO_DISPLAY) {
             try {
+                if (context != android.opengl.EGL14.EGL_NO_CONTEXT) {
+                    android.opengl.EGL14.eglMakeCurrent(display, encoderEglSurface, encoderEglSurface, context)
+                    android.opengl.GLES20.glDeleteTextures(
+                        2,
+                        intArrayOf(frontTexture, backTexture),
+                        0,
+                    )
+                }
+            } catch (_: Exception) {}
+            try {
                 android.opengl.EGL14.eglMakeCurrent(
                     display,
                     android.opengl.EGL14.EGL_NO_SURFACE,
@@ -1050,15 +1076,6 @@ private class DualCameraGlCompositor(
         context = android.opengl.EGL14.EGL_NO_CONTEXT
         encoderEglSurface = android.opengl.EGL14.EGL_NO_SURFACE
         previewEglSurface = android.opengl.EGL14.EGL_NO_SURFACE
-        if (frontTexture != 0 || backTexture != 0) {
-            try {
-                android.opengl.GLES20.glDeleteTextures(
-                    2,
-                    intArrayOf(frontTexture, backTexture),
-                    0,
-                )
-            } catch (_: Exception) {}
-        }
         frontTexture = 0
         backTexture = 0
         program = 0
