@@ -22,6 +22,39 @@ class SessionControlBar extends StatelessWidget {
     required this.onOpenRecordings,
   });
 
+  Widget _action(
+    BuildContext context, {
+    required IconData icon,
+    required String tooltip,
+    required String visibleLabel,
+    required VoidCallback onPressed,
+    Color? color,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppIconButton(
+            icon: icon,
+            label: tooltip,
+            color: color,
+            onPressed: onPressed,
+          ),
+          Text(
+            visibleLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 10,
+              color: color ?? scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -31,35 +64,44 @@ class SessionControlBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          padding: const EdgeInsets.fromLTRB(4, 6, 4, 4),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              AppIconButton(
+              _action(
+                context,
                 icon: AppIcons.importFile,
-                label: 'Import a TXT script',
+                tooltip: 'Import a TXT script',
+                visibleLabel: 'Import',
                 onPressed: onPickFile,
               ),
-              AppIconButton(
+              _action(
+                context,
                 icon: isListening ? AppIcons.microphoneOff : AppIcons.microphone,
-                label: isListening ? 'Stop voice sync' : 'Start voice sync',
-                color: isListening ? scheme.primary : scheme.onSurface,
+                tooltip: isListening ? 'Stop voice sync' : 'Start voice sync',
+                visibleLabel: isListening ? 'Stop voice' : 'Voice sync',
+                color: isListening ? scheme.primary : null,
                 onPressed: onToggleListen,
               ),
-              AppIconButton(
+              _action(
+                context,
                 icon: isRecording ? AppIcons.stop : AppIcons.record,
-                label: isRecording ? 'Stop video recording' : 'Start video recording',
-                color: isRecording ? scheme.error : scheme.onSurface,
+                tooltip: isRecording ? 'Stop video recording' : 'Start video recording',
+                visibleLabel: isRecording ? 'Stop' : 'Record',
+                color: isRecording ? scheme.error : null,
                 onPressed: onToggleRecord,
               ),
-              AppIconButton(
+              _action(
+                context,
                 icon: AppIcons.video,
-                label: 'Open saved recordings',
+                tooltip: 'Open saved recordings',
+                visibleLabel: 'Videos',
                 onPressed: onOpenRecordings,
               ),
-              AppIconButton(
+              _action(
+                context,
                 icon: AppIcons.settings,
-                label: 'Open reader and camera settings',
+                tooltip: 'Open reader and camera settings',
+                visibleLabel: 'Settings',
                 onPressed: onOpenSettings,
               ),
             ],
