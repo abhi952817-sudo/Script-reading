@@ -586,7 +586,7 @@ main_activity = Path(
     "android/app/src/main/kotlin/com/voicereader/voice_reader_camera/MainActivity.kt"
 )
 content = main_activity.read_text()
-anchor = "        super.configureFlutterEngine(flutterEngine)\\n"
+anchor = "        super.configureFlutterEngine(flutterEngine)\n"
 registration = '''        MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "com.voicereader/camera_capabilities"
