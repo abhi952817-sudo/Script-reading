@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:tabler_icons_plus/tabler_icons_plus.dart';
 
-/// Shared icon sizing and accessible action control for the app.
+/// Shared Tabler glyph with theme-aware color and consistent action sizing.
 class AppIcon extends StatelessWidget {
   final IconData icon;
   final double size;
@@ -24,14 +24,13 @@ class AppIcon extends StatelessWidget {
   }
 }
 
-/// Icon-only actions use a consistent 48x48 logical-pixel hit target.
-/// Tooltip is also the screen-reader label for IconButton.
+/// Icon-only actions always expose a tooltip/screen-reader label and a
+/// minimum 48x48 logical-pixel hit target.
 class AppIconButton extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onPressed;
   final Color? color;
-  final double iconSize;
 
   const AppIconButton({
     super.key,
@@ -39,35 +38,35 @@ class AppIconButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.color,
-    this.iconSize = 22,
   });
 
   @override
   Widget build(BuildContext context) {
+    final foreground = color ?? Theme.of(context).colorScheme.onSurface;
     return IconButton(
       onPressed: onPressed,
       tooltip: label,
       constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
       padding: const EdgeInsets.all(12),
-      iconSize: iconSize,
-      color: color ?? Theme.of(context).colorScheme.onSurface,
-      icon: AppIcon(icon, size: iconSize, color: color),
+      iconSize: 22,
+      color: foreground,
+      icon: AppIcon(icon, color: foreground),
     );
   }
 }
 
-/// Keep the package import centralized for the screen widgets.
+/// Centralized icon names prevent inconsistent glyph choices across screens.
 class AppIcons {
   static const microphone = TablerIcons.microphone;
   static const microphoneOff = TablerIcons.microphoneOff;
   static const record = TablerIcons.playerRecord;
   static const stop = TablerIcons.playerStop;
+  static const pause = TablerIcons.playerPause;
   static const video = TablerIcons.video;
   static const videoOff = TablerIcons.videoOff;
   static const settings = TablerIcons.adjustments;
   static const refresh = TablerIcons.refresh;
   static const play = TablerIcons.playerPlay;
-  static const pause = TablerIcons.playerPause;
   static const share = TablerIcons.share;
   static const delete = TablerIcons.trash;
   static const camera = TablerIcons.camera;
@@ -86,6 +85,7 @@ class AppIcons {
   static const cameraRotate = TablerIcons.cameraRotate;
   static const filter = TablerIcons.filter;
   static const sun = TablerIcons.sun;
+  static const flare = TablerIcons.flare;
   static const snowflake = TablerIcons.snowflake;
   static const contrast = TablerIcons.contrast;
   static const success = TablerIcons.circleCheck;
