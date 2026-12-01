@@ -311,6 +311,8 @@ This round re-checked the pending-window lifecycle, word-alignment limits, nativ
 - Added a typed Flutter service and unit tests for malformed, unsupported, and partially reported capability results.
 - The Android bootstrap copies and registers the native probe so regenerated Android host projects retain the channel.
 - The probe is read-only: it does not open cameras, reserve camera resources, or claim that simultaneous recording is implemented.
+- The existing Material icon set from `material_ui` is reused in the Settings sheet; no duplicate icon package or generated icon assets were added.
+- Settings now displays a live capability diagnostic using the existing camera/status icons. It distinguishes Android-advertised concurrent hardware from app-level capture readiness and explicitly says the recording/composition engine is still under development. It is diagnostic only—not an Enable switch or a false claim that dual capture works.
 
 ### Still required before enabling the Settings feature
 
@@ -321,4 +323,4 @@ This round re-checked the pending-window lifecycle, word-alignment limits, nativ
 - Add explicit capability gating and a safe single-camera fallback in Settings.
 - Run exact-head CI, then verify on the target POCO M6 5G / Android 15 / HyperOS 2. Do not mark hardware support or smooth dual capture complete from the capability probe alone.
 
-**Round 3 status:** capability-discovery foundation committed; simultaneous dual-camera capture, composition, Settings integration, and device verification remain open. Round 2 front/rear switching remains a separate already-implemented path.
+**Round 3 status:** capability-discovery foundation and honest Settings diagnostics are committed; simultaneous dual-camera capture, synchronized composition into one MP4, audio continuity, recovery/fallback integration, and physical-device verification remain open. Do not enable a dual-capture switch until those engine stages are implemented and validated. Round 2 front/rear switching remains a separate already-implemented path.
