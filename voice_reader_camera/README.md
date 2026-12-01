@@ -95,7 +95,7 @@ main.dart
 - Paste text or import a plain-text `.txt` file.
 - Adjust font size and line spacing.
 - Auto-scroll is enabled by default and can be paused/resumed; speed is adjustable.
-- **Focus Line mode** presents the current line prominently, keeps the previous and next lines smaller/fainter, highlights the current word, and keeps the full script available in a scrollable list. The view follows the active line during reading while still allowing manual scrolling and tapping a line to jump. Lines are measured against the available width; long individual words are scaled down rather than silently cut off.
+- **Focus Line mode** uses a stationary reading lane: the active word group grows and highlights while nearby upcoming and already-read text stays smaller and softer. The script glides linearly through the lane instead of jumping the viewport in short eased steps. The lane position is adjustable (15–80% from the top), and the chosen position is saved locally. Font size, line spacing, focus-group word count and reading speed remain independently adjustable. Tapping a word jumps the reading cursor; the full script remains available. Lines are measured against the available width; long individual words are scaled down rather than silently cut off.
 - This mode does not request microphone permission or initialize the camera.
 
 ### Voice Reading
