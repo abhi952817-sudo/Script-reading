@@ -286,7 +286,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   Color _statusColor(ColorScheme scheme, String message) {
     final lower = message.toLowerCase();
     if (lower.contains('error') || lower.contains('could not') ||
-        lower.contains('unavailable') || lower.contains('required')) {
+        lower.contains('unavailable') || lower.contains('required') || lower.contains('stop recording before')) {
       return scheme.error;
     }
     if (lower.contains('not ready')) return scheme.error;
