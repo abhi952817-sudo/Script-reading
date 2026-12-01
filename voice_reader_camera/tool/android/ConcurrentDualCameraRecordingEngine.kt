@@ -40,10 +40,13 @@ import kotlin.math.min
  *
  * Each camera produces into its own SurfaceTexture. One EGL renderer samples both
  * external textures and writes the composed frame to the MediaCodec input Surface
- * and to one Flutter preview texture. MediaMuxer writes one silent MP4 video track.
+ * and to one Flutter preview texture. MediaMuxer writes one MP4 video track.
  *
- * This first engine increment deliberately does not capture microphone audio or
- * expose Pause/Resume; those are layered onto this owner in the following stages.
+ * Coordinated video-only Pause/Resume is supported: both camera repeating requests
+ * stop, encoded-frame submission pauses, and resumed video timestamps exclude the
+ * paused interval. Microphone capture/AAC muxing and audio pause/resume synchronization
+ * are not implemented yet. Callers must not advertise this as a complete audiovisual
+ * recording mode until those stages and recording-screen integration are complete.
  */
 class ConcurrentDualCameraRecordingEngine(
     private val activity: Activity,
