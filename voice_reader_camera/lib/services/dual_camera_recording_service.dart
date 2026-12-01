@@ -143,15 +143,20 @@ class DualCameraRecordingService {
 
   bool _active = false;
   bool _paused = false;
+  Map<Object?, Object?>? _lastStopEvent;
 
   bool get isActive => _active;
   bool get isPaused => _paused;
+
+  /// Retains the native stop result to close a race with a simultaneous Stop tap.
+  Map<Object?, Object?>? get lastStopEvent => _lastStopEvent;
 
   Stream<Map<Object?, Object?>> get events =>
       _eventChannel.receiveBroadcastStream().where((event) => event is Map).map(
             (event) {
               final value = Map<Object?, Object?>.from(event as Map);
               if (value['type'] == 'stopped') {
+                _lastStopEvent = Map<Object?, Object?>.unmodifiable(value);
                 _active = false;
                 _paused = false;
               }
@@ -170,6 +175,7 @@ class DualCameraRecordingService {
       throw ArgumentError.value(outputPath, 'outputPath', 'Must not be empty.');
     }
 
+    _lastStopEvent = null;
     final data = await _methodChannel.invokeMapMethod<String, dynamic>(
       'startRecording',
       <String, Object>{
@@ -213,6 +219,7 @@ class DualCameraRecordingService {
       throw StateError('Android did not return a finalized dual-camera MP4.');
     }
     final result = DualCameraRecordingResult.fromMap(data);
+    _lastStopEvent = null;
     _active = false;
     _paused = false;
     return result;

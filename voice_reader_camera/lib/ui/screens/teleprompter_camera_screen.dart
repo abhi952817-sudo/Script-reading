@@ -472,8 +472,23 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       final strictMode =
           settings.matchedRecordingMode == MatchedRecordingMode.strictMatchedClips;
 
-      if (_dualCameraService.isActive) {
-        await _finalizeDualCameraRecording();
+      if (_dualCameraOutputPath != null) {
+        if (_dualCameraService.isActive) {
+          await _finalizeDualCameraRecording();
+        } else {
+          // Native "stopped" and a user Stop tap can race. Recover the dual
+          // output instead of entering the unrelated CameraX stop path.
+          await _recoverUnexpectedDualCameraStop(
+            _dualCameraService.lastStopEvent ??
+                const <Object?, Object?>{
+                  'type': 'stopped',
+                  'outputValid': false,
+                  'error': 'Native dual-camera session is no longer active.',
+                },
+            alreadyFinalizing: true,
+            restorePreview: false,
+          );
+        }
         return;
       }
 
@@ -1030,19 +1045,32 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       await _dualCameraEventSubscription?.cancel();
       _dualCameraEventSubscription = null;
       _dualCameraPreview = null;
+      _dualCameraPaused = false;
       final failedPath = outputPath;
+      var preservedPartialPath = false;
       if (failedPath != null) {
         final partial = File(failedPath);
-        if (await partial.exists() && await partial.length() <= 1024) {
-          try { await partial.delete(); } catch (_) {}
+        if (await partial.exists()) {
+          try {
+            if (await partial.length() <= 1024) {
+              await partial.delete();
+            } else {
+              preservedPartialPath = true;
+            }
+          } catch (_) {
+            preservedPartialPath = true;
+          }
         }
       }
+      _dualCameraOutputPath = null;
       if (!mounted || !_foregroundState.isForeground) return;
 
-      // Fail closed for the unsupported dual session, then fall back to the
-      // already-supported single-camera recording path.
+      // Preserve non-trivial partial files for diagnosis/recovery.
+      final recoveryNote = preservedPartialPath
+          ? ' Partial source retained privately at $failedPath.'
+          : '';
       _sessionController.setStatusMessage(
-        'Dual Camera could not start on this device/session. Falling back to Normal Video: $error',
+        'Dual Camera could not start on this device/session. Falling back to Normal Video: $error.$recoveryNote',
       );
       try {
         await _cameraService.initCamera(
@@ -1054,7 +1082,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         if (_cameraService.isRecordingVideo) {
           _sessionController.setRecordingState(
             true,
-            status: 'Normal Video is recording. Dual Camera was unavailable; single-camera fallback is active.',
+            status: 'Normal Video is recording. Dual Camera was unavailable; single-camera fallback is active.$recoveryNote',
           );
         }
       } catch (fallbackError) {
@@ -1100,6 +1128,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         status: 'Dual Camera video saved: ${saved.path} (${result.width}×${result.height}, ${result.durationMs ~/ 1000}s, audio included).',
       );
     } catch (error) {
+      // Do not leave the native camera sessions open after a failed stop.
+      try {
+        await _dualCameraService.close();
+      } catch (_) {}
       _sessionController.setRecordingState(
         false,
         status: 'Dual Camera could not finalize a verified MP4: $error. Any source file remains in the private recovery folder ${outputPath ?? ""}.',
@@ -1116,13 +1148,23 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _recoverUnexpectedDualCameraStop(
-    Map<Object?, Object?> event,
-  ) async {
-    if (_isFinalizingRecording || !mounted) return;
-    _isFinalizingRecording = true;
-    if (mounted) setState(() {});
+    Map<Object?, Object?> event, {
+    bool alreadyFinalizing = false,
+    bool restorePreview = true,
+  }) async {
+    if ((!alreadyFinalizing && _isFinalizingRecording) || !mounted) return;
+    if (!alreadyFinalizing) {
+      _isFinalizingRecording = true;
+      setState(() {});
+    }
     final outputPath = _dualCameraOutputPath;
     try {
+      // Event-channel errors may arrive before native camera ownership ends.
+      if (_dualCameraService.isActive) {
+        try {
+          await _dualCameraService.close();
+        } catch (_) {}
+      }
       File? savedFile;
       if (event['outputValid'] == true && outputPath != null) {
         final source = File(outputPath);
@@ -1150,7 +1192,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       _dualCameraEventSubscription = null;
       _isFinalizingRecording = false;
       if (mounted) setState(() {});
-      await _restoreSilentPreview();
+      if (restorePreview) await _restoreSilentPreview();
     }
   }
 

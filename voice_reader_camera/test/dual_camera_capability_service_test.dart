@@ -63,7 +63,23 @@ void main() {
       expect(report.backVideoSizes, isEmpty);
     });
 
-    test('never reports capture as available until engine is implemented', () {
+    test('offers capture only when a concurrent pair and engine are available', () {
+      final report = DualCameraCapability.fromMap({
+        'supported': true,
+        'apiLevel': 35,
+        'cameraCount': 2,
+        'frontCameraId': '1',
+        'backCameraId': '0',
+        'reason': 'Concurrent pair advertised.',
+        'captureImplemented': true,
+      });
+
+      expect(report.supported, isTrue);
+      expect(report.captureImplemented, isTrue);
+      expect(report.canOfferDualCameraCapture, isTrue);
+    });
+
+    test('does not offer capture when the engine is not implemented', () {
       final report = DualCameraCapability.fromMap({
         'supported': true,
         'apiLevel': 35,
@@ -74,8 +90,6 @@ void main() {
         'captureImplemented': false,
       });
 
-      expect(report.supported, isTrue);
-      expect(report.captureImplemented, isFalse);
       expect(report.canOfferDualCameraCapture, isFalse);
     });
   });
