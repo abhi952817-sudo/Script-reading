@@ -745,7 +745,7 @@ class ConcurrentDualCameraRecordingEngine(
             return
         }
         stopResult = result
-        worker?.post { finalizeRecording(null) }
+        worker?.post { finalizeRecording(fatalError) }
             ?: result.error("DUAL_CAMERA_NOT_READY", "The dual-camera worker thread is unavailable.", null)
     }
 
