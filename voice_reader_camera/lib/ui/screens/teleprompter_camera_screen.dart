@@ -13,6 +13,7 @@ import '../../services/camera_recorder_service.dart';
 import '../../services/matched_recording_processor_service.dart';
 import '../../services/live_matched_recording_service.dart';
 import '../../services/live_camera2_recording_service.dart';
+import '../../services/dual_camera_capability_service.dart';
 import '../../services/recording_file_store.dart';
 import '../../services/speech_controller_service.dart';
 import '../widgets/camera_background_view.dart';
@@ -41,6 +42,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       LiveCamera2RecordingService();
   final RecordingFileStore _recordingFileStore = RecordingFileStore();
   LiveCamera2Capabilities? _liveCamera2Capabilities;
+  late final Future<DualCameraCapability> _dualCameraCapabilityFuture =
+      DualCameraCapabilityService().inspect();
   String? _liveCameraSegmentDirectory;
   String? _cameraXSegmentDirectory;
   final List<String> _cameraXSegmentPaths = [];
@@ -1327,6 +1330,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         animation: _sessionController,
         builder: (context, _) => SettingsFilterSheet(
           settings: _sessionController.settings,
+          dualCameraCapabilityFuture: _dualCameraCapabilityFuture,
           onChanged: (updated) async {
             final previous = _sessionController.settings;
             final recordingActive = _sessionController.isRecording ||
