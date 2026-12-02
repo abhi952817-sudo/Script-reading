@@ -116,14 +116,19 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     final targetContext = _focusBlockKeys[blockIndex].currentContext;
     if (targetContext == null) return;
     // Keep the reading lane fixed; linear movement avoids repeated easing stops.
-    final durationMs = widget.settings.progressionMode ==
-            ReaderProgressionMode.voiceMatching
-        ? 420
-        : ((30000 / widget.settings.autoScrollSpeed) *
-                widget.settings.focusWordCount)
-            .round()
-            .clamp(300, 5000)
-            .toInt();
+    // Respect Android/iOS accessibility settings. Reduced-motion users should
+    // not be forced through continuous scrolling animations.
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final durationMs = reduceMotion
+        ? 0
+        : widget.settings.progressionMode ==
+                ReaderProgressionMode.voiceMatching
+            ? 420
+            : ((30000 / widget.settings.autoScrollSpeed) *
+                    widget.settings.focusWordCount)
+                .round()
+                .clamp(300, 5000)
+                .toInt();
     Scrollable.ensureVisible(
       targetContext,
       alignment: widget.settings.focusAnchorPosition,
