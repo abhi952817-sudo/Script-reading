@@ -42,4 +42,43 @@ void main() {
       expect(tester.takeException(), isNull, reason: 'viewport=${viewport.size}');
     }
   });
+
+  testWidgets('manual lane slider disables auto and reset restores auto', (tester) async {
+    var settings = const ReaderSettings();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: SettingsFilterSheet(
+              settings: settings,
+              onChanged: (next) => setState(() => settings = next),
+              showCameraSettings: false,
+              showVoiceSettings: false,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final anchorSlider = tester.widget<Slider>(find.byType(Slider).at(2));
+    anchorSlider.onChanged!(0.7);
+    await tester.pump();
+
+    expect(settings.focusAnchorAuto, isFalse);
+    expect(settings.focusAnchorPosition, 0.7);
+    expect(find.text('Reading position: 70% from top'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Use automatic position'));
+    await tester.tap(find.text('Use automatic position'));
+    await tester.pump();
+
+    expect(settings.focusAnchorAuto, isTrue);
+    expect(settings.focusAnchorPosition, 0.7);
+    expect(
+      find.text('Reading position: Automatic (screen-adaptive)'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
 }
