@@ -1023,3 +1023,79 @@ At the start of the next session: read this file first, verify the live `main` h
 6. Keep the branch for history until the full branch audit and final merge plan are complete. Do not delete or merge it as part of this audit.
 
 **Branch audit status:** comparison completed; no branch-only changes; PR #1 merge relationship verified; no source edits, branch edits, merge, deletion or CI rerun performed.
+
+
+---
+
+## 26. Cross-branch comparison — provisional final system and gap map (2026-12-02)
+
+**Branch inventory verification:** GitHub currently reports 14 branches: main plus 13 working/documentation branches. Twelve non-active feature/documentation branches have been audited in detail; main is the baseline. `feature/poco-camera-settings` is the known active work branch and is intentionally deferred until that work is finished. Do not audit, overwrite, merge or change it during this pass.
+
+### Final source selection for the approved first release
+
+| System area | Preferred source | Decision |
+|---|---|---|
+| Product/navigation baseline | `fix/phase-2-script-rendering` (includes Phase 1 speech work and Universal three-mode base) | Primary candidate, not ready for wholesale merge |
+| Separate Simple Reading / Voice Reading / Camera Recording routes | `feat/universal-reading-modes`, inherited by Phase 1/2 | Keep |
+| Speech singleton, locale resolver, exact final matches and interim preview | `fix/phase-1-voice-speech`, inherited by Phase 2 | Keep after bounded retry/error fixes |
+| Paragraph metadata, Focus Content modes, text-scale-aware renderer and lazy chunks | `fix/phase-2-script-rendering` | Keep after fixing repeated chunk animation, active-block reveal and adding real layout assertions |
+| Camera preview vs recording audio permission split | `feat/universal-reading-modes`, inherited by Phase 1/2 | Keep |
+| Verified recording copy, local library containment and Media3 saved-video filter export | `feat/universal-reading-modes`, inherited by Phase 1/2 | Keep after orphan-file cleanup and output/audio verification |
+| POCO camera settings | `feature/poco-camera-settings` | Deferred; this is the active branch and has not been audited yet |
+| Minimal in-app icons | `feat/professional-tabler-icons` / `feat/complete-app-icons-launcher` | Selectively reuse after checking missing-icon list; do not wholesale merge the draft icon branch |
+| Strict source-line matcher | `feature/matched-audio-video-recording` | Do not enable in MVP; prototype is unwired and requires full-line recognition |
+| Strict Live Camera2 + separate AudioRecord + clip mux | `feature/unified-reading-recording-modes` | Defer; too complex and current head fails analysis |
+| Dual Camera Camera2/EGL pipeline | `feature/unified-reading-recording-modes` | Exclude from MVP as explicitly agreed |
+| Old camera/speech prototype | `fix/flutter-analyzer-camera-speech` | Historical reference only; do not merge |
+| Old CI integration base | `fix/flutter-ci-analysis` | Stale ancestor of main; no unique changes |
+| Old POCO speech/settings branch | `fix/poco-hyperos2-speech-controls` | Closed/unmerged and superseded; do not cherry-pick |
+| Documentation-only audit branches | `docs/audit-report-2026-11-30`, `docs/icon-audit` | Keep reports as references; no app code to merge |
+
+### Final first-release system shape
+
+1. **Three clear modes:** Simple Reading (no camera/mic), Voice Reading (mic only when started), Camera Recording (camera preview first; mic only when recording audio).
+2. **One shared script/session/settings model:** the same script tokens and reader cursor are reused across modes; manual seek, fixed-speed scroll and voice-follow remain independent controls.
+3. **Script fidelity:** preserve explicit paragraph breaks, support Hindi/English text and system text scaling; restore scripts without auto-starting scroll unexpectedly.
+4. **Camera:** one front/back flip action, stable preview, video+mic capture, user-facing camera quality/effect controls kept compact. Effects must be applied to the saved video if shown as recording effects.
+5. **Local media:** verified atomic save, recordings library with safe deletion, playback progress, share/export and cleanup of abandoned partial/processing files.
+6. **Bluetooth remote:** standard Bluetooth HID keyboard/remote support with configurable play/pause, speed, scroll and camera/record actions; on-screen controls remain available.
+7. **Local content:** multiple saved scripts, TXT import first; PDF/Word only after parser implementation and tests.
+8. **App presentation:** compact icon set, clear labels for ambiguous actions, light/dark theme and EN/HI app-language switch.
+
+### Confirmed missing features and target files
+
+| Gap | Target file/module | Current status / source |
+|---|---|---|
+| Bluetooth HID remote | New `lib/services/bluetooth_remote_service.dart`; integrate with `simple_reading_screen.dart`, `teleprompter_camera_screen.dart`, `session_control_bar.dart` | No audited branch implements it |
+| Photo capture | `lib/services/camera_recorder_service.dart`, `lib/ui/screens/teleprompter_camera_screen.dart`, media library | Missing |
+| Audio-only recording | New `lib/services/audio_recorder_service.dart`; media library and controls | Missing |
+| Multiple saved scripts | Extend/replace `lib/services/local_app_storage.dart` with a local ScriptLibrary service and library screen | Current implementation stores one last script |
+| PDF/Word import | `lib/services/script_loader_service.dart` plus parser dependencies/tests | TXT only |
+| Saved-video filter export | `lib/services/video_filter_export_service.dart`, CameraRecorderService | Implemented in Universal/Phase 1/2 candidate, absent from main |
+| Fixed-speed camera-free reading | `lib/ui/screens/simple_reading_screen.dart`, `reader_settings.dart` | Implemented in Universal/Phase 1/2 candidate, absent from main |
+| Paragraph-aware rendering | `lib/models/script_token.dart`, `lib/services/script_loader_service.dart`, `lib/ui/widgets/scrolling_script_view.dart` | Phase 2 candidate; scroll defects/tests remain |
+| Speech final/interim separation | `lib/services/speech_controller_service.dart`, `lib/controllers/reader_session_controller.dart` | Phase 1 candidate; bounded retry/error classification remains |
+| Light/dark theme | `lib/main.dart` plus new theme files | Missing |
+| EN/HI app UI localization | localization resources and all screen/settings strings | Missing; speech locale selector is not app localization |
+| Camera settings and POCO controls | `lib/models/reader_settings.dart`, `lib/services/camera_recorder_service.dart`, `lib/ui/widgets/settings_filter_sheet.dart` | Active branch pending audit |
+| Minimal icon migration | icon mapping/widgets and `session_control_bar.dart` | Selective candidate; PR #6 draft, audit fixes before use |
+| Screen-level and device tests | new widget/integration tests for mode flows, permissions, camera/mic, speech, scroll, lifecycle and media integrity | Insufficient across candidate branches |
+
+### Required fixes before adopting the Phase 2 candidate
+
+- Make auto-scroll restore stationary by default; require an explicit Play action.
+- Only reveal/animate when the active chunk/block changes; reveal the active focus block, not a large chunk; reset scroll when a new script replaces the old one.
+- Add widget assertions for paragraph grouping, current-word visibility, chunk transitions, large scripts, system font scaling and script replacement.
+- Add bounded speech retry/backoff; treat network/server/permission errors as fatal even when the provider marks them non-permanent; test rapid start/stop and route changes.
+- Align `readFadeOpacity` sanitizer and slider bounds.
+- Persist camera lens state only after a successful switch; report an unavailable front/back lens instead of silently falling back.
+- Do not show script-save success unless local persistence succeeds.
+- Clean abandoned `.partial` and `.processing` files safely; verify final media after rename/export and audio track sample presence.
+- Keep network speech recognition opt-in; no hidden network fallback.
+- Add screen-level permission/lifecycle tests and physical Android QA before release.
+
+### Branch audit boundary and next step
+
+- `feature/poco-camera-settings` remains deferred because work is active there. Once that work is finished, audit it as one complete branch and compare it against the selected Phase 2 system before adopting any settings/UI.
+- After that, produce the final per-file keep/change/reject map, then request approval before creating an integration branch or modifying application source.
+- No application source, branch, PR or merge was changed during this cross-branch comparison. Only `REPOSITORY_AUDIT.md` was updated.
