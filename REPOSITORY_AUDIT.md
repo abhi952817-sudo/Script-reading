@@ -680,3 +680,53 @@ At the start of the next session: read this file first, verify the live `main` h
 - Keep all branches and PRs intact until the final branch matrix and implementation selection are complete.
 
 **Branch audit status:** all 28 changed files inventoried; all changed Dart services/screens/widgets, tests, manifest, bootstrap/native bridge and README reviewed; source-level findings recorded; exact-head CI passed; no code fix, merge, PR edit, CI rerun or physical-device test performed.
+
+
+---
+
+## 19. Branch audit — `fix/phase-1-voice-speech` (2026-12-02)
+
+**Branch head:** `7c6406dc89a0fb4a510fcbd4f1f930074ee63852`  
+**Current relation:** 180 commits ahead of main; main has 8 audit-only commits since the shared source baseline. Compared with `feat/universal-reading-modes`, this branch is 36 commits ahead and changes 10 additional files: workflow, session controller, speech service, voice matcher, camera screen, voice-reading screen, new speech-locale resolver, and three speech/controller test files. It inherits the other 21 changed files and the core three-mode implementation already audited in section 18.  
+**PR:** no pull request found for this branch.  
+**Exact-head CI:** GitHub Actions run `46345240970` completed successfully on exact head `7c6406d...`. No physical-device speech certification is established.
+
+### What this branch improves over Universal Reading
+
+- Uses one static `SpeechToText` singleton, shared initialization, request generation, status listener and operation queue across screen-level service instances. This better matches the plugin's process-wide speech engine.
+- Adds `SpeechLocaleResolver`: normalizes locale IDs, prefers exact provider locale, then a same-language regional variant/system locale, and avoids silently switching to a different language in on-device mode.
+- Recognizes that Android's advertised locale list may only describe on-device recognition; when network recognition is explicitly enabled, it permits the requested locale even if absent from that incomplete list.
+- Treats only the plugin's `done` status as completed; does not restart on `notListening`, because final recognition results may still be pending.
+- Classifies no-match and speech-timeout session errors as recoverable, while keeping permission, network/server and unsupported-language errors fatal when the plugin marks them permanent.
+- Changes matching semantics: final speech results require exact token matches; partial prefix matches are preview-only for interim results. This prevents a longer spoken word such as “catalog” from confirming a shorter script word such as “cat”.
+- Adds focused tests for locale resolution, regional variants, network-mode unlisted locales, error recoverability, completion statuses and final-vs-interim word matching.
+- Updates the workflow to run on pushes to `fix/phase-1-voice-speech` as well as main, rather than relying only on PR-triggered runs.
+
+### Confirmed defects, risks and remaining gaps
+
+1. **Recoverability classification is too broad for non-permanent errors:** `isRecoverableError` returns true for every error with `permanent == false`, including a transient network timeout or server disconnect. The tests only verify network/server failures when `permanent == true`. A non-permanent network failure can therefore be surfaced as a warning and followed by an automatic restart loop. Classify by error code and bounded retry policy, not the permanent flag alone.
+2. **No retry budget/backoff:** the screen waits a fixed 250 ms after `done` and restarts while the session is active. A provider repeatedly completing with a recoverable no-match/timeout can create repeated microphone sessions indefinitely. Add bounded retries/backoff and a user-visible stopped state after repeated failures.
+3. **Locale list is provider-dependent:** resolver tests validate pure selection logic, not actual Hindi/English locale IDs returned by the installed Android recognizer. Some providers may reject a requested network locale even when network mode is enabled. Verify the target phone's actual locale list and recognizer behavior; do not infer support from the dropdown.
+4. **Network mode is permission/consent, not a guaranteed routing mode:** `onDevice: false` allows the provider to choose its recognition path. The app cannot guarantee that it uses network only when offline recognition is absent. Keep the UI explicit that provider behavior varies.
+5. **Static listener is single-session state:** `_statusListener` is global. This is appropriate for a singleton plugin but assumes only one active voice session. Ensure every route reliably stops its session before another route starts; add a regression test for switching Voice Reading ↔ Camera Recording.
+6. **Plugin lifecycle is not integration-tested:** the new tests cover pure locale/error/status helpers, not real `SpeechToText.initialize/listen/stop` sequencing, overlapping starts/stops, stale callbacks, provider restarts or actual final-result timing.
+7. **No-match behavior still depends on platform status ordering:** the code assumes the provider emits final result(s) before `done`. This is documented but not proven on the target Android/HyperOS provider. Validate Hindi and English, short pauses, silence, no-match, timeout, permission denial and app background/resume on device.
+8. **Speech status callbacks are not generation-tagged:** result callbacks are guarded by request generation, but the plugin-level initialize error/status callbacks forward to the current static listener. A late status from an earlier session could be displayed in a newer session. Add session-aware status routing if reproduced.
+9. **VoiceReadingScreen maintainability/accessibility:** the file is heavily compressed into long single-line methods and widgets, and several controls/status strings lack the structured semantics/tooltips present in the icon branch. Reformat and review screen-reader labels before final integration.
+10. **Voice-reading with an empty script is not blocked:** the microphone can be started with no script tokens; it will hear speech but cannot produce a useful match. Disable/start-warn until a script is loaded.
+11. **Camera lens failure persistence remains:** camera switch paths update/persist `isFrontCamera` before the camera reinitialization succeeds. If the switch fails, stored setting and actual camera can disagree. This is inherited from the universal base.
+12. **Save confirmation remains optimistic:** `_saveCurrentScript` shows success even though the controller catches local persistence failures internally. This is inherited from the universal base.
+13. **Focus Line/long-script defects remain inherited:** the universal branch's unvirtualized word Wrap, text-scale/direction-insensitive Focus Line measurement, stale line reveal and missing paragraph-break preservation remain. Phase 2 is the stronger rendering candidate.
+14. **Temporary-file cleanup remains incomplete:** abandoned `.partial` copies and `.processing/` outputs can remain after process death. The recording recovery improvements do not yet include safe age-based cleanup.
+15. **The rest of the Universal branch's open gaps remain:** no light theme or EN/HI app-language switch, no Bluetooth HID remote, no photo capture, no audio-only recording, no PDF/Word import, and no multi-script local library. The saved script is still a single last-script preference.
+16. **Physical-device validation is pending:** exact-head CI success proves analysis/tests/APK build for this commit, not speech provider behavior, camera/microphone permission flow, media export, layout or lifecycle on the target handset.
+
+### Final selection guidance
+
+- Prefer this branch's speech singleton/session serialization, locale resolver, exact-final/partial-preview matching and speech tests over the older Universal speech implementation.
+- Do not merge its entire 180-commit history as a separate product implementation; it contains the same three-mode feature base plus speech-specific revisions.
+- Carry its speech changes into the final selected three-mode branch only after bounded retry/error classification and provider tests are added.
+- Keep `fix/phase-2-script-rendering` as the preferred candidate for paragraph-aware and scaled Focus Line rendering; review it independently before combining.
+- No source fix, merge, branch change, PR edit, CI rerun or physical-device test was performed during this branch audit.
+
+**Branch audit status:** all 31 changed files accounted for (21 inherited from the Universal audit, 10 unique speech-related changes inspected); exact-head CI passed; no code was changed.
