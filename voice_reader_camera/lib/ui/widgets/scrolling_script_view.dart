@@ -75,6 +75,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   double? _cachedWidth;
   double? _cachedFontSize;
   double? _cachedScaledFontSize;
+  double? _cachedViewportHeight;
   TextDirection? _cachedTextDirection;
   int? _cachedFocusWordCount;
   ReaderFontWeight? _cachedFontWeight;
@@ -535,6 +536,14 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   }
 
   Widget _buildFocusMode(BoxConstraints constraints) {
+    // Re-anchor the active block after a viewport-height change (rotation,
+    // split-screen resize, or an accessibility/window-size change). Width
+    // changes already invalidate the measured line layout below.
+    if (_cachedViewportHeight != constraints.maxHeight) {
+      _cachedViewportHeight = constraints.maxHeight;
+      _lastRevealedFocusBlock = null;
+    }
+
     final textScaler = MediaQuery.textScalerOf(context);
     final textDirection = Directionality.of(context);
     final availableWidth =
