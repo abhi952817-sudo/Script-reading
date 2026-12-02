@@ -511,3 +511,55 @@ At the start of the next session: read this file first, verify the live `main` h
 - No source, dependency, workflow, branch ref, PR state or main app code was changed during this audit.
 
 **Branch audit status:** unique documentation diff reviewed; code changes none; runtime/accessibility certification not performed.
+
+
+---
+
+## 16. Branch audit — `feat/complete-app-icons-launcher` (2026-12-02)
+
+**Branch head:** `9dba364ad1b51d25223e30e971f8d50ba624b03e`  
+**Current relation:** 13 branch commits ahead of main; main has 5 audit-only commits since the shared baseline. The branch's 10 changed files are the CI workflow, ReaderSettings, LocalAppStorage, SpeechControllerService, SavedRecordingsScreen, TeleprompterCameraScreen, CameraBackgroundView, SessionControlBar, SettingsFilterSheet and Android bootstrap script.  
+**PR:** #3, open and not merged.  
+**Exact-head CI evidence:** runs `46335884524` and `46335879965` completed successfully on this exact head (Analyze, tests, ARM64 APK and artifact upload per workflow). No physical-device test is evidenced here. No test file is added/changed by this branch.
+
+### What is useful
+
+- Adds a branded Android launcher icon and app label in the generated host.
+- Adds a clearly labelled camera flip action, script share/save/clear actions and a Hindi-labelled responsive control bar.
+- Changes camera preview sizing to preserve the sensor aspect ratio instead of forcing `BoxFit.cover`; black bars may appear rather than cropping.
+- Adds persisted `allowNetworkRecognition`, default false, and an explicit user setting for opting out of strict on-device recognition.
+- Keeps local app storage and native share-sheet behavior; the app itself does not upload scripts/recordings.
+- The settings sheet covers all five existing filter presets.
+
+### Confirmed defects, risks and remaining gaps
+
+1. **Speech privacy wording is inaccurate/incomplete:** `SpeechControllerService` sets `onDevice: !allowNetworkRecognition`. With the setting enabled, this permits provider-selected non-on-device recognition; it does not prove the provider will use the network only when local recognition is unavailable. The settings copy says it is only a fallback when on-device recognition is unavailable. Clarify the behavior and consent wording; never claim strict offline if the provider cannot guarantee it.
+2. **Speech status contradicts the setting:** `TeleprompterCameraScreen._toggleListen` always shows “Starting offline voice recognition...” and restart failure text names Google Speech Services, even when network recognition is allowed. The service also hardcodes Google Speech Services in its unavailable message. Use provider-neutral, setting-aware status.
+3. **Camera lifecycle queue is bypassed:** app pause/resume uses `_cameraLifecycleQueue`, but the app-bar camera switch and settings-sheet lens switch call `initCamera` directly. They can overlap queued pause/resume/dispose work. Route every camera init/switch/dispose operation through one serialized service/queue and test races.
+4. **Camera setting can become stale after failed switch:** both lens-switch paths persist `isFrontCamera` before camera initialization succeeds. If initialization fails, saved preference and active camera can disagree. Roll back or represent requested/active lens separately.
+5. **False script-save confirmation:** `_saveCurrentScript` shows “Script saved on this device” after `loadScriptFromText`, but that controller catches persistence errors and reports them through status instead of throwing. The snackbar can claim success when the write failed. Show success only after confirmed persistence.
+6. **“Save script” is only last-script persistence:** `LocalAppStorage` stores one `last_script_text` value; there is no multi-script library, rename, or separate saved-script list. Label it “Save current/last script” or implement a real local script library in a separate approved feature.
+7. **TXT import/editor synchronization gap remains:** after `loadScriptFromPath`, the session tokens update but `_pasteController.text` is not refreshed. The editor can show old text while the reader displays the imported file. This is inherited from the main screen path, not a newly introduced icon defect, but the branch does not fix it.
+8. **Playback progress still lacks a controller listener:** `RecordingPlaybackScreen` reads position during build but does not attach a `VideoPlayerController.addListener`; time and slider therefore will not reliably refresh during playback. This is an existing gap retained by the changed screen.
+9. **Camera filters remain preview-only:** `CameraBackgroundView` uses `ColorFiltered` around `CameraPreview`; no encoder/export path is changed. The README explicitly confirms filters are not encoded into saved video. This does not meet the approved saved-media filter requirement.
+10. **UI language is mixed:** the control bar is Hindi, while app-bar tooltips, settings, status and dialogs are mostly English. A consistent Hindi/English localization strategy is still needed.
+11. **Duplicate settings entry point:** settings is exposed in both the app bar and bottom control bar. Keep one primary entry point unless user testing shows a reason for both.
+12. **No targeted regression tests:** the branch changes speech mode, camera switching, persistence feedback, script actions, layout and playback UI but changes no test files. Existing CI success does not verify these new flows.
+13. **Bootstrap is destructive by design:** `bootstrap_android.sh` deletes and regenerates the entire `android/` directory. The README documents this, but it will erase any hand-maintained native Android changes; preserve this constraint and review generated resources on real launchers.
+14. **Gradle compileSdk patch is reflective:** the script tries to set plugin compileSdk via runtime reflection and silently does nothing if no compatible setter is found. CI succeeded on the audited head, but the mechanism is brittle across Android Gradle Plugin versions and should be simplified/verified against the exact toolchain.
+15. **Launcher visual quality is unverified:** vector/adaptive resources compile in the recorded CI run, but mask/crop/background appearance on Android launchers is not device-verified.
+
+### Findings that must not be misattributed
+
+- The current screen still discards the `isFinal` argument when forwarding speech results; the same behavior exists on main, so it is not classified as introduced by this branch.
+- Recording-library synchronous sorting/path-containment and playback-listener issues are present in inherited services/screens; keep their origin classification separate from icon-only changes.
+- The app still has only TXT import and last-script persistence; no PDF/Word parser or multi-script library is introduced here.
+
+### Recommended disposition
+
+- Do not merge PR #3 wholesale. It is a mixed icon + speech/privacy + camera + script-actions + bootstrap change.
+- Retain the branded launcher, responsive labelled control bar, aspect-ratio preview improvement and explicitly opt-in network setting only after the above behavior/status/privacy defects are resolved and targeted tests are added.
+- Compare the actual icon map and action controls against `feat/professional-tabler-icons`; choose one compact icon vocabulary, not two parallel systems.
+- Keep CI/device verification separate: historical exact-head CI passed, but current physical camera, microphone, Hindi offline/network behavior, saved-media filter output, launcher rendering, TalkBack and small-screen tests remain pending.
+
+**Branch audit status:** source review of all 10 changed files completed; branch-level defects and inherited gaps classified; no source fix, merge, PR edit, CI rerun or device test performed.
