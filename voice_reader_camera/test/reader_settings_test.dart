@@ -21,7 +21,8 @@ void main() {
     expect(safe.lookAheadWindow, 20);
     expect(safe.localeId, 'hi_IN');
     expect(safe.focusContentMode, FocusContentMode.automatic);
-    expect(safe.focusAnchorPosition, 0.42);
+    expect(safe.focusAnchorPosition, 0.5);
+    expect(safe.focusAnchorAuto, isTrue);
   });
 
   test('clamps and copies the fixed reading anchor independently', () {
@@ -151,6 +152,21 @@ void main() {
     expect(updated.autoScrollSpeed, 63);
     expect(updated.focusWordCount, 6);
     expect(updated.focusLineMode, isTrue);
+  });
+
+
+  test('automatic focus lane is the default and manual lane survives copying', () {
+    const defaults = ReaderSettings();
+    expect(defaults.focusAnchorAuto, isTrue);
+    final manual = defaults.copyWith(
+      focusAnchorPosition: 0.68,
+      focusAnchorAuto: false,
+    );
+    expect(manual.focusAnchorAuto, isFalse);
+    expect(manual.focusAnchorPosition, 0.68);
+    final restored = manual.copyWith(focusAnchorAuto: true);
+    expect(restored.focusAnchorAuto, isTrue);
+    expect(restored.focusAnchorPosition, 0.68);
   });
 
 }
