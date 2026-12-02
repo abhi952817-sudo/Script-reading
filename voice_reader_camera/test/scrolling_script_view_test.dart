@@ -70,6 +70,18 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+
+      // Stress a narrow viewport with large accessibility text scaling.
+      await tester.pumpWidget(
+        buildHarness(
+          fontSize: 42,
+          systemScale: 2,
+          mode: mode,
+          width: 240,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
     });
   }
 
