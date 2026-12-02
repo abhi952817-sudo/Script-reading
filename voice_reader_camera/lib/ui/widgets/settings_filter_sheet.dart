@@ -163,7 +163,9 @@ class SettingsFilterSheet extends StatelessWidget {
               ),
               _SettingLabel(
                 icon: Icons.vertical_align_center,
-                label: 'Reading position: ${(settings.focusAnchorPosition * 100).round()}% from top',
+                label: settings.focusAnchorAuto
+                    ? 'Reading position: Automatic (screen-adaptive)'
+                    : 'Reading position: ${(settings.focusAnchorPosition * 100).round()}% from top',
               ),
               Slider(
                 min: 0.15,
@@ -171,13 +173,28 @@ class SettingsFilterSheet extends StatelessWidget {
                 divisions: 13,
                 value: settings.focusAnchorPosition.clamp(0.15, 0.80).toDouble(),
                 onChanged: (value) => onChanged(
-                  settings.copyWith(focusAnchorPosition: value),
+                  settings.copyWith(
+                    focusAnchorPosition: value,
+                    focusAnchorAuto: false,
+                  ),
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: settings.focusAnchorAuto
+                      ? null
+                      : () => onChanged(
+                            settings.copyWith(focusAnchorAuto: true),
+                          ),
+                  icon: const Icon(Icons.auto_awesome, size: 16),
+                  label: const Text('Use automatic position'),
                 ),
               ),
               const Padding(
                 padding: EdgeInsets.only(bottom: 8),
                 child: Text(
-                  'The reading lane stays at this screen position while text flows smoothly through it.',
+                  'Automatic keeps the focus lane centered in the available reading area. Move the slider to choose a fixed position.',
                   style: TextStyle(fontSize: 12),
                 ),
               ),
