@@ -730,3 +730,53 @@ At the start of the next session: read this file first, verify the live `main` h
 - No source fix, merge, branch change, PR edit, CI rerun or physical-device test was performed during this branch audit.
 
 **Branch audit status:** all 31 changed files accounted for (21 inherited from the Universal audit, 10 unique speech-related changes inspected); exact-head CI passed; no code was changed.
+
+
+---
+
+## 20. Branch audit — `fix/phase-2-script-rendering` (2026-12-02)
+
+**Branch head:** `2c404cf963ee470e0cf2e731da8943a4c33c128b`  
+**Current relation:** 186 commits ahead of main; main has 9 audit-only commits since the shared source baseline. Compared with `fix/phase-1-voice-speech`, Phase 2 is 6 commits ahead and changes 9 files: ReaderSettings, ScriptToken, LocalAppStorage, ScriptLoaderService, ScrollingScriptView, SettingsFilterSheet, ReaderSettings tests, new ScriptLoader tests and new ScrollingScriptView widget tests. It inherits the Phase 1 speech fixes and the rest of the three-mode app already audited.  
+**PR:** #5, open draft/WIP, not merged.  
+**Exact-head CI:** GitHub Actions run `46348421823` completed successfully on exact head `2c404cf...`. No physical-device rendering certification is established.
+
+### Confirmed improvements over Phase 1
+
+- Adds `ScriptToken.lineBreaksBefore` and updates `ScriptLoaderService` to preserve newline counts while retaining token order. CRLF is counted as one newline; blank lines remain distinguishable; spaces/tabs do not become paragraph breaks; leading whitespace is intentionally ignored.
+- Adds `FocusContentMode`: automatic/fit-to-width, one word, two words, one line, three lines and full paragraph.
+- Persists the selected Focus Content mode with a safe default for existing users and clamps invalid stored enum indices.
+- Replaces the earlier full-script word Wrap with lazy chunked rendering: 40-token normal chunks and 8-block Focus Line chunks.
+- Makes Focus Line measurement aware of available width, app font size, Android `TextScaler` and `TextDirection`; invalidates cached measurements when those inputs change.
+- Groups focus blocks by word, line, three lines or paragraph, and uses binary search to find the active block.
+- Adds tests for newline/blank-line preservation, CRLF, spaces/tabs, leading whitespace, backward-compatible token defaults, all focus modes at small/large font and system text scales.
+
+### Confirmed defects, risks and remaining gaps
+
+1. **Focus-mode scroll re-animates on every word:** `didUpdateWidget` resets `_lastRevealedFocusChunk` whenever `currentIndex` changes. Speech/auto-scroll updates the index repeatedly, so the same chunk is sent through `ensureVisible` again for every word. Track the previous chunk and animate only when the active chunk changes.
+2. **Normal mode also re-reveals on every word:** it calls `_revealCurrentChunk` on each `currentIndex` change, without checking whether the active 40-token chunk changed. This can repeatedly animate/jitter while voice matching advances inside one chunk.
+3. **Chunk-level reveal may not reveal the active block:** Focus mode calls `ensureVisible` on a Column containing up to 8 focus blocks, not on the active block itself. In paragraph mode, one block can contain a very long paragraph and the chunk can be much taller than the viewport; aligning the whole chunk does not guarantee that the active paragraph/line is visible. Add active-block targeting or a measured offset.
+4. **Normal-mode script replacement may retain the old scroll offset:** token replacement resets `_normalChunkKeys`, but the normal-mode reveal callback only runs when currentIndex or focus-mode state changes. If a new script replaces another while both indices are 0, the ListView may retain its old offset and not return to the new script's beginning. Trigger a reset/reveal when token identity changes.
+5. **Widget tests do not assert layout correctness:** the new Focus Line tests mainly assert that no exception is thrown. They do not verify paragraph grouping, blank-line spacing, current-word visibility, chunk transitions, active-block centering, script replacement or long-script behavior.
+6. **No large-script performance test:** chunking reduces mounted word widgets, but the renderer still computes all line metadata and all `_focusBlocks` up front and allocates one GlobalKey per chunk. Benchmark long Hindi/English scripts on a low-memory phone.
+7. **Line-measurement behavior needs visual calibration:** the width calculation adds per-word horizontal padding and Wrap spacing manually. It is reasonable in source, but actual glyph shaping, long Devanagari conjuncts, punctuation and system scaling need real-device layout checks to ensure words are not unexpectedly split or shrunk.
+8. **Leading blank lines are deliberately discarded:** `ScriptToken` documents that the first token always starts at the beginning and parser tests assert leading whitespace/newlines are ignored. Confirm this is the intended script-format policy; if users expect title-page/leading spacing, preserve it explicitly.
+9. **Focus options may be too numerous for first release:** six content modes add settings complexity. Keep the useful defaults and reduce to a smaller approved set if the UI becomes crowded; do not expose modes that have not passed visual testing.
+10. **Fade-opacity model/control bounds still disagree:** sanitization allows 0–1 while the settings slider only exposes 0–0.6. This inherited settings issue remains unresolved.
+11. **Focus-mode persistence is not directly tested:** the new ReaderSettings test checks enum copy/default behavior, but the controller fake-storage persistence test does not include `focusContentMode`, and there is no real SharedPreferences round-trip test for the new key.
+12. **Auto-scroll still starts automatically after restoring a saved script:** `autoScrollEnabled` defaults true and Simple Reading starts on restore. This UX decision remains pending.
+13. **Paragraph fidelity is now improved only in the reader renderer:** the script text is still saved as one last-script string; no rich-document model, multiple saved scripts or PDF/Word import is added.
+14. **Theme and localization remain incomplete:** dark-only theme and English-first labels remain; no light theme or EN/HI app-language toggle is implemented.
+15. **Other approved scope gaps remain:** no Bluetooth HID remote, photo capture or audio-only recording. Camera filter export exists, but requires target-device validation for audio preservation, orientation, codec support, processing time and fallback.
+16. **Native bridge/recording recovery risks are inherited:** Kotlin Media3 implementation is generated by the destructive Android bootstrap; abandoned `.partial` and `.processing/` files are not cleaned; final-file verification failure may leave a bad destination. See section 18 for detailed service findings.
+17. **Camera and script persistence issues remain inherited:** camera selection may persist before initialization succeeds, lens fallback may silently select another camera, script import can report a storage failure as a read failure, and the script-save snackbar can report success despite a failed local write.
+18. **No runtime or physical-device tests were run during this audit:** the exact-head CI pass confirms the automated build/test workflow, not camera/speech behavior, actual system font scaling, long-script smoothness, Hindi typography, TalkBack or device lifecycle.
+
+### Final selection guidance
+
+- Use Phase 2 as the primary candidate for script token paragraph metadata, settings model additions and chunked Focus Line/normal rendering, subject to the scroll-reveal fixes above.
+- Keep Phase 1's speech singleton, locale resolver, exact-final/partial-preview matching and bounded-retry work as the speech baseline; Phase 2 inherits it.
+- Do not merge the entire 186-commit branch as-is. Consolidate the reader renderer into the final selected three-mode branch after fixing chunk reveal behavior and adding assertion-based widget tests.
+- No source fix, merge, branch change, PR edit, CI rerun or physical-device test was performed during this branch audit.
+
+**Branch audit status:** all 9 Phase-2-specific changed files reviewed; inherited Phase-1/Universal implementation carried forward from prior audits; exact-head CI passed; no code changed.
