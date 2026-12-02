@@ -44,6 +44,7 @@ enum ReaderProgressionMode { voiceMatching, speedAutoScroll }
 class ReaderSettings {
   final double fontSize, lineHeight, readFadeOpacity, autoScrollSpeed;
   final double focusAnchorPosition;
+  final bool focusAnchorAuto;
   final int lookAheadWindow;
   final int focusWordCount;
   final int preRollSeconds, postRollSeconds;
@@ -66,6 +67,7 @@ class ReaderSettings {
     this.readFadeOpacity = 0.14,
     this.autoScrollSpeed = 32.0,
     this.focusAnchorPosition = 0.5,
+    this.focusAnchorAuto = true,
     this.autoScrollEnabled = true,
     this.focusLineMode = false,
     this.focusContentMode = FocusContentMode.automatic,
@@ -100,6 +102,7 @@ class ReaderSettings {
       readFadeOpacity: bounded(readFadeOpacity, 0.14, 0, 1),
       autoScrollSpeed: bounded(autoScrollSpeed, 32, 5, 100),
       focusAnchorPosition: bounded(focusAnchorPosition, 0.5, 0.15, 0.80),
+      focusAnchorAuto: focusAnchorAuto,
       autoScrollEnabled: autoScrollEnabled,
       focusLineMode: focusLineMode,
       focusContentMode: focusContentMode,
@@ -127,6 +130,7 @@ class ReaderSettings {
     double? readFadeOpacity,
     double? autoScrollSpeed,
     double? focusAnchorPosition,
+    bool? focusAnchorAuto,
     int? lookAheadWindow,
     int? focusWordCount,
     int? preRollSeconds,
@@ -151,6 +155,7 @@ class ReaderSettings {
     readFadeOpacity: readFadeOpacity ?? this.readFadeOpacity,
     autoScrollSpeed: autoScrollSpeed ?? this.autoScrollSpeed,
     focusAnchorPosition: focusAnchorPosition ?? this.focusAnchorPosition,
+    focusAnchorAuto: focusAnchorAuto ?? this.focusAnchorAuto,
     autoScrollEnabled: autoScrollEnabled ?? this.autoScrollEnabled,
     focusLineMode: focusLineMode ?? this.focusLineMode,
     focusContentMode: focusContentMode ?? this.focusContentMode,
