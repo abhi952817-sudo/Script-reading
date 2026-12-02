@@ -478,3 +478,36 @@ At the start of the next session: read this file first, verify the live `main` h
 - Keep this branch in the audit-history category. No standalone code changes are eligible for selection from it.
 
 **Branch audit status:** source/document review complete for its unique diff; inherited source tree not re-audited here; runtime/platform certification not performed.
+
+
+---
+
+## 15. Branch audit — `docs/icon-audit` (2026-12-02)
+
+**Branch head checked:** `a6d4b67f4aa6b505c5a295dbeb776738b86c95c1`  
+**Compared with main:** 5 commits ahead / 3 behind; exactly one unique diff file: `ICON_AUDIT.md` (the icon audit report). The branch's recursive tree otherwise inherits the app source; no app implementation file is unique to this branch's diff.  
+**Disposition:** documentation-only audit branch; preserve as historical design/review evidence, not a code merge candidate.
+
+### Detailed review findings
+
+1. The report evolved from a first-pass 56-placement icon map to a 68-placement map. It explicitly distinguishes mutually exclusive states and conditional future controls; do not interpret 68 as 68 simultaneously visible icons.
+2. It inventories the main camera/teleprompter screen, session controls, settings, recordings/player, and permission/error states. It correctly advises against decorative icons on every word/slider/list row and requires meaningful labels, tooltips, contrast and 48x48 logical-pixel hit targets.
+3. It identifies the Mono filter omitted by the first pass and adds camera loading, camera switching, script import/save errors, lifecycle pause, speech error and status-state icon opportunities.
+4. It explicitly excludes non-existing controls (dedicated paste/clear, camera flip button, playback speed, seek-10 and overflow menu) unless those features are intentionally implemented. This avoids inventing UI behavior.
+5. The report flags the Material icon font configuration question and later records that `feat/professional-tabler-icons` adds `uses-material-design: true` plus a `tabler_icons_plus` dependency. The exact resolved package and build still require verification.
+6. The later report section is a useful audit of `feat/professional-tabler-icons`: it finds the central `AppIcons` mapping, a reusable icon button with tooltip/48x48 minimum target, all five filter presets, and non-icon behavior changes mixed into the icon branch (camera init/loading, TXT editor synchronization, camera-switch recovery, scroll-controlled settings sheet).
+7. The report's own comparison snapshot is stale: it compares against old main `0dd564c...`, and its branch ahead/behind figures and CI states must not be used as current. The current 2026-12-02 comparison is 5 ahead / 3 behind for this documentation branch.
+8. It records that Tabler symbol names were checked against the published 3.52.0 API docs while the dependency constraint is `^3.53.0`; this is not proof of the exact resolved package, compiler compatibility or rendered UI.
+9. It correctly records that GitHub's `Unverified` commit status was not explained by the source audit. Do not infer unsigned, invalid or compromised commits without the exact GitHub signature-verification details.
+10. The user requirement to identify regressions introduced by icon changes is present in the report. Regression classification must separate icon-introduced failures from pre-existing issues and unproven suspicions. This requirement applies to the icon implementation branch, not to this documentation-only branch.
+11. The branch itself contains no unique Dart/app code change. The inherited source tree was not re-certified by this document-only branch review; no CI or device test was run.
+
+### Final consolidation actions
+
+- Keep the 68-placement map as a reference, then reduce it to the approved compact icon vocabulary before implementation.
+- Carry forward the accessibility, tooltip, contrast and touch-target checks.
+- Audit `feat/complete-app-icons-launcher` and `feat/professional-tabler-icons` independently; compare their actual UI behavior and isolate all icon-induced regressions before choosing one reusable system.
+- Keep conditional icons out unless the corresponding action exists.
+- No source, dependency, workflow, branch ref, PR state or main app code was changed during this audit.
+
+**Branch audit status:** unique documentation diff reviewed; code changes none; runtime/accessibility certification not performed.
