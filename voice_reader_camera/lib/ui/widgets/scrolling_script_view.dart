@@ -113,11 +113,30 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
 
   void _revealFocusBlock(int blockIndex) {
     if (blockIndex < 0 || blockIndex >= _focusBlockKeys.length) return;
+    if (!_focusScrollController.hasClients) return;
+
     final targetContext = _focusBlockKeys[blockIndex].currentContext;
     if (targetContext == null) return;
-    // Keep the reading lane fixed; linear movement avoids repeated easing stops.
-    // Respect Android/iOS accessibility settings. Reduced-motion users should
-    // not be forced through continuous scrolling animations.
+
+    final targetObject = targetContext.findRenderObject();
+    if (targetObject == null || !targetObject.attached) return;
+
+    // ensureVisible() only scrolls when a child is outside the viewport. That
+    // lets the active block drift vertically while it is still partly visible.
+    // Calculate the reveal offset every time so the active block is anchored
+    // to the same configurable reading lane (center by default).
+    final viewport = RenderAbstractViewport.of(targetObject);
+    final alignment = widget.settings.focusAnchorPosition.clamp(0.0, 1.0);
+    final targetOffset = viewport
+        .getOffsetToReveal(targetObject, alignment)
+        .offset
+        .clamp(
+          _focusScrollController.position.minScrollExtent,
+          _focusScrollController.position.maxScrollExtent,
+        )
+        .toDouble();
+
+    // Respect Android/iOS reduced-motion accessibility settings.
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final durationMs = reduceMotion
         ? 0
@@ -129,12 +148,16 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
                 .round()
                 .clamp(300, 5000)
                 .toInt();
-    Scrollable.ensureVisible(
-      targetContext,
-      alignment: widget.settings.focusAnchorPosition,
-      duration: Duration(milliseconds: durationMs),
-      curve: Curves.linear,
-    );
+
+    if (durationMs == 0) {
+      _focusScrollController.jumpTo(targetOffset);
+    } else {
+      _focusScrollController.animateTo(
+        targetOffset,
+        duration: Duration(milliseconds: durationMs),
+        curve: Curves.linear,
+      );
+    }
   }
 
   bool _ensureFocusLines({
