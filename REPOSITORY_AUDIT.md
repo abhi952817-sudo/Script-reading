@@ -1002,3 +1002,24 @@ At the start of the next session: read this file first, verify the live `main` h
 - No source fix, merge, PR edit, CI rerun or physical-device test was performed during this branch audit.
 
 **Branch audit status:** all 23 changed files accounted for; core services/screens/widgets/tests/manifest/pubspec/workflow/bootstrap/README reviewed; current head has no CI evidence; PR #1 merged only into the CI branch; no code changed.
+
+
+---
+
+## 25. Branch audit — `fix/flutter-ci-analysis` (2026-12-02)
+
+**Branch head:** `36bdd24f3c6a85ac4f6bd90a288904a78cd2fb35`  
+**Current relation:** 0 commits ahead / 15 behind main. Comparing this branch to main reports main 15 commits ahead and no branch-only commits. The changed files in the comparison are changes present on main after this branch point; this branch contributes no unique source or workflow change relative to current main.  
+**PR relationship:** PR #1 (`Build local-first Android voice reader APK for testing`) used this branch as its base and was merged into it. That PR's code is now in the main branch history. No other open or closed PR was found with this branch as head or base.  
+**Exact-head CI:** no check runs were returned for this branch head.
+
+### Audit findings
+
+1. This is a historical integration/base branch used for PR #1, not an independent feature branch.
+2. Its branch head is an ancestor of current main; there are no unique commits to cherry-pick or merge.
+3. The initial app implementation represented here was source-reviewed in section 24. Current main and the newer reader/recording branches contain later revisions and additional features.
+4. No unique workflow fix, source file, test or configuration was identified that should be carried forward from this branch.
+5. No CI result exists for the current branch head; PR #1's historical successful run belongs to its merged PR head, not a fresh validation of this stale branch.
+6. Keep the branch for history until the full branch audit and final merge plan are complete. Do not delete or merge it as part of this audit.
+
+**Branch audit status:** comparison completed; no branch-only changes; PR #1 merge relationship verified; no source edits, branch edits, merge, deletion or CI rerun performed.
