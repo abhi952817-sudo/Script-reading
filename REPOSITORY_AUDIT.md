@@ -828,3 +828,55 @@ At the start of the next session: read this file first, verify the live `main` h
 - No source fix, merge, PR edit, CI rerun or device test was performed during this audit.
 
 **Branch audit status:** all 7 changed files reviewed; PR closed/unmerged and superseded; no exact-head CI evidence; no code changed.
+
+
+---
+
+## 22. Branch audit — `feature/matched-audio-video-recording` (2026-12-02)
+
+**Branch head:** `175096a92a80a472d633351f6ef163d5e7b53283`  
+**Current relation:** 199 commits ahead of main; main has 11 audit-only commits since the shared source baseline. Compared with Phase 2, this branch is 13 commits ahead and changes 11 files: workflow, ReaderSessionController, ReaderSettings, LocalAppStorage, new StrictLineMatcherService, ScrollingScriptView, SettingsFilterSheet and four related test files. It inherits the Phase 1/Phase 2 three-mode app, speech resolver, recording services and Android filter export.  
+**PR:** no pull request found for this branch.  
+**Exact-head CI:** GitHub Actions run `46358301255` completed successfully on exact head `175096a...`.
+
+### What this branch adds
+
+- Adds a pure `StrictLineMatcherService` that accepts a line only when the final normalized transcript has the same complete word sequence: no missing, changed, reordered or extra words.
+- Returns pending/accepted/rejected/completed states plus source line boundaries and expected/actual words.
+- Adds a separate `ReaderSessionController.onStrictLineTranscript` API so strict full-line matching is separate from progressive Voice Reading matching.
+- Adds controller/service tests for interim pending, exact Hindi/English line matching, extra/missing/changed/reordered words, cross-line rejection and completion.
+- Adds `focusWordCount` (1–10) and `ReaderFontWeight` controls; focus mode highlights the selected word group without a background strip.
+- Migrates old `FocusContentMode.oneWord/twoWords` preferences to focus word counts 1/2, with other old modes mapped to 3; persists the new focus word count and font weight.
+- Adds tests for focus-word count sanitization, independence from font size/speed and the no-background text highlight.
+- Adds the branch to push-triggered CI.
+
+### Confirmed defects, design risks and remaining gaps
+
+1. **Strict matching is not connected to any screen:** repository-wide source inspection found `onStrictLineTranscript` only in `ReaderSessionController` and its tests. Neither TeleprompterCameraScreen nor VoiceReadingScreen calls it. There is no setting or user control to enable strict line mode. The service/API is currently dormant; users cannot access the advertised strict behavior.
+2. **This branch does not implement matched audio/video recording:** there is no live timestamp capture, audio/video segment pairing, matched clip planner, A/V alignment engine, or post-capture matched-recording processor in its unique diff. The branch adds strict text-line matching only. The later `feature/unified-reading-recording-modes` branch adds the actual matched A/V architecture and must be audited separately.
+3. **Seeking into the middle of a line cannot continue strict matching:** `matchNextLine` walks backward from `currentIndex` to the start of the source line, then requires the transcript to contain the entire line. If the user taps/seeks to a word in the middle of a line, the next spoken segment cannot match unless the user rereads from the line start. Define whether strict mode should restart the line or accept only the remaining suffix.
+4. **A whole source line must arrive as one final transcript:** any partial final result, provider segmentation, pause or recognition window that ends before the source newline rejects the entire line. Long lines/paragraphs are especially likely to fail. Add an explicit line-completion/accumulation state with bounded timeout and clear retry behavior, or require users to insert short source lines and explain that requirement.
+5. **No newline means the entire script is one strict line:** `ScriptLoaderService` only creates line boundaries from explicit newline characters. A pasted paragraph without line breaks becomes one expected line; strict mode would require the entire paragraph in one final recognition result. Add rendered-line segmentation or a clear format requirement before exposing this mode.
+6. **Strict matcher completion is not surfaced by the controller:** `StrictLineMatcherService` returns `completed` when the cursor reaches the end or the script is empty, but `onStrictLineTranscript` has no completed branch to update the status message or display state. The previous “Complete line matched”/other status may remain.
+7. **Strict acceptance is not gated by recording state:** `onStrictLineTranscript` advances the cursor and status even when `_isRecording` is false; it only appends logs when an active session exists. If strict mode is intended exclusively for matched-recording sessions, require an active session or make the mode explicit.
+8. **No UI feedback for expected vs actual words:** the service returns both lists, but no screen displays the mismatch details or offers a retry action. Since the method is not wired, users currently receive no strict-line UX.
+9. **Focus word count is a second source of truth:** `FocusContentMode` remains in ReaderSettings/storage for migration, while ScrollingScriptView now groups by `focusWordCount`; the old content mode is no longer used by the renderer/settings UI. Keep a one-time migration and then clearly deprecate/remove the dead setting in a versioned way.
+10. **Focus-group scroll still re-animates on every word:** `didUpdateWidget` resets `_lastRevealedFocusChunk` whenever `currentIndex` changes, so speech/auto-scroll may repeatedly call `ensureVisible` for the same chunk. Reveal only when the active chunk changes.
+11. **Chunk-level reveal may not show the active focus group:** as in Phase 2, `ensureVisible` targets a chunk containing up to eight focus blocks rather than the active block. Long groups/paragraphs may exceed the viewport; test active-group visibility and target the actual block.
+12. **Normal mode also re-reveals every index update:** it calls `_revealCurrentChunk` for each changed currentIndex without checking whether the 40-word chunk changed. This may cause unnecessary animation/jitter.
+13. **Focus-group grouping spans ordinary line breaks:** the algorithm splits groups at blank paragraph rows, not every single newline. This may be intentional (groups can wrap across rendered lines), but verify the desired reading behavior for one-word-per-line scripts and short lines.
+14. **Settings migration lacks a real SharedPreferences round-trip test:** tests validate model copy/clamping, but do not test old `focusContentMode` values migrating to `focusWordCount` and surviving app restart with SharedPreferencesAsync.
+15. **Fade opacity remains inconsistent:** ReaderSettings permits 0–1 while the UI slider exposes 0–0.6; the underlying stored value can differ from what the slider displays.
+16. **Strict matching language/normalization coverage is limited:** tests cover Devanagari and English punctuation, but not Hindi/English code-switching, numerals, abbreviations, repeated words, transliteration, provider-added filler words or locale-specific punctuation.
+17. **UI and platform gaps remain inherited:** no EN/HI app-language switch, no light theme, no Bluetooth HID remote, no photo capture, no audio-only recording, no PDF/Word import and no multi-script local library.
+18. **Physical-device validation remains pending:** exact-head CI proves the automated checks/APK build only; strict-line segmentation and speech final-result timing must be tested with actual Hindi/English recognizers.
+
+### Final selection guidance
+
+- Treat this branch as a prototype for strict source-line matching and focus-word styling, not as the matched A/V recording implementation.
+- Keep strict line matching separate from progressive Voice Reading; do not silently replace the existing word-matching flow with it.
+- If the product needs strict line mode, first wire an explicit setting/action, define mid-line seek behavior, accumulate recognition segments safely, add mismatch feedback and test real provider segmentation.
+- Reuse the focus-word-count/font-weight ideas only after consolidating the duplicated `FocusContentMode` preference model and fixing repeated chunk reveal.
+- Keep the branch intact for history; no PR or merge action was taken.
+
+**Branch audit status:** all 11 unique changed files reviewed; exact-head CI passed; strict matcher confirmed unwired; no code changed.
