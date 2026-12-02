@@ -880,3 +880,69 @@ At the start of the next session: read this file first, verify the live `main` h
 - Keep the branch intact for history; no PR or merge action was taken.
 
 **Branch audit status:** all 11 unique changed files reviewed; exact-head CI passed; strict matcher confirmed unwired; no code changed.
+
+
+---
+
+## 23. Branch audit — `feature/unified-reading-recording-modes` (2026-12-02)
+
+**Branch head:** `3273ffb1dd1a5c9405d3a42e7aa821679fe2515b`  
+**Current relation:** 409 commits ahead of main / 12 behind (main's newer commits are audit documentation). 69 changed files: camera/recording/speech services, strict matched-line alignment and clip planning, dual-camera services, five checked-in Android Kotlin engines/probes, a generated MainActivity bridge, expanded settings, large teleprompter screen, and 26 Dart test files. It is 210 commits ahead of `feature/matched-audio-video-recording`.  
+**PR:** no pull request found for this branch.  
+**Exact-head CI:** run `46901651611`, job `143532622099`, failed at Flutter analysis. The log reports 78 analyzer findings: 3 errors and 75 infos. Because analysis failed, unit tests and Android APK build were skipped. An older successful run referenced in README is for a previous commit, not this head.
+
+### Architecture and useful work
+
+- Keeps three user-facing reading routes and adds a configurable progression mode: speed auto-scroll or voice matching.
+- Adds camera quality/frame-rate/stabilization, focus/zoom/exposure/torch, focus-anchor position, pre/post-roll and original-retention settings.
+- Normal Video uses the Flutter `camera` plugin, with an audio-disabled preview and audio-enabled recording after microphone permission. Camera operations are serialized in `CameraRecorderService`.
+- Adds actual saved-video filter export with AndroidX Media3; the normal recording is retained until the filtered output is verified.
+- Strict Live Matched Clips is a separate native Android pipeline: Camera2 + MediaCodec video segments, AudioRecord AAC capture, an on-device SpeechRecognizer fed from a bounded PCM pipe, word timestamps, strict line alignment, pending/accepted/rejected windows, rolling segment pinning, and Media3 mux/export.
+- Uses Android elapsed-realtime/sensor timestamp alignment, rejects non-monotonic recognition timestamps, bounds pending recognition windows and the ring buffer, and preserves source segments/audio on failures rather than silently deleting them.
+- Matched clip planning applies configurable pre/post-roll, merges accepted windows and subtracts rejected/pending ranges. The processor produces matched video and clean audio outputs and retains the original until both exports verify.
+- Dual Camera is an independent native Camera2 + EGL/OpenGL compositor with one video encoder and one AAC audio encoder; it checks Android's concurrent front/rear camera capability and falls back to Normal Video when unsupported.
+- Adds 26 Dart test files for pure services, settings, capability parsing, timestamp validation, clip planning, line alignment, recording storage, permissions and layout. No Kotlin/native test files exist in the branch.
+
+### Current CI blockers — exact head
+
+1. `voice_reader_camera/lib/ui/widgets/scrolling_script_view.dart:144`: `RenderAbstractViewport` is unresolved; the file lacks the Flutter rendering import required by this reference (or should use a supported Scrollable API).
+2. `voice_reader_camera/test/settings_filter_sheet_test.dart:21`: `TestFlutterView.setPhysicalSize` is not available in the Flutter 3.50.1 stable environment used by CI.
+3. `voice_reader_camera/test/settings_filter_sheet_test.dart:22`: `TestFlutterView.setDevicePixelRatio` is not available in that environment; use the current test-view property setters.
+4. The workflow runs analysis before tests/build. Therefore no unit-test result and no Kotlin/Android build result exist for this exact branch head. The prior README success must not be used as current verification.
+
+### Confirmed defects, risks and remaining gaps
+
+1. **Strict-mode background-start race:** `_startRecordingSession` starts native Camera2, then awaits `_liveMatchedRecordingService.start`, but after that await checks only `mounted`, not `_foregroundState.isForeground`, before marking the session recording. `_handleAppBackgrounded` only finalizes when `_sessionController.isRecording` is already true; if backgrounding occurs during startup, it can return early and dispose Camera2 without disposing the active `_liveMatchedRecordingService`. That can leave native microphone/audio capture running in the background. Serialize start/stop with lifecycle events and always stop both native services on background, even before the UI recording flag is set.
+2. **Camera2 event misclassification:** `LiveCamera2RecordingService._handleEvent` marks `cameraError`, `segmentError` and `encoderError` as `_storageCritical=true` and calls the storage callback with `critical=true`. Camera/encoder failures are not necessarily storage failures; status and recovery logic should preserve the actual error category.
+3. **Camera2 shutdown race:** `LiveCamera2SegmentEngine.close()` joins the encoder drain thread with a timeout but does not check whether it is still alive before `releaseResources` stops/releases the encoder and muxer. A slow/hung drain thread can race resource release and corrupt the final segment or throw.
+4. **Dual-camera cleanup race:** `ConcurrentDualCameraRecordingEngine.cleanupWithoutFinalize()` stops/releases AudioRecord and audio encoder without joining the audio-input and audio-drain threads. `finalizeRecording()` joins those threads with timeouts but does not verify `isAlive` before releasing codec/muxer resources. This can cause concurrent read/write against released native resources during failed starts, fatal errors or activity teardown.
+5. **Dual compositor synchronization threshold is too loose:** the GL compositor accepts front/rear SurfaceTexture timestamps up to 500 ms apart and only fails after 90 consecutive skews. At 30 fps, 500 ms is roughly 15 frames; the renderer can compose visibly mismatched moments while still reporting synchronized output. Use a much tighter measured threshold and validate on actual concurrent-camera devices.
+6. **Dual compositor uses render time for output PTS:** it compares sensor timestamps for skew but submits encoder presentation timestamps based on `elapsedRealtimeNanos()` at render time. This ties the output timeline to render scheduling rather than the paired capture timestamps. Validate drift/jitter against audio and both camera sensors; do not assume the timestamp check alone guarantees synchronization.
+7. **Dual capability is only a preflight:** `ConcurrentCameraCapabilityProbe` checks Android's concurrent camera ID sets and reports a usable pair, while its own reason says selected stream sizes/frame rates still require session preflight. The UI can offer Dual Camera on a device where the actual dual capture session/encoder configuration later fails. Keep the start-time fallback and improve capability reporting to distinguish “concurrent pair advertised” from “recording configuration verified”.
+8. **Dual finalization may leave partial output:** the native dual engine validates track presence and minimum file size, but failure/invalid output can leave the private processing MP4 behind. The UI preserves non-trivial partial files for diagnosis, but there is no recovery UI to inspect/export/delete them.
+9. **Strict Live recovery is private and not user-operable:** failures deliberately preserve segment folders/audio under `.processing`; the app reports a path but has no recovery screen/workflow to retry mux/export or safely delete old sessions.
+10. **Stale processing cleanup does not cover live sessions:** `MatchedRecordingProcessor.cleanupStaleProcessingFiles` is called from the offline `recognizeRecording` path, not the live `processLive/exportMatchedClips` path, and it deletes only direct files, not nested segment directories. Abandoned live segment folders can accumulate indefinitely. The recording library does not clean these directories.
+11. **Media3 active exports are not cancelled on Activity destruction:** generated `MainActivity.onDestroy` closes the live audio, Camera2 and dual-camera engines, but does not cancel entries in `activeTransformers`. A filter/export operation can outlive its Activity/channel result and leave an orphaned output or resource use.
+12. **Matched export needs audio-track verification:** the processor verifies output file existence/size and duration, but the mux path should also verify that the resulting audio track contains samples over the retained windows. A valid MP4 container can still have an empty/short audio track if offsets or source audio are wrong.
+13. **Strict matching depends on provider-specific word timing:** Android 14+ and an on-device recognizer are not sufficient by themselves; the installed speech service must support injected audio, segmented results and word-level timestamps for the selected language. The branch correctly fails closed, but real Hindi/English service support is unverified on the target handset.
+14. **Strict matching requires explicit source line breaks:** accepted clips are based on complete source lines and timestamped word sequences. A long paragraph without line breaks becomes one long line; provider segmentation, pauses, recognition corrections or missing word timestamps can reject the entire attempt. This needs real-provider testing and clear script-format guidance.
+15. **Batch timestamp path is weaker than live path:** the live service applies strict monotonic timestamp validation, but the shared alignment session itself accepts equal timestamps; batch/offline alignment can therefore accept multiple words with identical timestamps unless the caller validates them first.
+16. **Normal-video quality labels need actual output confirmation:** the settings expose 4K/maximum quality and 24/30/60 fps, but device/plugin capability and actual encoded dimensions/rate must be verified rather than treating the requested preset as the resulting output. Standard FPS capability probe does not cover high-speed 90/120/240 fps.
+17. **CameraX naming is misleading:** the normal recording code uses Flutter's `camera` package/`CameraController`, while helper/channel names such as `mergeCameraXSegments` and comments call the path CameraX. Clarify the actual platform implementation to avoid selecting CameraX-specific assumptions in later work.
+18. **Settings surface is too broad for the approved MVP:** the branch exposes strict matched clips, dual camera, focus anchor, pre/post-roll, retention, quality, frame rate, stabilization, lens, effects and speech controls in one settings surface. The user-approved first release explicitly excludes dual camera, strict matched clips and complex Camera2 processing. Keep those features out of the MVP rather than exposing a large unfinished control panel.
+19. **UI lifecycle is complex:** the large `TeleprompterCameraScreen` coordinates normal video, strict live, dual camera, camera switching, foreground state, speech restarts, event streams and finalization. Several independent queues/flags must stay consistent; screen-level integration tests are missing.
+20. **No native tests:** none of the five Kotlin engine/probe/processor files has a Kotlin unit or instrumentation test. Dart MethodChannel mocks cannot prove Camera2 session creation, MediaCodec muxing, EGL composition, AudioRecord timing, native resource shutdown or actual MP4 playback.
+21. **No screen-level integration tests:** the 26 Dart tests cover service/model helpers, not the full mode state machine, permission prompts, background/start races, camera switching while recording, strict live finalization, dual pause/resume or user-visible recovery.
+22. **Platform limitation:** the strict and dual engines are Android-specific; no equivalent iOS native implementation is present. Strict Live requires API 34+; Dual Camera requires API 30+ and device-advertised concurrent front/rear support.
+23. **Approved MVP gaps remain:** no Bluetooth HID remote, photo capture, audio-only recording, PDF/Word import, or multi-script local library. Dark/light theme and EN/HI app-language switching also remain incomplete.
+24. **No physical-device evidence:** no POCO/HyperOS camera, microphone, storage-pressure, pause/resume, lens-switch, codec, orientation, audio-sync, Hindi recognizer or long-duration thermal test was performed during this audit.
+
+### Final disposition
+
+- **Do not merge this branch wholesale.** It is the most complex branch and contains features explicitly deferred from the first release.
+- Keep as a research/reference branch for a possible later Strict Live/dual-camera product phase; do not let its Camera2/EGL pipeline replace the simpler approved Normal Video path.
+- Reuse only independently verified pieces where needed: foreground/permission helpers, focus-anchor calculations, camera settings models, verified RecordingFileStore, secure recording deletion and Media3 filter export.
+- Before any future strict/dual-camera release: fix current analyzer errors, run tests and APK build, add Kotlin/native tests, add the startup/background race test, add recovery UI/cleanup, and validate timestamp/audio/video behavior on real supported hardware.
+- No source fix, merge, PR edit, CI rerun or physical-device test was performed during this branch audit.
+
+**Branch audit status:** all 69 changed files inventoried; core Dart services/screens, native Kotlin engines, bootstrap wiring, tests and README reviewed at source level; exact-head CI failed before tests/build; no code changed.
