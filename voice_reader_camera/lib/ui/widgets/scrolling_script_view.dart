@@ -113,6 +113,26 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     );
   }
 
+  /// Resolves the reading lane from the actual available viewport.
+  ///
+  /// Automatic mode centers within the usable vertical area after accounting
+  /// for system safe-area padding. Manual mode keeps the user's stored lane.
+  double _resolveFocusAnchorPosition(double viewportHeight) {
+    if (!widget.settings.focusAnchorAuto) {
+      return widget.settings.focusAnchorPosition.clamp(0.15, 0.80).toDouble();
+    }
+    if (!viewportHeight.isFinite || viewportHeight <= 0) return 0.5;
+
+    final safePadding = MediaQuery.paddingOf(context);
+    final safeTop = safePadding.top.clamp(0.0, viewportHeight * 0.12);
+    final safeBottom = safePadding.bottom.clamp(0.0, viewportHeight * 0.12);
+    final usableHeight =
+        (viewportHeight - safeTop - safeBottom).clamp(1.0, viewportHeight);
+    final usableCenter = safeTop + (usableHeight / 2);
+
+    return (usableCenter / viewportHeight).clamp(0.15, 0.80).toDouble();
+  }
+
   void _revealFocusBlock(int blockIndex) {
     if (blockIndex < 0 || blockIndex >= _focusBlockKeys.length) return;
     if (!_focusScrollController.hasClients) return;
@@ -128,7 +148,8 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     // Calculate the reveal offset every time so the active block is anchored
     // to the same configurable reading lane (center by default).
     final viewport = RenderAbstractViewport.of(targetObject);
-    final alignment = widget.settings.focusAnchorPosition.clamp(0.0, 1.0);
+    final viewportHeight = _focusScrollController.position.viewportDimension;
+    final alignment = _resolveFocusAnchorPosition(viewportHeight);
     final targetOffset = viewport
         .getOffsetToReveal(targetObject, alignment)
         .offset
@@ -330,7 +351,9 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
             oldWidget.settings.focusLineMode != widget.settings.focusLineMode ||
             oldWidget.settings.focusWordCount != widget.settings.focusWordCount ||
             oldWidget.settings.focusAnchorPosition !=
-                widget.settings.focusAnchorPosition)) {
+                widget.settings.focusAnchorPosition ||
+            oldWidget.settings.focusAnchorAuto !=
+                widget.settings.focusAnchorAuto)) {
       _lastRevealedFocusBlock = null;
     }
   }
