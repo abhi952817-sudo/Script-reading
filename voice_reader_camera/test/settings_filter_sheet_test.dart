@@ -15,8 +15,8 @@ void main() {
     ];
 
     for (final viewport in viewports) {
-      await tester.view.setPhysicalSize(viewport.size);
-      await tester.view.setDevicePixelRatio(1);
+      tester.view.physicalSize = viewport.size;
+      tester.view.devicePixelRatio = 1;
       await tester.pumpWidget(
         MaterialApp(
           home: MediaQuery(
