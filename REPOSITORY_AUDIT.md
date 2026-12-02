@@ -449,3 +449,32 @@ At the start of the next session: read this file first, verify the live `main` h
 - [ ] After the user approves implementation, integrate one responsibility at a time and run formatter, analyze, unit/widget tests and Android build.
 
 **Current status:** focused comparison has identified the candidate file map and risks. No application source, dependency, workflow or branch was changed; no merge or test execution occurred.
+
+
+---
+
+## 14. Branch audit — `docs/audit-report-2026-11-30` (2026-12-02)
+
+**Branch head checked:** `96e55019a7b5d3b2a1c1e4a4ae39fe3ec085fcb1`  
+**Compared with main:** 15 commits ahead / 3 behind; compare endpoint reports exactly one unique changed file: `AUDIT_REPORT.md` (743 added lines). The recursive tree contains the report plus the inherited Flutter source tree; no application source file is unique to this branch's diff.  
+**Disposition:** documentation/history branch only; do not merge wholesale and do not treat its older issue statuses as current truth.
+
+### Detailed review findings
+
+1. The report is a useful historical source: it records six early branch audits, Android/iOS/shared-platform findings, issue IDs, test gates, Phase 1/2 notes, and later matched-recording/unified-branch progress.
+2. Its opening metadata and branch table are stale. It says the report is an initial six-branch audit, uses the former main SHA `0dd564c...`, and lists older ahead/behind counts and PR states. Current main is `9583990242bfd029bbb0000984a0800d45efdefd`; current branch comparisons and open PRs were refreshed separately on 2026-12-02.
+3. The document combines several dated snapshots. The same implementation branch appears at multiple historical heads, and CI outcomes are sometimes explicitly “in progress” at the time. These statements must not be read as current CI status or as proof that the current branch head passes.
+4. It correctly records important technical boundaries for matched recording: post-capture disk-backed processing is not a live ring buffer; strict timestamp matching depends on Android/API/provider capabilities; word timestamps are not exact word-end timestamps; unsupported providers must fail closed; and physical-device A/V, storage, language-pack and lifecycle tests remain required.
+5. It records a Phase 2 Reader/Focus Line design backlog and confirms that auto-scroll and voice matching must be mutually exclusive. This remains relevant when comparing the implementation branches.
+6. It records platform gaps: no complete iOS host project/CI in the audited trees; Android native code and Media3 export do not establish iOS parity. Treat iOS as a separately tracked future-release stream, not as Android-complete.
+7. The report is not a current source audit of this documentation branch: the branch's only unique diff is the report itself. The inherited source tree was not re-certified by this branch review.
+8. No application source, workflow, dependency, branch ref, PR state or main code was changed during this audit. No CI or device test was run.
+
+### Required treatment in the final consolidation
+
+- Preserve the report's technical findings as historical evidence, but reconcile every issue against current main and the latest candidate branch before assigning a final defect status.
+- Replace stale “open/completed/pending” labels only after checking the exact current branch SHA and matching CI run.
+- Avoid duplicating its older six-branch findings in the final master matrix; retain unique matched-recording and platform constraints.
+- Keep this branch in the audit-history category. No standalone code changes are eligible for selection from it.
+
+**Branch audit status:** source/document review complete for its unique diff; inherited source tree not re-audited here; runtime/platform certification not performed.
