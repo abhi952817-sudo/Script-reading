@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200" viewBox="0 0 1600 1200">
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#100a24"/><stop offset="1" stop-color="#241044"/></linearGradient><linearGradient id="p" x2="1" y2="1"><stop stop-color="#8b2cff"/><stop offset="1" stop-color="#4d16a8"/></linearGradient><style>
+.t{font:700 30px Arial;fill:#fff}.h{font:700 22px Arial;fill:#fff}.s{font:16px Arial;fill:#eee}.m{font:14px Arial;fill:#ddd}.muted{fill:#bdb4d4}.panel{fill:#151321;stroke:#8d39ff;stroke-width:3}.phone{fill:#050509;stroke:#9a69ff;stroke-width:4}.pill{fill:#2c2142}.accent{fill:#8d39ff}.line{stroke:#49365f;stroke-width:2}
+</style></defs>
+<rect width="1600" height="1200" fill="url(#bg)"/>
+<text x="800" y="55" text-anchor="middle" class="t" font-size="38">SCRIPT READING — CAMERA UI DESIGN SYSTEM</text>
+<text x="800" y="88" text-anchor="middle" class="s">POCO-inspired • Minimal icons • Quick Settings • Color Grading • Photo + Video</text>
+<!-- panels -->
+<g transform="translate(30 125)">
+<rect width="360" height="480" rx="24" class="phone"/><text x="180" y="38" text-anchor="middle" class="h">1. Main Camera</text>
+<rect x="14" y="58" width="332" height="310" rx="12" fill="#29452c"/><circle cx="180" cy="190" r="92" fill="#bb46df"/><circle cx="180" cy="190" r="38" fill="#f7d44d"/><path d="M35 90L325 335M325 90L35 335" stroke="#8ab66b" stroke-width="12" opacity=".35"/>
+<rect x="14" y="58" width="332" height="40" rx="10" fill="#09090d"/><text x="35" y="84" class="s">⚡</text><text x="180" y="84" text-anchor="middle" class="s">⌃</text><text x="320" y="84" class="s">HDR</text>
+<text x="42" y="402" class="s">Gallery</text><circle cx="180" cy="420" r="32" fill="#fff"/><text x="290" y="402" class="s">Switch</text><text x="180" y="465" text-anchor="middle" class="m">Photo   Video   Portrait   More</text>
+</g>
+<g transform="translate(420 125)">
+<rect width="360" height="480" rx="24" class="phone"/><text x="180" y="38" text-anchor="middle" class="h">2. Quick Settings Open</text>
+<rect x="14" y="58" width="332" height="170" rx="12" fill="#29452c"/><rect x="14" y="200" width="332" height="255" rx="16" fill="#17131f" stroke="#49365f"/><text x="180" y="228" text-anchor="middle" class="s">⌄  Quick Controls</text>
+<g class="s" text-anchor="middle"><text x="60" y="285">⚡</text><text x="145" y="285">▯</text><text x="230" y="285">▦</text><text x="310" y="285">◷</text><text x="60" y="310" class="m">Flash</text><text x="145" y="310" class="m">Ratio</text><text x="230" y="310" class="m">Grid</text><text x="310" y="310" class="m">Timer</text></g>
+<rect x="28" y="340" width="304" height="70" rx="12" fill="#30213f"/><text x="180" y="370" text-anchor="middle" class="s">⚙  More Settings &amp; Filters</text><text x="180" y="394" text-anchor="middle" class="m">Tap gear for detailed controls</text><text x="180" y="445" text-anchor="middle" class="m">⌄ Close panel</text>
+</g>
+<g transform="translate(810 125)">
+<rect width="360" height="480" rx="24" class="phone"/><text x="180" y="38" text-anchor="middle" class="h">3. Color Filters</text>
+<rect x="14" y="58" width="332" height="110" rx="12" fill="#29452c"/><text x="180" y="198" text-anchor="middle" class="s">Color &amp; Filters</text>
+<rect x="22" y="220" width="150" height="34" rx="16" class="accent"/><text x="97" y="243" text-anchor="middle" class="s">Filters</text><text x="250" y="243" text-anchor="middle" class="s">Adjust</text>
+<g><rect x="22" y="270" width="92" height="70" rx="10" fill="#a832d2"/><rect x="130" y="270" width="92" height="70" rx="10" fill="#d39a55"/><rect x="238" y="270" width="92" height="70" rx="10" fill="#4b8bc5"/></g>
+<g class="m" text-anchor="middle"><text x="68" y="360">Vivid</text><text x="176" y="360">Warm</text><text x="284" y="360">Cool</text></g>
+<text x="30" y="400" class="s">Intensity</text><rect x="115" y="389" width="200" height="9" rx="5" fill="#49365f"/><rect x="115" y="389" width="140" height="9" rx="5" class="accent"/><text x="320" y="425" text-anchor="end" class="m">70%</text><text x="180" y="460" text-anchor="middle" class="m">Same preset for Photo &amp; Video</text>
+</g>
+<g transform="translate(1200 125)">
+<rect width="360" height="480" rx="24" class="phone"/><text x="180" y="38" text-anchor="middle" class="h">4. Advanced Settings</text>
+<rect x="14" y="58" width="332" height="397" rx="12" fill="#151321"/>
+<g class="s"><text x="32" y="105">Camera &amp; Lens</text><text x="32" y="155">Resolution</text><text x="310" y="155" text-anchor="end" class="m">Auto / 1080p</text><path d="M25 170H335" class="line"/><text x="32" y="210">Frame Rate</text><text x="310" y="210" text-anchor="end" class="m">30 FPS</text><path d="M25 225H335" class="line"/><text x="32" y="265">Aspect Ratio</text><text x="310" y="265" text-anchor="end" class="m">16:9</text><path d="M25 280H335" class="line"/><text x="32" y="320">Encoder</text><text x="310" y="320" text-anchor="end" class="m">Supported</text><path d="M25 335H335" class="line"/><text x="32" y="375">Anti-banding</text><text x="310" y="375" text-anchor="end" class="m">Auto</text><path d="M25 390H335" class="line"/><text x="32" y="430">Stabilization • Grid • Focus</text></g>
+</g>
+<g transform="translate(30 650)">
+<rect width="490" height="470" rx="24" class="panel"/><text x="245" y="42" text-anchor="middle" class="h">5. Video Recording</text><rect x="18" y="65" width="454" height="330" rx="14" fill="#38503a"/><circle cx="245" cy="120" r="12" fill="#f33"/><text x="275" y="127" class="s">00:00:18</text><text x="245" y="435" text-anchor="middle" class="s">Pause     Stop     Snapshot</text><text x="245" y="458" text-anchor="middle" class="m">Selected grading remains active during capture</text>
+</g>
+<g transform="translate(555 650)">
+<rect width="490" height="470" rx="24" class="panel"/><text x="245" y="42" text-anchor="middle" class="h">6. Gallery &amp; Playback</text>
+<g><rect x="24" y="75" width="135" height="105" rx="10" fill="#9a4ac2"/><rect x="177" y="75" width="135" height="105" rx="10" fill="#db9b53"/><rect x="330" y="75" width="135" height="105" rx="10" fill="#5486bd"/><rect x="24" y="195" width="135" height="105" rx="10" fill="#48794c"/><rect x="177" y="195" width="135" height="105" rx="10" fill="#7e6c9b"/><rect x="330" y="195" width="135" height="105" rx="10" fill="#b66d72"/></g>
+<text x="245" y="355" text-anchor="middle" class="s">Photos   |   Videos</text><text x="245" y="400" text-anchor="middle" class="m">Preview • Share • Delete • Details</text>
+</g>
+<g transform="translate(1080 650)">
+<rect width="490" height="470" rx="24" class="panel"/><text x="245" y="42" text-anchor="middle" class="h">7. Landscape &amp; Responsive</text><rect x="25" y="80" width="440" height="250" rx="14" fill="#2f4a38"/><rect x="40" y="95" width="410" height="220" rx="8" fill="#3b6244"/><circle cx="245" cy="205" r="55" fill="#b24bd6"/><text x="245" y="375" text-anchor="middle" class="s">Controls move to side-safe zones</text><text x="245" y="415" text-anchor="middle" class="m">No overlap • Larger tap targets • Safe areas</text>
+</g>
+</svg>
