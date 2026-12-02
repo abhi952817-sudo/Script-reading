@@ -946,3 +946,59 @@ At the start of the next session: read this file first, verify the live `main` h
 - No source fix, merge, PR edit, CI rerun or physical-device test was performed during this branch audit.
 
 **Branch audit status:** all 69 changed files inventoried; core Dart services/screens, native Kotlin engines, bootstrap wiring, tests and README reviewed at source level; exact-head CI failed before tests/build; no code changed.
+
+
+---
+
+## 24. Branch audit — `fix/flutter-analyzer-camera-speech` (2026-12-02)
+
+**Branch head:** `7f3b0192de0454d90d05b366bad3987bbc4dc5e1`  
+**Current relation:** 96 commits ahead of main / 14 behind. 23 changed files cover the first local-only camera/voice reader implementation, storage, saved recordings, UI, tests and Android bootstrap. This branch diverges from Universal/Phase 1 rather than serving as their direct base.  
+**PR:** #1 is closed and merged, but its base was `fix/flutter-ci-analysis`, not `main`. Its merged PR head was `e2f6a341850815c65b933cac66549680aa92e270`, not this current branch head.  
+**Exact-head CI:** no check runs were returned for current head `7f3b019...`. PR #1 body reports an older run #48 passing analysis, tests (10 tests at that PR head) and ARM64 APK build; that historical result does not verify current head.
+
+### Confirmed strengths
+
+- Establishes the first local-only app: paste/TXT import, Hindi Unicode normalization, voice matching, camera preview, video+audio recording, saved recordings, local playback/share/delete and settings persistence.
+- Uses `SpeechListenOptions(onDevice: true)`, so unsupported offline recognition reports unavailable rather than intentionally falling back to network.
+- Requests microphone permission when voice sync or recording starts; camera permission is requested for preview.
+- Adds unit tests for controller persistence, text normalization, voice matching and recording-library behavior.
+- The README clearly documents the Hindi offline language-pack requirement, app-private recording location, lack of app backend/Internet permission, and preview-only camera filters.
+- Android bootstrap configures minSdk 24/compileSdk 36 and declares camera/microphone permissions plus Android 11+ recognition-service visibility.
+
+### Confirmed defects, risks and remaining gaps
+
+1. **Microphone/audio is enabled during camera initialization:** `CameraRecorderService.initCamera` constructs `CameraController(enableAudio: true)`, while `TeleprompterCameraScreen._initCamera` explicitly requests only camera permission. The microphone is requested later on record/voice actions. This couples camera preview initialization to audio permission/provider behavior; use silent preview and enable audio only after explicit microphone consent.
+2. **Interim speech is committed as confirmed progress:** the screen discards `isFinal` and sends every partial/final result to `ReaderSessionController.onSpeechTranscript`. Provider corrections cannot roll progress back, and interim words are logged as completed. Phase 1's separate display/confirmed cursor and final-only logging is the better implementation.
+3. **Skipped tokens are falsely logged as read:** the controller adds a log for every index from old cursor to returned nextIndex, even when the matcher skipped unmatched tokens within its look-ahead window. The matcher must return actual matched indices, not only a final cursor.
+4. **Prefix matching can false-advance:** `VoiceMatcherService` accepts prefix matches in both directions for every transcript result. A partial provider hypothesis can confirm the wrong token or a longer spoken word can match a shorter script token. Phase 1's partial-preview-only prefix matching and exact final matching is safer.
+5. **Speech start/stop is not serialized:** there is no request generation, shared initialization queue or stale-callback guard. Rapid toggle, background/resume and provider completion can race.
+6. **Speech initialization exceptions escape:** `startListening` awaits `initialize()` before its try/catch. If plugin initialization throws, the screen handler can fail without resetting `isListening` or showing a controlled error.
+7. **Automatic speech restart is unbounded:** `done` triggers a fixed 250 ms restart while the UI flag is true. There is no retry budget/backoff for repeated provider completion, and no locale resolver for installed Hindi/English recognizer support.
+8. **Controller can notify after disposal:** asynchronous `initialize/loadScriptFromPath/updateSettings` methods can finish after the screen disposes the ChangeNotifier; there is no disposed guard. Screen disposal also starts async speech/camera cleanup without awaiting completion.
+9. **Camera operations can race:** CameraRecorderService has no serialized operation queue; lifecycle, lens switching, start/stop and disposal can overlap.
+10. **Camera lens fallback is silent:** if the requested front/back lens is unavailable, `cameras.first` is selected while the stored setting still represents the requested lens.
+11. **Recording copy is not verified:** stopVideoRecording copies directly to the final Documents path, without a `.partial` staging file, byte-length check, atomic final rename or collision-safe suffix. The cache source is not deleted after a successful copy.
+12. **Saved-video filters are preview-only:** the ColorFiltered widget changes the camera preview, not the encoded video. The README correctly documents this gap; this does not satisfy the approved requirement for effects baked into saved recordings.
+13. **Recording library sort blocks the UI:** `listRecordings` uses `statSync()` during sorting. Use asynchronous stat results as in the later RecordingLibraryService.
+14. **Delete containment is incomplete:** deletion checks an absolute string prefix plus separator, but does not canonicalize the recordings root and selected file or reject symlink paths. Keep deletion restricted to canonical files inside the app-private root.
+15. **Playback progress does not refresh:** RecordingPlaybackScreen does not attach a VideoPlayerController listener to rebuild the slider/time label while playback advances. The video may play while displayed progress remains stale.
+16. **Settings values are not sanitized:** stored font size, line height, fade opacity, look-ahead and locale are loaded directly; only filter enum index is clamped. Corrupt/old preferences can conflict with UI slider bounds.
+17. **Settings sheet has no safe-area/keyboard handling:** the bottom sheet is scrollable but does not account for view insets or use a scroll-controlled safe-area layout; it can be clipped on short screens or with the keyboard open.
+18. **Script storage is single-slot:** only `last_script_text` is persisted; there is no multi-script local library. TXT is the only supported import type.
+19. **UI is one camera-first screen:** `main.dart` opens directly to TeleprompterCameraScreen; there are no separate Simple Reading and Voice Reading routes. The horizontal control Row may overflow on narrower phones.
+20. **Privacy backup setting is not explicit:** the manifest does not set `android:allowBackup="false"`; Android backup behavior should be explicitly decided because scripts/settings/recordings are intended to remain local-only.
+21. **No bilingual app UI or light theme:** speech locale can switch Hindi/English, but the app itself has no EN/HI language toggle and only configures a dark theme.
+22. **Approved scope gaps remain:** no Bluetooth HID remote, photo capture, audio-only recording, PDF/Word import, or multiple local scripts. No saved-media filter export.
+23. **Test coverage is narrow:** tests cover controller/storage abstraction, normalizer, matcher and basic recording-library operations; there are no widget tests for playback progress, permissions, camera initialization, mic denial, lifecycle races, saved-video filter output or actual speech-provider callbacks.
+24. **Bootstrap is destructive:** `tool/bootstrap_android.sh` deletes and regenerates the Android host project. It also patches plugin compileSdk reflectively. Keep the warning and do not run over hand-maintained Android changes without preserving them.
+
+### Final disposition
+
+- Treat this as the historical first working local-only camera/voice prototype, not the final integration base.
+- PR #1 was merged into `fix/flutter-ci-analysis`, not main; do not confuse that PR merge with a main merge.
+- Prefer Phase 1's final/interim speech handling, Universal's silent-preview/audio-on-record flow, verified RecordingFileStore, asynchronous/safe recording library and Media3 saved-video filter export.
+- Keep this branch for history; no cherry-pick or merge is recommended.
+- No source fix, merge, PR edit, CI rerun or physical-device test was performed during this branch audit.
+
+**Branch audit status:** all 23 changed files accounted for; core services/screens/widgets/tests/manifest/pubspec/workflow/bootstrap/README reviewed; current head has no CI evidence; PR #1 merged only into the CI branch; no code changed.
