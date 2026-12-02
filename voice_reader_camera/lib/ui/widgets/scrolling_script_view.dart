@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/reader_settings.dart';
 import '../../models/script_token.dart';
+import '../../utils/focus_lane_layout.dart';
 
 class ScrollingScriptView extends StatefulWidget {
   final List<ScriptToken> tokens;
@@ -113,24 +114,15 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     );
   }
 
-  /// Resolves the reading lane from the actual available viewport.
-  ///
-  /// Automatic mode centers within the usable vertical area after accounting
-  /// for system safe-area padding. Manual mode keeps the user's stored lane.
   double _resolveFocusAnchorPosition(double viewportHeight) {
-    if (!widget.settings.focusAnchorAuto) {
-      return widget.settings.focusAnchorPosition.clamp(0.15, 0.80).toDouble();
-    }
-    if (!viewportHeight.isFinite || viewportHeight <= 0) return 0.5;
-
     final safePadding = MediaQuery.paddingOf(context);
-    final safeTop = safePadding.top.clamp(0.0, viewportHeight * 0.12);
-    final safeBottom = safePadding.bottom.clamp(0.0, viewportHeight * 0.12);
-    final usableHeight =
-        (viewportHeight - safeTop - safeBottom).clamp(1.0, viewportHeight);
-    final usableCenter = safeTop + (usableHeight / 2);
-
-    return (usableCenter / viewportHeight).clamp(0.15, 0.80).toDouble();
+    return FocusLaneLayout.resolve(
+      viewportHeight: viewportHeight,
+      topSafeInset: safePadding.top,
+      bottomSafeInset: safePadding.bottom,
+      automatic: widget.settings.focusAnchorAuto,
+      manualPosition: widget.settings.focusAnchorPosition,
+    );
   }
 
   void _revealFocusBlock(int blockIndex) {
