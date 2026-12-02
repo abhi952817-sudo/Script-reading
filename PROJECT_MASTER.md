@@ -18,6 +18,7 @@ Implement and validate POCO-style camera controls and a responsive, accessible t
 - Provide visible labels with icons, adequate touch targets, responsive portrait/landscape layouts, and no overlapping controls. Test both narrow portrait and landscape/wide layouts.
 - Screenshots of the current app show multiple missing-glyph boxes in place of icons, crowded top actions, controls squeezed/overlapping on portrait, and a settings sheet that is too long/dense. Treat these as confirmed UI defects from the supplied screenshots, not merely design preferences.
 - User wants the full screen set designed consistently before further UI expansion, then tested for UI compatibility. Use the icon system for one test pass; do not assume icons render correctly until the missing-glyph issue is fixed and verified.
+- **Icon minimization requirement (added 2026-12-02):** keep the total number of distinct icons low. Reuse one semantically clear icon for a combined action where appropriate; for example, use a single camera-switch/flip icon to toggle between front and rear cameras rather than separate front-camera and rear-camera icons. Do not add an icon for every label/action. Keep text labels beside important or potentially ambiguous actions, preserve accessible touch targets and semantics, and avoid combining unrelated actions into one confusing icon. Prefer a small consistent icon vocabulary across all screens.
 
 ## Screenshot-derived camera reference
 - Stock camera UI shows 1x zoom, Photo/Video mode controls and a camera-switch control.
