@@ -173,4 +173,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+
+  testWidgets('fixed focus mode respects reduced-motion accessibility', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(360, 760),
+            textScaler: TextScaler.linear(1),
+            disableAnimations: true,
+          ),
+          child: Scaffold(
+            body: SizedBox(
+              width: 360,
+              height: 620,
+              child: ScrollingScriptView(
+                tokens: sampleTokens,
+                currentIndex: 3,
+                settings: const ReaderSettings(
+                  focusLineMode: true,
+                  focusWordCount: 3,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(tester.takeException(), isNull);
+    expect(find.text('यहाँ'), findsOneWidget);
+  });
+
 }
