@@ -77,6 +77,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   double? _cachedScaledFontSize;
   TextDirection? _cachedTextDirection;
   int? _cachedFocusWordCount;
+  ReaderFontWeight? _cachedFontWeight;
 
   FontWeight _fontWeightForSettings(ReaderFontWeight weight) =>
       switch (weight) {
@@ -171,7 +172,8 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
         _cachedFontSize == widget.settings.fontSize &&
         _cachedScaledFontSize == scaledFontSize &&
         _cachedTextDirection == textDirection &&
-        _cachedFocusWordCount == widget.settings.focusWordCount) {
+        _cachedFocusWordCount == widget.settings.focusWordCount &&
+        _cachedFontWeight == widget.settings.fontWeight) {
       return false;
     }
 
@@ -239,6 +241,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     _cachedScaledFontSize = scaledFontSize;
     _cachedTextDirection = textDirection;
     _cachedFocusWordCount = widget.settings.focusWordCount;
+    _cachedFontWeight = widget.settings.fontWeight;
     return true;
   }
 
