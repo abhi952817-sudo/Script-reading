@@ -191,7 +191,8 @@ void main() {
   });
 
 
-  test('fixed-focus reading lane defaults to the visual center', () {
+  test('fixed-focus reading lane defaults to automatic visual centering', () {
+    expect(const ReaderSettings().focusAnchorAuto, isTrue);
     expect(const ReaderSettings().focusAnchorPosition, 0.5);
     expect(
       const ReaderSettings(focusAnchorPosition: double.nan)
