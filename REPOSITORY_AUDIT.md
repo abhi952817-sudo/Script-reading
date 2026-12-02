@@ -1099,3 +1099,53 @@ At the start of the next session: read this file first, verify the live `main` h
 - `feature/poco-camera-settings` remains deferred because work is active there. Once that work is finished, audit it as one complete branch and compare it against the selected Phase 2 system before adopting any settings/UI.
 - After that, produce the final per-file keep/change/reject map, then request approval before creating an integration branch or modifying application source.
 - No application source, branch, PR or merge was changed during this cross-branch comparison. Only `REPOSITORY_AUDIT.md` was updated.
+
+
+---
+
+## 15. Final deferred-branch audit — `feature/poco-camera-settings` (2026-12-02)
+
+**Live comparison:** `main...eature/poco-camera-settings` reports `diverged`, 7 commits ahead and 16 behind; merge base is `0dd564c05c4c4f35a706bcde12edc6577c1200ff`. Current `main` base commit is `122dbc6ecd5885f649a542e3418192cd1c4786e9`. The comparison endpoint reports exactly two branch-difference files:
+- `PROJECT_MASTER.md` — added, 83 lines at the compared diff.
+- `design/camera-ui/full-camera-ui-design.svg` — added, 45 lines at the compared diff.
+
+The checkpoint in the branch's `PROJECT_MASTER.md` identifies commit `6f560b660c6561a0a671311e2f29564c7fb96519`; that commit exists and changes only `PROJECT_MASTER.md`. The comparison confirms no application source file is unique to this branch's current diff. Therefore this branch contains design/specification work, not a camera-settings implementation. The branch's checkpoint statement that it was 1 commit ahead / 0 behind is stale and must not be used as the current Git state.
+
+### File-by-file disposition
+
+| Branch/file | What it actually contains | Audit disposition |
+|---|---|---|
+| `feature/poco-camera-settings:PROJECT_MASTER.md` | Product scope, POCO-inspired control hierarchy, minimal-icon rule, expandable top quick-settings tray, bottom filter drawer, advanced camera settings research, design inventory and pending tasks | Keep as a useful requirements/design record, but reconcile its stale branch/main commit counts before relying on its status section. No feature completion is demonstrated. |
+| `feature/poco-camera-settings:design/camera-ui/full-camera-ui-design.svg` | Static seven-panel concept board: main camera, quick settings, color filters, advanced settings, recording, gallery/playback and landscape layout | Keep as a visual reference only. It is not Flutter UI, a reusable component, or proof of interaction/camera capability. |
+
+### Confirmed gaps and risks
+
+1. **No camera-settings code exists in this branch diff.** No changes are present to `CameraRecorderService`, `ReaderSettings`, camera screen, settings widgets, dependencies, Android host code or tests. The branch must not be merged expecting camera features to appear.
+2. **The SVG is a concept, not an implementation specification.** It does not define responsive constraints, actual tap targets, accessibility semantics, state persistence, device capability handling, or error/unsupported states. The landscape panel is illustrative only.
+3. **Icon rendering is not validated.** The SVG uses Unicode/emoji/symbol glyphs (for example flash, chevrons, HDR, gear and timer). Their appearance depends on font/rendering support and they do not resolve the missing-glyph issue previously observed in app screenshots. Use the approved small icon vocabulary with actual app icon assets/widgets and visible labels; verify on device.
+4. **Several pictured controls are capability-dependent.** Flash, aspect ratio, grid, timer, zoom, frame rate, stabilization, encoder, anti-banding, focus and HDR must not be exposed as working controls until the selected Flutter/plugin/native capture path reports support and the saved output is verified. Auto/default fallbacks and unavailable states are required.
+5. **Preview and saved-media effects remain distinct.** The board depicts filters active during video capture and shared Photo/Video grading, but neither the branch nor SVG implements a filter pipeline. Main's current preview filter must not be described as baked into saved media. Photo and video output need separate verification.
+6. **The board's camera-mode labels are not MVP approval.** Portrait/More modes and other illustrative controls are not automatically part of the agreed first release. Keep the approved scope: photo, video with mic, front/rear flip, teleprompter and settings; audio-only and reading-only are separate app flows, not camera-board controls.
+7. **Required screen inventory is incomplete as an implementation plan.** The board does not define the reading-only flow, audio-only recording flow, Bluetooth HID remote mapping, script library/import, permissions, interruption/recovery, storage-full, delete/share/export confirmations, or empty/error states. These remain separate first-release acceptance items in this audit.
+8. **Top quick tray and bottom filter drawer are useful UX decisions, not finished behavior.** Preserve the small top chevron for frequent camera controls and the separate bottom filter drawer, but test both together so neither obscures teleprompter text, shutter/record controls or safe areas. Define open/closed state, drag/close behavior, accessibility label and portrait/landscape layout.
+9. **Research notes are not implementation evidence.** Competitor and Open Camera notes in the branch are decision context only. Open Camera is identified in the branch notes as GPL-3.0-or-later; do not copy/adapt its code without a separate license/compliance decision. The research claims and links were not independently revalidated as part of this branch-file audit.
+10. **No runtime validation is available from this branch.** No source code or tests were added here, and no analyze, unit/widget test, APK build, emulator or physical POCO-device test was run for this branch.
+
+### Target files when implementation is separately approved
+
+These are candidate destinations in the app, not files changed by this branch:
+- `voice_reader_camera/lib/models/reader_settings.dart` — persisted, sanitized camera preferences and safe defaults.
+- `voice_reader_camera/lib/services/camera_recorder_service.dart` — only camera capabilities and capture settings actually supported by the chosen plugin/native API.
+- `voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart` — main camera controls, single flip action, top quick tray and bottom filter drawer integration.
+- `voice_reader_camera/lib/ui/widgets/settings_filter_sheet.dart` (verify the exact live path before editing) — grouped advanced settings and filter controls.
+- Add a dedicated filter/capture processing service only after choosing an output pipeline; do not place preview-only transforms behind a saved-media claim.
+- Add tests for settings serialization/sanitization, capability fallbacks, portrait/landscape overflow, tray/drawer interaction and saved-photo/video output.
+
+### Final disposition
+
+- **Keep:** requirements and SVG as design references; no source code from this branch is eligible to merge because none is present in its branch-only diff.
+- **Change before implementation:** reconcile stale Git status in the branch checkpoint; convert the static board into a responsive, accessible screen specification; resolve actual icon rendering; define capability/unsupported states and saved-media filter acceptance tests.
+- **Reject:** treating the branch as a completed camera-settings feature, merging it to obtain functionality, or copying Open Camera code without license review.
+- **Branch status:** audited. It is no longer deferred. All 14 branches (main baseline + 13 non-main branches) have now been audited at the documented scope. This remains a source/design audit, not a line-by-line review of every file or a runtime/device validation.
+
+**No application source, branch, PR, workflow or dependency was changed during this branch audit.** This section records findings in the central audit file only.
