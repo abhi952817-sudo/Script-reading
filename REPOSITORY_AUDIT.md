@@ -313,3 +313,98 @@ Physical-device tests are still pending. CI alone cannot close this matrix.
 - No application feature is declared completed by this report.
 
 **Audit conclusion:** Main is a small offline-first starting point, not yet the approved first-release app. The most appropriate path is selective reuse of the simpler reader/speech/local-storage improvements, retain the POCO-inspired UI proposal, and implement the missing photo/audio-only/Bluetooth remote capabilities as small independent modules. Do not merge the largest unified branch wholesale.
+
+
+---
+
+## 12. Resume checkpoint — single source of truth (2026-12-02)
+
+**Purpose:** Resume the approved first-release work in a new chat without relying on chat history. This section is the current execution plan; earlier audit findings remain evidence, not permission to merge or change code.
+
+### Current verified state
+- Repository: `abhi952817-sudo/Script-reading`; working target is `main`; Flutter app is under `voice_reader_camera/`.
+- The repository currently exposes the same 14 branch names listed in Section 4.
+- `REPOSITORY_AUDIT.md` is the central audit/decision/checkpoint document.
+- This update changes documentation only. It does not implement a feature, merge a branch, close PR #6, or declare the app release-ready.
+- Main source was not executed in this audit; no fresh analyze/test/APK/device run is claimed.
+
+### Locked product boundary
+First release remains offline-first and local-only. Include camera front/back flip, photo, video with mic, audio-only, reader-only mode, manual/fixed-speed/voice-follow scroll, Hindi-first voice-follow, TXT import, local scripts and recordings, playback/delete/share/export, Bluetooth HID remote, compact camera/settings/filter UI. PDF/Word import only after a parser is selected and tested. Effects count as saved-media effects only when the saved output is genuinely processed. No login, cloud, subscription, AI generation/editing/cloning, advanced editor, captions, auto-reels, livestream, dual camera or matched-clip pipeline in MVP.
+
+### Ordered implementation and audit plan
+1. **Baseline freeze and focused source map**
+   - Re-fetch current `main` head and this document before every new work session.
+   - Confirm exact current source paths and compare only the candidate files being considered; do not infer paths from branch names or old commit counts.
+   - Preserve current main behavior until a candidate patch has been reviewed.
+
+2. **Reader modes — first candidate set**
+   - Review `feat/universal-reading-modes` for reader-only and fixed-speed mode.
+   - Cross-check overlapping work in `fix/phase-2-script-rendering`.
+   - Select one implementation per responsibility; reject duplicate controllers, duplicate screen flows and conflicting settings models.
+   - Keep manual, fixed-speed and voice-follow as modes of one reader/session model where practical.
+
+3. **Hindi speech and POCO/HyperOS reliability**
+   - Review `fix/phase-1-voice-speech` for speech/locale/recognition and local persistence changes.
+   - Review `fix/poco-hyperos2-speech-controls` for device-specific control fixes.
+   - Validate offline-pack missing/present states, Hindi/English selection, partial/final recognition, pauses, repeated words, noise, app lifecycle and device-specific behavior.
+   - Do not promise offline Hindi recognition on every Android device.
+
+4. **Local recording reliability**
+   - Compare main recording persistence against the defensive file-store approach in `feature/unified-reading-recording-modes`.
+   - Reuse only the small, independently reviewable integrity improvements (non-empty source, temporary/partial destination, byte-length verification, safe final rename, interruption handling).
+   - Exclude native Camera2, dual-camera, matched clips and muxer/encoder stack from MVP.
+
+5. **Missing capture features**
+   - Implement photo capture as a separate, testable path.
+   - Implement audio-only recording as a separate path with permission, lifecycle and local-file integrity handling.
+   - Verify orientation, output dimensions, microphone behavior, interruption recovery, storage-full and share/export.
+   - Keep front/back camera switching as one clear action.
+
+6. **Bluetooth remote**
+   - First test standard already-paired Bluetooth HID keyboard/page-turner key events; do not start with a custom BLE scanner/pairing stack.
+   - Add one centralized key-to-action mapper and an on-screen fallback.
+   - Verify key codes on actual target remotes; avoid binding destructive actions to ambiguous keys.
+   - Request Bluetooth permissions only if the selected implementation actually requires scanning/pairing.
+
+7. **UI, icons and settings**
+   - Use `feature/poco-camera-settings` as a visual reference, not as proof of implemented camera functionality.
+   - Review `feat/professional-tabler-icons` / draft PR #6 and `feat/complete-app-icons-launcher` only for small, useful accessibility/correctness fixes.
+   - Enforce minimal icon count, visible labels for ambiguous actions, touch targets, responsive portrait/landscape and accessible state announcements.
+   - Keep preview-only filters clearly labelled; implement saved-media filters only if the capture/export pipeline can reliably apply them.
+
+8. **Import formats**
+   - Keep TXT as the supported first-release import format.
+   - Add PDF/DOC/DOCX only after selecting a parser, checking license/size/platform support, and adding real fixture tests for Hindi/English text, formatting, empty/corrupt files and large documents.
+
+9. **Validation after each selected change**
+   - Run formatter, Flutter analyze, unit tests and Android ARM64 release build.
+   - Add targeted unit/widget tests for each new module.
+   - Then perform physical-device checks for camera/photo/video/audio, Hindi speech, Bluetooth HID, lifecycle, storage, sharing, TalkBack and POCO/HyperOS.
+   - CI success is necessary but not sufficient; do not mark physical behavior complete without device evidence.
+
+10. **Integration discipline**
+   - Integrate one bounded change set at a time, with a reviewable diff and a verified test result.
+   - Before merge, compare against current main, check duplicate services/screens/dependencies and inspect the final PR diff.
+   - Do not merge the largest branch wholesale; do not delete branches until all unique work is accounted for.
+   - Keep PR #6 draft until its changes are reconciled with the minimal-icon policy and validation is complete.
+
+### Deferred / do-not-start list
+`feature/matched-audio-video-recording` and the dual-camera/native recording parts of `feature/unified-reading-recording-modes` remain out of MVP. Cloud, accounts, subscriptions, AI, advanced editor, livestream, captions, auto-reels and content calendar remain out of scope unless the product owner explicitly changes the scope.
+
+### Open acceptance gates (not yet verified)
+- [ ] Photo capture saved correctly on real device.
+- [ ] Audio-only recording saved and playable.
+- [ ] Manual, fixed-speed and voice-follow reading work independently.
+- [ ] Hindi offline availability is accurately detected/reported on target devices.
+- [ ] Bluetooth HID remote controls mapped actions and reconnects safely.
+- [ ] Recording writes are verified against partial/corrupt output.
+- [ ] Share/export, delete, app restart and low-storage behavior pass.
+- [ ] Preview vs saved-media effects are accurately distinguished.
+- [ ] Portrait/landscape, accessibility and TalkBack checks pass.
+- [ ] PDF/Word support is either tested and implemented or explicitly remains unsupported.
+- [ ] Fresh analyze, unit tests and release APK build pass after final integration.
+- [ ] Physical-device test evidence is recorded.
+
+### Resume rule
+At the start of the next session: read this file first, verify the live `main` head and branch/PR state, then resume at the first unchecked acceptance gate. If the GitHub state differs from this checkpoint, live GitHub state wins and this document must be reconciled before further changes. No feature is considered complete solely because it appears in this plan.
+
