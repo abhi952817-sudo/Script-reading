@@ -780,3 +780,51 @@ At the start of the next session: read this file first, verify the live `main` h
 - No source fix, merge, branch change, PR edit, CI rerun or physical-device test was performed during this branch audit.
 
 **Branch audit status:** all 9 Phase-2-specific changed files reviewed; inherited Phase-1/Universal implementation carried forward from prior audits; exact-head CI passed; no code changed.
+
+
+---
+
+## 21. Branch audit — `fix/poco-hyperos2-speech-controls` (2026-12-02)
+
+**Branch head:** `7aa161ba0e70860c78a8be5b4dac6bcb51b31682`  
+**Current relation:** 10 commits ahead / 10 behind main. Seven changed files: ReaderSettings, LocalAppStorage, SpeechControllerService, TeleprompterCameraScreen, SessionControlBar, SettingsFilterSheet and Android bootstrap. Compared with `fix/phase-1-voice-speech`, this branch is 3 commits ahead but 173 behind; its only unique diff from Phase 1 is the older SettingsFilterSheet and Android bootstrap script.  
+**PR:** #2 closed on 2026-11-29, not merged. PR body explicitly says it was superseded by PR #3.  
+**Exact-head checks:** no check runs or combined status were returned for current head `7aa161b...`. Do not treat the older PR head `3b46d68...` as current branch verification.
+
+### What it introduced
+
+- Adds opt-in `allowNetworkRecognition`, default false, and persists the setting locally.
+- Adds Hindi-labelled bottom control actions with a wrapping layout.
+- Adds a camera/speech settings sheet with Hindi/English locale choice, front-camera toggle and filter presets.
+- Adds an Android launcher icon generator and compileSdk 36/minSdk 24 patch to the destructive bootstrap script.
+- Adds a screen-level lifecycle queue for background/resume operations and stops active recording when the app backgrounds.
+
+### Confirmed defects, risks and remaining gaps
+
+1. **Interim speech results are treated as final:** `TeleprompterCameraScreen` discards the `isFinal` argument and calls `onSpeechTranscript(text)` with its default final behavior. Cumulative partial results can repeatedly advance the confirmed cursor and duplicate matched-word logs. Phase 1 fixes this by forwarding `isFinal` and using partial matching only for preview.
+2. **Speech service is not serialized:** it uses instance-level SpeechToText state with no shared singleton initialization, request generation or start/stop operation queue. Rapid start/stop, route changes and delayed provider callbacks can race. Phase 1 contains the stronger process-wide serialized implementation.
+3. **Initialization exceptions escape the service:** `startListening` awaits `initialize()` before entering its try/catch. A plugin initialization exception can escape the screen handler instead of becoming a user-visible status.
+4. **Locale support is not resolved:** the service passes the selected locale directly to the provider. It does not inspect installed locale support, select a same-language regional variant or handle the Android difference between on-device locale enumeration and network locale support. Phase 1 adds `SpeechLocaleResolver`.
+5. **Speech restart is weakly bounded:** the screen restarts after a `done` status after a fixed 250 ms, without generation control, recoverable/fatal error classification or retry budget. Phase 1 improves session status handling, but still needs bounded retry/backoff as noted in section 19.
+6. **Status text is contradictory:** the start status always says “Starting offline voice recognition...” even when network recognition is enabled; errors/restart status name Google Speech Services. The settings copy claims network is used only if on-device recognition is unavailable, which the `onDevice: false` option does not guarantee.
+7. **Camera is initialized with audio enabled before explicit microphone consent:** `CameraRecorderService.initCamera` creates `CameraController(enableAudio: true)`; the screen requests only camera permission during preview initialization and asks for microphone permission later when recording starts. Depending on Android/plugin behavior, this can make preview initialization depend on microphone permission before the user asks to record. Universal/Phase 1 separates silent preview from audio-enabled recording.
+8. **Camera service operations are not serialized:** the screen queues lifecycle pause/resume, but camera switch and record start/stop call the service directly. Overlapping operations can race.
+9. **Camera selection silently falls back:** unavailable requested front/back lens falls back to `cameras.first` without reporting the actual selected lens; persisted preference can disagree with preview.
+10. **Camera initialization has no visible loading state:** `_cameraInitializing` is used as a guard but is not passed into `CameraBackgroundView`; users only see the generic unavailable placeholder while initialization is pending.
+11. **TXT import does not refresh the editor:** `loadScriptFromPath` updates session tokens but `_pasteController.text` is not synchronized afterward. The reader and editor can display different scripts.
+12. **Recording persistence is weaker than the later file store:** recording is copied directly to its final Documents path with no `.partial` staging, byte-length verification, collision suffix or crash recovery. The later `RecordingFileStore` is safer.
+13. **Saved-video filters are absent:** camera filters are preview-side only; the recorder has no post-capture Media3 export. The approved requirement for filters baked into saved media is not met.
+14. **Settings are not sanitized:** numeric values and locale strings are loaded directly from SharedPreferences; corrupted/out-of-range values can conflict with slider bounds. The later ReaderSettings.sanitized implementation is stronger.
+15. **Settings sheet lacks the later safe-area/keyboard treatment:** the older sheet is scrollable but its caller does not use a scroll-controlled bottom sheet and it does not account for view insets. It can be cramped on short screens/with the keyboard open.
+16. **No test files changed:** there are no targeted tests for speech partial/final behavior, locale support, rapid start/stop, camera permissions, lifecycle, recording persistence or UI.
+17. **Feature scope is incomplete:** no separate Simple Reading or Voice Reading modes, no Bluetooth remote, photo capture, audio-only recording, PDF/Word import or multi-script library. The app still opens directly into camera mode.
+18. **Bootstrap is destructive:** it removes and regenerates the Android host and includes a reflective Gradle compileSdk patch. The script must not be run over hand-maintained native Android changes without preserving them.
+
+### Final disposition
+
+- Keep this branch closed/unmerged. PR #2 is explicitly superseded by PR #3; no unique app behavior from this branch should be selected over the more complete Phase 1/Universal implementation.
+- Prefer Phase 1's shared speech singleton, locale resolver, final/interim matching and tests; prefer Universal's audio-disabled preview + explicit audio-enabled recording, verified RecordingFileStore and Media3 filter export.
+- The branch's unique SettingsFilterSheet and bootstrap versions are older/less complete than Phase 1's versions. Do not cherry-pick them.
+- No source fix, merge, PR edit, CI rerun or device test was performed during this audit.
+
+**Branch audit status:** all 7 changed files reviewed; PR closed/unmerged and superseded; no exact-head CI evidence; no code changed.
