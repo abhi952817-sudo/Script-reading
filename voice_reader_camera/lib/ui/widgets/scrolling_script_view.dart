@@ -327,7 +327,9 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     if (widget.settings.focusLineMode &&
         (oldWidget.currentIndex != widget.currentIndex ||
             oldWidget.settings.focusLineMode != widget.settings.focusLineMode ||
-            oldWidget.settings.focusWordCount != widget.settings.focusWordCount)) {
+            oldWidget.settings.focusWordCount != widget.settings.focusWordCount ||
+            oldWidget.settings.focusAnchorPosition !=
+                widget.settings.focusAnchorPosition)) {
       _lastRevealedFocusBlock = null;
     }
   }
