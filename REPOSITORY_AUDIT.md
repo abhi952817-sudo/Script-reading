@@ -408,3 +408,44 @@ First release remains offline-first and local-only. Include camera front/back fl
 ### Resume rule
 At the start of the next session: read this file first, verify the live `main` head and branch/PR state, then resume at the first unchecked acceptance gate. If the GitHub state differs from this checkpoint, live GitHub state wins and this document must be reconciled before further changes. No feature is considered complete solely because it appears in this plan.
 
+
+
+---
+
+## 13. Focused source comparison — reader modes and script rendering (2026-12-02)
+
+**Compared refs:** current `main` at `e84b2ce96f0f8442448650c8d3973c186ce336b8`, `feat/universal-reading-modes` at `a6f41c3ea5c029da54fe699b09f01f69a10e1ab8`, and `fix/phase-2-script-rendering` at `2c404cf963ee470e0cf2e731da8943a4c33c128b`.
+
+### Confirmed file-level gaps and candidates
+
+| Responsibility | Main file | Candidate branch/file | Finding |
+|---|---|---|---|
+| Reading settings | `lib/models/reader_settings.dart` | Both candidate branches, same path | Main lacks fixed-speed/auto-scroll and focus-line settings. Universal adds `autoScrollSpeed`, `autoScrollEnabled`, `focusLineMode`, and sanitization. Phase 2 adds `FocusContentMode` and retains those settings. |
+| Settings persistence | `lib/services/local_app_storage.dart` | Both candidate branches, same path | Main does not persist auto-scroll/focus settings. Candidate branches add keys; Phase 2 also persists focus-content mode. This must be migrated as a backward-compatible extension of existing SharedPreferences keys. |
+| Reader session | `lib/controllers/reader_session_controller.dart` | Both candidate branches, same path | Main has one cursor. Candidates separate confirmed speech cursor from display cursor, protect notifications after dispose, reset display state on script changes, and expose interim transcript preview. These changes affect voice matching semantics and require regression tests before reuse. |
+| Reading-only screen | No equivalent on main | `feat/universal-reading-modes` and `fix/phase-2-script-rendering`: `lib/ui/screens/simple_reading_screen.dart` | Provides a no-camera/no-microphone screen, TXT import, paste/load, manual reading, speed control and timed scrolling. The screen is identical at the fetched branch heads; do not implement twice. |
+| Mode selection | Main launches `TeleprompterCameraScreen` directly from `lib/main.dart` | Universal/Phase 2: `lib/main.dart` + `lib/ui/screens/home_screen.dart` | Candidate adds a three-entry mode chooser for Simple Reading, Voice Reading and Camera Recording. This is a user-visible navigation change and should be reviewed as one bounded UI change. |
+| Paragraph preservation | `lib/models/script_token.dart`, `lib/services/script_loader_service.dart` | `fix/phase-2-script-rendering`, same paths | Main token model discards newline structure. Phase 2 adds `lineBreaksBefore` and parses CRLF/LF/CR while retaining word order. Unit tests cover blank lines, Windows newlines, tabs/spaces and leading whitespace. |
+| Responsive focus rendering | `lib/ui/widgets/scrolling_script_view.dart` | `fix/phase-2-script-rendering`, same path | Phase 2 adds focus content modes (automatic/one word/two words/one line/three lines/paragraph), chunked rendering, text-scaling-aware layout cache and paragraph spacing. Widget tests cover all focus modes at small/large font and system text scales. |
+
+### Review conclusions (source inspection only)
+
+1. **Do not cherry-pick the universal and phase-2 versions independently as whole features.** The phase-2 branch contains the reading-mode work and extends it with paragraph-aware rendering/focus modes. Treat it as the primary candidate for the reader/rendering review; compare individual files and dependencies against main before selecting anything.
+2. **The first-release fit is good but not yet merge-ready.** Reading-only mode, fixed-speed scrolling and preserved paragraph breaks match the approved scope. The six focus layouts may be more options than the MVP needs; keep the simplest useful choices and avoid a crowded settings sheet.
+3. **Auto-scroll behavior needs correction/decision before adoption.** Candidate settings default `autoScrollEnabled` to true, and `SimpleReadingScreen._restore()` starts scrolling automatically after restoring a saved script. This may surprise users on reopening. Decide whether the setting means “auto-scroll available/enabled” or “automatically start on launch”; prefer an explicit Play action after restore.
+4. **Timer-based scrolling needs device/interaction validation.** Candidate screen uses a periodic timer and `ScrollController.jumpTo` for continuous mode, and a token-index timer in focus mode. Test smoothness, speed calibration, user drag/manual scroll interaction, reaching the end, pause/resume, settings changes, background/resume and long scripts.
+5. **Controller semantics need regression coverage.** Interim speech results update the displayed preview while confirmed cursor/logs advance only on final results. This is a useful protection against recognition corrections, but must be tested for repeated/cumulative partial results, skipped words, no-match results, final empty results and recording logs.
+6. **Backward compatibility is required.** Existing users' script and settings keys must remain readable. Missing new keys should receive safe defaults; invalid persisted numbers/locales must be sanitized. No destructive preference reset is acceptable.
+7. **Network speech toggle remains off by default.** Preserve the approved local/offline-first behavior; do not silently enable network recognition while reusing the voice screen.
+8. **No tests were run in this comparison.** The candidate tests were read, not executed. This is source-level review, not runtime or device validation.
+
+### Exact next review tasks
+
+- [ ] Finish reviewing the remaining reader-mode screen controls and lifecycle paths, including play/pause, manual scroll, speed adjustments and disposal.
+- [ ] Review Phase 2's complete `ScrollingScriptView` implementation for long-script performance, text direction, scaling, chunk boundary behavior and paragraph grouping.
+- [ ] Compare Phase 2's voice screen and speech service against main, preserving network recognition opt-in and existing camera recording behavior.
+- [ ] Review settings-sheet wording and reduce focus-mode options to the approved MVP set.
+- [ ] Produce a bounded per-file adoption list (keep/change/reject) before creating any implementation branch or changing source.
+- [ ] After the user approves implementation, integrate one responsibility at a time and run formatter, analyze, unit/widget tests and Android build.
+
+**Current status:** focused comparison has identified the candidate file map and risks. No application source, dependency, workflow or branch was changed; no merge or test execution occurred.
