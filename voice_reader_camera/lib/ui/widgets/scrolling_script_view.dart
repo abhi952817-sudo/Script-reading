@@ -77,6 +77,8 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   double? _cachedFontSize;
   double? _cachedScaledFontSize;
   double? _cachedViewportHeight;
+  double? _cachedSafeTopInset;
+  double? _cachedSafeBottomInset;
   TextDirection? _cachedTextDirection;
   int? _cachedFocusWordCount;
   ReaderFontWeight? _cachedFontWeight;
@@ -554,8 +556,13 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     // Re-anchor the active block after a viewport-height change (rotation,
     // split-screen resize, or an accessibility/window-size change). Width
     // changes already invalidate the measured line layout below.
-    if (_cachedViewportHeight != constraints.maxHeight) {
+    final safePadding = MediaQuery.paddingOf(context);
+    if (_cachedViewportHeight != constraints.maxHeight ||
+        _cachedSafeTopInset != safePadding.top ||
+        _cachedSafeBottomInset != safePadding.bottom) {
       _cachedViewportHeight = constraints.maxHeight;
+      _cachedSafeTopInset = safePadding.top;
+      _cachedSafeBottomInset = safePadding.bottom;
       _lastRevealedFocusBlock = null;
     }
 
