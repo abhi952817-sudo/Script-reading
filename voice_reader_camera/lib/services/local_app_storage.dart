@@ -49,6 +49,15 @@ class LocalAppStorage {
     };
     final focusWordCount =
         await _preferences.getInt(_focusWordCountKey) ?? migratedWordCount;
+    final storedFocusAnchorPosition =
+        await _preferences.getDouble(_focusAnchorPositionKey);
+    final storedFocusAnchorAuto =
+        await _preferences.getBool(_focusAnchorAutoKey);
+    // Before automatic positioning existed, 0.42 was the default. Preserve
+    // any non-default legacy position as a manual user choice during upgrade.
+    final migratedFocusAnchorAuto = storedFocusAnchorAuto ??
+        (storedFocusAnchorPosition == null ||
+            (storedFocusAnchorPosition - 0.42).abs() < 0.0001);
     final recordingModeIndex = await _preferences.getInt(_matchedRecordingModeKey) ?? 0;
     final safeRecordingModeIndex = recordingModeIndex
         .clamp(0, MatchedRecordingMode.values.length - 1).toInt();
@@ -82,8 +91,8 @@ class LocalAppStorage {
       filterPreset: CameraFilterPreset.values[safeFilterIndex],
       focusContentMode: legacyFocusMode,
       focusWordCount: focusWordCount,
-      focusAnchorPosition: await _preferences.getDouble(_focusAnchorPositionKey) ?? 0.5,
-      focusAnchorAuto: await _preferences.getBool(_focusAnchorAutoKey) ?? true,
+      focusAnchorPosition: storedFocusAnchorPosition ?? 0.5,
+      focusAnchorAuto: migratedFocusAnchorAuto,
       matchedRecordingMode: MatchedRecordingMode.values[safeRecordingModeIndex],
       progressionMode: ReaderProgressionMode.values[safeProgressionModeIndex],
       preRollSeconds: await _preferences.getInt(_preRollSecondsKey) ?? 3,
