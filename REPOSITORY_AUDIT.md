@@ -619,3 +619,64 @@ At the start of the next session: read this file first, verify the live `main` h
 - No source fix, merge, PR edit, CI rerun or device test was performed during this branch audit.
 
 **Branch audit status:** all nine changed files reviewed; source-level findings recorded; PR remains draft; device/accessibility certification pending.
+
+
+---
+
+## 18. Branch audit — `feat/universal-reading-modes` (2026-12-02)
+
+**Branch head:** `a6f41c3ea5c029da54fe699b09f01f69a10e1ab8`  
+**Current relation:** 144 branch commits ahead of main; main has 7 audit-only commits since the shared source baseline. The 28 changed files cover the app README, Android manifest, session controller, main/home navigation, settings model/storage, camera/recording/speech/matching services, three reading screens, shared UI widgets, six test files and the Android bootstrap/native bridge generator.  
+**PR:** #4, open and not merged.  
+**Exact-head CI:** GitHub Actions run `46333569679` completed successfully on exact head `a6f41c3...` (Analyze, unit tests, ARM64 APK and artifact upload per workflow). No physical-device certification is established.
+
+### Confirmed strengths and reusable implementation
+
+- Adds three separate routes: Simple Reading, Voice Reading and Camera Recording. Simple Reading does not initialize camera or microphone; Voice Reading requests microphone only after the user starts; Camera Recording requests camera on entry and microphone only when voice/recording starts.
+- Uses one shared session/settings/storage model; keeps interim speech matches as a display preview and advances confirmed position/logs only for final recognition results.
+- Adds Hindi/English matching tests and logs only actual matched token indices rather than every skipped token.
+- Adds persisted fixed-speed auto-scroll and Focus Line settings, with sanitized locale/numeric settings and backward-compatible defaults for older preference keys.
+- Adds service-level serialized camera operations; video recording reinitializes the camera with audio only after microphone permission is granted, then restores a silent preview after stop.
+- Adds `RecordingFileStore`: cache recording copy is written to a `.partial` file, checked for byte-length equality, renamed into app-private Documents/recordings, and only then is the temporary source deleted.
+- Adds canonical-path/symlink-aware recording deletion and asynchronous file metadata sorting. This is materially safer than the old string-prefix delete check and synchronous stat sort.
+- Adds AndroidX Media3 post-capture filter export for Vivid/Warm/Cool/Mono, keeps the original until export succeeds, falls back to the original on failure, and reports a filter warning.
+- Adds a top-level `.processing` area for in-progress filtered outputs so incomplete exports are not listed as finished videos; library refresh attempts recovery of an interrupted original/filtered file swap.
+- Adds camera preview sizing that preserves sensor aspect ratio instead of forcing `BoxFit.cover`.
+- Android manifest marks camera/microphone hardware optional and disables OS backup. README documents local-only storage and the destructive Android bootstrap behavior.
+- Saved-recording playback uses a controller listener so progress/time update during playback.
+- Existing test additions cover controller final/interim behavior, settings sanitization, file-copy verification/collision handling, recording deletion containment/traversal/symlink rejection, interrupted filter-swap recovery, MethodChannel arguments/error propagation and Hindi/English matcher cases.
+
+### Confirmed defects, risks and remaining gaps
+
+1. **Long-script rendering is not virtualized in normal mode:** `ScrollingScriptView` creates a widget and GlobalKey for every word in a `Wrap`. Large scripts can create high layout/memory cost. Focus mode uses `ListView.builder`, but still allocates a GlobalKey for every line. Phase 2's chunked renderer is the stronger candidate for long scripts.
+2. **Focus Line ignores system text scaling and text direction:** its `TextPainter` uses hard-coded LTR and does not use `MediaQuery.textScaler`. Cache keys only include token identity, width and app font size. A system font-scale or text-direction change can leave line measurements stale. `fix/phase-2-script-rendering` adds TextScaler/textDirection-aware measurement and cache invalidation.
+3. **Focus Line keys/reveal can remain stale after script replacement:** `_lastRevealedFocusLine` resets only when line-key count changes. If a new script has the same number of lines and starts at the same line index, the view may not reveal/center the new current line. The non-focus word reveal has a similar edge when tokens change but currentIndex stays the same.
+4. **Paragraph breaks are lost in this branch's token model:** `ScriptToken` does not preserve explicit line-break counts here. Phase 2 adds `lineBreaksBefore` and tests CRLF/LF/CR, blank lines and whitespace preservation. Prefer the Phase 2 implementation for final script fidelity after reviewing its exact code.
+5. **Fade-opacity sanitization and UI bounds disagree:** `ReaderSettings.sanitized()` allows `readFadeOpacity` up to 1.0, while the settings slider only supports 0.0–0.6. A stored value above 0.6 is displayed/clamped differently from the underlying setting. Align the model and control bounds.
+6. **Auto-scroll starts automatically after restore:** `autoScrollEnabled` defaults true and `SimpleReadingScreen._restore()` immediately starts scrolling when a saved script exists. The switch is labelled “Auto-scroll by default”, but this behavior can surprise users on reopening. Prefer restoring the script stationary and requiring Play unless the user explicitly requests auto-start.
+7. **Camera lens fallback can silently select the wrong camera:** `CameraRecorderService.initCamera` falls back to `cameras.first` if the requested front/back direction is absent, while persisted `isFrontCamera` remains unchanged. Report unavailable lens or persist the actual selected lens rather than silently showing a mismatched state.
+8. **Camera selection persists before success:** the app-bar and settings paths call `updateSettings` before `initCamera` completes. If initialization fails, saved `isFrontCamera` may disagree with the active lens. Adopt the success-first/rollback pattern only after verifying it on the current candidate.
+9. **Script-import error message can be false:** `ReaderSessionController.loadScriptFromPath` catches both file-read and local-save failures in one catch and reports “Could not read selected file” even when reading succeeded and only persistence failed.
+10. **Script-save confirmation can be false:** `TeleprompterCameraScreen._saveCurrentScript` shows a success snackbar after `loadScriptFromText`, but that controller catches persistence errors internally. Show success only after a confirmed local write.
+11. **Network speech mode needs precise wording:** network recognition defaults off and is explicit opt-in, which is correct. With opt-in, the service passes `onDevice: false`; provider behavior is not guaranteed to mean “use network only if local recognition is unavailable”. Keep privacy copy provider-neutral and do not promise a fallback-only policy.
+12. **Provider-specific error text:** speech service and restart status mention Google Speech Services. Replace with provider-neutral guidance where possible.
+13. **Orphaned temporary storage can accumulate:** library recovery handles top-level `*.original.tmp`, but does not clean abandoned `.partial` copies or files left under `.processing/` after process death. Add age/ownership-safe cleanup and tests so interrupted exports do not consume storage indefinitely.
+14. **Post-rename verification failure can leave a bad final file:** `RecordingFileStore.persistRecording` throws if the renamed final file's byte length differs, but its catch only deletes the `.partial` path. If that rare verification fails after rename, the final destination may remain visible in the library. Delete/quarantine the final path on verification failure.
+15. **Camera fallback/device coverage:** front/back availability, permission denial, repeated start/stop, lifecycle interruption, audio initialization, filter export, low storage, codecs, orientation, audio preservation, output size/time and thermal load all still require physical Android testing.
+16. **Speech matching remains heuristic:** prefix matching/look-ahead can still false-match similar words or behave unexpectedly with repeated words, pauses, corrections and code-switching. Existing tests are useful but do not cover all provider behaviors.
+17. **UI/localization and theme are incomplete:** labels are primarily English with a few Hindi controls; there is no EN/HI app-language switch or light theme. The user-approved light/dark and language selection requirements remain open.
+18. **Feature scope gaps:** no Bluetooth HID remote, photo capture, audio-only recording, PDF/Word import, multi-script local library or separate camera-free audio recording workflow is added. Storage still keeps only one `last_script_text` value.
+19. **Native bridge is embedded in bootstrap:** the Kotlin Media3 MethodChannel implementation is generated from a large Python heredoc inside `tool/bootstrap_android.sh`, rather than maintained as a checked-in Kotlin source file. This is buildable but harder to review, test and maintain; native bridge unit/instrumentation tests are absent.
+20. **Bootstrap replaces the Android host:** `rm -rf android` followed by `flutter create` deletes hand-maintained generated-host changes. README warns about this; retain the warning and do not run locally without preserving any native customizations.
+21. **No iOS host/export implementation:** Media3 bridge is Android-only; no complete iOS project or equivalent filter exporter is included. Treat iOS as a separate future platform stream.
+22. **No screen-level tests:** current added tests are unit/service tests; they do not cover all three home routes, permission boundaries, Focus Line layout, timer interactions, camera preview, speech status, toolbar layout or TalkBack.
+
+### Branch comparison and selection guidance
+
+- `feat/universal-reading-modes` is the broadest useful three-mode feature base, but it should not be merged wholesale.
+- `fix/phase-2-script-rendering` is the stronger candidate for paragraph-aware script rendering, Focus Line sizing and chunked long-script handling. Compare its exact files against this branch and keep one final implementation, not duplicate versions.
+- The camera recording service, verified recording file store, secure recording library deletion and Media3 export are valuable reusable components from this branch; validate their recovery/cleanup edge cases before adoption.
+- Keep voice/network recognition opt-in and camera/microphone permissions feature-gated.
+- Keep all branches and PRs intact until the final branch matrix and implementation selection are complete.
+
+**Branch audit status:** all 28 changed files inventoried; all changed Dart services/screens/widgets, tests, manifest, bootstrap/native bridge and README reviewed; source-level findings recorded; exact-head CI passed; no code fix, merge, PR edit, CI rerun or physical-device test performed.
