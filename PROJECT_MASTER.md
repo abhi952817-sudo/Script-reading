@@ -56,3 +56,13 @@ Implement and validate POCO-style camera controls and a responsive, accessible t
 8. Add tests for settings persistence, capability fallbacks, layout overflow and orientation behavior where testable.
 9. Run Flutter analyze, unit tests and ARM64 release APK workflow; inspect artifact and report exact commit/run.
 10. User tests the APK on POCO M6 5G / Android 15 / HyperOS 2; record results before any main merge.
+
+
+## Full camera UI design proposal (2026-12-02)
+- Added visual design board: `design/camera-ui/full-camera-ui-design.svg` (commit `378251a04b0b3108c00dc06008ea284eee800def`).
+- Screen inventory in the board: (1) main camera preview, (2) expandable quick-settings tray, (3) settings/filter menu, (4) color-grading adjustments, (5) video recording with active filter, (6) gallery/playback, and (7) landscape/responsive layout. The board also illustrates the close-panel state and optional beauty/effects area.
+- Interaction hierarchy: small top chevron opens/closes the compact quick tray; the tray contains frequent controls (Flash, Aspect Ratio, Gridlines, Timer) and a Settings/More entry. The Settings/More entry opens deeper controls, including Color Filters and Color Grading. The reverse chevron closes the tray.
+- Color grading is the primary effects feature; Beauty/face-retouch is optional, not required. Provide preset filters (e.g. Original, Vivid, Warm, Cool, B&W, Retro) plus intensity and adjustment controls. Presets must be usable for both Photo and Video, subject to implementation support.
+- Advanced settings are grouped separately: resolution, frame rate, aspect ratio, encoder, anti-banding, stabilization, focus and other device-supported options. Never promise an option unless camera/plugin/native APIs expose it on the device.
+- Visual board is a design proposal, not implementation. No camera code, filter engine, recording pipeline, or device testing has been changed/performed by this design commit.
+- Next: review/refine this screen inventory with the user, then inspect the selected open-source camera architecture and its license before deciding what code can be reused. Implement only after design approval; keep all work on `feature/poco-camera-settings`, not `main`.
