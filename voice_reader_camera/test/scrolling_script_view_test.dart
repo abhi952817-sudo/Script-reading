@@ -186,6 +186,16 @@ void main() {
   });
 
 
+  test('fixed-focus reading lane defaults to the visual center', () {
+    expect(const ReaderSettings().focusAnchorPosition, 0.5);
+    expect(
+      const ReaderSettings(focusAnchorPosition: double.nan)
+          .sanitized()
+          .focusAnchorPosition,
+      0.5,
+    );
+  });
+
   testWidgets('fixed focus mode respects reduced-motion accessibility', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
