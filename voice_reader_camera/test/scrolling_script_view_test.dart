@@ -228,4 +228,17 @@ void main() {
     expect(find.text('यहाँ'), findsOneWidget);
   });
 
+
+  test('custom reading lane positions are preserved and unsafe values are bounded', () {
+    final upper = const ReaderSettings(focusAnchorPosition: 0.2).sanitized();
+    final lower = const ReaderSettings(focusAnchorPosition: 0.75).sanitized();
+    final tooHigh = const ReaderSettings(focusAnchorPosition: 1.0).sanitized();
+    final tooLow = const ReaderSettings(focusAnchorPosition: 0.0).sanitized();
+
+    expect(upper.focusAnchorPosition, 0.2);
+    expect(lower.focusAnchorPosition, 0.75);
+    expect(tooHigh.focusAnchorPosition, 0.8);
+    expect(tooLow.focusAnchorPosition, 0.15);
+  });
+
 }
