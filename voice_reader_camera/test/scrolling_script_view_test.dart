@@ -22,6 +22,8 @@ void main() {
     required FocusContentMode mode,
     required double width,
     double viewportHeight = 600,
+    int focusWordCount = 3,
+    double focusAnchorPosition = 0.5,
   }) {
     return MaterialApp(
       home: MediaQuery(
@@ -40,6 +42,8 @@ void main() {
                 fontSize: fontSize,
                 focusLineMode: true,
                 focusContentMode: mode,
+                focusWordCount: focusWordCount,
+                focusAnchorPosition: focusAnchorPosition,
               ),
             ),
           ),
@@ -268,6 +272,25 @@ void main() {
 
     expect(find.text('आगे'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+
+  testWidgets('supports every focus word count on a narrow high-scale screen', (tester) async {
+    for (var wordCount = 1; wordCount <= 10; wordCount++) {
+      await tester.pumpWidget(
+        buildHarness(
+          fontSize: 42,
+          systemScale: 2,
+          mode: FocusContentMode.automatic,
+          width: 240,
+          viewportHeight: 420,
+          focusWordCount: wordCount,
+          focusAnchorPosition: 0.5,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'focusWordCount=$wordCount');
+    }
   });
 
 }
