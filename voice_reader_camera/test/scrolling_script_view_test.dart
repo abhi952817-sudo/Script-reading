@@ -21,17 +21,18 @@ void main() {
     required double systemScale,
     required FocusContentMode mode,
     required double width,
+    double viewportHeight = 600,
   }) {
     return MaterialApp(
       home: MediaQuery(
         data: MediaQueryData(
-          size: Size(width, 760),
+          size: Size(width, viewportHeight + 160),
           textScaler: TextScaler.linear(systemScale),
         ),
         child: Scaffold(
           body: SizedBox(
             width: width,
-            height: 600,
+            height: viewportHeight,
             child: ScrollingScriptView(
               tokens: sampleTokens,
               currentIndex: 3,
@@ -239,6 +240,34 @@ void main() {
     expect(lower.focusAnchorPosition, 0.75);
     expect(tooHigh.focusAnchorPosition, 0.8);
     expect(tooLow.focusAnchorPosition, 0.15);
+  });
+
+
+  testWidgets('re-anchors the active focus block when viewport height changes', (tester) async {
+    await tester.pumpWidget(
+      buildHarness(
+        fontSize: 24,
+        systemScale: 1,
+        mode: FocusContentMode.automatic,
+        width: 360,
+        viewportHeight: 600,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(
+      buildHarness(
+        fontSize: 24,
+        systemScale: 1,
+        mode: FocusContentMode.automatic,
+        width: 360,
+        viewportHeight: 420,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('आगे'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
 }
