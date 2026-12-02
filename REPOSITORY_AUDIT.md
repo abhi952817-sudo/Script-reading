@@ -563,3 +563,59 @@ At the start of the next session: read this file first, verify the live `main` h
 - Keep CI/device verification separate: historical exact-head CI passed, but current physical camera, microphone, Hindi offline/network behavior, saved-media filter output, launcher rendering, TalkBack and small-screen tests remain pending.
 
 **Branch audit status:** source review of all 10 changed files completed; branch-level defects and inherited gaps classified; no source fix, merge, PR edit, CI rerun or device test performed.
+
+
+---
+
+## 17. Branch audit — `feat/professional-tabler-icons` (2026-12-02)
+
+**Branch head:** `efa209d9603a6b86136dd99269ede9e6c76805da`  
+**Current relation:** 28 branch commits ahead of main; main has 6 audit-only commits since the shared source baseline. Nine changed files: `main.dart`, SavedRecordingsScreen, TeleprompterCameraScreen, new `app_icon.dart`, CameraBackgroundView, ScrollingScriptView, SessionControlBar, SettingsFilterSheet and `pubspec.yaml`.  
+**PR:** #6, open draft, not merged.  
+**Exact-head check evidence:** one GitHub Actions `build` check completed successfully on exact head `efa209d...` (run `46579494814`). This is CI evidence only, not physical-device/TalkBack certification.
+
+### What is useful
+
+- Centralized Tabler glyph mapping in `lib/ui/widgets/app_icon.dart`; shared `AppIcon` and `AppIconButton` provide theme-aware color, 22px glyphs, tooltips and 48x48 minimum icon-button targets.
+- Adds `tabler_icons_plus: ^3.53.0` and `flutter: uses-material-design: true`.
+- Uses visible labels under the five main session actions; retains meaningful tooltips for icon-only actions.
+- Adds semantics to script input/status and tap-to-seek words; slider labels announce actual values.
+- Fixes playback refresh by using `ValueListenableBuilder<VideoPlayerValue>`.
+- Adds distinct camera loading/unavailable states and status icon/color mapping.
+- TXT import now refreshes the editor field after loading; camera settings update only after a successful switch, with a best-effort attempt to restore the previous lens on failure.
+- Adds a scroll-controlled settings sheet and distinct icons for the five filter presets.
+
+### Confirmed defects, design risks and remaining gaps
+
+1. **Per-word hit targets change teleprompter layout:** `ScrollingScriptView` wraps every token in a `ConstrainedBox(minWidth: 48, minHeight: 48)`. This meets a generic touch-target guideline but adds large gaps and forces text wrapping based on button-sized words. It needs real-phone readability review; consider a less intrusive tap-to-seek interaction that does not distort the reading layout.
+2. **Main toolbar can truncate labels:** five equally expanded action columns share one bottom row; visible labels use 10px text and ellipsis. Check narrow devices, larger system text, landscape and localization. Do not claim responsive success from source alone.
+3. **Camera lifecycle serialization is incomplete:** app background/resume goes through `_cameraLifecycleQueue`, but the settings-sheet lens switch calls `_cameraService.initCamera` directly. A switch can overlap queued pause/resume/dispose work. Route all camera lifecycle operations through one queue.
+4. **Camera switch recovery is best-effort only:** on failure, the screen attempts to reinitialize the previous lens, but it does not verify that the previous camera actually became initialized before returning. Add a verified active-lens state and tests for failed initialization/recovery.
+5. **Language dropdown is incomplete:** `SettingsFilterSheet` maps every locale except `en_US` to Hindi and offers only `hi_IN` and `en_US`. An `en_IN` value from the universal/Phase 1 settings path is displayed as Hindi. This conditional mapping is also present in older main code, so classify it as inherited/cross-branch compatibility debt, not an icon-only regression.
+6. **Camera preview still uses `BoxFit.cover`:** this branch retains the crop-prone preview sizing from main; it does not include the aspect-ratio-preserving change from `feat/complete-app-icons-launcher`. Compare both preview implementations before selecting one.
+7. **Filters remain preview-only:** `ColorFiltered` wraps `CameraPreview`; no recording encoder/export path is changed. The saved MP4 does not receive these effects. This remains an explicit product gap.
+8. **Theme is dark-only:** `main.dart` uses `ThemeData.dark` and a purple seed; no light theme/system theme switch is implemented. The requested light/dark support remains pending.
+9. **Localization is absent:** visible labels, status messages, tooltips and settings remain English. No EN/HI app-language switch or localized string catalog is added.
+10. **Camera flip shortcut is absent:** the camera lens remains selected through the settings switch; this branch does not provide the requested single, direct flip-camera action.
+11. **Icon density needs product review:** the settings sheet places an icon beside each setting and each of the five filter chips. The user prefers a compact icon vocabulary; keep only icons that materially improve recognition and avoid decorative repetition.
+12. **In-playback share shortcut is absent:** the new playback app bar has a back action but no share action. Sharing remains available from the recording list; decide whether that is sufficient rather than adding duplicate controls by default.
+13. **No test files changed:** the branch modifies several screens/widgets but adds no widget/accessibility regression tests. The exact-head CI pass is useful but does not prove TalkBack, touch-target geometry, toolbar layout or camera behavior on a handset.
+14. **Exact Tabler dependency is not pinned:** the constraint is `^3.53.0` and the repository tree has no checked-in lockfile in this branch snapshot. Earlier icon audit checked names against published 3.52.0 docs, not the exact resolved 3.53.x package/compiler. Keep exact symbol compilation tied to the successful CI result and recheck after dependency changes.
+15. **No dedicated camera error recovery CTA:** when camera initialization fails, the preview displays unavailable and status text; there is no retry action in the preview state. Resume may retry through lifecycle, but user-initiated recovery is not explicit.
+
+### Findings not to misattribute
+
+- The proportional scroll calculation in `ScrollingScriptView` is retained from main; it does not locate the actual rendered current word. It is a pre-existing teleprompter limitation, not introduced by the Tabler package.
+- The screen still forwards speech transcripts while discarding `isFinal`, as in main. Do not mark this as an icon regression.
+- The branch adds no Bluetooth HID remote, photo capture, audio-only recording, PDF/Word import, multi-script local library or saved-video filter export.
+- The app remains a single camera-reader entry point; it does not add the Simple/Voice/Camera mode chooser from the reading-mode branches.
+
+### Recommended disposition
+
+- Keep PR #6 draft and unmerged. It is the strongest centralized icon/accessibility implementation, but the icon system should be selected only after comparing it against PR #3 and the active camera-settings branch.
+- Reuse `AppIcon`/tooltip/touch-target patterns where useful, but simplify the settings/filter icon count and validate per-word hit targets against actual teleprompter readability.
+- Resolve camera lifecycle serialization and active-lens state independently from icon styling.
+- Preserve the exact-head CI success as evidence; do not treat it as physical-device, TalkBack, localization or runtime proof.
+- No source fix, merge, PR edit, CI rerun or device test was performed during this branch audit.
+
+**Branch audit status:** all nine changed files reviewed; source-level findings recorded; PR remains draft; device/accessibility certification pending.
