@@ -24,12 +24,15 @@ void main() {
     double viewportHeight = 600,
     int focusWordCount = 3,
     double focusAnchorPosition = 0.5,
+    double topSafeInset = 0,
+    double bottomSafeInset = 0,
   }) {
     return MaterialApp(
       home: MediaQuery(
         data: MediaQueryData(
           size: Size(width, viewportHeight + 160),
           textScaler: TextScaler.linear(systemScale),
+          padding: EdgeInsets.only(top: topSafeInset, bottom: bottomSafeInset),
         ),
         child: Scaffold(
           body: SizedBox(
@@ -292,6 +295,36 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'focusWordCount=$wordCount');
     }
+  });
+
+
+  testWidgets('recalculates the automatic lane when system safe-area insets change', (tester) async {
+    await tester.pumpWidget(
+      buildHarness(
+        fontSize: 24,
+        systemScale: 1,
+        mode: FocusContentMode.automatic,
+        width: 360,
+        viewportHeight: 600,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(
+      buildHarness(
+        fontSize: 24,
+        systemScale: 1,
+        mode: FocusContentMode.automatic,
+        width: 360,
+        viewportHeight: 600,
+        topSafeInset: 36,
+        bottomSafeInset: 18,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('आगे'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
 }
