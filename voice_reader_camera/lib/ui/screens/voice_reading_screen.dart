@@ -25,6 +25,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
   final SpeechControllerService _speech = SpeechControllerService();
   final TextEditingController _editor = TextEditingController();
   bool _restarting = false;
+  int _providerFailureStreak = 0;
   Timer? _scriptEditDebounce;
 
   @override
@@ -92,9 +93,27 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
     final started = await _speech.startListening(
       localeId: _session.settings.localeId,
       allowNetworkRecognition: _session.settings.allowNetworkRecognition,
-      onResult: (text, isFinal) =>
-          _session.onSpeechTranscript(text, isFinal: isFinal),
+      onResult: (text, isFinal) {
+        if (text.trim().isNotEmpty) _providerFailureStreak = 0;
+        _session.onSpeechTranscript(text, isFinal: isFinal);
+      },
       onStatus: (status) {
+        if (SpeechControllerService.isProviderFailure(status)) {
+          _providerFailureStreak++;
+          if (_providerFailureStreak >=
+              SpeechControllerService.maxProviderFailureRetries) {
+            _session.setListeningState(
+              false,
+              status: status +
+                  '. Voice matching paused after repeated provider failures. Check the Android speech service/language pack or change the recognition mode.',
+            );
+            unawaited(_speech.stopListening());
+            return;
+          }
+          if (mounted && _session.isListening) {
+            unawaited(_restart());
+          }
+        }
         if (SpeechControllerService.isSessionCompletedStatus(status) &&
             mounted &&
             _session.isListening) {
@@ -127,8 +146,19 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
     if (_restarting || !mounted || !_session.isListening) return;
     _restarting = true;
     try {
-      await Future<void>.delayed(const Duration(milliseconds: 250));
-      if (mounted && _session.isListening) await _listen();
+      final delayMs = _providerFailureStreak == 0
+          ? 250
+          : 500 * _providerFailureStreak;
+      await Future<void>.delayed(Duration(milliseconds: delayMs));
+      if (mounted &&
+          _session.isListening &&
+          _providerFailureStreak <
+              SpeechControllerService.maxProviderFailureRetries) {
+        if (_providerFailureStreak > 0) {
+          await _speech.stopListening();
+        }
+        await _listen();
+      }
     } finally {
       _restarting = false;
     }
@@ -154,6 +184,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
       _session.setStatusMessage('Microphone permission is required');
       return;
     }
+    _providerFailureStreak = 0;
     _session.setListeningState(true, status: 'Starting voice matching…');
     await _listen();
   }
@@ -172,6 +203,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
     }
     await _session.updateSettings(updated);
     if (restartSpeech && mounted) {
+      _providerFailureStreak = 0;
       _session.setListeningState(true, status: 'Restarting voice recognition…');
       await _listen();
     }

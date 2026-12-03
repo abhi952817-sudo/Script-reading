@@ -13,6 +13,8 @@ class SpeechControllerService {
   static int _requestGeneration = 0;
   static Future<void> _operationQueue = Future<void>.value();
   static void Function(String status)? _statusListener;
+  static bool _activeAllowNetworkRecognition = false;
+  static const int maxProviderFailureRetries = 3;
 
   /// The speech_to_text plugin emits 'done' only after final results have
   /// been delivered. 'notListening' can arrive before the final transcript.
@@ -30,7 +32,46 @@ class SpeechControllerService {
     return const {
       'error_no_match',
       'error_speech_timeout',
+      'error_server',
+      'error_network_timeout',
+      'error_busy',
     }.any((code) => message.contains(code));
+  }
+
+  static bool isProviderFailure(String message) {
+    final value = message.toLowerCase();
+    return value.contains('error_server') ||
+        value.contains('server error') ||
+        value.contains('error_network_timeout') ||
+        value.contains('network timeout') ||
+        value.contains('error_busy');
+  }
+
+  static bool shouldRetryProviderFailure(int consecutiveFailures) =>
+      consecutiveFailures > 0 &&
+      consecutiveFailures < maxProviderFailureRetries;
+
+  static String explainError(
+    String errorMessage, {
+    required bool allowNetworkRecognition,
+  }) {
+    final value = errorMessage.trim().toLowerCase();
+    if (value.contains('error_server')) {
+      final guidance = allowNetworkRecognition
+          ? 'Check the internet connection and update the installed speech service.'
+          : 'Check the selected offline language pack and Android speech service. Network fallback is still disabled.';
+      return 'error_server — Android speech service returned a server error. ' + guidance;
+    }
+    if (value.contains('error_network_timeout')) {
+      return 'error_network_timeout — speech recognition timed out. Check connectivity or turn off network recognition.';
+    }
+    if (value.contains('error_busy')) {
+      return 'error_busy — Android speech service is busy. The app will retry a limited number of times.';
+    }
+    if (value.contains('error_no_match') || value.contains('error_speech_timeout')) {
+      return errorMessage + ' — no clear speech was received in this listening window.';
+    }
+    return errorMessage;
   }
 
   Future<T> _serialize<T>(Future<T> Function() operation) {
@@ -54,8 +95,12 @@ class SpeechControllerService {
               errorMessage: error.errorMsg,
               permanent: error.permanent,
             );
+            final details = explainError(
+              error.errorMsg,
+              allowNetworkRecognition: _activeAllowNetworkRecognition,
+            );
             _statusListener?.call(
-              '${recoverable ? 'Speech warning' : 'Speech error'}: ${error.errorMsg}',
+              '${recoverable ? 'Speech warning' : 'Speech error'}: $details',
             );
           },
           onStatus: (status) => _statusListener?.call(status),
@@ -95,6 +140,7 @@ class SpeechControllerService {
     void Function(String status)? onStatus,
   }) async {
     final generation = ++_requestGeneration;
+    _activeAllowNetworkRecognition = allowNetworkRecognition;
     _statusListener = onStatus;
 
     bool ready;

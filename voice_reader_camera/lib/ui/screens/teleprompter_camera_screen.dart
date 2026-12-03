@@ -74,6 +74,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   Offset? _focusIndicator;
   Timer? _focusIndicatorTimer;
   bool _speechRestarting = false;
+  int _speechProviderFailureStreak = 0;
   bool _isFinalizingRecording = false;
   bool _isStartingRecording = false;
   Future<void> _cameraLifecycleQueue = Future<void>.value();
@@ -316,19 +317,33 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       localeId: _sessionController.settings.localeId,
       allowNetworkRecognition:
           _sessionController.settings.allowNetworkRecognition,
-      onResult: (text, isFinal) =>
-          _sessionController.onSpeechTranscript(text, isFinal: isFinal),
+      onResult: (text, isFinal) {
+        if (text.trim().isNotEmpty) _speechProviderFailureStreak = 0;
+        _sessionController.onSpeechTranscript(text, isFinal: isFinal);
+      },
       onStatus: (status) {
-        // Android/iOS speech sessions may end after a pause. Restart only
-        // after the plugin reports completion, not from every final result.
+        if (SpeechControllerService.isProviderFailure(status)) {
+          _speechProviderFailureStreak++;
+          if (_speechProviderFailureStreak >=
+              SpeechControllerService.maxProviderFailureRetries) {
+            _sessionController.setListeningState(
+              false,
+              status: status +
+                  '. Voice matching paused after repeated provider failures. Check the Android speech service/language pack or change the recognition mode.',
+            );
+            unawaited(_speechService.stopListening());
+            return;
+          }
+          if (mounted && _sessionController.isListening) {
+            unawaited(_restartSpeechListening());
+          }
+        }
+
         if (SpeechControllerService.isSessionCompletedStatus(status) &&
             mounted &&
             _sessionController.isListening) {
           unawaited(_restartSpeechListening());
         } else if (mounted && status.startsWith('Speech warning:')) {
-          // A transient no-match/timeout ends only the current recognition
-          // window. Keep the user's session active; the plugin's final 'done'
-          // callback will trigger a serialized restart after results settle.
           _sessionController.setStatusMessage(status);
         } else if (mounted &&
             (status.startsWith('Speech error:') ||
@@ -345,8 +360,19 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     if (_speechRestarting || !mounted || !_sessionController.isListening) return;
     _speechRestarting = true;
     try {
-      await Future<void>.delayed(const Duration(milliseconds: 250));
-      if (!mounted || !_sessionController.isListening) return;
+      final delayMs = _speechProviderFailureStreak == 0
+          ? 250
+          : 500 * _speechProviderFailureStreak;
+      await Future<void>.delayed(Duration(milliseconds: delayMs));
+      if (!mounted ||
+          !_sessionController.isListening ||
+          _speechProviderFailureStreak >=
+              SpeechControllerService.maxProviderFailureRetries) {
+        return;
+      }
+      if (_speechProviderFailureStreak > 0) {
+        await _speechService.stopListening();
+      }
       final started = await _startSpeechListening();
       if (!started && mounted) {
         final previousStatus = _sessionController.statusMessage;
@@ -379,6 +405,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
 
     if (!await _requestMicrophonePermission() || !mounted) return;
+    _speechProviderFailureStreak = 0;
     _sessionController.setListeningState(
       true,
       status: _sessionController.settings.allowNetworkRecognition

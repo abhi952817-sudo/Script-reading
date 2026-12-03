@@ -106,20 +106,61 @@ void main() {
       );
     });
 
-    test('does not automatically retry network and recognizer failures', () {
+    test('allows bounded retry for temporary Android provider failures', () {
       expect(
         SpeechControllerService.isRecoverableError(
           errorMessage: 'error_network_timeout',
           permanent: true,
         ),
-        isFalse,
+        isTrue,
       );
       expect(
         SpeechControllerService.isRecoverableError(
           errorMessage: 'error_busy',
           permanent: true,
         ),
+        isTrue,
+      );
+      expect(
+        SpeechControllerService.isRecoverableError(
+          errorMessage: 'error_server',
+          permanent: true,
+        ),
+        isTrue,
+      );
+      expect(
+        SpeechControllerService.isProviderFailure('Speech warning: error_server'),
+        isTrue,
+      );
+      expect(
+        SpeechControllerService.isProviderFailure('Speech warning: error_no_match'),
         isFalse,
+      );
+      expect(
+        SpeechControllerService.shouldRetryProviderFailure(1),
+        isTrue,
+      );
+      expect(
+        SpeechControllerService.shouldRetryProviderFailure(2),
+        isTrue,
+      );
+      expect(
+        SpeechControllerService.shouldRetryProviderFailure(3),
+        isFalse,
+      );
+      expect(
+        SpeechControllerService.explainError(
+          'error_server',
+          allowNetworkRecognition: false,
+        ),
+        contains('offline language pack'),
+      );
+      expect(
+        SpeechControllerService.explainError(
+          'error_server',
+          allowNetworkRecognition: true,
+        ),
+        contains('internet connection'),
       );
       expect(
         SpeechControllerService.isRecoverableError(
