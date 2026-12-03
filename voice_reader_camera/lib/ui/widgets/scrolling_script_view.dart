@@ -268,7 +268,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
 
   List<_FocusBlock> _createFocusBlocks() {
     final wordsPerLine = widget.settings.focusWordCount.clamp(1, 10);
-    final targetLineCount = widget.settings.focusLineCount.clamp(1, 2);
+    final targetLineCount = widget.settings.focusLineCount.clamp(1, 3);
     final blocks = <_FocusBlock>[];
     var groupLines = <_FocusLine>[];
 
