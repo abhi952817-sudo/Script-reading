@@ -25,6 +25,7 @@ void main() {
     double viewportHeight = 600,
     int focusWordCount = 3,
     int focusLineCount = 1,
+    double lineHeight = 1.6,
     double focusAnchorPosition = 0.5,
     bool focusAnchorAuto = true,
     double topSafeInset = 0,
@@ -47,6 +48,7 @@ void main() {
               currentIndex: currentIndex,
               settings: ReaderSettings(
                 fontSize: fontSize,
+                lineHeight: lineHeight,
                 focusLineMode: true,
                 focusContentMode: mode,
                 focusWordCount: focusWordCount,
@@ -478,6 +480,49 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     }
+  });
+
+
+  testWidgets('re-anchors the active focus block when line spacing changes', (tester) async {
+    await tester.pumpWidget(
+      buildHarness(
+        fontSize: 24,
+        lineHeight: 1.1,
+        systemScale: 1,
+        mode: FocusContentMode.automatic,
+        width: 360,
+        viewportHeight: 600,
+        focusWordCount: 1,
+        currentIndex: 3,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final viewport = tester.getRect(find.byType(Viewport).first);
+    final firstCenter = tester.getCenter(find.text('आगे')).dy;
+    final expectedCenter = viewport.top + viewport.height * 0.5;
+    expect((firstCenter - expectedCenter).abs(), lessThan(30));
+
+    await tester.pumpWidget(
+      buildHarness(
+        fontSize: 24,
+        lineHeight: 2.2,
+        systemScale: 1,
+        mode: FocusContentMode.automatic,
+        width: 360,
+        viewportHeight: 600,
+        focusWordCount: 1,
+        currentIndex: 3,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final updatedViewport = tester.getRect(find.byType(Viewport).first);
+    final updatedCenter = tester.getCenter(find.text('आगे')).dy;
+    final updatedExpectedCenter =
+        updatedViewport.top + updatedViewport.height * 0.5;
+    expect((updatedCenter - updatedExpectedCenter).abs(), lessThan(30));
+    expect(tester.takeException(), isNull);
   });
 
 }

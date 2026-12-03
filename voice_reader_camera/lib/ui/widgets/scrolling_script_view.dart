@@ -341,14 +341,17 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     }
 
     if (widget.settings.focusLineMode &&
-        (oldWidget.currentIndex != widget.currentIndex ||
-            oldWidget.settings.focusLineMode != widget.settings.focusLineMode ||
+        (oldWidget.settings.focusLineMode != widget.settings.focusLineMode ||
             oldWidget.settings.focusWordCount != widget.settings.focusWordCount ||
             oldWidget.settings.focusLineCount != widget.settings.focusLineCount ||
+            oldWidget.settings.lineHeight != widget.settings.lineHeight ||
             oldWidget.settings.focusAnchorPosition !=
                 widget.settings.focusAnchorPosition ||
             oldWidget.settings.focusAnchorAuto !=
                 widget.settings.focusAnchorAuto)) {
+      // Keep the cached focus block while the cursor moves within that block.
+      // The active block index comparison in build() reveals only when the
+      // reader crosses into a different block. Re-anchor when geometry changes.
       _focusBlocks = const [];
       _lastRevealedFocusBlock = null;
     }
