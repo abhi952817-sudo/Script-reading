@@ -259,9 +259,9 @@ void main() {
 
 
   test('focus line count is independent and bounded to one or two lines', () {
-    const oneLine = ReaderSettings(focusLineCount: 1).sanitized();
-    const twoLines = ReaderSettings(focusLineCount: 2).sanitized();
-    const bounded = ReaderSettings(focusLineCount: 5).sanitized();
+    final oneLine = const ReaderSettings(focusLineCount: 1).sanitized();
+    final twoLines = const ReaderSettings(focusLineCount: 2).sanitized();
+    final bounded = const ReaderSettings(focusLineCount: 5).sanitized();
 
     expect(oneLine.focusLineCount, 1);
     expect(twoLines.focusLineCount, 2);
