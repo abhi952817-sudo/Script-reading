@@ -17,6 +17,7 @@ class LocalAppStorage {
   static const _focusLineModeKey = 'focus_line_mode';
   static const _focusContentModeKey = 'focus_content_mode';
   static const _focusWordCountKey = 'focus_word_count';
+  static const _focusLineCountKey = 'focus_line_count';
   static const _focusAnchorPositionKey = 'focus_anchor_position';
   static const _focusAnchorAutoKey = 'focus_anchor_auto';
   static const _fontWeightKey = 'reader_font_weight';
@@ -91,6 +92,7 @@ class LocalAppStorage {
       filterPreset: CameraFilterPreset.values[safeFilterIndex],
       focusContentMode: legacyFocusMode,
       focusWordCount: focusWordCount,
+      focusLineCount: await _preferences.getInt(_focusLineCountKey) ?? 1,
       focusAnchorPosition: storedFocusAnchorPosition ?? 0.5,
       focusAnchorAuto: migratedFocusAnchorAuto,
       matchedRecordingMode: MatchedRecordingMode.values[safeRecordingModeIndex],
@@ -121,6 +123,7 @@ class LocalAppStorage {
     await _preferences.setInt(_filterKey, settings.filterPreset.index);
     await _preferences.setInt(_focusContentModeKey, settings.focusContentMode.index);
     await _preferences.setInt(_focusWordCountKey, settings.focusWordCount);
+    await _preferences.setInt(_focusLineCountKey, settings.focusLineCount);
     await _preferences.setDouble(_focusAnchorPositionKey, settings.focusAnchorPosition);
     await _preferences.setBool(_focusAnchorAutoKey, settings.focusAnchorAuto);
     await _preferences.setInt(_matchedRecordingModeKey, settings.matchedRecordingMode.index);
