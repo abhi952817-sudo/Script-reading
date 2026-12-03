@@ -273,14 +273,16 @@ void main() {
 
 
 
-  test('focus line count is independent and bounded to one or two lines', () {
+  test('focus line count is independent and bounded to one through three lines', () {
     final oneLine = const ReaderSettings(focusLineCount: 1).sanitized();
     final twoLines = const ReaderSettings(focusLineCount: 2).sanitized();
+    final threeLines = const ReaderSettings(focusLineCount: 3).sanitized();
     final bounded = const ReaderSettings(focusLineCount: 5).sanitized();
 
     expect(oneLine.focusLineCount, 1);
     expect(twoLines.focusLineCount, 2);
-    expect(bounded.focusLineCount, 2);
+    expect(threeLines.focusLineCount, 3);
+    expect(bounded.focusLineCount, 3);
     expect(twoLines.focusWordCount, 3);
   });
 
