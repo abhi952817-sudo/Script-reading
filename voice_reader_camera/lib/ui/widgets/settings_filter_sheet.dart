@@ -251,6 +251,14 @@ class SettingsFilterSheet extends StatelessWidget {
                       onSelected: (_) => onChanged(settings.copyWith(focusLineCount: 2)),
                       visualDensity: VisualDensity.compact,
                     ),
+                    const SizedBox(width: 6),
+                    ChoiceChip(
+                      avatar: const Icon(Icons.looks_3, size: 18),
+                      label: const Text('3 lines'),
+                      selected: settings.focusLineCount == 3,
+                      onSelected: (_) => onChanged(settings.copyWith(focusLineCount: 3)),
+                      visualDensity: VisualDensity.compact,
+                    ),
                   ],
                 ),
                 _SettingLabel(
