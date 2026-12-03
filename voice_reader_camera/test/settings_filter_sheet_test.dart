@@ -67,6 +67,11 @@ void main() {
     await tester.pump();
     expect(settings.focusLineCount, 2);
 
+    await tester.ensureVisible(find.text('3 lines'));
+    await tester.tap(find.text('3 lines'));
+    await tester.pump();
+    expect(settings.focusLineCount, 3);
+
     await tester.ensureVisible(find.text('1 line'));
     await tester.tap(find.text('1 line'));
     await tester.pump();
