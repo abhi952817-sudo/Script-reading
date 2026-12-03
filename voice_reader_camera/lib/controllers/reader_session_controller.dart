@@ -18,6 +18,8 @@ class ReaderSessionController extends ChangeNotifier {
 
   List<ScriptToken> _tokens = const [];
   int _currentIndex = 0;
+  int _displayIndex = 0;
+  bool _isLiveMatchPreview = false;
   bool _isListening = false;
   bool _isRecording = false;
   String _liveTranscript = '';
@@ -25,9 +27,16 @@ class ReaderSessionController extends ChangeNotifier {
   String _lastScriptText = '';
   ReaderSettings _settings = const ReaderSettings();
   RecordingSession? _activeSession;
+  bool _disposed = false;
+
+  void _notifyIfAlive() {
+    if (!_disposed) notifyListeners();
+  }
 
   List<ScriptToken> get tokens => _tokens;
-  int get currentIndex => _currentIndex;
+  int get currentIndex => _displayIndex;
+  int get confirmedIndex => _currentIndex;
+  bool get isLiveMatchPreview => _isLiveMatchPreview;
   bool get isListening => _isListening;
   bool get isRecording => _isRecording;
   String get liveTranscript => _liveTranscript;
@@ -37,9 +46,12 @@ class ReaderSessionController extends ChangeNotifier {
   RecordingSession? get activeSession => _activeSession;
 
   Future<void> initialize() async {
+    if (_disposed) return;
     try {
       _settings = await _localStorage.loadSettings();
+      if (_disposed) return;
       final savedScript = await _localStorage.loadLastScript();
+      if (_disposed) return;
       if (savedScript != null) {
         _lastScriptText = savedScript;
       }
@@ -47,80 +59,107 @@ class ReaderSessionController extends ChangeNotifier {
         _tokens = _scriptLoader.parseFromString(savedScript);
         _statusMessage = 'Last script restored (${_tokens.length} words)';
       }
-      notifyListeners();
+      _notifyIfAlive();
     } catch (error) {
+      if (_disposed) return;
       _statusMessage = 'Local data could not be restored: $error';
-      notifyListeners();
+      _notifyIfAlive();
     }
   }
 
   Future<void> loadScriptFromText(String text) async {
+    if (_disposed) return;
     _lastScriptText = text;
     _tokens = _scriptLoader.parseFromString(text);
     _currentIndex = 0;
+    _displayIndex = 0;
+    _isLiveMatchPreview = false;
     _statusMessage = _tokens.isEmpty
         ? 'No words found in script'
         : 'Script loaded (${_tokens.length} words)';
-    notifyListeners();
+    _notifyIfAlive();
     try {
       await _localStorage.saveLastScript(text);
     } catch (error) {
+      if (_disposed) return;
       _statusMessage = 'Script loaded but could not be saved locally: $error';
-      notifyListeners();
+      _notifyIfAlive();
+    }
+  }
+
+  /// Persist editor text without notifying listeners; safe during screen disposal.
+  Future<void> persistScriptText(String text) async {
+    try {
+      await _localStorage.saveLastScript(text);
+    } catch (error) {
+      debugPrint('Could not flush pending script to local storage: $error');
     }
   }
 
   Future<void> loadScriptFromPath(String filePath) async {
+    if (_disposed) return;
     try {
       final file = File(filePath);
       if (!await file.exists()) {
         _statusMessage = 'Selected file is no longer available';
-        notifyListeners();
+        _notifyIfAlive();
         return;
       }
+      if (_disposed) return;
       final content = await file.readAsString();
+      if (_disposed) return;
       _lastScriptText = content;
       _tokens = _scriptLoader.parseFromString(content);
       _currentIndex = 0;
+      _displayIndex = 0;
+      _isLiveMatchPreview = false;
       _statusMessage = _tokens.isEmpty
           ? 'File empty'
           : 'File loaded (${_tokens.length} words)';
       await _localStorage.saveLastScript(content);
     } catch (error) {
+      if (_disposed) return;
       _statusMessage = 'Could not read selected file: $error';
     }
-    notifyListeners();
+    _notifyIfAlive();
   }
 
   void jumpToIndex(int index) {
-    if (_tokens.isEmpty) return;
+    if (_disposed || _tokens.isEmpty) return;
     _currentIndex = index.clamp(0, _tokens.length - 1).toInt();
-    notifyListeners();
+    _displayIndex = _currentIndex;
+    _isLiveMatchPreview = false;
+    _notifyIfAlive();
   }
 
   Future<void> updateSettings(ReaderSettings newSettings) async {
+    if (_disposed) return;
     _settings = newSettings;
-    notifyListeners();
+    _notifyIfAlive();
     try {
       await _localStorage.saveSettings(newSettings);
     } catch (error) {
+      if (_disposed) return;
       _statusMessage = 'Settings changed but could not be saved: $error';
-      notifyListeners();
+      _notifyIfAlive();
     }
   }
 
   void setStatusMessage(String status) {
+    if (_disposed) return;
     _statusMessage = status;
-    notifyListeners();
+    _notifyIfAlive();
   }
 
   void setListeningState(bool listening, {String? status}) {
+    if (_disposed) return;
     _isListening = listening;
     if (status != null) _statusMessage = status;
-    notifyListeners();
+    _notifyIfAlive();
   }
 
   void setRecordingState(bool recording, {String? mediaPath, String? status}) {
+    if (_disposed) return;
     _isRecording = recording;
     if (recording) {
       _activeSession = RecordingSession(startedAt: DateTime.now(), mediaFilePath: mediaPath);
@@ -131,37 +170,58 @@ class ReaderSessionController extends ChangeNotifier {
       );
     }
     if (status != null) _statusMessage = status;
-    notifyListeners();
+    _notifyIfAlive();
   }
 
-  void onSpeechTranscript(String transcript) {
+  void onSpeechTranscript(String transcript, {bool isFinal = true}) {
+    if (_disposed) return;
     _liveTranscript = transcript;
     if (_tokens.isEmpty) {
-      notifyListeners();
+      _displayIndex = 0;
+      _notifyIfAlive();
       return;
     }
 
+    // Match every interim update from the last confirmed position. Speech
+    // providers often send cumulative/corrected phrases, so interim matches
+    // are previews only and never advance the confirmed cursor or logs.
     final matcher = VoiceMatcherService(lookAheadWindow: _settings.lookAheadWindow);
-    final updated = matcher.matchTranscript(
+    final matchedIndices = matcher.matchTranscriptIndices(
       transcript: transcript,
       tokens: _tokens,
       currentIndex: _currentIndex,
     );
+    // The matcher cursor points to the next expected token, but the reader
+    // highlight must remain on the last word actually spoken.
+    _displayIndex = matchedIndices.isEmpty
+        ? (_currentIndex > 0 ? _currentIndex - 1 : 0)
+        : matchedIndices.last;
+    _isLiveMatchPreview = !isFinal && matchedIndices.isNotEmpty;
 
-    if (updated != _currentIndex) {
+    if (isFinal && matchedIndices.isNotEmpty) {
       final newLogs = List<MatchedWordLog>.from(_activeSession?.logs ?? const []);
-      for (int i = _currentIndex; i < updated && i < _tokens.length; i++) {
+      for (final index in matchedIndices) {
         newLogs.add(MatchedWordLog(
-          wordIndex: i,
-          word: _tokens[i].rawText,
+          wordIndex: index,
+          word: _tokens[index].rawText,
           timestamp: DateTime.now(),
         ));
       }
-      _currentIndex = updated;
+      _currentIndex = matchedIndices.last + 1;
+      _displayIndex = matchedIndices.last;
       if (_activeSession != null) {
         _activeSession = _activeSession!.copyWith(logs: newLogs);
       }
+    } else if (isFinal) {
+      _displayIndex = _currentIndex > 0 ? _currentIndex - 1 : 0;
+      _isLiveMatchPreview = false;
     }
-    notifyListeners();
+    _notifyIfAlive();
+  }
+  @override
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    super.dispose();
   }
 }

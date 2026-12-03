@@ -36,6 +36,33 @@ void main() {
         {'first.mp4', 'second.mov'});
   });
 
+
+  test('restores the original recording after an interrupted filter export swap', () async {
+    final directory = await service.getRecordingsDirectory();
+    final backup = File('${directory.path}/recover.mp4.original.tmp');
+    await backup.writeAsBytes([7, 8, 9]);
+
+    final recordings = await service.listRecordings();
+    final restored = File('${directory.path}/recover.mp4');
+
+    expect(await restored.readAsBytes(), [7, 8, 9]);
+    expect(await backup.exists(), isFalse);
+    expect(recordings.any((file) => file.path == restored.path), isTrue);
+  });
+
+  test('removes an obsolete original backup after a filtered file was committed', () async {
+    final directory = await service.getRecordingsDirectory();
+    final filtered = File('${directory.path}/finished.mp4');
+    final backup = File('${filtered.path}.original.tmp');
+    await filtered.writeAsBytes([1, 2, 3]);
+    await backup.writeAsBytes([7, 8, 9]);
+
+    await service.listRecordings();
+
+    expect(await filtered.readAsBytes(), [1, 2, 3]);
+    expect(await backup.exists(), isFalse);
+  });
+
   test('deletes a recording inside the app recordings directory', () async {
     final directory = await service.getRecordingsDirectory();
     final recording = File('${directory.path}/remove.mp4');
@@ -56,4 +83,48 @@ void main() {
     );
     expect(await outsideFile.exists(), isTrue);
   });
+
+  test('rejects a traversal path that resolves outside the recordings directory', () async {
+    final outsideFile = File('${temporaryDirectory.path}/keep.mp4');
+    await outsideFile.writeAsBytes([1]);
+
+    final traversal = File('${(await service.getRecordingsDirectory()).path}/../keep.mp4');
+    await expectLater(
+      service.deleteRecording(traversal),
+      throwsArgumentError,
+    );
+    expect(await outsideFile.exists(), isTrue);
+  });
+
+  test('rejects symbolic links in the recordings directory', () async {
+    final directory = await service.getRecordingsDirectory();
+    final outsideFile = File('${temporaryDirectory.path}/outside.mp4');
+    await outsideFile.writeAsBytes([1]);
+    final link = Link('${directory.path}/linked.mp4');
+    await link.create(outsideFile.path);
+
+    await expectLater(
+      service.deleteRecording(File(link.path)),
+      throwsArgumentError,
+    );
+    expect(await outsideFile.exists(), isTrue);
+    expect(await link.exists(), isTrue);
+  });
+
+  test('sorts recordings newest first using asynchronous file metadata', () async {
+    final directory = await service.getRecordingsDirectory();
+    final older = File('${directory.path}/older.mp4');
+    final newer = File('${directory.path}/newer.mp4');
+    await older.writeAsBytes([1]);
+    await newer.writeAsBytes([2]);
+    await older.setLastModified(DateTime.utc(2024, 1, 1));
+    await newer.setLastModified(DateTime.utc(2025, 1, 1));
+
+    final recordings = await service.listRecordings();
+
+    expect(recordings.map((file) => file.uri.pathSegments.last).toList(),
+        ['newer.mp4', 'older.mp4']);
+  });
+
+
 }

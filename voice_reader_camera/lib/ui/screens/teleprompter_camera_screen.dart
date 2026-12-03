@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../controllers/reader_session_controller.dart';
 import '../../services/camera_recorder_service.dart';
 import '../../services/speech_controller_service.dart';
@@ -48,6 +49,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     _cameraInitializing = true;
     try {
       final permission = await Permission.camera.request();
+      if (!mounted) return;
       if (!permission.isGranted) {
         _sessionController.setStatusMessage('Camera permission is required for preview and recording');
         return;
@@ -89,13 +91,16 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
     if (_cameraService.isRecordingVideo) {
       try {
-        final savedPath = await _cameraService.stopVideoRecording();
+        final savedPath = await _cameraService.stopVideoRecording(
+          filterPreset: _sessionController.settings.filterPreset,
+        );
         _sessionController.setRecordingState(
           false,
           mediaPath: savedPath,
-          status: savedPath == null
-              ? 'Recording stopped when app went to background'
-              : 'Recording saved: $savedPath',
+          status: _cameraService.lastFilterWarning ??
+              (savedPath == null
+                  ? 'Recording stopped when app went to background'
+                  : 'Recording saved: $savedPath'),
         );
       } catch (error) {
         _sessionController.setRecordingState(
@@ -105,7 +110,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       }
     }
 
-    await _cameraService.dispose();
+    await _cameraService.dispose(filterPreset: _sessionController.settings.filterPreset);
   }
 
   Future<bool> _requestMicrophonePermission() async {
@@ -121,11 +126,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       type: FileType.custom,
       allowedExtensions: ['txt'],
     );
-    if (result == null || result.files.isEmpty) return;
+    if (!mounted || result == null || result.files.isEmpty) return;
 
     final path = result.files.first.path;
     if (path != null) {
       await _sessionController.loadScriptFromPath(path);
+      if (!mounted) return;
+      _pasteController.text = _sessionController.lastScriptText;
     } else if (mounted) {
       _sessionController.setStatusMessage('Could not access the selected file');
     }
@@ -134,14 +141,19 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   Future<bool> _startSpeechListening() async {
     return _speechService.startListening(
       localeId: _sessionController.settings.localeId,
-      onResult: (text, _) => _sessionController.onSpeechTranscript(text),
+      allowNetworkRecognition:
+          _sessionController.settings.allowNetworkRecognition,
+      onResult: (text, isFinal) =>
+          _sessionController.onSpeechTranscript(text, isFinal: isFinal),
       onStatus: (status) {
         // Android/iOS speech sessions may end after a pause. Restart only
         // after the plugin reports completion, not from every final result.
         if (status == 'done' && mounted && _sessionController.isListening) {
           unawaited(_restartSpeechListening());
         } else if (mounted &&
-            (status.startsWith('Offline speech') || status.startsWith('Speech error:'))) {
+            (status.startsWith('Speech error:') ||
+                status.startsWith('Speech recognition could not start') ||
+                status.startsWith('On-device recognition unavailable'))) {
           _sessionController.setListeningState(false, status: status);
         }
       },
@@ -158,7 +170,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       if (!started && mounted) {
         _sessionController.setListeningState(
           false,
-          status: 'Offline voice recognition stopped. Check the Hindi offline language pack.',
+          status: 'Voice recognition stopped. Check Google Speech Services and the selected language.',
         );
       }
     } finally {
@@ -173,34 +185,73 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       return;
     }
 
-    if (!await _requestMicrophonePermission()) return;
-    _sessionController.setListeningState(true, status: 'Starting offline voice recognition...');
+    if (!await _requestMicrophonePermission() || !mounted) return;
+    _sessionController.setListeningState(
+      true,
+      status: _sessionController.settings.allowNetworkRecognition
+          ? 'Starting voice recognition (network allowed)...'
+          : 'Starting on-device voice recognition...',
+    );
     final started = await _startSpeechListening();
     if (!started && mounted) {
       _sessionController.setListeningState(
         false,
-        status: 'Offline voice recognition is not available. Check the offline Hindi language pack.',
+        status: 'Voice recognition is unavailable. Check Google Speech Services, microphone permission and language support.',
       );
+    }
+  }
+
+  Future<void> _restoreSilentPreview() async {
+    if (!mounted || _cameraService.isRecordingVideo) return;
+    try {
+      await _cameraService.initCamera(
+        useFrontCamera: _sessionController.settings.isFrontCamera,
+        enableAudio: false,
+      );
+      if (mounted) setState(() {});
+    } catch (error) {
+      if (mounted) {
+        _sessionController.setStatusMessage(
+          'Recording has stopped, but camera preview could not restart: $error',
+        );
+      }
     }
   }
 
   Future<void> _toggleRecord() async {
     if (_sessionController.isRecording) {
       try {
-        final savedPath = await _cameraService.stopVideoRecording();
+        final savedPath = await _cameraService.stopVideoRecording(
+          filterPreset: _sessionController.settings.filterPreset,
+        );
         _sessionController.setRecordingState(
           false,
           mediaPath: savedPath,
-          status: savedPath != null ? 'Saved: $savedPath' : 'Recording stopped',
+          status: _cameraService.lastFilterWarning ??
+              (savedPath != null ? 'Saved: $savedPath' : 'Recording stopped'),
         );
       } catch (error) {
-        _sessionController.setRecordingState(false, status: 'Could not stop recording: $error');
+        _sessionController.setRecordingState(
+          false,
+          status: 'Could not stop recording: $error',
+        );
       }
+      // Reopen the preview without audio capture after every stop attempt.
+      await _restoreSilentPreview();
       return;
     }
 
-    if (!await _requestMicrophonePermission()) return;
+    if (!await _requestMicrophonePermission() || !mounted) return;
     try {
+      // Enable microphone capture only after the user explicitly grants permission.
+      await _cameraService.initCamera(
+        useFrontCamera: _sessionController.settings.isFrontCamera,
+        enableAudio: true,
+      );
+      if (!mounted) {
+        await _cameraService.dispose();
+        return;
+      }
       await _cameraService.startVideoRecording();
       if (_cameraService.isRecordingVideo) {
         _sessionController.setRecordingState(true, status: 'Recording video + audio...');
@@ -209,10 +260,55 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       }
     } catch (error) {
       _sessionController.setStatusMessage('Could not start recording: $error');
+      await _restoreSilentPreview();
+    }
+  }
+
+  Future<void> _saveCurrentScript() async {
+    await _sessionController.loadScriptFromText(_pasteController.text);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Script saved on this device')),
+      );
+    }
+  }
+
+  Future<void> _shareCurrentScript() async {
+    final script = _pasteController.text.trim();
+    if (script.isEmpty) {
+      _sessionController.setStatusMessage('Add a script before sharing');
+      return;
+    }
+    await SharePlus.instance.share(
+      ShareParams(text: script, subject: 'Voice Reader script', title: 'Share script'),
+    );
+  }
+
+  Future<void> _toggleCameraLens() async {
+    if (_cameraService.isRecordingVideo) {
+      _sessionController.setStatusMessage('Stop recording before switching cameras');
+      return;
+    }
+    final updated = _sessionController.settings.copyWith(
+      isFrontCamera: !_sessionController.settings.isFrontCamera,
+    );
+    await _sessionController.updateSettings(updated);
+    if (!mounted) return;
+    try {
+      await _cameraService.initCamera(useFrontCamera: updated.isFrontCamera);
+      if (mounted) setState(() {});
+    } catch (error) {
+      _sessionController.setStatusMessage('Could not switch camera: $error');
     }
   }
 
   Future<void> _openRecordings() async {
+    if (_sessionController.isRecording) {
+      _sessionController.setStatusMessage(
+        'Stop recording and wait for the video to save before opening recordings',
+      );
+      return;
+    }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => const SavedRecordingsScreen(),
@@ -234,13 +330,38 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               _sessionController.setStatusMessage('Stop recording before switching cameras');
               return;
             }
+            final previous = _sessionController.settings;
+            final restartSpeech = _sessionController.isListening &&
+                (previous.localeId != updated.localeId ||
+                    previous.allowNetworkRecognition != updated.allowNetworkRecognition);
+            if (restartSpeech) {
+              _sessionController.setListeningState(
+                false,
+                status: 'Updating voice recognition settings…',
+              );
+              await _speechService.stopListening();
+            }
             await _sessionController.updateSettings(updated);
+            if (!mounted) return;
             if (lensChanged) {
               try {
                 await _cameraService.initCamera(useFrontCamera: updated.isFrontCamera);
                 if (mounted) setState(() {});
               } catch (error) {
                 _sessionController.setStatusMessage('Could not switch camera: $error');
+              }
+            }
+            if (restartSpeech && mounted) {
+              _sessionController.setListeningState(
+                true,
+                status: 'Restarting voice recognition…',
+              );
+              final started = await _startSpeechListening();
+              if (!started && mounted) {
+                _sessionController.setListeningState(
+                  false,
+                  status: 'Voice recognition could not restart with the selected settings.',
+                );
               }
             }
           },
@@ -253,7 +374,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _speechService.stopListening();
-    _cameraService.dispose();
+    unawaited(_cameraService.dispose(
+      filterPreset: _sessionController.settings.filterPreset,
+    ));
     _pasteController.dispose();
     _sessionController.dispose();
     super.dispose();
@@ -267,9 +390,44 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         return Scaffold(
           backgroundColor: Colors.black,
           appBar: AppBar(
-            title: const Text('Voice Reader & Camera'),
+            title: Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: Colors.teal.shade700,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.record_voice_over_rounded,
+                    color: Colors.white,
+                    size: 21,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                const Text('Voice Reader'),
+              ],
+            ),
             backgroundColor: Colors.black54,
             foregroundColor: Colors.white,
+            actions: [
+              IconButton(
+                onPressed: _toggleCameraLens,
+                icon: const Icon(Icons.cameraswitch_outlined),
+                tooltip: 'Switch front / back camera',
+              ),
+              IconButton(
+                onPressed: _shareCurrentScript,
+                icon: const Icon(Icons.share_outlined),
+                tooltip: 'Share script',
+              ),
+              IconButton(
+                onPressed: _openSettingsSheet,
+                icon: const Icon(Icons.settings_outlined),
+                tooltip: 'Settings',
+              ),
+            ],
           ),
           body: Stack(
             children: [
@@ -299,11 +457,19 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                           ),
                         ),
                         const SizedBox(width: 8),
-                        ElevatedButton(
-                          onPressed: () async {
-                            await _sessionController.loadScriptFromText(_pasteController.text);
+                        IconButton.filledTonal(
+                          onPressed: _saveCurrentScript,
+                          icon: const Icon(Icons.save_outlined),
+                          tooltip: 'Save script',
+                        ),
+                        IconButton(
+                          onPressed: () {
+                            _pasteController.clear();
+                            _sessionController.loadScriptFromText('');
                           },
-                          child: const Text('Load'),
+                          icon: const Icon(Icons.clear_rounded),
+                          color: Colors.white,
+                          tooltip: 'Clear script',
                         ),
                       ],
                     ),

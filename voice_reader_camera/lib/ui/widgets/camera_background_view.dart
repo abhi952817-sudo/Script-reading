@@ -19,23 +19,23 @@ class CameraBackgroundView extends StatelessWidget {
         return null;
       case CameraFilterPreset.vivid:
         return const ColorFilter.matrix([
-          1.25, 0, 0, 0, 8,
-          0, 1.25, 0, 0, 8,
-          0, 0, 1.25, 0, 8,
+          1.12, 0, 0, 0, 0,
+          0, 1.12, 0, 0, 0,
+          0, 0, 1.12, 0, 0,
           0, 0, 0, 1, 0,
         ]);
       case CameraFilterPreset.warm:
         return const ColorFilter.matrix([
-          1.2, 0, 0, 0, 12,
-          0, 1.0, 0, 0, 4,
-          0, 0, 0.8, 0, -6,
+          1.08, 0, 0, 0, 0,
+          0, 1.0, 0, 0, 0,
+          0, 0, 0.94, 0, 0,
           0, 0, 0, 1, 0,
         ]);
       case CameraFilterPreset.cool:
         return const ColorFilter.matrix([
-          0.85, 0, 0, 0, -4,
-          0, 1.0, 0, 0, 4,
-          0, 0, 1.25, 0, 14,
+          0.96, 0, 0, 0, 0,
+          0, 1.0, 0, 0, 0,
+          0, 0, 1.08, 0, 0,
           0, 0, 0, 1, 0,
         ]);
       case CameraFilterPreset.mono:
@@ -52,29 +52,37 @@ class CameraBackgroundView extends StatelessWidget {
   Widget build(BuildContext context) {
     final ctrl = controller;
     if (ctrl == null || !ctrl.value.isInitialized) {
-      return Container(color: Colors.black);
+      return const Positioned.fill(
+        child: ColoredBox(color: Colors.black),
+      );
     }
 
-    Widget preview = CameraPreview(ctrl);
     final filter = _buildFilter(filterPreset);
+    Widget preview = CameraPreview(ctrl);
     if (filter != null) {
       preview = ColorFiltered(colorFilter: filter, child: preview);
     }
 
+    // Keep the sensor's real aspect ratio. BoxFit.cover can crop a portrait
+    // camera preview substantially on phones with different sensor ratios,
+    // making framing look unexpectedly tight.
     return Positioned.fill(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          FittedBox(
-            fit: BoxFit.cover,
-            child: SizedBox(
-              width: ctrl.value.previewSize?.height ?? 1,
-              height: ctrl.value.previewSize?.width ?? 1,
-              child: preview,
+      child: ColoredBox(
+        color: Colors.black,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Center(
+              child: AspectRatio(
+                aspectRatio: ctrl.value.aspectRatio,
+                child: preview,
+              ),
             ),
-          ),
-          Container(color: Colors.black.withValues(alpha: 0.35)),
-        ],
+            // A subtle overlay keeps teleprompter text readable without
+            // unnecessarily darkening the camera image.
+            ColoredBox(color: Colors.black.withValues(alpha: 0.20)),
+          ],
+        ),
       ),
     );
   }

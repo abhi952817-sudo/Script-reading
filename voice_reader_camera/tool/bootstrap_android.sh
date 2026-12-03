@@ -30,6 +30,16 @@ queries = """    <queries>
 """
 if "android.speech.RecognitionService" not in content:
     content = content.replace("    <application", queries + "    <application", 1)
+# Optional hardware keeps Simple Reading installable without camera/microphone.
+if "android.hardware.camera" not in content:
+    content = content.replace("    <application", '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.microphone" android:required="false" />\n    <application', 1)
+content = content.replace('android:label="voice_reader_camera"', 'android:label="Voice Reader"')
+content = content.replace('android:label="Voice Reader Camera"', 'android:label="Voice Reader"')
+if 'android:allowBackup=' not in content:
+    content = content.replace('<application', '<application\n        android:allowBackup="false"', 1)
+else:
+    import re
+    content = re.sub(r'android:allowBackup="[^"]+"', 'android:allowBackup="false"', content, count=1)
 manifest.write_text(content)
 
 app_gradle = Path("android/app/build.gradle.kts")
@@ -78,4 +88,199 @@ gradle.projectsEvaluated {
 """
     if "fun Project.forceCompileSdk" not in text:
         root_gradle.write_text(text.rstrip() + "\n\n" + plugin_sdk_patch)
+PY
+
+
+# Install a branded, dependency-free Android launcher icon (adaptive + legacy).
+python3 - <<'PY'
+from pathlib import Path
+res = Path("android/app/src/main/res")
+for folder in ("drawable", "mipmap-anydpi-v26", "mipmap-anydpi", "values"):
+    (res / folder).mkdir(parents=True, exist_ok=True)
+
+foreground = """<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M30,20 L68,20 Q74,20 74,26 L74,82 Q74,88 68,88 L30,88 Q24,88 24,82 L24,26 Q24,20 30,20 Z"/>
+    <path android:fillColor="#0F766E"
+        android:pathData="M34,32 L64,32 L64,36 L34,36 Z M34,43 L64,43 L64,47 L34,47 Z M34,54 L52,54 L52,58 L34,58 Z"/>
+    <path android:fillColor="#0F766E"
+        android:pathData="M78,38 C78,34 81,31 85,31 C89,31 92,34 92,38 L92,56 C92,63 87,68 80,69 L80,77 L74,77 L74,69 C67,68 62,63 62,56 L62,52 L68,52 L68,56 C68,61 72,65 78,65 C84,65 88,61 88,56 L88,38 C88,36 87,35 85,35 C83,35 82,36 82,38 L82,54 L78,54 Z"/>
+</vector>"""
+(res / "drawable/ic_launcher_foreground.xml").write_text(foreground)
+(res / "mipmap-anydpi-v26/ic_launcher.xml").write_text("""<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+</adaptive-icon>""")
+(res / "mipmap-anydpi/ic_launcher.xml").write_text(foreground)
+
+colors = res / "values/colors.xml"
+existing = colors.read_text() if colors.exists() else "<resources>\n</resources>\n"
+if "ic_launcher_background" not in existing:
+    existing = existing.replace("</resources>", '    <color name="ic_launcher_background">#0B1820</color>\n</resources>')
+colors.write_text(existing)
+
+manifest = Path("android/app/src/main/AndroidManifest.xml")
+xml = manifest.read_text().replace('android:label="voice_reader_camera"', 'android:label="Voice Reader"')
+manifest.write_text(xml)
+PY
+
+
+# Export camera color effects into saved MP4 files with AndroidX Media3.
+# This is an on-demand post-processing step; it does not add frame processing
+# overhead while the camera preview/recording is running.
+python3 - <<'PY'
+from pathlib import Path
+
+app_gradle = Path("android/app/build.gradle.kts")
+gradle = app_gradle.read_text()
+dependencies = (
+    '    implementation("androidx.media3:media3-transformer:1.8.0")\n'
+    '    implementation("androidx.media3:media3-effect:1.8.0")\n'
+)
+if "androidx.media3:media3-transformer" not in gradle:
+    if "dependencies {" in gradle:
+        gradle = gradle.replace("dependencies {", "dependencies {\n" + dependencies, 1)
+    else:
+        gradle += "\ndependencies {\n" + dependencies + "}\n"
+app_gradle.write_text(gradle)
+
+package_name = "com.voicereader.voice_reader_camera"
+source_dir = Path("android/app/src/main/kotlin") / Path(*package_name.split("."))
+source_dir.mkdir(parents=True, exist_ok=True)
+main_activity = source_dir / "MainActivity.kt"
+main_activity.write_text(r'''package com.voicereader.voice_reader_camera
+
+import android.net.Uri
+import kotlin.OptIn
+import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.RgbFilter
+import androidx.media3.effect.RgbMatrix
+import androidx.media3.transformer.Composition
+import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.Effects
+import androidx.media3.transformer.ExportException
+import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.Transformer
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+
+class MainActivity : FlutterActivity() {
+    private val activeTransformers = ConcurrentHashMap<String, Transformer>()
+    companion object {
+        private const val CHANNEL = "com.voicereader/video_filter"
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method != "applyFilter") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+
+                val inputPath = call.argument<String>("inputPath")
+                val outputPath = call.argument<String>("outputPath")
+                val preset = call.argument<String>("preset")
+                if (inputPath.isNullOrBlank() || outputPath.isNullOrBlank() ||
+                    preset.isNullOrBlank()
+                ) {
+                    result.error("INVALID_ARGUMENT", "Input, output and preset are required", null)
+                    return@setMethodCallHandler
+                }
+
+                exportFilteredVideo(inputPath, outputPath, preset, result)
+            }
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun exportFilteredVideo(
+        inputPath: String,
+        outputPath: String,
+        preset: String,
+        result: MethodChannel.Result
+    ) {
+        val input = File(inputPath)
+        val output = File(outputPath)
+        if (!input.isFile) {
+            result.error("INPUT_NOT_FOUND", "The source recording no longer exists", null)
+            return
+        }
+        output.parentFile?.mkdirs()
+        if (output.exists() && !output.delete()) {
+            result.error("OUTPUT_UNAVAILABLE", "Could not prepare filtered video output", null)
+            return
+        }
+
+        val effect = when (preset) {
+            "mono" -> RgbFilter.createGrayscaleFilter()
+            "vivid" -> diagonalRgbMatrix(1.12f, 1.12f, 1.12f)
+            "warm" -> diagonalRgbMatrix(1.08f, 1.0f, 0.94f)
+            "cool" -> diagonalRgbMatrix(0.96f, 1.0f, 1.08f)
+            else -> {
+                result.error("INVALID_PRESET", "Unsupported camera filter: $preset", null)
+                return
+            }
+        }
+
+        try {
+            val mediaItem = MediaItem.fromUri(Uri.fromFile(input))
+            val editedItem = EditedMediaItem.Builder(mediaItem)
+                .setEffects(Effects(emptyList(), listOf(effect)))
+                .build()
+            val transformer = Transformer.Builder(applicationContext)
+                .addListener(object : Transformer.Listener {
+                    override fun onCompleted(
+                        composition: Composition,
+                        exportResult: ExportResult
+                    ) {
+                        activeTransformers.remove(output.absolutePath)
+                        runOnUiThread { result.success(output.absolutePath) }
+                    }
+
+                    override fun onError(
+                        composition: Composition,
+                        exportResult: ExportResult,
+                        exportException: ExportException
+                    ) {
+                        activeTransformers.remove(output.absolutePath)
+                        runOnUiThread {
+                            result.error(
+                                "EXPORT_FAILED",
+                                exportException.message ?: "Video filter export failed",
+                                null
+                            )
+                        }
+                    }
+                })
+                .build()
+            activeTransformers[output.absolutePath] = transformer
+            transformer.start(editedItem, output.absolutePath)
+        } catch (error: Exception) {
+            activeTransformers.remove(output.absolutePath)
+            result.error("EXPORT_START_FAILED", error.message ?: "Could not start video export", null)
+        }
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun diagonalRgbMatrix(red: Float, green: Float, blue: Float): RgbMatrix {
+        return object : RgbMatrix {
+            override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray {
+                return floatArrayOf(
+                    red, 0f, 0f, 0f,
+                    0f, green, 0f, 0f,
+                    0f, 0f, blue, 0f,
+                    0f, 0f, 0f, 1f
+                )
+            }
+        }
+    }
+}
+''')
 PY
