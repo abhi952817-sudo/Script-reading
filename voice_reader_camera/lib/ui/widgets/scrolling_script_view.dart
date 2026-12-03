@@ -162,7 +162,8 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
                 ReaderProgressionMode.voiceMatching
             ? 420
             : ((30000 / widget.settings.autoScrollSpeed) *
-                    widget.settings.focusWordCount)
+                    widget.settings.focusWordCount *
+                    widget.settings.focusLineCount)
                 .round()
                 .clamp(300, 5000)
                 .toInt();
@@ -263,21 +264,19 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   }
 
   List<_FocusBlock> _createFocusBlocks() {
-    final targetWordCount = widget.settings.focusWordCount.clamp(1, 10);
+    final wordsPerLine = widget.settings.focusWordCount.clamp(1, 10);
     final targetLineCount = widget.settings.focusLineCount.clamp(1, 2);
     final blocks = <_FocusBlock>[];
     var groupLines = <_FocusLine>[];
-    var groupWordCount = 0;
 
     void finishGroup() {
       if (groupLines.isEmpty) return;
       blocks.add(_FocusBlock(lines: List.unmodifiable(groupLines)));
       groupLines = [];
-      groupWordCount = 0;
     }
 
-    // Group by word count, not by line count. The existing measured lines
-    // continue to handle width, font size and Android system TextScaler.
+    // Word count applies to each highlighted row; line count controls how
+    // many rows are grouped into the active highlight block.
     for (var lineIndex = 0; lineIndex < _lineStarts.length; lineIndex++) {
       final lineStart = _lineStarts[lineIndex];
       final lineEnd = _lineEnds[lineIndex];
@@ -286,9 +285,9 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
 
       var cursor = lineStart;
       while (cursor < lineEnd) {
-        final remaining = targetWordCount - groupWordCount;
-        final segmentEnd =
-            cursor + remaining < lineEnd ? cursor + remaining : lineEnd;
+        final segmentEnd = (cursor + wordsPerLine < lineEnd)
+            ? cursor + wordsPerLine
+            : lineEnd;
         groupLines.add(_FocusLine(
           start: cursor,
           end: segmentEnd,
@@ -296,12 +295,8 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
               ? blankRowsBefore
               : 0,
         ));
-        groupWordCount += segmentEnd - cursor;
         cursor = segmentEnd;
-        if (groupWordCount >= targetWordCount ||
-            groupLines.length >= targetLineCount) {
-          finishGroup();
-        }
+        if (groupLines.length >= targetLineCount) finishGroup();
       }
     }
 
