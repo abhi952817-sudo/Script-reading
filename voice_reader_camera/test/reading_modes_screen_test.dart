@@ -11,7 +11,7 @@ void main() {
     expect(find.text('Reading workspace'), findsOneWidget);
     expect(find.text('Simple Reading'), findsOneWidget);
     expect(find.text('Voice Reading'), findsOneWidget);
-    expect(find.textContaining('1–3 focus lines'), findsOneWidget);
+    expect(find.text('Choose your reading mode'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
