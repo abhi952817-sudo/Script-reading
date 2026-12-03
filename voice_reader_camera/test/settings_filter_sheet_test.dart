@@ -26,7 +26,7 @@ void main() {
             ),
             child: Scaffold(
               body: SettingsFilterSheet(
-                settings: const ReaderSettings(),
+                settings: const ReaderSettings(focusLineMode: true),
                 onChanged: (_) {},
                 showCameraSettings: false,
                 showVoiceSettings: false,
@@ -45,7 +45,7 @@ void main() {
 
 
   testWidgets('one and two line highlight chips update the selected setting', (tester) async {
-    var settings = const ReaderSettings();
+    var settings = const ReaderSettings(focusLineMode: true);
     await tester.pumpWidget(
       MaterialApp(
         home: StatefulBuilder(
@@ -72,8 +72,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('manual lane slider disables auto and reset restores auto', (tester) async {
+  testWidgets('focus controls stay hidden until Focus Line mode is enabled', (tester) async {
     var settings = const ReaderSettings();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: SettingsFilterSheet(
+              settings: settings,
+              onChanged: (next) => setState(() => settings = next),
+              showCameraSettings: false,
+              showVoiceSettings: false,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Position · Auto'), findsNothing);
+    expect(find.text('1 line'), findsNothing);
+
+    await tester.tap(find.text('Focus Line mode'));
+    await tester.pump();
+
+    expect(settings.focusLineMode, isTrue);
+    expect(find.text('Position · Auto'), findsOneWidget);
+    expect(find.text('1 line'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('manual lane slider disables auto and reset restores auto', (tester) async {
+    var settings = const ReaderSettings(focusLineMode: true);
     await tester.pumpWidget(
       MaterialApp(
         home: StatefulBuilder(
