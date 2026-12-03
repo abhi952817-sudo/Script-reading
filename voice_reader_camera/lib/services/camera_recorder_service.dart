@@ -105,6 +105,9 @@ class CameraRecorderService {
   CameraController? _controller;
   bool _isRecordingVideo = false;
   bool _enableAudio = false;
+  // Keep one capture orientation across CameraX segments when the user
+  // switches lenses during a single logical recording.
+  DeviceOrientation? _lockedRecordingOrientation;
   double _minimumZoomLevel = 1.0;
   double _maximumZoomLevel = 1.0;
   double _zoomLevel = 1.0;
@@ -252,6 +255,16 @@ class CameraRecorderService {
       try {
         await next.initialize();
         _enableAudio = enableAudio;
+        final lockedOrientation = _lockedRecordingOrientation;
+        if (lockedOrientation != null) {
+          try {
+            await next.lockCaptureOrientation(lockedOrientation);
+          } catch (_) {
+            _appendConfigurationWarning(
+              'The camera could not preserve the original recording orientation after switching lenses.',
+            );
+          }
+        }
 
         try {
           _pluginStabilizationModes =
@@ -451,8 +464,32 @@ class CameraRecorderService {
           'Strict live capture must initialize the camera with audio disabled so AudioRecord remains the only microphone owner.',
         );
       }
-      await ctrl.startVideoRecording();
-      _isRecordingVideo = true;
+      if (_lockedRecordingOrientation == null) {
+        final orientation = ctrl.value.deviceOrientation;
+        try {
+          await ctrl.lockCaptureOrientation(orientation);
+          _lockedRecordingOrientation = orientation;
+        } catch (_) {
+          _appendConfigurationWarning(
+            'Capture orientation could not be locked; this device may change video orientation while recording.',
+          );
+        }
+      } else if (!ctrl.value.isCaptureOrientationLocked) {
+        try {
+          await ctrl.lockCaptureOrientation(_lockedRecordingOrientation!);
+        } catch (_) {
+          _appendConfigurationWarning(
+            'The saved recording orientation could not be restored on the active camera.',
+          );
+        }
+      }
+      try {
+        await ctrl.startVideoRecording();
+        _isRecordingVideo = true;
+      } catch (_) {
+        await _unlockRecordingOrientation(ctrl);
+        rethrow;
+      }
     });
   }
 
@@ -486,6 +523,21 @@ class CameraRecorderService {
     });
   }
 
+  Future<void> _unlockRecordingOrientation(CameraController ctrl) async {
+    if (_lockedRecordingOrientation == null) return;
+    try {
+      if (ctrl.value.isCaptureOrientationLocked) {
+        await ctrl.unlockCaptureOrientation();
+      }
+    } catch (_) {
+      _appendConfigurationWarning(
+        'The camera capture orientation could not be unlocked cleanly.',
+      );
+    } finally {
+      _lockedRecordingOrientation = null;
+    }
+  }
+
   Future<String?> stopVideoRecording({
     CameraFilterPreset filterPreset = CameraFilterPreset.none,
   }) {
@@ -505,10 +557,12 @@ class CameraRecorderService {
     } catch (_) {
       _isRecordingVideo = false;
       _enableAudio = false;
+      await _unlockRecordingOrientation(ctrl);
       rethrow;
     }
     _isRecordingVideo = false;
     _enableAudio = false;
+    await _unlockRecordingOrientation(ctrl);
 
     // Persist and verify the cache output before any filter/export work.
     // The library only lists files from this app-private documents directory.
@@ -582,6 +636,9 @@ class CameraRecorderService {
         }
       }
       final current = _controller;
+      if (current != null) {
+        await _unlockRecordingOrientation(current);
+      }
       _controller = null;
       _enableAudio = false;
       await current?.dispose();
