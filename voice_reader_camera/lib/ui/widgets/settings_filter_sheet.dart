@@ -188,12 +188,13 @@ class SettingsFilterSheet extends StatelessWidget {
                   label: const Text('Auto'),
                 ),
               ),
-              Row(
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 4,
                 children: [
                   const Icon(Icons.view_agenda_outlined, size: 20),
-                  const SizedBox(width: 8),
                   const Text('Highlight'),
-                  const Spacer(),
                   ChoiceChip(
                     avatar: const Icon(Icons.looks_one, size: 18),
                     label: const Text('1 line'),
