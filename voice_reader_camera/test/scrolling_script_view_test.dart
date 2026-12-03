@@ -24,6 +24,7 @@ void main() {
     required double width,
     double viewportHeight = 600,
     int focusWordCount = 3,
+    int focusLineCount = 1,
     double focusAnchorPosition = 0.5,
     bool focusAnchorAuto = true,
     double topSafeInset = 0,
@@ -49,6 +50,7 @@ void main() {
                 focusLineMode: true,
                 focusContentMode: mode,
                 focusWordCount: focusWordCount,
+                focusLineCount: focusLineCount,
                 focusAnchorPosition: focusAnchorPosition,
                 focusAnchorAuto: focusAnchorAuto,
               ),
@@ -254,6 +256,37 @@ void main() {
     expect(tooLow.focusAnchorPosition, 0.15);
   });
 
+
+
+  test('focus line count is independent and bounded to one or two lines', () {
+    const oneLine = ReaderSettings(focusLineCount: 1).sanitized();
+    const twoLines = ReaderSettings(focusLineCount: 2).sanitized();
+    const bounded = ReaderSettings(focusLineCount: 5).sanitized();
+
+    expect(oneLine.focusLineCount, 1);
+    expect(twoLines.focusLineCount, 2);
+    expect(bounded.focusLineCount, 2);
+    expect(twoLines.focusWordCount, 3);
+  });
+
+  testWidgets('one and two line highlight settings remain usable on narrow scaled screens',
+      (tester) async {
+    for (final lineCount in [1, 2]) {
+      await tester.pumpWidget(
+        buildHarness(
+          fontSize: 42,
+          systemScale: 2,
+          mode: FocusContentMode.automatic,
+          width: 240,
+          viewportHeight: 420,
+          focusWordCount: 10,
+          focusLineCount: lineCount,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'focusLineCount=$lineCount');
+    }
+  });
 
   testWidgets('re-anchors the active focus block when viewport height changes', (tester) async {
     await tester.pumpWidget(
