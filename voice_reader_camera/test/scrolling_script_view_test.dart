@@ -26,6 +26,7 @@ void main() {
     double focusAnchorPosition = 0.5,
     double topSafeInset = 0,
     double bottomSafeInset = 0,
+    int currentIndex = 3,
   }) {
     return MaterialApp(
       home: MediaQuery(
@@ -40,7 +41,7 @@ void main() {
             height: viewportHeight,
             child: ScrollingScriptView(
               tokens: sampleTokens,
-              currentIndex: 3,
+              currentIndex: currentIndex,
               settings: ReaderSettings(
                 fontSize: fontSize,
                 focusLineMode: true,
@@ -326,5 +327,42 @@ void main() {
     expect(find.text('आगे'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('keeps first and last focus words near the configured lane', (tester) async {
+    const viewportHeight = 600.0;
+    const expectedLane = viewportHeight * 0.5;
+
+    await tester.pumpWidget(
+      buildHarness(
+        fontSize: 24,
+        systemScale: 1,
+        mode: FocusContentMode.automatic,
+        width: 360,
+        viewportHeight: viewportHeight,
+        focusWordCount: 1,
+        currentIndex: 0,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final firstWordCenter = tester.getCenter(find.text('पहला')).dy;
+    expect((firstWordCenter - expectedLane).abs(), lessThan(100));
+
+    await tester.pumpWidget(
+      buildHarness(
+        fontSize: 24,
+        systemScale: 1,
+        mode: FocusContentMode.automatic,
+        width: 360,
+        viewportHeight: viewportHeight,
+        focusWordCount: 1,
+        currentIndex: 7,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final lastWordCenter = tester.getCenter(find.text('words')).dy;
+    expect((lastWordCenter - expectedLane).abs(), lessThan(100));
+    expect(tester.takeException(), isNull);
+  });
+
 
 }
