@@ -180,7 +180,7 @@ class ReaderSettings {
       focusLineMode: focusLineMode,
       focusContentMode: focusContentMode,
       focusWordCount: focusWordCount.clamp(1, 10),
-      focusLineCount: focusLineCount.clamp(1, 2),
+      focusLineCount: focusLineCount.clamp(1, 3),
       preRollSeconds: preRollSeconds.clamp(0, 5),
       postRollSeconds: postRollSeconds.clamp(0, 5),
       retainOriginalRecording: retainOriginalRecording,
