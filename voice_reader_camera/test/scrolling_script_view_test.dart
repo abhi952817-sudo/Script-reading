@@ -286,9 +286,9 @@ void main() {
     expect(twoLines.focusWordCount, 3);
   });
 
-  testWidgets('one and two line highlight settings remain usable on narrow scaled screens',
+  testWidgets('one, two and three line highlight settings remain usable on narrow scaled screens',
       (tester) async {
-    for (final lineCount in [1, 2]) {
+    for (final lineCount in [1, 2, 3]) {
       await tester.pumpWidget(
         buildHarness(
           fontSize: 42,
