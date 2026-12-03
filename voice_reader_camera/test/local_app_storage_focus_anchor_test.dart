@@ -32,7 +32,8 @@ void main() {
   });
 
   test('legacy non-default position is preserved as a manual choice', () async {
-    SharedPreferences.setMockInitialValues({
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.withData({
       'focus_anchor_position': 0.68,
     });
 
@@ -43,7 +44,8 @@ void main() {
   });
 
   test('explicit automatic preference takes precedence over legacy position', () async {
-    SharedPreferences.setMockInitialValues({
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.withData({
       'focus_anchor_position': 0.68,
       'focus_anchor_auto': true,
     });
