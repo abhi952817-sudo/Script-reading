@@ -40,6 +40,11 @@ void main() {
 
     expect(settings.presenterProfile, PresenterProfile.instagramReels);
     expect(settings.focusAnchorAuto, isTrue);
+
+    await tester.ensureVisible(find.text('3 lines'));
+    await tester.tap(find.text('3 lines'));
+    await tester.pump();
+    expect(settings.focusLineCount, 3);
     expect(tester.takeException(), isNull);
   });
 }
