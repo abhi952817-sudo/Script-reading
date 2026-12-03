@@ -156,7 +156,7 @@ void main() {
       matching: find.byType(AnimatedDefaultTextStyle),
     );
     final groupedStyleFinder = find.ancestor(
-      of: find.text('पहला'),
+      of: find.text('आगे'),
       matching: find.byType(AnimatedDefaultTextStyle),
     );
     final activeStyles = tester.widgetList<AnimatedDefaultTextStyle>(
