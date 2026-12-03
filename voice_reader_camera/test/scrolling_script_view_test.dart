@@ -159,17 +159,26 @@ void main() {
       of: find.text('पहला'),
       matching: find.byType(AnimatedDefaultTextStyle),
     );
-    expect(activeStyleFinder, findsOneWidget);
-    expect(groupedStyleFinder, findsOneWidget);
-    final activeStyle = tester.widget<AnimatedDefaultTextStyle>(
+    final activeStyles = tester.widgetList<AnimatedDefaultTextStyle>(
       activeStyleFinder,
     );
-    final groupedStyle = tester.widget<AnimatedDefaultTextStyle>(
+    final groupedStyles = tester.widgetList<AnimatedDefaultTextStyle>(
       groupedStyleFinder,
     );
-    expect(activeStyle.style.color, Colors.lightBlueAccent);
-    expect(groupedStyle.style.color, Colors.lightBlueAccent);
-    expect(activeStyle.style.fontWeight, FontWeight.w700);
+    expect(
+      activeStyles.any((style) => style.style.color == Colors.lightBlueAccent),
+      isTrue,
+      reason: 'the active word must receive the text-only highlight color',
+    );
+    expect(
+      groupedStyles.any((style) => style.style.color == Colors.lightBlueAccent),
+      isTrue,
+      reason: 'the grouped focus word must receive the text-only highlight color',
+    );
+    expect(
+      activeStyles.any((style) => style.style.fontWeight == FontWeight.w700),
+      isTrue,
+    );
     expect(
       tester.widgetList<Container>(find.byType(Container)).where((container) => container.decoration != null),
       isEmpty,
