@@ -47,6 +47,7 @@ class ReaderSettings {
   final bool focusAnchorAuto;
   final int lookAheadWindow;
   final int focusWordCount;
+  final int focusLineCount;
   final int preRollSeconds, postRollSeconds;
   final bool retainOriginalRecording;
   final MatchedRecordingMode matchedRecordingMode;
@@ -72,6 +73,7 @@ class ReaderSettings {
     this.focusLineMode = false,
     this.focusContentMode = FocusContentMode.automatic,
     this.focusWordCount = 3,
+    this.focusLineCount = 1,
     this.preRollSeconds = 3,
     this.postRollSeconds = 3,
     this.retainOriginalRecording = true,
@@ -107,6 +109,7 @@ class ReaderSettings {
       focusLineMode: focusLineMode,
       focusContentMode: focusContentMode,
       focusWordCount: focusWordCount.clamp(1, 10),
+      focusLineCount: focusLineCount.clamp(1, 2),
       preRollSeconds: preRollSeconds.clamp(0, 5),
       postRollSeconds: postRollSeconds.clamp(0, 5),
       retainOriginalRecording: retainOriginalRecording,
@@ -133,6 +136,7 @@ class ReaderSettings {
     bool? focusAnchorAuto,
     int? lookAheadWindow,
     int? focusWordCount,
+    int? focusLineCount,
     int? preRollSeconds,
     int? postRollSeconds,
     bool? retainOriginalRecording,
@@ -160,6 +164,7 @@ class ReaderSettings {
     focusLineMode: focusLineMode ?? this.focusLineMode,
     focusContentMode: focusContentMode ?? this.focusContentMode,
     focusWordCount: focusWordCount ?? this.focusWordCount,
+    focusLineCount: focusLineCount ?? this.focusLineCount,
     preRollSeconds: preRollSeconds ?? this.preRollSeconds,
     postRollSeconds: postRollSeconds ?? this.postRollSeconds,
     retainOriginalRecording: retainOriginalRecording ?? this.retainOriginalRecording,
