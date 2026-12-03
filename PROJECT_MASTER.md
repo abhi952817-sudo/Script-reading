@@ -37,3 +37,12 @@ Last updated: 2026-12-03
 
 ## Change log
 - 2026-12-03: Recorded Android 4GB compatibility boundary and deferred custom hand gestures / AI object tracking to future iOS or higher-capability evaluation; recorded exact branch head and successful CI for three-line Quick Focus; set landscape recording aspect-ratio as next implementation target.
+
+
+## 2026-12-03 — landscape recording orientation work
+- Code commit: `3bb13416023c2a17064a638dec7f4f8168d391f3` updates `voice_reader_camera/lib/services/camera_recorder_service.dart`.
+- Normal Video now locks the current device capture orientation when recording starts, retains that orientation across CameraX lens-switch segments, reapplies it to the replacement controller, and unlocks after the logical recording ends or fails.
+- This is a source-level mitigation for orientation changes; it is **not yet confirmed on a physical handset**. The code has not yet been proven to fix the user's landscape aspect-ratio symptom.
+- CI run `47062568000` was started for the code commit. It is being superseded by this documentation checkpoint so the next exact-head run can validate both the code and this master file. No final CI result is claimed yet.
+- Next: inspect the exact-head CI result; if analysis/tests/build pass, install the resulting APK and test portrait start, landscape start, rotation during recording, and front/rear switch during a recording. Verify actual MP4 width/height/rotation metadata and playback aspect ratio. Keep device verification open until the user reports results.
+- Current code commit before this documentation update: `3bb13416023c2a17064a638dec7f4f8168d391f3`.
