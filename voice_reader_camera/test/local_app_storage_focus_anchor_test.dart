@@ -19,6 +19,20 @@ void main() {
     expect(settings.focusAnchorPosition, 0.5);
   });
 
+
+  test('one and two line highlight preferences survive local persistence', () async {
+    final storage = LocalAppStorage();
+    const twoLines = ReaderSettings(focusLineCount: 2);
+    await storage.saveSettings(twoLines);
+
+    final loaded = await storage.loadSettings();
+    expect(loaded.focusLineCount, 2);
+
+    const oneLine = ReaderSettings(focusLineCount: 1);
+    await storage.saveSettings(oneLine);
+    expect((await storage.loadSettings()).focusLineCount, 1);
+  });
+
   test('legacy default position migrates to automatic positioning', () async {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.withData({
