@@ -41,6 +41,28 @@ enum MatchedRecordingMode { normalVideo, strictMatchedClips }
 /// Determines which input is allowed to advance the reading position.
 enum ReaderProgressionMode { voiceMatching, speedAutoScroll }
 
+/// Teleprompter pace/layout profile for common creator formats. These profiles
+/// do not change the actual encoded camera aspect ratio or video resolution.
+enum PresenterProfile { standard, youtubeLong, instagramReels, vlog, videoPodcast }
+
+extension PresenterProfileLabels on PresenterProfile {
+  String get label => switch (this) {
+        PresenterProfile.standard => 'Standard',
+        PresenterProfile.youtubeLong => 'YouTube · Long video',
+        PresenterProfile.instagramReels => 'Instagram Reels / Shorts',
+        PresenterProfile.vlog => 'Vlog',
+        PresenterProfile.videoPodcast => 'Video podcast',
+      };
+
+  String get description => switch (this) {
+        PresenterProfile.standard => 'Balanced text size and pacing',
+        PresenterProfile.youtubeLong => 'Measured pacing, clear sentence blocks and room for explanations',
+        PresenterProfile.instagramReels => 'Short focus blocks and a quicker delivery pace',
+        PresenterProfile.vlog => 'Conversational pacing with compact focus blocks',
+        PresenterProfile.videoPodcast => 'Larger focus blocks and slower pacing for longer conversations',
+      };
+}
+
 class ReaderSettings {
   final double fontSize, lineHeight, readFadeOpacity, autoScrollSpeed;
   final double focusAnchorPosition;
@@ -52,6 +74,7 @@ class ReaderSettings {
   final bool retainOriginalRecording;
   final MatchedRecordingMode matchedRecordingMode;
   final ReaderProgressionMode progressionMode;
+  final PresenterProfile presenterProfile;
   final ReaderFontWeight fontWeight;
   final String localeId;
   final CameraFilterPreset filterPreset;
@@ -79,6 +102,7 @@ class ReaderSettings {
     this.retainOriginalRecording = true,
     this.matchedRecordingMode = MatchedRecordingMode.normalVideo,
     this.progressionMode = ReaderProgressionMode.speedAutoScroll,
+    this.presenterProfile = PresenterProfile.standard,
     this.fontWeight = ReaderFontWeight.normal,
     this.lookAheadWindow = 8,
     this.localeId = 'hi_IN',
@@ -89,6 +113,40 @@ class ReaderSettings {
     this.frameRate = CameraFrameRate.auto,
     this.stabilizationMode = CameraStabilizationMode.off,
   });
+
+  /// Apply a creator profile while preserving language, camera, recording and
+  /// progression-mode choices made elsewhere.
+  ReaderSettings applyPresenterProfile(PresenterProfile profile) {
+    final values = switch (profile) {
+      PresenterProfile.standard => (
+          fontSize: 24.0, lineHeight: 1.6, speed: 32.0, words: 3, lines: 1,
+        ),
+      PresenterProfile.youtubeLong => (
+          fontSize: 27.0, lineHeight: 1.55, speed: 30.0, words: 3, lines: 2,
+        ),
+      PresenterProfile.instagramReels => (
+          fontSize: 25.0, lineHeight: 1.4, speed: 42.0, words: 2, lines: 1,
+        ),
+      PresenterProfile.vlog => (
+          fontSize: 25.0, lineHeight: 1.55, speed: 36.0, words: 3, lines: 1,
+        ),
+      PresenterProfile.videoPodcast => (
+          fontSize: 28.0, lineHeight: 1.65, speed: 26.0, words: 4, lines: 2,
+        ),
+    };
+    return copyWith(
+      presenterProfile: profile,
+      fontSize: values.fontSize,
+      lineHeight: values.lineHeight,
+      autoScrollSpeed: values.speed,
+      focusWordCount: values.words,
+      focusLineCount: values.lines,
+      focusLineMode: true,
+      focusAnchorAuto: true,
+      focusAnchorPosition: 0.5,
+      focusContentMode: FocusContentMode.automatic,
+    );
+  }
 
   ReaderSettings sanitized() {
     double bounded(double value, double fallback, double min, double max) =>
@@ -115,6 +173,7 @@ class ReaderSettings {
       retainOriginalRecording: retainOriginalRecording,
       matchedRecordingMode: matchedRecordingMode,
       progressionMode: progressionMode,
+      presenterProfile: presenterProfile,
       fontWeight: fontWeight,
       lookAheadWindow: lookAheadWindow.clamp(3, 20),
       localeId: safeLocale,
@@ -142,6 +201,7 @@ class ReaderSettings {
     bool? retainOriginalRecording,
     MatchedRecordingMode? matchedRecordingMode,
     ReaderProgressionMode? progressionMode,
+    PresenterProfile? presenterProfile,
     ReaderFontWeight? fontWeight,
     String? localeId,
     CameraFilterPreset? filterPreset,
@@ -170,6 +230,7 @@ class ReaderSettings {
     retainOriginalRecording: retainOriginalRecording ?? this.retainOriginalRecording,
     matchedRecordingMode: matchedRecordingMode ?? this.matchedRecordingMode,
     progressionMode: progressionMode ?? this.progressionMode,
+    presenterProfile: presenterProfile ?? this.presenterProfile,
     fontWeight: fontWeight ?? this.fontWeight,
     lookAheadWindow: lookAheadWindow ?? this.lookAheadWindow,
     localeId: localeId ?? this.localeId,

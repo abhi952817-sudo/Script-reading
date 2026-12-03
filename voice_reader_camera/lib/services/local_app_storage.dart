@@ -23,6 +23,7 @@ class LocalAppStorage {
   static const _fontWeightKey = 'reader_font_weight';
   static const _matchedRecordingModeKey = 'matched_recording_mode';
   static const _progressionModeKey = 'reader_progression_mode';
+  static const _presenterProfileKey = 'presenter_profile';
   static const _preRollSecondsKey = 'matched_recording_pre_roll_seconds';
   static const _postRollSecondsKey = 'matched_recording_post_roll_seconds';
   static const _retainOriginalRecordingKey = 'retain_original_recording';
@@ -66,6 +67,10 @@ class LocalAppStorage {
         ReaderProgressionMode.speedAutoScroll.index;
     final safeProgressionModeIndex = progressionModeIndex
         .clamp(0, ReaderProgressionMode.values.length - 1).toInt();
+    final presenterProfileIndex =
+        await _preferences.getInt(_presenterProfileKey) ?? PresenterProfile.standard.index;
+    final safePresenterProfileIndex = presenterProfileIndex
+        .clamp(0, PresenterProfile.values.length - 1).toInt();
     final fontWeightIndex = await _preferences.getInt(_fontWeightKey) ?? 1;
     final videoQualityIndex = await _preferences.getInt(_videoQualityKey) ??
         CameraVideoQuality.p720.index;
@@ -97,6 +102,7 @@ class LocalAppStorage {
       focusAnchorAuto: migratedFocusAnchorAuto,
       matchedRecordingMode: MatchedRecordingMode.values[safeRecordingModeIndex],
       progressionMode: ReaderProgressionMode.values[safeProgressionModeIndex],
+      presenterProfile: PresenterProfile.values[safePresenterProfileIndex],
       preRollSeconds: await _preferences.getInt(_preRollSecondsKey) ?? 3,
       postRollSeconds: await _preferences.getInt(_postRollSecondsKey) ?? 3,
       retainOriginalRecording:
@@ -128,6 +134,7 @@ class LocalAppStorage {
     await _preferences.setBool(_focusAnchorAutoKey, settings.focusAnchorAuto);
     await _preferences.setInt(_matchedRecordingModeKey, settings.matchedRecordingMode.index);
     await _preferences.setInt(_progressionModeKey, settings.progressionMode.index);
+    await _preferences.setInt(_presenterProfileKey, settings.presenterProfile.index);
     await _preferences.setInt(_preRollSecondsKey, settings.preRollSeconds);
     await _preferences.setInt(_postRollSecondsKey, settings.postRollSeconds);
     await _preferences.setBool(

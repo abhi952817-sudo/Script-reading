@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -108,7 +109,18 @@ class ReaderSessionController extends ChangeNotifier {
         return;
       }
       if (_disposed) return;
-      final content = await file.readAsString();
+      final bytes = await file.readAsBytes();
+      // Prefer UTF-8; replace malformed bytes rather than failing the import.
+      // Latin-1 remains a fallback for older plain-text exports.
+      String content;
+      try {
+        content = utf8.decode(bytes);
+      } on FormatException {
+        content = latin1.decode(bytes);
+      }
+      if (content.startsWith('\uFEFF')) {
+        content = content.substring(1);
+      }
       if (_disposed) return;
       _lastScriptText = content;
       _tokens = _scriptLoader.parseFromString(content);
