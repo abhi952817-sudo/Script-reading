@@ -158,85 +158,91 @@ class SettingsFilterSheet extends StatelessWidget {
                 value: settings.focusLineMode,
                 onChanged: (value) => onChanged(settings.copyWith(focusLineMode: value)),
               ),
-              _SettingLabel(
-                icon: Icons.vertical_align_center,
-                label: settings.focusAnchorAuto
-                    ? 'Position · Auto'
-                    : 'Position · ${(settings.focusAnchorPosition * 100).round()}%',
-              ),
-              Slider(
-                min: 0.15,
-                max: 0.80,
-                divisions: 13,
-                value: settings.focusAnchorPosition.clamp(0.15, 0.80).toDouble(),
-                onChanged: (value) => onChanged(
-                  settings.copyWith(
-                    focusAnchorPosition: value,
-                    focusAnchorAuto: false,
+              if (settings.focusLineMode) ...[
+                _SettingLabel(
+                  icon: Icons.vertical_align_center,
+                  label: settings.focusAnchorAuto
+                      ? 'Position · Auto'
+                      : 'Position · ${(settings.focusAnchorPosition * 100).round()}%',
+                ),
+                Slider(
+                  min: 0.15,
+                  max: 0.80,
+                  divisions: 13,
+                  value: settings.focusAnchorPosition.clamp(0.15, 0.80).toDouble(),
+                  onChanged: (value) => onChanged(
+                    settings.copyWith(
+                      focusAnchorPosition: value,
+                      focusAnchorAuto: false,
+                    ),
                   ),
                 ),
-              ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: settings.focusAnchorAuto
-                      ? null
-                      : () => onChanged(
-                            settings.copyWith(focusAnchorAuto: true),
-                          ),
-                  icon: const Icon(Icons.auto_awesome, size: 16),
-                  label: const Text('Auto'),
-                ),
-              ),
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  const Icon(Icons.view_agenda_outlined, size: 20),
-                  const Text('Highlight'),
-                  ChoiceChip(
-                    avatar: const Icon(Icons.looks_one, size: 18),
-                    label: const Text('1 line'),
-                    selected: settings.focusLineCount == 1,
-                    onSelected: (_) => onChanged(settings.copyWith(focusLineCount: 1)),
-                    visualDensity: VisualDensity.compact,
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: settings.focusAnchorAuto
+                        ? null
+                        : () => onChanged(
+                              settings.copyWith(focusAnchorAuto: true),
+                            ),
+                    icon: const Icon(Icons.auto_awesome, size: 16),
+                    label: const Text('Auto'),
                   ),
-                  const SizedBox(width: 6),
-                  ChoiceChip(
-                    avatar: const Icon(Icons.looks_two, size: 18),
-                    label: const Text('2 lines'),
-                    selected: settings.focusLineCount == 2,
-                    onSelected: (_) => onChanged(settings.copyWith(focusLineCount: 2)),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ],
-              ),
-              _SettingLabel(
-                icon: Icons.center_focus_strong,
-                label: 'Words · ${settings.focusWordCount}',
-              ),
-              Slider(
-                min: 1,
-                max: 10,
-                divisions: 9,
-                value: settings.focusWordCount.clamp(1, 10).toDouble(),
-                onChanged: (value) => onChanged(
-                  settings.copyWith(focusWordCount: value.round()),
                 ),
-              ),
-              _SettingLabel(
-                icon: Icons.speed,
-                label: 'Auto-scroll speed: ${settings.autoScrollSpeed.toStringAsFixed(0)}',
-              ),
-              Slider(
-                min: 5,
-                max: 100,
-                divisions: 19,
-                value: settings.autoScrollSpeed.clamp(5, 100).toDouble(),
-                onChanged: (value) => onChanged(settings.copyWith(autoScrollSpeed: value)),
-              ),
-              if (showVoiceSettings) ...[
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    const Icon(Icons.view_agenda_outlined, size: 20),
+                    const Text('Highlight'),
+                    ChoiceChip(
+                      avatar: const Icon(Icons.looks_one, size: 18),
+                      label: const Text('1 line'),
+                      selected: settings.focusLineCount == 1,
+                      onSelected: (_) => onChanged(settings.copyWith(focusLineCount: 1)),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    const SizedBox(width: 6),
+                    ChoiceChip(
+                      avatar: const Icon(Icons.looks_two, size: 18),
+                      label: const Text('2 lines'),
+                      selected: settings.focusLineCount == 2,
+                      onSelected: (_) => onChanged(settings.copyWith(focusLineCount: 2)),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
+                ),
+                _SettingLabel(
+                  icon: Icons.center_focus_strong,
+                  label: 'Words · ${settings.focusWordCount}',
+                ),
+                Slider(
+                  min: 1,
+                  max: 10,
+                  divisions: 9,
+                  value: settings.focusWordCount.clamp(1, 10).toDouble(),
+                  onChanged: (value) => onChanged(
+                    settings.copyWith(focusWordCount: value.round()),
+                  ),
+                ),
+              ],
+              if (settings.autoScrollEnabled &&
+                  settings.progressionMode == ReaderProgressionMode.speedAutoScroll) ...[
+                _SettingLabel(
+                  icon: Icons.speed,
+                  label: 'Auto-scroll speed: ${settings.autoScrollSpeed.toStringAsFixed(0)}',
+                ),
+                Slider(
+                  min: 5,
+                  max: 100,
+                  divisions: 19,
+                  value: settings.autoScrollSpeed.clamp(5, 100).toDouble(),
+                  onChanged: (value) => onChanged(settings.copyWith(autoScrollSpeed: value)),
+                ),
+              ],
+              if (showVoiceSettings &&
+                  settings.progressionMode == ReaderProgressionMode.voiceMatching) ...[
                 const Divider(height: 28),
                 const _SectionLabel(icon: Icons.graphic_eq, label: 'Voice Matching'),
                 _SettingLabel(
@@ -282,10 +288,14 @@ class SettingsFilterSheet extends StatelessWidget {
               ],
               if (showCameraSettings) ...[
                 const Divider(height: 28),
-                const _SectionLabel(
-                  icon: Icons.camera_alt_outlined,
-                  label: 'Camera & Effects',
-                ),
+                ExpansionTile(
+                  initiallyExpanded: false,
+                  leading: const Icon(Icons.camera_alt_outlined),
+                  title: const Text(
+                    'Camera & Effects',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  children: [
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   secondary: const Icon(Icons.cameraswitch_outlined),
@@ -534,6 +544,8 @@ class SettingsFilterSheet extends StatelessWidget {
                     ),
                   ),
                 ],
+                  ],
+                ),
               ],
             ],
           ),
