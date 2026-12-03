@@ -170,3 +170,42 @@ Do not call the work complete merely because CI is green. Completion requires:
 ## 10. Copy-ready master instruction for a new ChatGPT session
 
 You are continuing development of the user's Script-reading repository. First read `CHATGPT_MEMORY.md` completely, then inspect the current GitHub repository state and the relevant sections of `REPOSITORY_AUDIT.md`. Work only on the existing branch `feature/unified-reading-recording-modes` unless the user explicitly directs otherwise. Preserve the single Fixed-Center Highlight system: the active word/group stays stationary in the focus zone while surrounding text moves upward smoothly; highlight only the word/group itself, with no full-width highlight strip. Do not create a second scrolling engine, duplicate features, compare with other apps, or perform repeated full audits. Prioritize compatibility, Hindi/English, low RAM, offline/local operation, and the Poco M6 5G target. Inspect before editing, make the smallest correct change, run focused tests, and verify CI/build results before claiming success. Do not wait idle for CI when independent safe work can continue. Keep Android first and iOS compatibility documented for later. Do not merge into main without the user's explicit authorization and the agreed release gate. Update this memory file whenever durable decisions, verified commits, CI outcomes, or next steps change. Clearly distinguish verified facts from assumptions and historical reports.
+
+---
+
+## 11. Continuation checkpoint — UI icons, typography, focus re-anchoring (2026-12-03)
+
+**Latest active feature branch HEAD:** `87b9949c44e621cffc59ecee0db1e66c3d852e69`  
+**Branch:** `feature/unified-reading-recording-modes`
+
+### Verified changes after the earlier Run #484 checkpoint
+
+- `06364585586b0f59dd82f19aeeb32355143e427f` — added a widget test asserting that the active word remains at the fixed focus lane while the reader index advances. This commit changes only the scrolling widget test.
+- `44f1cfba485343d12ce4bcb3f0eaf8435f29a041` — added `flutter.uses-material-design: true` to `voice_reader_camera/pubspec.yaml`, because the active app uses Flutter Material `Icons.*` across its settings and controls. This explicitly bundles the Material icon font. No custom font family or extra font package was added.
+- `49888e88b8774f7218171e19eb1bbbb2f6bbe649` — adjusted `ScrollingScriptView.didUpdateWidget`: moving the cursor within the same focus block no longer invalidates the focus layout and triggers an unnecessary re-anchor; line-height changes now invalidate/re-anchor because they change vertical geometry. Added a widget test for line-height re-anchoring and a narrow-screen Control Bar test.
+- `87b9949c44e621cffc59ecee0db1e66c3d852e69` — extended the Control Bar widget test to assert all six Material icon glyph widgets are present.
+
+### UI / typography / icon constraints reaffirmed
+
+- Preserve the current Hindi labels and three-mode HomeScreen navigation; do not replace the active app entry point with the older camera-only entry point from another branch.
+- Existing reading typography controls are font size (16–42), weight (Light/Normal/Medium/Bold), line spacing (1.1–2.2), plus Android system text scaling. No bundled font files or font-family selector currently exist in the active branch. Keep platform font fallback for Hindi/English unless a separate approved font-family requirement is made.
+- The active branch currently uses Material icons. The old `feat/professional-tabler-icons` branch contains a reusable Tabler `AppIcons` map and 48x48 action button idea, but do not wholesale merge it: that branch is based on an older architecture and mixes unrelated UI/source changes. Its scrolling implementation reintroduces a background highlight behind the active word and applies large minimum tap targets to script words, both conflicting with the chosen text-only focus design. Any future icon migration must be selective, preserve Hindi labels, preserve the current mode navigation, and must not alter focus rendering or script layout.
+- `settings_filter_sheet_test.dart` already covers 240x420, 360x800 and 800x600 viewports with large text scaling, as well as 1/2-line and focus-position controls. A new Control Bar compact-screen test now covers 240x420 at 2x text scale and its six action icons.
+
+### CI state at checkpoint time — do not overstate
+
+- Run #484 for commit `9aa0b774e1cb59c15599ca5b9e667f061143009e` completed successfully, including source analysis, unit tests, ARM64 release APK build and artifact upload. Artifact: `voice-reader-camera-arm64-apk`, run ID `47025173802`.
+- Run #486 for `0636458...` was cancelled during ARM64 build after source analysis and unit tests had passed.
+- Run #487 for `44f1cfb...` was cancelled while a later commit was pushed; source analysis and unit tests had passed before its ARM64 build was cancelled.
+- Run #488 for `49888e8...` was observed in progress; no final conclusion or artifact was verified at the last check.
+- Run #489 for current HEAD `87b9949...` was pending at the last check. Verify this run's job steps and artifact before claiming the latest code passes CI.
+- Run #484's APK is built from an older commit and does not contain the later icon-font configuration or focus re-anchoring fix. Do not present it as the latest build.
+
+### Immediate next steps
+
+1. Check Run #488 and Run #489; confirm which one completed and ensure the latest HEAD `87b9949...` receives a full CI run including ARM64 APK and artifact upload. If no run exists for latest HEAD, trigger a normal push-based workflow through a meaningful source/test update rather than claiming validation.
+2. If the new line-height test fails, inspect its exact assertion/log and correct the geometry behavior without changing the user's fixed-center design.
+3. If the compact Control Bar test fails, fix wrapping/constraints while preserving Hindi labels, visible action labels, and accessible tap targets.
+4. Continue focused compatibility tests for 240px width, large system text, Hindi/English and long tokens; distinguish widget tests from physical-device validation.
+5. Keep the next UI review limited to typography and icons. Do not import the older Tabler branch wholesale. No physical Poco M6 5G test has been verified for these commits.
+6. Keep all application work on `feature/unified-reading-recording-modes`; do not merge to `main` without explicit user authorization.
