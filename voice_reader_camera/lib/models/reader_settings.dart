@@ -1,47 +1,87 @@
-enum CameraFilterPreset {
-  none,
-  vivid,
-  warm,
-  cool,
-  mono,
+enum CameraFilterPreset { none, vivid, warm, cool, mono }
+
+enum FocusContentMode {
+  automatic,
+  oneWord,
+  twoWords,
+  oneLine,
+  threeLines,
+  paragraph,
 }
 
 class ReaderSettings {
-  final double fontSize;
-  final double lineHeight;
-  final double readFadeOpacity;
+  final double fontSize, lineHeight, readFadeOpacity, autoScrollSpeed;
   final int lookAheadWindow;
   final String localeId;
   final CameraFilterPreset filterPreset;
-  final bool isFrontCamera;
+  final FocusContentMode focusContentMode;
+  final bool isFrontCamera, allowNetworkRecognition, autoScrollEnabled;
+  final bool focusLineMode;
 
   const ReaderSettings({
     this.fontSize = 24.0,
     this.lineHeight = 1.6,
     this.readFadeOpacity = 0.14,
+    this.autoScrollSpeed = 32.0,
+    this.autoScrollEnabled = true,
+    this.focusLineMode = false,
+    this.focusContentMode = FocusContentMode.automatic,
     this.lookAheadWindow = 8,
     this.localeId = 'hi_IN',
     this.filterPreset = CameraFilterPreset.none,
     this.isFrontCamera = true,
+    this.allowNetworkRecognition = false,
   });
+
+  ReaderSettings sanitized() {
+    double bounded(double value, double fallback, double min, double max) =>
+        value.isFinite ? value.clamp(min, max).toDouble() : fallback;
+
+    final safeLocale = const {'hi_IN', 'en_IN', 'en_US'}.contains(localeId)
+        ? localeId
+        : 'hi_IN';
+
+    return ReaderSettings(
+      fontSize: bounded(fontSize, 24, 16, 42),
+      lineHeight: bounded(lineHeight, 1.6, 1.1, 2.2),
+      readFadeOpacity: bounded(readFadeOpacity, 0.14, 0, 1),
+      autoScrollSpeed: bounded(autoScrollSpeed, 32, 5, 100),
+      autoScrollEnabled: autoScrollEnabled,
+      focusLineMode: focusLineMode,
+      focusContentMode: focusContentMode,
+      lookAheadWindow: lookAheadWindow.clamp(3, 20),
+      localeId: safeLocale,
+      filterPreset: filterPreset,
+      isFrontCamera: isFrontCamera,
+      allowNetworkRecognition: allowNetworkRecognition,
+    );
+  }
 
   ReaderSettings copyWith({
     double? fontSize,
     double? lineHeight,
     double? readFadeOpacity,
+    double? autoScrollSpeed,
     int? lookAheadWindow,
     String? localeId,
     CameraFilterPreset? filterPreset,
+    FocusContentMode? focusContentMode,
     bool? isFrontCamera,
-  }) {
-    return ReaderSettings(
-      fontSize: fontSize ?? this.fontSize,
-      lineHeight: lineHeight ?? this.lineHeight,
-      readFadeOpacity: readFadeOpacity ?? this.readFadeOpacity,
-      lookAheadWindow: lookAheadWindow ?? this.lookAheadWindow,
-      localeId: localeId ?? this.localeId,
-      filterPreset: filterPreset ?? this.filterPreset,
-      isFrontCamera: isFrontCamera ?? this.isFrontCamera,
-    );
-  }
+    bool? allowNetworkRecognition,
+    bool? autoScrollEnabled,
+    bool? focusLineMode,
+  }) => ReaderSettings(
+    fontSize: fontSize ?? this.fontSize,
+    lineHeight: lineHeight ?? this.lineHeight,
+    readFadeOpacity: readFadeOpacity ?? this.readFadeOpacity,
+    autoScrollSpeed: autoScrollSpeed ?? this.autoScrollSpeed,
+    autoScrollEnabled: autoScrollEnabled ?? this.autoScrollEnabled,
+    focusLineMode: focusLineMode ?? this.focusLineMode,
+    focusContentMode: focusContentMode ?? this.focusContentMode,
+    lookAheadWindow: lookAheadWindow ?? this.lookAheadWindow,
+    localeId: localeId ?? this.localeId,
+    filterPreset: filterPreset ?? this.filterPreset,
+    isFrontCamera: isFrontCamera ?? this.isFrontCamera,
+    allowNetworkRecognition: allowNetworkRecognition ?? this.allowNetworkRecognition,
+  );
 }

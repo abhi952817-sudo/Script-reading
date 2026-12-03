@@ -143,7 +143,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
                       child: ListView.separated(
                         padding: const EdgeInsets.all(12),
                         itemCount: _recordings.length,
-                        separatorBuilder: (_, __) => const Divider(),
+                        separatorBuilder: (context, index) => const Divider(),
                         itemBuilder: (context, index) {
                           final file = _recordings[index];
                           return FutureBuilder<FileStat>(
@@ -208,11 +208,16 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
   void initState() {
     super.initState();
     _controller = VideoPlayerController.file(widget.file);
+    _controller.addListener(_onVideoChanged);
     _controller.initialize().then((_) {
       if (mounted) setState(() {});
     }).catchError((Object error) {
       if (mounted) setState(() => _error = 'Video could not be opened: $error');
     });
+  }
+
+  void _onVideoChanged() {
+    if (mounted) setState(() {});
   }
 
   String _time(Duration duration) {
@@ -223,6 +228,7 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
 
   @override
   void dispose() {
+    _controller.removeListener(_onVideoChanged);
     _controller.dispose();
     super.dispose();
   }
@@ -236,7 +242,22 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
     final currentMs = position.inMilliseconds.clamp(0, duration.inMilliseconds).toDouble();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Play Recording')),
+      appBar: AppBar(
+        title: const Text('Play Recording'),
+        actions: [
+          IconButton(
+            onPressed: () => SharePlus.instance.share(
+              ShareParams(
+                files: [XFile(widget.file.path)],
+                subject: 'Voice Reader recording',
+                title: 'Share recording',
+              ),
+            ),
+            icon: const Icon(Icons.share_outlined),
+            tooltip: 'Share recording',
+          ),
+        ],
+      ),
       body: Center(
         child: _error != null
             ? Padding(
@@ -259,13 +280,11 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
                         children: [
                           IconButton(
                             onPressed: () {
-                              setState(() {
-                                if (_controller.value.isPlaying) {
-                                  _controller.pause();
-                                } else {
-                                  _controller.play();
-                                }
-                              });
+                              if (_controller.value.isPlaying) {
+                                _controller.pause();
+                              } else {
+                                _controller.play();
+                              }
                             },
                             icon: Icon(
                               _controller.value.isPlaying

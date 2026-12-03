@@ -1,56 +1,178 @@
+import 'dart:async';
+
 import 'package:speech_to_text/speech_to_text.dart';
 
+import '../utils/speech_locale_resolver.dart';
+
 class SpeechControllerService {
-  final SpeechToText _speech = SpeechToText();
-  bool _initialized = false;
-  void Function(String status)? _statusListener;
+  // speech_to_text exposes a process-wide singleton. All screens must share
+  // its initialization, request generation and operation queue as well.
+  static final SpeechToText _speech = SpeechToText();
+  static bool _initialized = false;
+  static Future<bool>? _initializing;
+  static int _requestGeneration = 0;
+  static Future<void> _operationQueue = Future<void>.value();
+  static void Function(String status)? _statusListener;
 
-  Future<bool> initialize() async {
-    if (_initialized) return true;
+  /// The speech_to_text plugin emits 'done' only after final results have
+  /// been delivered. 'notListening' can arrive before the final transcript.
+  static bool isSessionCompletedStatus(String status) =>
+      status.trim().toLowerCase() == 'done';
 
-    // onDevice: true below is strict: unsupported local recognition fails
-    // rather than falling back to network recognition.
-    _initialized = await _speech.initialize(
-      onError: (error) => _statusListener?.call('Speech error: ${error.errorMsg}'),
-      onStatus: (status) => _statusListener?.call(status),
-    );
-    return _initialized;
+  /// Android's speech plugin currently marks some session-level failures as
+  /// permanent even when the next recognition session can recover.
+  static bool isRecoverableError({
+    required String errorMessage,
+    required bool permanent,
+  }) {
+    if (!permanent) return true;
+    final message = errorMessage.trim().toLowerCase();
+    return const {
+      'error_no_match',
+      'error_speech_timeout',
+    }.any((code) => message.contains(code));
+  }
+
+  Future<T> _serialize<T>(Future<T> Function() operation) {
+    final completer = Completer<T>();
+    _operationQueue = _operationQueue.then((_) async {
+      try {
+        completer.complete(await operation());
+      } catch (error, stackTrace) {
+        completer.completeError(error, stackTrace);
+      }
+    });
+    return completer.future;
+  }
+
+  Future<bool> initialize() {
+    if (_initialized) return Future<bool>.value(true);
+    return _initializing ??= _speech
+        .initialize(
+          onError: (error) {
+            final recoverable = isRecoverableError(
+              errorMessage: error.errorMsg,
+              permanent: error.permanent,
+            );
+            _statusListener?.call(
+              '${recoverable ? 'Speech warning' : 'Speech error'}: ${error.errorMsg}',
+            );
+          },
+          onStatus: (status) => _statusListener?.call(status),
+        )
+        .then((ready) {
+          _initialized = ready;
+          return ready;
+        })
+        .whenComplete(() => _initializing = null);
+  }
+
+  Future<String?> _resolveAvailableLocale(
+    String preferredLocaleId, {
+    required bool allowNetworkRecognition,
+  }) async {
+    try {
+      final locales = await _speech.locales();
+      final systemLocale = await _speech.systemLocale();
+      return SpeechLocaleResolver.resolve(
+        preferredLocaleId: preferredLocaleId,
+        availableLocaleIds: locales.map((locale) => locale.localeId).toList(),
+        systemLocaleId: systemLocale?.localeId,
+        allowUnlistedPreferredLocale: allowNetworkRecognition,
+      );
+    } catch (_) {
+      // Locale enumeration is based on on-device recognition on Android and
+      // may not describe network locales. Do not block an explicitly enabled
+      // network mode solely because that optional lookup failed.
+      return allowNetworkRecognition ? preferredLocaleId.trim() : null;
+    }
   }
 
   Future<bool> startListening({
     required String localeId,
+    required bool allowNetworkRecognition,
     required void Function(String text, bool isFinal) onResult,
     void Function(String status)? onStatus,
   }) async {
+    final generation = ++_requestGeneration;
     _statusListener = onStatus;
-    final ok = await initialize();
-    if (!ok) return false;
+
+    bool ready;
+    try {
+      ready = await initialize();
+    } catch (error) {
+      if (generation == _requestGeneration) {
+        _statusListener?.call('Speech error: service initialization failed: $error');
+      }
+      return false;
+    }
+    if (generation != _requestGeneration) return false;
+    if (!ready) {
+      _statusListener?.call(
+        'Speech recognition unavailable: check microphone permission and the device speech service.',
+      );
+      return false;
+    }
 
     try {
-      await _speech.listen(
-        listenOptions: SpeechListenOptions(
-          localeId: localeId,
-          onDevice: true,
-          partialResults: true,
-          listenMode: ListenMode.dictation,
-        ),
-        onResult: (result) {
-          onResult(result.recognizedWords, result.finalResult);
-        },
+      final resolvedLocale = await _resolveAvailableLocale(
+        localeId,
+        allowNetworkRecognition: allowNetworkRecognition,
+      );
+      if (generation != _requestGeneration) return false;
+      if (resolvedLocale == null) {
+        _statusListener?.call(
+          'Speech recognition unavailable: selected language ($localeId) is not available in the installed speech-recognition services. Install its language pack or choose another supported language.',
+        );
+        return false;
+      }
+
+      final started = await _serialize(() async {
+        if (generation != _requestGeneration) return false;
+        await _speech.listen(
+          listenOptions: SpeechListenOptions(
+            localeId: resolvedLocale,
+            // Local-only is the privacy-preserving default. When the user
+            // explicitly enables network recognition, the provider may use
+            // its network-backed recognizer if available.
+            onDevice: !allowNetworkRecognition,
+            partialResults: true,
+            listenMode: ListenMode.dictation,
+          ),
+          onResult: (result) {
+            if (generation == _requestGeneration) {
+              onResult(result.recognizedWords, result.finalResult);
+            }
+          },
+        );
+        return true;
+      });
+      if (!started || generation != _requestGeneration) return false;
+      _statusListener?.call(
+        allowNetworkRecognition
+            ? 'Voice recognition started (network use allowed by setting)'
+            : 'Voice recognition started (on-device mode)',
       );
       return true;
     } catch (error) {
-      // Offline recognition can be unavailable even after initialize succeeds
-      // (for example, when the Hindi on-device language pack is missing).
-      _statusListener?.call('Offline speech unavailable: $error');
+      if (generation == _requestGeneration) {
+        _statusListener?.call(
+          allowNetworkRecognition
+              ? 'Speech recognition could not start: $error'
+              : 'On-device recognition is unavailable for $localeId. Enable network recognition or install the language pack.',
+        );
+      }
       return false;
     }
   }
 
   Future<void> stopListening() async {
+    _requestGeneration++;
     _statusListener = null;
-    if (_speech.isListening) {
-      await _speech.stop();
-    }
+    await _serialize(() async {
+      if (_speech.isListening) {
+        await _speech.stop();
+      }
+    });
   }
 }

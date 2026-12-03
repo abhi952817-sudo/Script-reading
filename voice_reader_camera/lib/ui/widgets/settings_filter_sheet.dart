@@ -1,92 +1,255 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../../models/reader_settings.dart';
 
 class SettingsFilterSheet extends StatelessWidget {
-  final ReaderSettings settings;
-  final ValueChanged<ReaderSettings> onChanged;
-
   const SettingsFilterSheet({
     super.key,
     required this.settings,
     required this.onChanged,
+    this.showCameraSettings = true,
+    this.showVoiceSettings = true,
   });
+
+  final ReaderSettings settings;
+  final ValueChanged<ReaderSettings> onChanged;
+  final bool showCameraSettings;
+  final bool showVoiceSettings;
+
+  String _focusModeLabel(FocusContentMode mode) => switch (mode) {
+        FocusContentMode.automatic => 'Auto (fit to screen)',
+        FocusContentMode.oneWord => 'One word',
+        FocusContentMode.twoWords => 'Two words',
+        FocusContentMode.oneLine => 'One line',
+        FocusContentMode.threeLines => 'Three lines',
+        FocusContentMode.paragraph => 'Full paragraph',
+      };
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-          const Text(
-            'Reader & Camera Filter Settings',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            16, 16, 16, MediaQuery.of(context).viewInsets.bottom + 20,
           ),
-          const SizedBox(height: 12),
-          Text('Font Size: ${settings.fontSize.toStringAsFixed(0)}'),
-          Slider(
-            min: 16,
-            max: 42,
-            value: settings.fontSize.clamp(16, 42).toDouble(),
-            onChanged: (v) => onChanged(settings.copyWith(fontSize: v)),
-          ),
-          Text('Read Fade Opacity: ${settings.readFadeOpacity.toStringAsFixed(2)}'),
-          Slider(
-            min: 0.0,
-            max: 0.6,
-            value: settings.readFadeOpacity.clamp(0.0, 0.6).toDouble(),
-            onChanged: (v) => onChanged(settings.copyWith(readFadeOpacity: v)),
-          ),
-          Text('Line Spacing: ${settings.lineHeight.toStringAsFixed(1)}'),
-          Slider(
-            min: 1.1,
-            max: 2.2,
-            value: settings.lineHeight.clamp(1.1, 2.2).toDouble(),
-            onChanged: (v) => onChanged(settings.copyWith(lineHeight: v)),
-          ),
-          Text('Voice Match Look-ahead: ${settings.lookAheadWindow} words'),
-          Slider(
-            min: 3,
-            max: 20,
-            divisions: 17,
-            value: settings.lookAheadWindow.clamp(3, 20).toDouble(),
-            onChanged: (v) => onChanged(settings.copyWith(lookAheadWindow: v.round())),
-          ),
-          const SizedBox(height: 8),
-          DropdownButtonFormField<String>(
-            initialValue: settings.localeId == 'en_US' ? 'en_US' : 'hi_IN',
-            decoration: const InputDecoration(labelText: 'Speech language'),
-            items: const [
-              DropdownMenuItem(value: 'hi_IN', child: Text('Hindi (India)')),
-              DropdownMenuItem(value: 'en_US', child: Text('English (US)')),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Reading Settings',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 12),
+              _SettingLabel(
+                icon: Icons.text_fields,
+                label: 'Font size: ${settings.fontSize.toStringAsFixed(0)}',
+              ),
+              Slider(
+                min: 16,
+                max: 42,
+                divisions: 26,
+                value: settings.fontSize.clamp(16, 42).toDouble(),
+                onChanged: (value) => onChanged(settings.copyWith(fontSize: value)),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'The Android system text-size setting is respected too.',
+                  style: TextStyle(fontSize: 12),
+                ),
+              ),
+              _SettingLabel(
+                icon: Icons.format_line_spacing,
+                label: 'Line spacing: ${settings.lineHeight.toStringAsFixed(1)}',
+              ),
+              Slider(
+                min: 1.1,
+                max: 2.2,
+                divisions: 11,
+                value: settings.lineHeight.clamp(1.1, 2.2).toDouble(),
+                onChanged: (value) => onChanged(settings.copyWith(lineHeight: value)),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(Icons.swap_vert),
+                title: const Text('Auto-scroll by default'),
+                value: settings.autoScrollEnabled,
+                onChanged: (value) => onChanged(settings.copyWith(autoScrollEnabled: value)),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(Icons.center_focus_strong),
+                title: const Text('Focus Line mode'),
+                subtitle: const Text(
+                  'Keep the current reading position clear and fade nearby content.',
+                ),
+                value: settings.focusLineMode,
+                onChanged: (value) => onChanged(settings.copyWith(focusLineMode: value)),
+              ),
+              DropdownButtonFormField<FocusContentMode>(
+                initialValue: settings.focusContentMode,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Focus content',
+                  prefixIcon: Icon(Icons.format_align_left),
+                ),
+                items: FocusContentMode.values
+                    .map(
+                      (mode) => DropdownMenuItem(
+                        value: mode,
+                        child: Text(_focusModeLabel(mode)),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (mode) {
+                  if (mode != null) {
+                    onChanged(settings.copyWith(focusContentMode: mode));
+                  }
+                },
+              ),
+              const Padding(
+                padding: EdgeInsets.only(top: 6, bottom: 8),
+                child: Text(
+                  'Auto adjusts to font size and screen width. You can also choose one word, two words, one line, three lines or a full paragraph. This option is used in Focus Line mode.',
+                  style: TextStyle(fontSize: 12),
+                ),
+              ),
+              _SettingLabel(
+                icon: Icons.speed,
+                label: 'Auto-scroll speed: ${settings.autoScrollSpeed.toStringAsFixed(0)}',
+              ),
+              Slider(
+                min: 5,
+                max: 100,
+                divisions: 19,
+                value: settings.autoScrollSpeed.clamp(5, 100).toDouble(),
+                onChanged: (value) => onChanged(settings.copyWith(autoScrollSpeed: value)),
+              ),
+              if (showVoiceSettings) ...[
+                const Divider(height: 28),
+                const _SectionLabel(icon: Icons.graphic_eq, label: 'Voice Matching'),
+                _SettingLabel(
+                  icon: Icons.manage_search,
+                  label: 'Word matching look-ahead: ${settings.lookAheadWindow} words',
+                ),
+                Slider(
+                  min: 3,
+                  max: 20,
+                  divisions: 17,
+                  value: settings.lookAheadWindow.clamp(3, 20).toDouble(),
+                  onChanged: (value) => onChanged(
+                    settings.copyWith(lookAheadWindow: value.round()),
+                  ),
+                ),
+                DropdownButtonFormField<String>(
+                  initialValue: settings.localeId,
+                  decoration: const InputDecoration(
+                    labelText: 'Speech language',
+                    prefixIcon: Icon(Icons.language),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'hi_IN', child: Text('Hindi (India)')),
+                    DropdownMenuItem(value: 'en_IN', child: Text('English (India)')),
+                    DropdownMenuItem(value: 'en_US', child: Text('English (US)')),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) onChanged(settings.copyWith(localeId: value));
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: const Icon(Icons.cloud_outlined),
+                  title: const Text('Allow network speech recognition'),
+                  subtitle: const Text(
+                    'If enabled, the speech provider may use internet and process audio remotely.',
+                  ),
+                  value: settings.allowNetworkRecognition,
+                  onChanged: (value) => onChanged(
+                    settings.copyWith(allowNetworkRecognition: value),
+                  ),
+                ),
+              ],
+              if (showCameraSettings) ...[
+                const Divider(height: 28),
+                const _SectionLabel(
+                  icon: Icons.camera_alt_outlined,
+                  label: 'Camera & Effects',
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: const Icon(Icons.cameraswitch_outlined),
+                  title: const Text('Use front camera'),
+                  value: settings.isFrontCamera,
+                  onChanged: (value) => onChanged(
+                    settings.copyWith(isFrontCamera: value),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const _SettingLabel(
+                  icon: Icons.filter_vintage_outlined,
+                  label: 'Camera effect',
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: CameraFilterPreset.values.map((preset) {
+                    return ChoiceChip(
+                      label: Text(preset.name.toUpperCase()),
+                      selected: settings.filterPreset == preset,
+                      onSelected: (_) => onChanged(
+                        settings.copyWith(filterPreset: preset),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'The selected effect is applied to the preview and exported recording when you stop. Export may take extra time; if processing fails, the original recording is kept.',
+                  style: TextStyle(fontSize: 12),
+                ),
+              ],
             ],
-            onChanged: (locale) {
-              if (locale != null) onChanged(settings.copyWith(localeId: locale));
-            },
           ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Use front camera'),
-            value: settings.isFrontCamera,
-            onChanged: (value) => onChanged(settings.copyWith(isFrontCamera: value)),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: CameraFilterPreset.values.map((preset) {
-              final selected = settings.filterPreset == preset;
-              return ChoiceChip(
-                label: Text(preset.name.toUpperCase()),
-                selected: selected,
-                onSelected: (_) => onChanged(settings.copyWith(filterPreset: preset)),
-              );
-            }).toList(),
-          ),
-          ],
         ),
       ),
     );
   }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Row(
+      children: [
+        Icon(icon, size: 20),
+        const SizedBox(width: 10),
+        Text(label, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      ],
+    ),
+  );
+}
+
+class _SettingLabel extends StatelessWidget {
+  const _SettingLabel({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Icon(icon, size: 18),
+      const SizedBox(width: 10),
+      Expanded(child: Text(label)),
+    ],
+  );
 }
