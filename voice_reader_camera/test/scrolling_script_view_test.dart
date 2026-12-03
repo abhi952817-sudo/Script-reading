@@ -151,17 +151,21 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final activeStyleFinder = find.ancestor(
+      of: find.text('यहाँ'),
+      matching: find.byType(AnimatedDefaultTextStyle),
+    );
+    final groupedStyleFinder = find.ancestor(
+      of: find.text('पहला'),
+      matching: find.byType(AnimatedDefaultTextStyle),
+    );
+    expect(activeStyleFinder, findsOneWidget);
+    expect(groupedStyleFinder, findsOneWidget);
     final activeStyle = tester.widget<AnimatedDefaultTextStyle>(
-      find.ancestor(
-        of: find.text('यहाँ'),
-        matching: find.byType(AnimatedDefaultTextStyle),
-      ).first,
+      activeStyleFinder,
     );
     final groupedStyle = tester.widget<AnimatedDefaultTextStyle>(
-      find.ancestor(
-        of: find.text('पहला'),
-        matching: find.byType(AnimatedDefaultTextStyle),
-      ).first,
+      groupedStyleFinder,
     );
     expect(activeStyle.style.color, Colors.lightBlueAccent);
     expect(groupedStyle.style.color, Colors.lightBlueAccent);
