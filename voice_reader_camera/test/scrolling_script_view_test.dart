@@ -449,4 +449,35 @@ void main() {
   });
 
 
+
+  testWidgets('keeps the active word at the fixed focus lane while reading advances',
+      (tester) async {
+    for (final index in [0, 3, 7]) {
+      await tester.pumpWidget(
+        buildHarness(
+          fontSize: 24,
+          systemScale: 1,
+          mode: FocusContentMode.automatic,
+          width: 360,
+          viewportHeight: 600,
+          focusWordCount: 1,
+          focusLineCount: 1,
+          currentIndex: index,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final activeWord = sampleTokens[index].rawText;
+      final viewport = tester.getRect(find.byType(Viewport).first);
+      final wordCenter = tester.getCenter(find.text(activeWord)).dy;
+      final expectedCenter = viewport.top + viewport.height * 0.5;
+      expect(
+        (wordCenter - expectedCenter).abs(),
+        lessThan(30),
+        reason: 'active word $activeWord at index $index must stay in the fixed focus lane',
+      );
+      expect(tester.takeException(), isNull);
+    }
+  });
+
 }
