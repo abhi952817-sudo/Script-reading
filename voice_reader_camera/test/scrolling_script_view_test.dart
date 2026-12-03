@@ -17,6 +17,7 @@ void main() {
   ];
 
   Widget buildHarness({
+    List<ScriptToken>? tokens,
     required double fontSize,
     required double systemScale,
     required FocusContentMode mode,
@@ -41,7 +42,7 @@ void main() {
             width: width,
             height: viewportHeight,
             child: ScrollingScriptView(
-              tokens: sampleTokens,
+              tokens: tokens ?? sampleTokens,
               currentIndex: currentIndex,
               settings: ReaderSettings(
                 fontSize: fontSize,
@@ -328,6 +329,42 @@ void main() {
 
     expect(find.text('आगे'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('keeps one-word and two-word scripts reachable at both edges', (tester) async {
+    const shortScripts = <List<ScriptToken>>[
+      [ScriptToken(index: 0, rawText: 'एक', normalized: 'एक')],
+      [
+        ScriptToken(index: 0, rawText: 'पहला', normalized: 'पहला'),
+        ScriptToken(index: 1, rawText: 'आखिरी', normalized: 'आखिरी'),
+      ],
+    ];
+
+    for (final tokens in shortScripts) {
+      for (final index in {0, tokens.length - 1}) {
+        await tester.pumpWidget(
+          buildHarness(
+            tokens: tokens,
+            fontSize: 24,
+            systemScale: 1,
+            mode: FocusContentMode.automatic,
+            width: 360,
+            viewportHeight: 600,
+            focusWordCount: 1,
+            currentIndex: index,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final activeWord = tokens[index].rawText;
+        final viewport = tester.getRect(find.byType(Viewport).first);
+        final wordCenter = tester.getCenter(find.text(activeWord)).dy;
+        final expectedCenter = viewport.top + viewport.height * 0.5;
+        expect((wordCenter - expectedCenter).abs(), lessThan(30),
+            reason: 'tokenCount=${tokens.length}, index=$index');
+        expect(tester.takeException(), isNull);
+      }
+    }
   });
 
   testWidgets('anchors first and last words at manual upper and lower lanes', (tester) async {
