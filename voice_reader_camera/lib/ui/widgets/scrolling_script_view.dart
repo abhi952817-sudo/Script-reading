@@ -264,6 +264,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
 
   List<_FocusBlock> _createFocusBlocks() {
     final targetWordCount = widget.settings.focusWordCount.clamp(1, 10);
+    final targetLineCount = widget.settings.focusLineCount.clamp(1, 2);
     final blocks = <_FocusBlock>[];
     var groupLines = <_FocusLine>[];
     var groupWordCount = 0;
@@ -297,7 +298,10 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
         ));
         groupWordCount += segmentEnd - cursor;
         cursor = segmentEnd;
-        if (groupWordCount >= targetWordCount) finishGroup();
+        if (groupWordCount >= targetWordCount ||
+            groupLines.length >= targetLineCount) {
+          finishGroup();
+        }
       }
     }
 
@@ -345,10 +349,12 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
         (oldWidget.currentIndex != widget.currentIndex ||
             oldWidget.settings.focusLineMode != widget.settings.focusLineMode ||
             oldWidget.settings.focusWordCount != widget.settings.focusWordCount ||
+            oldWidget.settings.focusLineCount != widget.settings.focusLineCount ||
             oldWidget.settings.focusAnchorPosition !=
                 widget.settings.focusAnchorPosition ||
             oldWidget.settings.focusAnchorAuto !=
                 widget.settings.focusAnchorAuto)) {
+      _focusBlocks = const [];
       _lastRevealedFocusBlock = null;
     }
   }
