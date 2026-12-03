@@ -155,17 +155,14 @@ class SettingsFilterSheet extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 secondary: const Icon(Icons.center_focus_strong),
                 title: const Text('Focus Line mode'),
-                subtitle: const Text(
-                  'Keep the current reading position clear and fade nearby content.',
-                ),
                 value: settings.focusLineMode,
                 onChanged: (value) => onChanged(settings.copyWith(focusLineMode: value)),
               ),
               _SettingLabel(
                 icon: Icons.vertical_align_center,
                 label: settings.focusAnchorAuto
-                    ? 'Reading position: Automatic (screen-adaptive)'
-                    : 'Reading position: ${(settings.focusAnchorPosition * 100).round()}% from top',
+                    ? 'Position · Auto'
+                    : 'Position · ${(settings.focusAnchorPosition * 100).round()}%',
               ),
               Slider(
                 min: 0.15,
@@ -188,19 +185,35 @@ class SettingsFilterSheet extends StatelessWidget {
                             settings.copyWith(focusAnchorAuto: true),
                           ),
                   icon: const Icon(Icons.auto_awesome, size: 16),
-                  label: const Text('Use automatic position'),
+                  label: const Text('Auto'),
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.only(bottom: 8),
-                child: Text(
-                  'Automatic keeps the focus lane centered in the available reading area. Move the slider to choose a fixed position.',
-                  style: TextStyle(fontSize: 12),
-                ),
+              Row(
+                children: [
+                  const Icon(Icons.view_agenda_outlined, size: 20),
+                  const SizedBox(width: 8),
+                  const Text('Highlight'),
+                  const Spacer(),
+                  ChoiceChip(
+                    avatar: const Icon(Icons.looks_one, size: 18),
+                    label: const Text('1 line'),
+                    selected: settings.focusLineCount == 1,
+                    onSelected: (_) => onChanged(settings.copyWith(focusLineCount: 1)),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  const SizedBox(width: 6),
+                  ChoiceChip(
+                    avatar: const Icon(Icons.looks_two, size: 18),
+                    label: const Text('2 lines'),
+                    selected: settings.focusLineCount == 2,
+                    onSelected: (_) => onChanged(settings.copyWith(focusLineCount: 2)),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ],
               ),
               _SettingLabel(
                 icon: Icons.center_focus_strong,
-                label: 'Focus words: ${settings.focusWordCount}',
+                label: 'Words · ${settings.focusWordCount}',
               ),
               Slider(
                 min: 1,
@@ -209,13 +222,6 @@ class SettingsFilterSheet extends StatelessWidget {
                 value: settings.focusWordCount.clamp(1, 10).toDouble(),
                 onChanged: (value) => onChanged(
                   settings.copyWith(focusWordCount: value.round()),
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.only(top: 0, bottom: 8),
-                child: Text(
-                  'Choose 1–10 words for the active Focus Line group. Words wrap to fit the available width; font size and scroll speed stay independent.',
-                  style: TextStyle(fontSize: 12),
                 ),
               ),
               _SettingLabel(
