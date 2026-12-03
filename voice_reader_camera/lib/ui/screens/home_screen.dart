@@ -72,7 +72,7 @@ class HomeScreen extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.phonelink_lock_outlined),
+                      Icon(Icons.lock_outline),
                       SizedBox(width: 12),
                       Expanded(
                         child: Column(
