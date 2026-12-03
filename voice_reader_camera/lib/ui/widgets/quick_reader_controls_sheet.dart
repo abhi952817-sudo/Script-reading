@@ -192,6 +192,12 @@ class QuickReaderControlsSheet extends StatelessWidget {
                       onSelected: (_) =>
                           onChanged(settings.copyWith(focusLineCount: 2)),
                     ),
+                    ChoiceChip(
+                      label: const Text('3 lines'),
+                      selected: settings.focusLineCount == 3,
+                      onSelected: (_) =>
+                          onChanged(settings.copyWith(focusLineCount: 3)),
+                    ),
                   ],
                 ),
                 const Divider(height: 28),
