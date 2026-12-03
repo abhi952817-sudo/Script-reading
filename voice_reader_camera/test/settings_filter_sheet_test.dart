@@ -37,10 +37,39 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Reading position: Automatic (screen-adaptive)'), findsOneWidget);
-      expect(find.text('Use automatic position'), findsOneWidget);
+      expect(find.text('Position · Auto'), findsOneWidget);
+      expect(find.text('Auto'), findsOneWidget);
       expect(tester.takeException(), isNull, reason: 'viewport=${viewport.size}');
     }
+  });
+
+
+  testWidgets('one and two line highlight chips update the selected setting', (tester) async {
+    var settings = const ReaderSettings();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: SettingsFilterSheet(
+              settings: settings,
+              onChanged: (next) => setState(() => settings = next),
+              showCameraSettings: false,
+              showVoiceSettings: false,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(settings.focusLineCount, 1);
+    await tester.tap(find.text('2 lines'));
+    await tester.pump();
+    expect(settings.focusLineCount, 2);
+
+    await tester.tap(find.text('1 line'));
+    await tester.pump();
+    expect(settings.focusLineCount, 1);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('manual lane slider disables auto and reset restores auto', (tester) async {
@@ -66,16 +95,16 @@ void main() {
 
     expect(settings.focusAnchorAuto, isFalse);
     expect(settings.focusAnchorPosition, 0.7);
-    expect(find.text('Reading position: 70% from top'), findsOneWidget);
+    expect(find.text('Position · 70%'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Use automatic position'));
-    await tester.tap(find.text('Use automatic position'));
+    await tester.ensureVisible(find.text('Auto'));
+    await tester.tap(find.text('Auto'));
     await tester.pump();
 
     expect(settings.focusAnchorAuto, isTrue);
     expect(settings.focusAnchorPosition, 0.7);
     expect(
-      find.text('Reading position: Automatic (screen-adaptive)'),
+      find.text('Position · Auto'),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
