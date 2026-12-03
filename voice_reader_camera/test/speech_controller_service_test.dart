@@ -169,6 +169,12 @@ void main() {
         ),
         isFalse,
       );
+      expect(
+        SpeechControllerService.isProviderFailure(
+          'Speech error: error_server_disconnected',
+        ),
+        isFalse,
+      );
     });
 
     test('keeps permission and unsupported-language errors fatal', () {

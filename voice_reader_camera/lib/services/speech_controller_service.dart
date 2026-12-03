@@ -23,6 +23,15 @@ class SpeechControllerService {
 
   /// Android's speech plugin currently marks some session-level failures as
   /// permanent even when the next recognition session can recover.
+  static bool _containsErrorCode(String message, String code) {
+    // Underscores are part of error-code names. This prevents
+    // error_server_disconnected from matching error_server.
+    final pattern = RegExp(
+      '(^|[^a-z0-9_])' + RegExp.escape(code) + r'($|[^a-z0-9_])',
+    );
+    return pattern.hasMatch(message);
+  }
+
   static bool isRecoverableError({
     required String errorMessage,
     required bool permanent,
@@ -35,16 +44,16 @@ class SpeechControllerService {
       'error_server',
       'error_network_timeout',
       'error_busy',
-    }.any((code) => message.contains(code));
+    }.any((code) => _containsErrorCode(message, code));
   }
 
   static bool isProviderFailure(String message) {
     final value = message.toLowerCase();
-    return value.contains('error_server') ||
+    return _containsErrorCode(value, 'error_server') ||
         value.contains('server error') ||
-        value.contains('error_network_timeout') ||
+        _containsErrorCode(value, 'error_network_timeout') ||
         value.contains('network timeout') ||
-        value.contains('error_busy');
+        _containsErrorCode(value, 'error_busy');
   }
 
   static bool shouldRetryProviderFailure(int consecutiveFailures) =>
@@ -56,19 +65,23 @@ class SpeechControllerService {
     required bool allowNetworkRecognition,
   }) {
     final value = errorMessage.trim().toLowerCase();
-    if (value.contains('error_server')) {
+    if (_containsErrorCode(value, 'error_server_disconnected')) {
+      return 'error_server_disconnected — the Android speech service disconnected. Reopen voice matching and check the selected speech provider.';
+    }
+    if (_containsErrorCode(value, 'error_server')) {
       final guidance = allowNetworkRecognition
           ? 'Check the internet connection and update the installed speech service.'
-          : 'Check the selected offline language pack and Android speech service. Network fallback is still disabled.';
-      return 'error_server — Android speech service returned a server error. ' + guidance;
+          : 'Check that the offline language pack for the selected language is installed. Network recognition remains disabled.';
+      return 'error_server — the Android speech provider returned a server error. ' + guidance;
     }
-    if (value.contains('error_network_timeout')) {
+    if (_containsErrorCode(value, 'error_network_timeout')) {
       return 'error_network_timeout — speech recognition timed out. Check connectivity or turn off network recognition.';
     }
-    if (value.contains('error_busy')) {
+    if (_containsErrorCode(value, 'error_busy')) {
       return 'error_busy — Android speech service is busy. The app will retry a limited number of times.';
     }
-    if (value.contains('error_no_match') || value.contains('error_speech_timeout')) {
+    if (_containsErrorCode(value, 'error_no_match') ||
+        _containsErrorCode(value, 'error_speech_timeout')) {
       return errorMessage + ' — no clear speech was received in this listening window.';
     }
     return errorMessage;
