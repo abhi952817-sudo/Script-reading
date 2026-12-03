@@ -153,10 +153,6 @@ class ScriptFormatterService {
       (_) => isHindi ? ' जोड़ ' : ' plus ',
     );
     text = text.replaceAllMapped(
-      RegExp(r'(?<=\s)=(?=\s)'),
-      (_) => isHindi ? ' बराबर ' : ' equals ',
-    );
-    text = text.replaceAllMapped(
       RegExp(r'(?<=\s)<(?=\s)'),
       (_) => isHindi ? ' से छोटा ' : ' less than ',
     );
@@ -277,11 +273,21 @@ class ScriptFormatterService {
     for (final match in pattern.allMatches(text)) {
       output.write(text.substring(offset, match.start));
       final token = match[0]!;
-      output.write(words[token] ?? token);
+      final spoken = words[token];
+      if (spoken == null) {
+        output.write(token);
+      } else {
+        output.write(' ');
+        output.write(spoken);
+        output.write(' ');
+      }
       offset = match.end;
     }
     output.write(text.substring(offset));
-    return output.toString();
+    return output
+        .toString()
+        .replaceAll(RegExp(r'\\s+'), ' ')
+        .trim();
   }
 
   String _splitSentences(String line) {

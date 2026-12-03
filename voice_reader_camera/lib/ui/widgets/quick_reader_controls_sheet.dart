@@ -199,6 +199,7 @@ class QuickReaderControlsSheet extends StatelessWidget {
                     style: TextStyle(fontWeight: FontWeight.w700)),
                 DropdownButtonFormField<String>(
                   initialValue: settings.localeId,
+                  isExpanded: true,
                   decoration: const InputDecoration(
                     labelText: 'Speech language',
                     prefixIcon: Icon(Icons.language),
