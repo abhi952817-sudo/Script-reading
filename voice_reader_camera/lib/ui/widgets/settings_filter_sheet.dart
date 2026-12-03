@@ -69,6 +69,32 @@ class SettingsFilterSheet extends StatelessWidget {
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
+              DropdownButtonFormField<PresenterProfile>(
+                initialValue: settings.presenterProfile,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Presenter profile',
+                  prefixIcon: Icon(Icons.video_settings_outlined),
+                ),
+                items: PresenterProfile.values
+                    .map((profile) => DropdownMenuItem(
+                          value: profile,
+                          child: Text(profile.label),
+                        ))
+                    .toList(),
+                onChanged: (profile) {
+                  if (profile != null) {
+                    onChanged(settings.applyPresenterProfile(profile));
+                  }
+                },
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 10),
+                child: Text(
+                  '${settings.presenterProfile.description}. This adjusts the teleprompter only, not the video aspect ratio.',
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
               _SettingLabel(
                 icon: Icons.text_fields,
                 label: 'Font size: ${settings.fontSize.toStringAsFixed(0)}',
@@ -140,7 +166,7 @@ class SettingsFilterSheet extends StatelessWidget {
               const Padding(
                 padding: EdgeInsets.only(top: 6, bottom: 8),
                 child: Text(
-                  'Voice Matching advances only on confirmed speech matches. Speed-based Auto-scroll advances independently of the microphone.',
+                  'Voice Matching advances only on confirmed speech matches. Android may end a listening window after a pause; the app reopens short sessions. Continuous matching also depends on the installed speech service.',
                   style: TextStyle(fontSize: 12),
                 ),
               ),

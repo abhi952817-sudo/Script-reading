@@ -29,6 +29,7 @@ void main() {
                   onToggleRecord: () {},
                   onOpenSettings: () {},
                   onOpenRecordings: () {},
+                  onOpenQuickControls: () {},
                   canPause: true,
                   isPaused: false,
                   onTogglePause: () {},
@@ -47,12 +48,14 @@ void main() {
     expect(find.text('रिकॉर्ड करें'), findsOneWidget);
     expect(find.text('रिकॉर्डिंग'), findsOneWidget);
     expect(find.text('सेटिंग'), findsOneWidget);
+    expect(find.text('Quick'), findsOneWidget);
     expect(find.byIcon(Icons.note_add_outlined), findsOneWidget);
     expect(find.byIcon(Icons.mic), findsOneWidget);
     expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
     expect(find.byIcon(Icons.fiber_manual_record), findsOneWidget);
     expect(find.byIcon(Icons.video_library_outlined), findsOneWidget);
     expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.tune_rounded), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

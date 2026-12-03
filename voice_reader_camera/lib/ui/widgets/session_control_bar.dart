@@ -8,6 +8,7 @@ class SessionControlBar extends StatelessWidget {
   final VoidCallback onToggleRecord;
   final VoidCallback onOpenSettings;
   final VoidCallback onOpenRecordings;
+  final VoidCallback? onOpenQuickControls;
   final bool canPause;
   final bool isPaused;
   final VoidCallback? onTogglePause;
@@ -21,6 +22,7 @@ class SessionControlBar extends StatelessWidget {
     required this.onToggleRecord,
     required this.onOpenSettings,
     required this.onOpenRecordings,
+    this.onOpenQuickControls,
     this.canPause = false,
     this.isPaused = false,
     this.onTogglePause,
@@ -67,6 +69,12 @@ class SessionControlBar extends StatelessWidget {
             label: 'रिकॉर्डिंग',
             onPressed: onOpenRecordings,
           ),
+          if (onOpenQuickControls != null)
+            _ControlAction(
+              icon: Icons.tune_rounded,
+              label: 'Quick',
+              onPressed: onOpenQuickControls!,
+            ),
           _ControlAction(
             icon: Icons.settings_outlined,
             label: 'सेटिंग',

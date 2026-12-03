@@ -23,6 +23,7 @@ import '../widgets/camera_background_view.dart';
 import '../widgets/scrolling_script_view.dart';
 import '../widgets/session_control_bar.dart';
 import '../widgets/settings_filter_sheet.dart';
+import '../widgets/quick_reader_controls_sheet.dart';
 import '../widgets/script_format_dialog.dart';
 import 'saved_recordings_screen.dart';
 
@@ -1627,6 +1628,65 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     );
   }
 
+  Future<void> _applyQuickReaderSettings(ReaderSettings updated) async {
+    final previous = _sessionController.settings;
+    final recordingActive = _sessionController.isRecording ||
+        _isStartingRecording || _isFinalizingRecording ||
+        _liveCamera2Service.isActive || _cameraService.isRecordingVideo;
+    final speechConfigurationChanged =
+        previous.localeId != updated.localeId ||
+        previous.allowNetworkRecognition != updated.allowNetworkRecognition;
+    if (recordingActive && speechConfigurationChanged) {
+      _sessionController.setStatusMessage(
+        'Stop recording before changing speech language or network recognition.',
+      );
+      return;
+    }
+
+    final restartSpeech = _sessionController.isListening &&
+        speechConfigurationChanged;
+    if (restartSpeech) {
+      _sessionController.setListeningState(
+        false,
+        status: 'Updating voice recognition settings…',
+      );
+      await _speechService.stopListening();
+    }
+    await _sessionController.updateSettings(updated);
+
+    if (restartSpeech && mounted) {
+      _speechProviderFailureStreak = 0;
+      _sessionController.setListeningState(
+        true,
+        status: 'Restarting voice recognition…',
+      );
+      final started = await _startSpeechListening();
+      if (!started && mounted) {
+        _sessionController.setListeningState(
+          false,
+          status: 'Voice recognition could not restart. Check the selected speech service and language.',
+        );
+      }
+    }
+  }
+
+  void _openQuickControls() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => AnimatedBuilder(
+        animation: _sessionController,
+        builder: (context, _) => QuickReaderControlsSheet(
+          settings: _sessionController.settings,
+          isRecording: _sessionController.isRecording ||
+              _isStartingRecording || _isFinalizingRecording ||
+              _liveCamera2Service.isActive || _cameraService.isRecordingVideo,
+          onChanged: _applyQuickReaderSettings,
+        ),
+      ),
+    );
+  }
+
   void _openSettingsSheet() {
     showModalBottomSheet(
       context: context,
@@ -2095,6 +2155,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     onToggleListen: _toggleListen,
                     onToggleRecord: _toggleRecord,
                     onOpenSettings: _openSettingsSheet,
+                    onOpenQuickControls: _openQuickControls,
                     onOpenRecordings: _openRecordings,
                     canPause: _dualCameraPreview != null && _dualCameraService.isActive,
                     isPaused: _dualCameraPaused,
