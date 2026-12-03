@@ -77,6 +77,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   double? _cachedWidth;
   double? _cachedFontSize;
   double? _cachedScaledFontSize;
+  double? _cachedLineHeight;
   double? _cachedViewportHeight;
   double? _cachedSafeTopInset;
   double? _cachedSafeBottomInset;
@@ -189,6 +190,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
         _cachedWidth == maxWidth &&
         _cachedFontSize == widget.settings.fontSize &&
         _cachedScaledFontSize == scaledFontSize &&
+        _cachedLineHeight == widget.settings.lineHeight &&
         _cachedTextDirection == textDirection &&
         _cachedFocusWordCount == widget.settings.focusWordCount &&
         _cachedFontWeight == widget.settings.fontWeight) {
@@ -257,6 +259,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     _cachedWidth = maxWidth;
     _cachedFontSize = widget.settings.fontSize;
     _cachedScaledFontSize = scaledFontSize;
+    _cachedLineHeight = widget.settings.lineHeight;
     _cachedTextDirection = textDirection;
     _cachedFocusWordCount = widget.settings.focusWordCount;
     _cachedFontWeight = widget.settings.fontWeight;
