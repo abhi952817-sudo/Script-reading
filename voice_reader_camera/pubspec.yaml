@@ -24,3 +24,8 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   shared_preferences_platform_interface: ^2.4.2
+
+flutter:
+  # The app uses Flutter Material Icons throughout its controls and settings.
+  # Explicitly bundle the icon font so these glyphs render on release builds.
+  uses-material-design: true
