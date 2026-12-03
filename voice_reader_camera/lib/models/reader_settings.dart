@@ -14,6 +14,7 @@ class ReaderSettings {
   final String localeId;
   final CameraFilterPreset filterPreset;
   final bool isFrontCamera;
+  final bool allowNetworkRecognition;
 
   const ReaderSettings({
     this.fontSize = 24.0,
@@ -23,6 +24,7 @@ class ReaderSettings {
     this.localeId = 'hi_IN',
     this.filterPreset = CameraFilterPreset.none,
     this.isFrontCamera = true,
+    this.allowNetworkRecognition = false,
   });
 
   ReaderSettings copyWith({
@@ -33,6 +35,7 @@ class ReaderSettings {
     String? localeId,
     CameraFilterPreset? filterPreset,
     bool? isFrontCamera,
+    bool? allowNetworkRecognition,
   }) {
     return ReaderSettings(
       fontSize: fontSize ?? this.fontSize,
@@ -42,6 +45,8 @@ class ReaderSettings {
       localeId: localeId ?? this.localeId,
       filterPreset: filterPreset ?? this.filterPreset,
       isFrontCamera: isFrontCamera ?? this.isFrontCamera,
+      allowNetworkRecognition:
+          allowNetworkRecognition ?? this.allowNetworkRecognition,
     );
   }
 }

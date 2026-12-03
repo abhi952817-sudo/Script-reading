@@ -8,8 +8,6 @@ class SpeechControllerService {
   Future<bool> initialize() async {
     if (_initialized) return true;
 
-    // onDevice: true below is strict: unsupported local recognition fails
-    // rather than falling back to network recognition.
     _initialized = await _speech.initialize(
       onError: (error) => _statusListener?.call('Speech error: ${error.errorMsg}'),
       onStatus: (status) => _statusListener?.call(status),
@@ -19,18 +17,27 @@ class SpeechControllerService {
 
   Future<bool> startListening({
     required String localeId,
+    required bool allowNetworkRecognition,
     required void Function(String text, bool isFinal) onResult,
     void Function(String status)? onStatus,
   }) async {
     _statusListener = onStatus;
     final ok = await initialize();
-    if (!ok) return false;
+    if (!ok) {
+      _statusListener?.call(
+        'Speech service unavailable. Check that Google Speech Services is enabled.',
+      );
+      return false;
+    }
 
     try {
       await _speech.listen(
         listenOptions: SpeechListenOptions(
           localeId: localeId,
-          onDevice: true,
+          // Local-only is the privacy-preserving default. When the user
+          // explicitly enables this setting, Android's speech provider may
+          // use its network-backed recognizer when local recognition is absent.
+          onDevice: !allowNetworkRecognition,
           partialResults: true,
           listenMode: ListenMode.dictation,
         ),
@@ -38,11 +45,18 @@ class SpeechControllerService {
           onResult(result.recognizedWords, result.finalResult);
         },
       );
+      _statusListener?.call(
+        allowNetworkRecognition
+            ? 'Voice recognition started (network use allowed by setting)'
+            : 'Voice recognition started (on-device mode)',
+      );
       return true;
     } catch (error) {
-      // Offline recognition can be unavailable even after initialize succeeds
-      // (for example, when the Hindi on-device language pack is missing).
-      _statusListener?.call('Offline speech unavailable: $error');
+      _statusListener?.call(
+        allowNetworkRecognition
+            ? 'Speech recognition could not start: $error'
+            : 'On-device recognition unavailable. Enable network recognition or install the Hindi offline language pack.',
+      );
       return false;
     }
   }
