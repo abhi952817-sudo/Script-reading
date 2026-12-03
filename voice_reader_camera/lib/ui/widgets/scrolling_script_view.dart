@@ -597,6 +597,9 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     final safeCurrentIndex =
         widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt();
     final activeBlockIndex = _findActiveFocusBlock(safeCurrentIndex);
+    // Reserve enough scrollable space before the first and after the last
+    // focus block so either boundary can reach the configured reading lane.
+    final anchorPosition = _resolveFocusAnchorPosition(constraints.maxHeight);
 
     if (_lastRevealedFocusBlock != activeBlockIndex) {
       _lastRevealedFocusBlock = activeBlockIndex;
@@ -607,7 +610,10 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
 
     return ListView.builder(
       controller: _focusScrollController,
-      padding: const EdgeInsets.symmetric(vertical: 72),
+      padding: EdgeInsets.only(
+        top: constraints.maxHeight * anchorPosition,
+        bottom: constraints.maxHeight * (1 - anchorPosition),
+      ),
       itemCount: chunkCount,
       itemBuilder: (context, chunkIndex) {
         final start = chunkIndex * _focusChunkSize;
