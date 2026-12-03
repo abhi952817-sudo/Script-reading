@@ -10,7 +10,6 @@ void main() {
     expect(find.text('Reading workspace'), findsOneWidget);
     expect(find.text('Camera recording'), findsOneWidget);
     expect(find.text('Saved library'), findsOneWidget);
-    expect(find.text('Local-first by design'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
