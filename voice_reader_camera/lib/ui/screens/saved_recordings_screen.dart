@@ -5,6 +5,7 @@ import 'package:video_player/video_player.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../services/recording_library_service.dart';
+import '../widgets/app_icon.dart';
 
 class SavedRecordingsScreen extends StatefulWidget {
   const SavedRecordingsScreen({super.key});
@@ -54,10 +55,17 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
   }
 
   Future<void> _deleteRecording(File file) async {
+    final scheme = Theme.of(context).colorScheme;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete recording?'),
+        title: Row(
+          children: [
+            AppIcon(AppIcons.delete, color: scheme.error),
+            const SizedBox(width: 10),
+            const Expanded(child: Text('Delete recording?')),
+          ],
+        ),
         content: Text('This will permanently delete ${file.uri.pathSegments.last}.'),
         actions: [
           TextButton(
@@ -66,6 +74,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: scheme.error),
             child: const Text('Delete'),
           ),
         ],
@@ -112,16 +121,46 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
     if (mounted) await _loadRecordings();
   }
 
+  Widget _emptyState(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppIcon(AppIcons.videoOff, size: 40, color: scheme.onSurfaceVariant),
+            const SizedBox(height: 12),
+            const Text('No saved recordings yet.'),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Saved Recordings'),
+        automaticallyImplyLeading: false,
+        leading: AppIconButton(
+          icon: AppIcons.arrowLeft,
+          label: 'Back',
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: Row(
+          children: [
+            AppIcon(AppIcons.video, color: scheme.primary),
+            const SizedBox(width: 10),
+            const Text('Saved Recordings'),
+          ],
+        ),
         actions: [
-          IconButton(
+          AppIconButton(
+            icon: AppIcons.refresh,
+            label: 'Refresh recordings',
             onPressed: _loadRecordings,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh recordings',
           ),
         ],
       ),
@@ -131,21 +170,27 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
-                    child: Text(_error!, textAlign: TextAlign.center),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AppIcon(AppIcons.error, size: 32, color: scheme.error),
+                        const SizedBox(height: 12),
+                        Text(_error!, textAlign: TextAlign.center),
+                      ],
+                    ),
                   ),
                 )
               : _recordings.isEmpty
-                  ? const Center(
-                      child: Text('No saved recordings yet.'),
-                    )
+                  ? _emptyState(context)
                   : RefreshIndicator(
                       onRefresh: _loadRecordings,
                       child: ListView.separated(
                         padding: const EdgeInsets.all(12),
                         itemCount: _recordings.length,
-                        separatorBuilder: (_, __) => const Divider(),
+                        separatorBuilder: (_, __) => const Divider(height: 1),
                         itemBuilder: (context, index) {
                           final file = _recordings[index];
+                          final fileName = file.uri.pathSegments.last;
                           return FutureBuilder<FileStat>(
                             future: file.stat(),
                             builder: (context, snapshot) {
@@ -156,11 +201,13 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
                                   : '${_formatSize(stat.size)} • '
                                       '${modified?.toLocal().toString().substring(0, 16) ?? ''}';
                               return ListTile(
-                                leading: const CircleAvatar(
-                                  child: Icon(Icons.play_arrow),
+                                minLeadingWidth: 44,
+                                leading: CircleAvatar(
+                                  backgroundColor: scheme.primaryContainer,
+                                  child: AppIcon(AppIcons.play, color: scheme.onPrimaryContainer),
                                 ),
                                 title: Text(
-                                  file.uri.pathSegments.last,
+                                  fileName,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -169,14 +216,15 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
                                 trailing: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    IconButton(
-                                      icon: const Icon(Icons.share_outlined),
-                                      tooltip: 'Share recording',
+                                    AppIconButton(
+                                      icon: AppIcons.share,
+                                      label: 'Share $fileName',
                                       onPressed: () => _shareRecording(file),
                                     ),
-                                    IconButton(
-                                      icon: const Icon(Icons.delete_outline),
-                                      tooltip: 'Delete recording',
+                                    AppIconButton(
+                                      icon: AppIcons.delete,
+                                      label: 'Delete $fileName',
+                                      color: scheme.error,
                                       onPressed: () => _deleteRecording(file),
                                     ),
                                   ],
@@ -227,24 +275,99 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
     super.dispose();
   }
 
+  Widget _playbackControls() {
+    return ValueListenableBuilder<VideoPlayerValue>(
+      valueListenable: _controller,
+      builder: (context, value, _) {
+        final duration = value.duration;
+        final position = value.position;
+        final maxMs = duration.inMilliseconds.toDouble();
+        final currentMs = position.inMilliseconds
+            .clamp(0, duration.inMilliseconds)
+            .toDouble();
+
+        return Column(
+          children: [
+            Row(
+              children: [
+                AppIconButton(
+                  icon: value.isPlaying ? AppIcons.pause : AppIcons.play,
+                  label: value.isPlaying ? 'Pause recording' : 'Play recording',
+                  onPressed: () {
+                    if (value.isPlaying) {
+                      _controller.pause();
+                    } else {
+                      _controller.play();
+                    }
+                  },
+                ),
+                Expanded(
+                  child: Slider(
+                    min: 0,
+                    max: maxMs > 0 ? maxMs : 1,
+                    value: currentMs.clamp(0, maxMs > 0 ? maxMs : 1).toDouble(),
+                    label: 'Playback position ${_time(position)}',
+                    semanticFormatterCallback: (value) =>
+                        'Playback position ${_time(Duration(milliseconds: value.round()))}',
+                    onChanged: (value) => _controller.seekTo(
+                      Duration(milliseconds: value.round()),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Text('${_time(position)} / ${_time(duration)}'),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final initialized = _controller.value.isInitialized;
-    final duration = initialized ? _controller.value.duration : Duration.zero;
-    final position = initialized ? _controller.value.position : Duration.zero;
-    final maxMs = duration.inMilliseconds.toDouble();
-    final currentMs = position.inMilliseconds.clamp(0, duration.inMilliseconds).toDouble();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Play Recording')),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: AppIconButton(
+          icon: AppIcons.arrowLeft,
+          label: 'Back',
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: Row(
+          children: [
+            AppIcon(AppIcons.play, color: scheme.primary),
+            const SizedBox(width: 10),
+            const Text('Play Recording'),
+          ],
+        ),
+      ),
       body: Center(
         child: _error != null
             ? Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text(_error!, textAlign: TextAlign.center),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AppIcon(AppIcons.error, size: 34, color: scheme.error),
+                    const SizedBox(height: 12),
+                    Text(_error!, textAlign: TextAlign.center),
+                  ],
+                ),
               )
             : !initialized
-                ? const CircularProgressIndicator()
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const CircularProgressIndicator(),
+                      const SizedBox(height: 12),
+                      AppIcon(AppIcons.video, color: scheme.onSurfaceVariant),
+                      const SizedBox(height: 8),
+                      const Text('Loading recording...'),
+                    ],
+                  )
                 : Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -255,38 +378,7 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
                         child: VideoPlayer(_controller),
                       ),
                       const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          IconButton(
-                            onPressed: () {
-                              setState(() {
-                                if (_controller.value.isPlaying) {
-                                  _controller.pause();
-                                } else {
-                                  _controller.play();
-                                }
-                              });
-                            },
-                            icon: Icon(
-                              _controller.value.isPlaying
-                                  ? Icons.pause_circle
-                                  : Icons.play_circle,
-                            ),
-                            iconSize: 48,
-                          ),
-                          Expanded(
-                            child: Slider(
-                              min: 0,
-                              max: maxMs > 0 ? maxMs : 1,
-                              value: currentMs.clamp(0, maxMs > 0 ? maxMs : 1).toDouble(),
-                              onChanged: (value) => _controller.seekTo(
-                                Duration(milliseconds: value.round()),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      Text('${_time(position)} / ${_time(duration)}'),
+                      _playbackControls(),
                     ],
                   ),
       ),

@@ -11,10 +11,25 @@ class VoiceReaderCameraApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final baseTheme = ThemeData.dark(useMaterial3: true);
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: const Color(0xFF8B7CF6),
+      brightness: Brightness.dark,
+    );
     return MaterialApp(
       title: 'Voice Reader & Camera',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark(useMaterial3: true),
+      theme: baseTheme.copyWith(
+        colorScheme: colorScheme,
+        iconTheme: IconThemeData(
+          size: 22,
+          color: colorScheme.onSurface,
+        ),
+        primaryIconTheme: IconThemeData(
+          size: 22,
+          color: colorScheme.onPrimary,
+        ),
+      ),
       home: const TeleprompterCameraScreen(),
     );
   }
