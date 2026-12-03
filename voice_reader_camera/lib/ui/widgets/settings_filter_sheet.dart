@@ -573,7 +573,16 @@ class _SettingLabel extends StatelessWidget {
     children: [
       Icon(icon, size: 18),
       const SizedBox(width: 10),
-      Expanded(child: Text(label)),
+      Expanded(
+         child: Text(
+           label,
+           style: const TextStyle(
+             fontFamily: 'monospace',
+             fontWeight: FontWeight.w700,
+             letterSpacing: 0.1,
+           ),
+         ),
+       ),
     ],
   );
 }
