@@ -24,6 +24,7 @@ void main() {
     double viewportHeight = 600,
     int focusWordCount = 3,
     double focusAnchorPosition = 0.5,
+    bool focusAnchorAuto = true,
     double topSafeInset = 0,
     double bottomSafeInset = 0,
     int currentIndex = 3,
@@ -48,6 +49,7 @@ void main() {
                 focusContentMode: mode,
                 focusWordCount: focusWordCount,
                 focusAnchorPosition: focusAnchorPosition,
+                focusAnchorAuto: focusAnchorAuto,
               ),
             ),
           ),
@@ -328,40 +330,39 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('keeps first and last focus words near the configured lane', (tester) async {
-    const viewportHeight = 600.0;
-    const expectedLane = viewportHeight * 0.5;
+  testWidgets('anchors first and last words at manual upper and lower lanes', (tester) async {
+    Future<void> verifyAnchor({
+      required int currentIndex,
+      required String word,
+      required double anchor,
+    }) async {
+      await tester.pumpWidget(
+        buildHarness(
+          fontSize: 24,
+          systemScale: 1,
+          mode: FocusContentMode.automatic,
+          width: 360,
+          viewportHeight: 600,
+          focusWordCount: 1,
+          currentIndex: currentIndex,
+          focusAnchorAuto: false,
+          focusAnchorPosition: anchor,
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    await tester.pumpWidget(
-      buildHarness(
-        fontSize: 24,
-        systemScale: 1,
-        mode: FocusContentMode.automatic,
-        width: 360,
-        viewportHeight: viewportHeight,
-        focusWordCount: 1,
-        currentIndex: 0,
-      ),
-    );
-    await tester.pumpAndSettle();
-    final firstWordCenter = tester.getCenter(find.text('पहला')).dy;
-    expect((firstWordCenter - expectedLane).abs(), lessThan(100));
+      final viewport = tester.getRect(find.byType(Viewport).first);
+      final wordCenter = tester.getCenter(find.text(word)).dy;
+      final expectedY = viewport.top + viewport.height * anchor;
+      // The word sits inside a padded focus block, so allow its vertical
+      // text box to differ slightly from the block's alignment anchor.
+      expect((wordCenter - expectedY).abs(), lessThan(30),
+          reason: 'word=$word anchor=$anchor');
+      expect(tester.takeException(), isNull);
+    }
 
-    await tester.pumpWidget(
-      buildHarness(
-        fontSize: 24,
-        systemScale: 1,
-        mode: FocusContentMode.automatic,
-        width: 360,
-        viewportHeight: viewportHeight,
-        focusWordCount: 1,
-        currentIndex: 7,
-      ),
-    );
-    await tester.pumpAndSettle();
-    final lastWordCenter = tester.getCenter(find.text('words')).dy;
-    expect((lastWordCenter - expectedLane).abs(), lessThan(100));
-    expect(tester.takeException(), isNull);
+    await verifyAnchor(currentIndex: 0, word: 'पहला', anchor: 0.25);
+    await verifyAnchor(currentIndex: 7, word: 'words', anchor: 0.75);
   });
 
 
