@@ -18,10 +18,12 @@ import '../../services/dual_camera_recording_service.dart';
 import '../../services/dual_camera_capability_service.dart';
 import '../../services/recording_file_store.dart';
 import '../../services/speech_controller_service.dart';
+import '../../services/script_loader_service.dart';
 import '../widgets/camera_background_view.dart';
 import '../widgets/scrolling_script_view.dart';
 import '../widgets/session_control_bar.dart';
 import '../widgets/settings_filter_sheet.dart';
+import '../widgets/script_format_dialog.dart';
 import 'saved_recordings_screen.dart';
 
 class TeleprompterCameraScreen extends StatefulWidget {
@@ -269,7 +271,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
-      allowedExtensions: ['txt'],
+      allowedExtensions: ScriptLoaderService.supportedTextExtensions,
     );
     if (!mounted || result == null || result.files.isEmpty) return;
 
@@ -279,7 +281,32 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       if (!mounted) return;
       _pasteController.text = _sessionController.lastScriptText;
     } else if (mounted) {
-      _sessionController.setStatusMessage('Could not access the selected file');
+      _sessionController.setStatusMessage('Could not access the selected text file');
+    }
+  }
+
+  Future<void> _formatCurrentScriptForSpeaking() async {
+    if (_sessionController.isRecording || _isStartingRecording ||
+        _isFinalizingRecording) {
+      _sessionController.setStatusMessage(
+        'Stop recording before changing the script text.',
+      );
+      return;
+    }
+    if (_pasteController.text.trim().isEmpty) {
+      _sessionController.setStatusMessage('Paste or load a script first.');
+      return;
+    }
+    final formatted = await ScriptFormatDialog.show(
+      context,
+      sourceText: _pasteController.text,
+      localeId: _sessionController.settings.localeId,
+    );
+    if (formatted == null || !mounted) return;
+    _pasteController.text = formatted;
+    await _sessionController.loadScriptFromText(formatted);
+    if (mounted) {
+      _sessionController.setStatusMessage('Script formatted for speaking');
     }
   }
 
@@ -1916,6 +1943,16 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                               : _saveCurrentScript,
                           icon: const Icon(Icons.save_outlined),
                           tooltip: 'Save script',
+                        ),
+                        IconButton.filledTonal(
+                          onPressed: (_sessionController.isRecording ||
+                                  _isStartingRecording ||
+                                  _isFinalizingRecording ||
+                                  _pasteController.text.trim().isEmpty)
+                              ? null
+                              : _formatCurrentScriptForSpeaking,
+                          icon: const Icon(Icons.auto_fix_high),
+                          tooltip: 'Format for speaking',
                         ),
                         IconButton(
                           onPressed: (_sessionController.isRecording ||

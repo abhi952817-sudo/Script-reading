@@ -3,6 +3,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../controllers/reader_session_controller.dart';
 import '../../models/reader_settings.dart';
+import '../../services/script_loader_service.dart';
+import '../widgets/script_format_dialog.dart';
 import '../widgets/scrolling_script_view.dart';
 import '../widgets/settings_filter_sheet.dart';
 
@@ -56,12 +58,12 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   Future<void> _pick() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
-      allowedExtensions: ['txt'],
+      allowedExtensions: ScriptLoaderService.supportedTextExtensions,
     );
     if (!mounted || result == null || result.files.isEmpty) return;
     final path = result.files.first.path;
     if (path == null) {
-      _session.setStatusMessage('Could not access the selected TXT file');
+      _session.setStatusMessage('Could not access the selected text file');
       return;
     }
     await _session.loadScriptFromPath(path);
@@ -71,6 +73,18 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     if (_session.settings.autoScrollEnabled) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _start());
     }
+  }
+
+  Future<void> _formatScriptForSpeaking() async {
+    final formatted = await ScriptFormatDialog.show(
+      context,
+      sourceText: _editor.text,
+      localeId: _session.settings.localeId,
+    );
+    if (formatted == null || !mounted) return;
+    _editor.text = formatted;
+    await _load();
+    if (mounted) _session.setStatusMessage('Script formatted for speaking');
   }
 
   Future<void> _load() async {
@@ -197,7 +211,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                         child: OutlinedButton.icon(
                           onPressed: _pick,
                           icon: const Icon(Icons.file_open),
-                          label: const Text('Open TXT'),
+                          label: const Text('Open text'),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -210,12 +224,22 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                       ),
                     ],
                   ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: _editor.text.trim().isEmpty
+                          ? null
+                          : _formatScriptForSpeaking,
+                      icon: const Icon(Icons.auto_fix_high),
+                      label: const Text('Format for speaking'),
+                    ),
+                  ),
                 ],
               ),
             ),
             Expanded(
               child: _session.tokens.isEmpty
-                  ? const Center(child: Text('Paste text or open a TXT file to begin'))
+                  ? const Center(child: Text('Paste text or open a supported text file to begin'))
                   : _session.settings.focusLineMode
                       ? ScrollingScriptView(
                           tokens: _session.tokens,
