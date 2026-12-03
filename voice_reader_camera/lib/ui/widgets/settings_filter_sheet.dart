@@ -79,7 +79,21 @@ class SettingsFilterSheet extends StatelessWidget {
                 items: PresenterProfile.values
                     .map((profile) => DropdownMenuItem(
                           value: profile,
-                          child: Text(profile.label),
+                          child: Text(
+                            profile.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ))
+                    .toList(),
+                selectedItemBuilder: (context) => PresenterProfile.values
+                    .map((profile) => Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            profile.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ))
                     .toList(),
                 onChanged: (profile) {
@@ -91,7 +105,7 @@ class SettingsFilterSheet extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 4, bottom: 10),
                 child: Text(
-                  '${settings.presenterProfile.description}. This adjusts the teleprompter only, not the video aspect ratio.',
+                  '${settings.presenterProfile.description}. ${settings.presenterProfile.deliveryGuidance} This adjusts the teleprompter only, not the video aspect ratio.',
                   style: const TextStyle(fontSize: 12),
                 ),
               ),

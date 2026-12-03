@@ -405,6 +405,15 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
 
     if (!await _requestMicrophonePermission() || !mounted) return;
+    if (_sessionController.settings.progressionMode !=
+        ReaderProgressionMode.voiceMatching) {
+      await _sessionController.updateSettings(
+        _sessionController.settings.copyWith(
+          progressionMode: ReaderProgressionMode.voiceMatching,
+        ),
+      );
+      if (!mounted) return;
+    }
     _speechProviderFailureStreak = 0;
     _sessionController.setListeningState(
       true,

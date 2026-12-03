@@ -1,13 +1,55 @@
-/// Local script clean-up for teleprompter reading.
-///
-/// It preserves the user's wording, removes common presentation markup,
-/// expands a few unambiguous symbols and puts sentence boundaries on new lines.
+/// Local text normalization for teleprompter reading.
+/// Scripts are processed on-device. The formatter preserves wording while
+/// converting common visible symbols into their spoken equivalents.
+enum ScriptFormatMode { automatic, naturalSpeech, readCodeSymbols }
+
 class ScriptFormatterService {
   const ScriptFormatterService();
 
-  String formatForReading(String input, {String localeId = 'hi_IN'}) {
+  String formatForReading(
+    String input, {
+    String localeId = 'hi_IN',
+    ScriptFormatMode mode = ScriptFormatMode.automatic,
+  }) {
     if (input.trim().isEmpty) return '';
     final isHindi = localeId.toLowerCase().startsWith('hi');
+    final selectedMode = mode == ScriptFormatMode.automatic
+        ? (_looksLikeCode(input)
+            ? ScriptFormatMode.readCodeSymbols
+            : ScriptFormatMode.naturalSpeech)
+        : mode;
+
+    var text = _removePresentationMarkup(input);
+    if (selectedMode == ScriptFormatMode.readCodeSymbols) {
+      text = _expandCodeSymbols(text, isHindi: isHindi);
+    } else {
+      text = _expandNaturalSymbols(text, isHindi: isHindi);
+    }
+
+    final lines = text
+        .split('\n')
+        .map((line) => line.replaceAll(RegExp(r'[ \t]+'), ' ').trim())
+        .where((line) => line.isNotEmpty)
+        .map(
+          (line) => selectedMode == ScriptFormatMode.readCodeSymbols
+              ? line
+              : _splitSentences(line),
+        );
+    return lines.join('\n').trim();
+  }
+
+  bool _looksLikeCode(String input) {
+    if (RegExp(r'\x60{3}[\w+-]*\s*(?:\n|$)').hasMatch(input)) return true;
+    final signals = RegExp(
+      r'(^|\n)\s*(?:import|export|package|class|interface|enum|fun|function|def|void|const|let|var|val|final|return|if|else|for|while|switch)\b|=>|->|[{};]',
+      multiLine: true,
+      caseSensitive: false,
+    ).allMatches(input).length;
+    final wordCount = RegExp(r'\S+').allMatches(input).length;
+    return signals >= 2 && signals >= (wordCount * 0.08).ceil();
+  }
+
+  String _removePresentationMarkup(String input) {
     var text = input
         .replaceAll('\uFEFF', '')
         .replaceAll('\r\n', '\n')
@@ -39,6 +81,7 @@ class ScriptFormatterService {
       (match) => match[1] ?? '',
     );
 
+    // Preserve code contents and remove only Markdown fences/inline markers.
     text = text.replaceAll(RegExp(r'^\s*\x60{3}[^\n]*$', multiLine: true), '');
     text = text.replaceAllMapped(
       RegExp(r'\x60([^\x60]+)\x60'),
@@ -73,23 +116,172 @@ class ScriptFormatterService {
           RegExp(r'^\s*(?:-{3,}|\*{3,}|_{3,})\s*$', multiLine: true),
           '',
         );
+    return text;
+  }
 
+  String _expandNaturalSymbols(String text, {required bool isHindi}) {
+    const number = r'(\d+(?:,\d{2,3})*(?:\.\d+)?)';
     text = text.replaceAllMapped(
-      RegExp(r'(\d[\d,]*(?:\.\d+)?)\s*%'),
+      RegExp(number + r'\s*%'),
       (match) => (match[1] ?? '') + ' ' + (isHindi ? 'प्रतिशत' : 'percent'),
     );
     text = text.replaceAllMapped(
-      RegExp(r'₹\s*(\d[\d,]*(?:\.\d+)?)'),
+      RegExp(r'₹\s*' + number),
       (match) => (match[1] ?? '') + ' ' + (isHindi ? 'रुपये' : 'rupees'),
     );
-    text = text.replaceAll('&', isHindi ? ' और ' : ' and ');
+    text = text.replaceAllMapped(
+      RegExp(r'\$\s*' + number),
+      (match) => (match[1] ?? '') + ' ' + (isHindi ? 'डॉलर' : 'dollars'),
+    );
+    text = text.replaceAllMapped(
+      RegExp(r'€\s*' + number),
+      (match) => (match[1] ?? '') + ' ' + (isHindi ? 'यूरो' : 'euros'),
+    );
+    text = text.replaceAllMapped(
+      RegExp(r'£\s*' + number),
+      (match) => (match[1] ?? '') + ' ' + (isHindi ? 'पाउंड' : 'pounds'),
+    );
 
-    final lines = text
-        .split('\n')
-        .map((line) => line.replaceAll(RegExp(r'[ \t]+'), ' ').trim())
-        .where((line) => line.isNotEmpty)
-        .map(_splitSentences);
-    return lines.join('\n').trim();
+    text = text.replaceAll('&', isHindi ? ' और ' : ' and ');
+    text = text.replaceAll('@', isHindi ? ' एट ' : ' at ');
+    text = text.replaceAllMapped(
+      RegExp(r'#(?=[A-Za-z0-9_])'),
+      (_) => isHindi ? 'हैशटैग ' : 'hashtag ',
+    );
+    text = text.replaceAllMapped(
+      RegExp(r'(?<=\d)\s*\+\s*(?=\d)'),
+      (_) => isHindi ? ' जोड़ ' : ' plus ',
+    );
+    text = text.replaceAllMapped(
+      RegExp(r'(?<=\s)=(?=\s)'),
+      (_) => isHindi ? ' बराबर ' : ' equals ',
+    );
+    text = text.replaceAllMapped(
+      RegExp(r'(?<=\s)<(?=\s)'),
+      (_) => isHindi ? ' से छोटा ' : ' less than ',
+    );
+    text = text.replaceAllMapped(
+      RegExp(r'(?<=\s)>(?=\s)'),
+      (_) => isHindi ? ' से बड़ा ' : ' greater than ',
+    );
+    return text;
+  }
+
+  String _expandCodeSymbols(String text, {required bool isHindi}) {
+    final words = isHindi
+        ? const <String, String>{
+            '===': 'सख्ती से बराबर',
+            '!==': 'सख्ती से बराबर नहीं',
+            '==': 'बराबर',
+            '!=': 'बराबर नहीं',
+            '=>': 'एरो',
+            '->': 'की ओर',
+            '&&': 'और',
+            '||': 'या',
+            '<=': 'से छोटा या बराबर',
+            '>=': 'से बड़ा या बराबर',
+            '++': 'इन्क्रीमेंट',
+            '--': 'डिक्रीमेंट',
+            '+=': 'जोड़कर बराबर',
+            '-=': 'घटाकर बराबर',
+            '*=': 'गुणा करके बराबर',
+            '/=': 'भाग देकर बराबर',
+            '::': 'स्कोप सेपरेटर',
+            '...': 'एलिप्सिस',
+            '{': 'ओपन ब्रेसेस',
+            '}': 'क्लोज ब्रेसेस',
+            '(': 'ओपन पैरेंथेसिस',
+            ')': 'क्लोज पैरेंथेसिस',
+            '[': 'ओपन ब्रैकेट',
+            ']': 'क्लोज ब्रैकेट',
+            ',': 'कॉमा',
+            ';': 'सेमीकोलन',
+            ':': 'कोलन',
+            '.': 'डॉट',
+            '<': 'से छोटा',
+            '>': 'से बड़ा',
+            '=': 'बराबर',
+            '!': 'नॉट',
+            '&': 'और',
+            '|': 'पाइप',
+            '^': 'एक्स ओ आर',
+            '~': 'बिटवाइज नॉट',
+            '+': 'जोड़',
+            '-': 'माइनस',
+            '*': 'गुणा',
+            '/': 'भाग',
+            '%': 'मॉड्यूलो',
+            '#': 'हैश',
+            '@': 'एट',
+            '?': 'क्वेश्चन मार्क',
+            '\\': 'बैकस्लैश',
+            '_': 'अंडरस्कोर',
+            '"': 'डबल कोट',
+            "'": 'सिंगल कोट',
+          }
+        : const <String, String>{
+            '===': 'strictly equal to',
+            '!==': 'not strictly equal to',
+            '==': 'equals',
+            '!=': 'not equal to',
+            '=>': 'arrow',
+            '->': 'to',
+            '&&': 'and',
+            '||': 'or',
+            '<=': 'less than or equal to',
+            '>=': 'greater than or equal to',
+            '++': 'increment',
+            '--': 'decrement',
+            '+=': 'plus equals',
+            '-=': 'minus equals',
+            '*=': 'multiply equals',
+            '/=': 'divide equals',
+            '::': 'scope resolution',
+            '...': 'ellipsis',
+            '{': 'open brace',
+            '}': 'close brace',
+            '(': 'open parenthesis',
+            ')': 'close parenthesis',
+            '[': 'open bracket',
+            ']': 'close bracket',
+            ',': 'comma',
+            ';': 'semicolon',
+            ':': 'colon',
+            '.': 'dot',
+            '<': 'less than',
+            '>': 'greater than',
+            '=': 'equals',
+            '!': 'not',
+            '&': 'and',
+            '|': 'pipe',
+            '^': 'xor',
+            '~': 'bitwise not',
+            '+': 'plus',
+            '-': 'minus',
+            '*': 'times',
+            '/': 'divided by',
+            '%': 'modulo',
+            '#': 'hash',
+            '@': 'at',
+            '?': 'question mark',
+            '\\': 'backslash',
+            '_': 'underscore',
+            '"': 'double quote',
+            "'": 'single quote',
+          };
+    final pattern = RegExp(
+      r'''\d+(?:\.\d+)?|===|!==|==|!=|=>|->|&&|\|\||<=|>=|\+\+|--|\+=|-=|\*=|/=|::|\.\.\.|[{}()\[\],;:.<>!=&|^~+*/%#@?\\_'"-]''',
+    );
+    final output = StringBuffer();
+    var offset = 0;
+    for (final match in pattern.allMatches(text)) {
+      output.write(text.substring(offset, match.start));
+      final token = match[0]!;
+      output.write(words[token] ?? token);
+      offset = match.end;
+    }
+    output.write(text.substring(offset));
+    return output.toString();
   }
 
   String _splitSentences(String line) {

@@ -53,6 +53,25 @@ void main() {
     );
   });
 
+  test('reads code operators aloud when code format is selected', () {
+    final output = const ScriptFormatterService().formatForReading(
+      'val total = amount + 5 * 2;',
+      localeId: 'en_IN',
+      mode: ScriptFormatMode.readCodeSymbols,
+    );
+
+    expect(output, 'val total equals amount plus 5 times 2 semicolon');
+  });
+
+  test('automatic mode detects a simple source-code statement', () {
+    final output = const ScriptFormatterService().formatForReading(
+      'val total = amount + 5;',
+      localeId: 'en_IN',
+    );
+
+    expect(output, 'val total equals amount plus 5 semicolon');
+  });
+
   test('returns an empty string for an empty script', () {
     expect(formatter.formatForReading(' \n '), isEmpty);
   });

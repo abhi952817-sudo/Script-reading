@@ -184,6 +184,14 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
       _session.setStatusMessage('Microphone permission is required');
       return;
     }
+    if (_session.settings.progressionMode != ReaderProgressionMode.voiceMatching) {
+      await _session.updateSettings(
+        _session.settings.copyWith(
+          progressionMode: ReaderProgressionMode.voiceMatching,
+        ),
+      );
+      if (!mounted) return;
+    }
     _providerFailureStreak = 0;
     _session.setListeningState(true, status: 'Starting voice matching…');
     await _listen();

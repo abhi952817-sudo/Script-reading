@@ -61,6 +61,19 @@ extension PresenterProfileLabels on PresenterProfile {
         PresenterProfile.vlog => 'Conversational pacing with compact focus blocks',
         PresenterProfile.videoPodcast => 'Larger focus blocks and slower pacing for longer conversations',
       };
+
+  String get deliveryGuidance => switch (this) {
+        PresenterProfile.standard =>
+          'Speak naturally at a steady pace. Pause briefly between complete ideas.',
+        PresenterProfile.youtubeLong =>
+          'Open with the topic, explain one point at a time, and pause after important examples.',
+        PresenterProfile.instagramReels =>
+          'State the hook early, use short phrases, emphasize the main point, and avoid rushing.',
+        PresenterProfile.vlog =>
+          'Use a conversational tone. Describe what is happening and leave natural pauses between moments.',
+        PresenterProfile.videoPodcast =>
+          'Use a measured pace, finish each thought, and leave room for a conversational response.',
+      };
 }
 
 class ReaderSettings {
