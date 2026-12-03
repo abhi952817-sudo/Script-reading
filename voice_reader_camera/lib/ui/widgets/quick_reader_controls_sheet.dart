@@ -40,7 +40,21 @@ class QuickReaderControlsSheet extends StatelessWidget {
                   items: PresenterProfile.values
                       .map((profile) => DropdownMenuItem(
                             value: profile,
-                            child: Text(profile.label),
+                            child: Text(
+                              profile.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ))
+                      .toList(),
+                  selectedItemBuilder: (context) => PresenterProfile.values
+                      .map((profile) => Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              profile.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ))
                       .toList(),
                   onChanged: (profile) {
@@ -51,7 +65,8 @@ class QuickReaderControlsSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  settings.presenterProfile.description,
+                  settings.presenterProfile.description + '\n' +
+                      settings.presenterProfile.deliveryGuidance,
                   style: const TextStyle(fontSize: 12),
                 ),
                 const SizedBox(height: 14),
@@ -206,7 +221,7 @@ class QuickReaderControlsSheet extends StatelessWidget {
                   secondary: const Icon(Icons.cloud_outlined),
                   title: const Text('Allow network recognition'),
                   subtitle: const Text(
-                    'Off means the app does not opt into network recognition. The Android provider can still vary by device.',
+                    'Off keeps network recognition disabled. If error_server appears, check the offline language pack. Network recognition is never enabled automatically.',
                   ),
                   value: settings.allowNetworkRecognition,
                   onChanged: isRecording
