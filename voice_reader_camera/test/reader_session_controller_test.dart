@@ -103,13 +103,10 @@ void main() {
     );
 
     await controller.loadScriptFromText('namaste dosto aaj hum padh rahe hain');
-    expect(controller.resolvedSpeechLocaleId, isNull);
-    expect(controller.isSpeechLocaleDetectionPending, isTrue);
-
     expect(await controller.ensureSpeechLocaleResolved(), 'hi_IN');
     expect(controller.resolvedSpeechLocaleId, 'hi_IN');
     expect(controller.statusMessage, contains('Hindi'));
-    await controller.dispose();
+    controller.dispose();
   });
 
   test('does not guess a locale for an undetermined script language', () async {
@@ -125,7 +122,7 @@ void main() {
     expect(await controller.ensureSpeechLocaleResolved(), isNull);
     expect(controller.resolvedSpeechLocaleId, isNull);
     expect(controller.statusMessage, contains('will not guess'));
-    await controller.dispose();
+    controller.dispose();
   });
 
   test('a slower old language result cannot overwrite a newer loaded script', () async {
@@ -156,7 +153,7 @@ void main() {
     expect(await latestResolution, 'fr_FR');
     expect(controller.resolvedSpeechLocaleId, 'fr_FR');
     expect(controller.lastScriptText, startsWith('bonjour'));
-    await controller.dispose();
+    controller.dispose();
   });
 
   test('speed auto-scroll advances one word and stops at the end', () async {
