@@ -17,6 +17,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
   final RecordingLibraryService _library = RecordingLibraryService();
   List<File> _recordings = const [];
   List<File> _audioRecordings = const [];
+  List<File> _voiceRecordings = const [];
   bool _loading = true;
   String? _error;
 
@@ -33,10 +34,12 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
     });
     try {
       final recordings = await _library.listRecordings();
+      final voiceRecordings = await _library.listVoiceRecordings();
       final audioRecordings = await _library.listAudioRecordings();
       if (!mounted) return;
       setState(() {
         _recordings = recordings;
+        _voiceRecordings = voiceRecordings;
         _audioRecordings = audioRecordings;
         _loading = false;
       });
@@ -101,13 +104,63 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
     }
   }
 
-  Future<void> _playAudio(File file) async {
+  Future<void> _playAudio(File file, {required String title}) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => AudioPlaybackScreen(file: file),
+        builder: (_) => AudioPlaybackScreen(file: file, title: title),
       ),
     );
     if (mounted) await _loadRecordings();
+  }
+
+  Widget _recordingTile(
+    File file, {
+    required bool isAudio,
+    required bool isVoice,
+  }) {
+    return FutureBuilder<FileStat>(
+      future: file.stat(),
+      builder: (context, snapshot) {
+        final stat = snapshot.data;
+        final modified = stat?.modified;
+        final details = stat == null
+            ? 'Loading details...'
+            : '${_formatSize(stat.size)} • '
+                '${modified?.toLocal().toString().substring(0, 16) ?? ''}';
+        return ListTile(
+          leading: CircleAvatar(
+            child: Icon(isAudio ? Icons.audio_file_outlined : Icons.play_arrow),
+          ),
+          title: Text(
+            file.uri.pathSegments.last,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: Text(details),
+          onTap: isAudio
+              ? () => _playAudio(
+                    file,
+                    title: isVoice ? 'Voice Recording' : 'Clean Audio',
+                  )
+              : () => _playRecording(file),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.share_outlined),
+                tooltip: isAudio ? 'Share audio' : 'Share recording',
+                onPressed: () => _shareRecording(file),
+              ),
+              IconButton(
+                icon: const Icon(Icons.delete_outline),
+                tooltip: 'Delete recording',
+                onPressed: () => _deleteRecording(file),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _playRecording(File file) async {
@@ -141,67 +194,63 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
                     child: Text(_error!, textAlign: TextAlign.center),
                   ),
                 )
-              : _recordings.isEmpty && _audioRecordings.isEmpty
-                  ? const Center(
-                      child: Text('No saved recordings yet.'),
-                    )
+              : _recordings.isEmpty &&
+                      _voiceRecordings.isEmpty &&
+                      _audioRecordings.isEmpty
+                  ? const Center(child: Text('No saved recordings yet.'))
                   : RefreshIndicator(
                       onRefresh: _loadRecordings,
                       child: ListView.separated(
                         padding: const EdgeInsets.all(12),
                         itemCount: _recordings.length +
+                            (_voiceRecordings.isEmpty ? 0 : _voiceRecordings.length + 1) +
                             (_audioRecordings.isEmpty ? 0 : _audioRecordings.length + 1),
                         separatorBuilder: (context, index) => const Divider(),
                         itemBuilder: (context, index) {
-                          if (index == _recordings.length && _audioRecordings.isNotEmpty) {
-                            return const ListTile(
-                              leading: Icon(Icons.audio_file_outlined),
-                              title: Text('Clean Audio'),
-                              subtitle: Text('Audio-only exports from accepted script lines'),
+                          if (index < _recordings.length) {
+                            return _recordingTile(
+                              _recordings[index],
+                              isAudio: false,
+                              isVoice: false,
                             );
                           }
-                          final isAudio = index > _recordings.length;
-                          final file = isAudio
-                              ? _audioRecordings[index - _recordings.length - 1]
-                              : _recordings[index];
-                          return FutureBuilder<FileStat>(
-                            future: file.stat(),
-                            builder: (context, snapshot) {
-                              final stat = snapshot.data;
-                              final modified = stat?.modified;
-                              final details = stat == null
-                                  ? 'Loading details...'
-                                  : '${_formatSize(stat.size)} • '
-                                      '${modified?.toLocal().toString().substring(0, 16) ?? ''}';
-                              return ListTile(
-                                leading: CircleAvatar(
-                                  child: Icon(isAudio ? Icons.audio_file_outlined : Icons.play_arrow),
-                                ),
-                                title: Text(
-                                  file.uri.pathSegments.last,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                subtitle: Text(details),
-                                onTap: isAudio ? () => _playAudio(file) : () => _playRecording(file),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    IconButton(
-                                      icon: const Icon(Icons.share_outlined),
-                                      tooltip: isAudio ? 'Share clean audio' : 'Share recording',
-                                      onPressed: () => _shareRecording(file),
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(Icons.delete_outline),
-                                      tooltip: 'Delete recording',
-                                      onPressed: () => _deleteRecording(file),
-                                    ),
-                                  ],
-                                ),
+
+                          var cursor = _recordings.length;
+                          if (_voiceRecordings.isNotEmpty) {
+                            if (index == cursor) {
+                              return const ListTile(
+                                leading: Icon(Icons.mic_none),
+                                title: Text('Voice Recordings'),
+                                subtitle: Text('Your own voice takes from Simple Reading'),
                               );
-                            },
-                          );
+                            }
+                            cursor++;
+                            if (index < cursor + _voiceRecordings.length) {
+                              return _recordingTile(
+                                _voiceRecordings[index - cursor],
+                                isAudio: true,
+                                isVoice: true,
+                              );
+                            }
+                            cursor += _voiceRecordings.length;
+                          }
+
+                          if (_audioRecordings.isNotEmpty) {
+                            if (index == cursor) {
+                              return const ListTile(
+                                leading: Icon(Icons.audio_file_outlined),
+                                title: Text('Clean Audio'),
+                                subtitle: Text('Audio-only exports from accepted script lines'),
+                              );
+                            }
+                            cursor++;
+                            return _recordingTile(
+                              _audioRecordings[index - cursor],
+                              isAudio: true,
+                              isVoice: false,
+                            );
+                          }
+                          return const SizedBox.shrink();
                         },
                       ),
                     ),
@@ -211,9 +260,14 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
 }
 
 class AudioPlaybackScreen extends StatefulWidget {
-  const AudioPlaybackScreen({super.key, required this.file});
+  const AudioPlaybackScreen({
+    super.key,
+    required this.file,
+    this.title = 'Clean Audio',
+  });
 
   final File file;
+  final String title;
 
   @override
   State<AudioPlaybackScreen> createState() => _AudioPlaybackScreenState();
@@ -249,10 +303,10 @@ class _AudioPlaybackScreenState extends State<AudioPlaybackScreen> with WidgetsB
   Future<void> _shareAudio() async {
     try {
       await RecordingShareService().share(widget.file,
-          subject: 'Voice Reader clean audio', title: 'Share clean audio');
+          subject: 'Voice Reader ${widget.title.toLowerCase()}', title: 'Share audio');
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not share clean audio: $error')));
+        SnackBar(content: Text('Could not share audio: $error')));
     }
   }
 
@@ -283,7 +337,7 @@ class _AudioPlaybackScreenState extends State<AudioPlaybackScreen> with WidgetsB
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Clean Audio'),
+        title: Text(widget.title),
         actions: [
           IconButton(
             tooltip: 'Share clean audio',

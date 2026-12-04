@@ -1,8 +1,12 @@
 import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
 import '../../controllers/reader_session_controller.dart';
 import '../../services/app_ads_service.dart';
+import '../../services/simple_voice_recording_service.dart';
 import '../../models/reader_settings.dart';
 import '../../services/script_loader_service.dart';
 import '../widgets/consented_banner_ad.dart';
@@ -25,6 +29,17 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   bool _running = false;
   bool _resumeAfterBackground = false;
   bool _hasStartedCurrentScript = false;
+  final SimpleVoiceRecordingService _voiceRecorder =
+      SimpleVoiceRecordingService();
+  bool _voiceRecording = false;
+  bool _voiceStarting = false;
+  bool _voiceStopping = false;
+  bool _appIsActive = true;
+  Timer? _voiceTicker;
+  Stopwatch? _voiceStopwatch;
+  Duration _voiceElapsed = Duration.zero;
+  Completer<void>? _voiceStartCompleter;
+  Future<bool>? _voiceStopFuture;
 
   @override
   void initState() {
@@ -154,7 +169,135 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         // Keep _hasStartedCurrentScript true: no banner after reading begins.
       });
     }
-    unawaited(AppAdsService.instance.showInterstitialAfterNaturalCompletion());
+    if (_voiceRecording) {
+      unawaited(
+        _stopVoiceRecording(showSavedMessage: false).then<void>((saved) async {
+          if (saved) {
+            await AppAdsService.instance.showInterstitialAfterNaturalCompletion();
+          }
+        }),
+      );
+    } else {
+      unawaited(AppAdsService.instance.showInterstitialAfterNaturalCompletion());
+    }
+  }
+
+  Future<void> _startVoiceRecording() async {
+    if (_voiceRecording || _voiceStarting || _session.tokens.isEmpty) return;
+    setState(() => _voiceStarting = true);
+    final startCompleter = Completer<void>();
+    _voiceStartCompleter = startCompleter;
+    try {
+      await _voiceRecorder.start();
+      if (!mounted) return;
+      _voiceStopwatch = Stopwatch()..start();
+      _voiceElapsed = Duration.zero;
+      _voiceTicker?.cancel();
+      _voiceTicker = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        setState(() => _voiceElapsed = _voiceStopwatch?.elapsed ?? Duration.zero);
+      });
+      setState(() {
+        _voiceRecording = true;
+        _hasStartedCurrentScript = true;
+      });
+      if (!_appIsActive) {
+        await _stopVoiceRecording(showSavedMessage: false);
+      }
+    } on PlatformException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Microphone recording could not start: ${error.message ?? error.code}')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not start voice recording: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _voiceStarting = false);
+      if (!startCompleter.isCompleted) startCompleter.complete();
+      if (identical(_voiceStartCompleter, startCompleter)) {
+        _voiceStartCompleter = null;
+      }
+    }
+  }
+
+  Future<bool> _stopVoiceRecording({bool showSavedMessage = true}) {
+    final existingStop = _voiceStopFuture;
+    if (existingStop != null) return existingStop;
+    if (!_voiceRecording) return Future<bool>.value(true);
+    final operation = _stopVoiceRecordingInternal(
+      showSavedMessage: showSavedMessage,
+    );
+    _voiceStopFuture = operation;
+    return operation.whenComplete(() {
+      if (identical(_voiceStopFuture, operation)) _voiceStopFuture = null;
+    });
+  }
+
+  Future<bool> _stopVoiceRecordingInternal({
+    required bool showSavedMessage,
+  }) async {
+    if (!_voiceRecording || _voiceStopping) return !_voiceRecording;
+    setState(() => _voiceStopping = true);
+    _voiceTicker?.cancel();
+    _voiceStopwatch?.stop();
+    try {
+      final file = await _voiceRecorder.stopAndSave();
+      if (mounted) {
+        setState(() {
+          _voiceRecording = false;
+          _voiceStopping = false;
+        });
+        if (showSavedMessage) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Voice recording saved: ${file.uri.pathSegments.last}')),
+          );
+        }
+      }
+      return true;
+    } catch (error) {
+      if (mounted) {
+        final elapsedBeforeRetry = _voiceElapsed;
+        _voiceStopwatch = Stopwatch()..start();
+        _voiceTicker?.cancel();
+        _voiceTicker = Timer.periodic(const Duration(seconds: 1), (_) {
+          if (!mounted) return;
+          setState(() => _voiceElapsed =
+              elapsedBeforeRetry + (_voiceStopwatch?.elapsed ?? Duration.zero));
+        });
+        setState(() => _voiceStopping = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not save voice recording: $error')),
+        );
+      }
+      return false;
+    } finally {
+      if (!_voiceRecording) {
+        _voiceStopwatch = null;
+        _voiceElapsed = Duration.zero;
+      }
+    }
+  }
+
+  String _formatVoiceDuration(Duration duration) {
+    final minutes = duration.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final seconds = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
+    final hours = duration.inHours;
+    return hours > 0
+        ? '${hours.toString().padLeft(2, '0')}:$minutes:$seconds'
+        : '$minutes:$seconds';
+  }
+
+  Future<void> _disposeVoiceRecorder() async {
+    final start = _voiceStartCompleter;
+    if (start != null) await start.future;
+    final stop = _voiceStopFuture;
+    if (stop != null) await stop;
+    await _voiceRecorder.dispose();
   }
 
   Future<void> _onSettingsChanged(ReaderSettings nextSettings) async {
@@ -192,6 +335,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _voiceTicker?.cancel();
+    unawaited(_disposeVoiceRecorder());
     _session.dispose();
     _editor.dispose();
     _scroll.dispose();
@@ -216,6 +361,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
               child: Column(
                 children: [
                   TextField(
+                    readOnly: _voiceRecording || _voiceStarting,
                     controller: _editor,
                     minLines: 2,
                     maxLines: 4,
@@ -229,7 +375,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: _pick,
+                          onPressed: _voiceRecording || _voiceStarting ? null : _pick,
                           icon: const Icon(Icons.file_open),
                           label: const Text('Open text'),
                         ),
@@ -237,7 +383,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                       const SizedBox(width: 8),
                       Expanded(
                         child: FilledButton.icon(
-                          onPressed: _load,
+                          onPressed: _voiceRecording || _voiceStarting ? null : _load,
                           icon: const Icon(Icons.menu_book),
                           label: const Text('Load text'),
                         ),
@@ -247,7 +393,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton.icon(
-                      onPressed: _editor.text.trim().isEmpty
+                      onPressed: _editor.text.trim().isEmpty ||
+                              _voiceRecording ||
+                              _voiceStarting
                           ? null
                           : _formatScriptForSpeaking,
                       icon: const Icon(Icons.auto_fix_high),
@@ -280,37 +428,91 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                         ),
             ),
             Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: Text(
-                      'Speed: ${_session.settings.autoScrollSpeed.toStringAsFixed(0)}',
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Speed: ${_session.settings.autoScrollSpeed.toStringAsFixed(0)}',
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => _onSettingsChanged(
+                          _session.settings.copyWith(
+                            autoScrollSpeed: (_session.settings.autoScrollSpeed - 5)
+                                .clamp(5, 100).toDouble(),
+                          ),
+                        ),
+                        icon: const Icon(Icons.remove),
+                      ),
+                      IconButton(
+                        onPressed: () => _onSettingsChanged(
+                          _session.settings.copyWith(
+                            autoScrollSpeed: (_session.settings.autoScrollSpeed + 5)
+                                .clamp(5, 100).toDouble(),
+                          ),
+                        ),
+                        icon: const Icon(Icons.add),
+                      ),
+                    ],
                   ),
-                  IconButton(
-                    onPressed: () => _onSettingsChanged(
-                      _session.settings.copyWith(
-                        autoScrollSpeed: (_session.settings.autoScrollSpeed - 5)
-                            .clamp(5, 100).toDouble(),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: _running ? _pause : _start,
+                          icon: Icon(_running ? Icons.pause : Icons.play_arrow),
+                          label: Text(_running ? 'Pause' : 'Auto-scroll'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _session.tokens.isEmpty || _voiceStarting || _voiceStopping
+                              ? null
+                              : _voiceRecording
+                                  ? () => _stopVoiceRecording()
+                                  : _startVoiceRecording,
+                          icon: Icon(
+                            _voiceRecording ? Icons.stop_circle : Icons.mic,
+                            color: _voiceRecording ? Colors.red : null,
+                          ),
+                          label: Text(
+                            _voiceStarting
+                                ? 'Starting...'
+                                : _voiceStopping
+                                    ? 'Saving...'
+                                    : _voiceRecording
+                                        ? 'Stop & Save'
+                                        : 'Record Voice',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_session.tokens.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        'Voice is saved on this device • No voice matching',
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
-                    icon: const Icon(Icons.remove),
-                  ),
-                  IconButton(
-                    onPressed: () => _onSettingsChanged(
-                      _session.settings.copyWith(
-                        autoScrollSpeed: (_session.settings.autoScrollSpeed + 5)
-                            .clamp(5, 100).toDouble(),
+                  if (_voiceRecording)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.fiber_manual_record, color: Colors.red, size: 12),
+                          const SizedBox(width: 6),
+                          Text('Recording • ${_formatVoiceDuration(_voiceElapsed)}'),
+                        ],
                       ),
                     ),
-                    icon: const Icon(Icons.add),
-                  ),
-                  FilledButton.icon(
-                    onPressed: _running ? _pause : _start,
-                    icon: Icon(_running ? Icons.pause : Icons.play_arrow),
-                    label: Text(_running ? 'Pause' : 'Auto-scroll'),
-                  ),
                 ],
               ),
             ),

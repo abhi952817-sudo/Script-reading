@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
-/// Lists and removes videos saved in the app-private recordings directory.
+/// Lists and removes media files saved in the app-private recordings directory.
 class RecordingLibraryService {
   RecordingLibraryService({
     Future<Directory> Function()? documentsDirectoryProvider,
@@ -72,15 +72,37 @@ class RecordingLibraryService {
     }
   }
 
+  /// Returns microphone voice recordings created from Simple Reading.
+  Future<List<File>> listVoiceRecordings() async {
+    final directory = await getRecordingsDirectory();
+    return _listAudioFiles(
+      directory,
+      include: (name) => name.startsWith('simple_voice_recording_'),
+    );
+  }
+
   /// Returns separate clean-audio exports saved by Strict Matched Clips.
+  /// Simple Reading voice takes are listed in their own gallery section.
   Future<List<File>> listAudioRecordings() async {
     final directory = await getRecordingsDirectory();
+    return _listAudioFiles(
+      directory,
+      include: (name) => !name.startsWith('simple_voice_recording_'),
+    );
+  }
+
+  Future<List<File>> _listAudioFiles(
+    Directory directory, {
+    required bool Function(String name) include,
+  }) async {
     final entries = <({File file, DateTime modified})>[];
     await for (final entry in directory.list(followLinks: false)) {
       if (entry is! File) continue;
       final path = entry.path.toLowerCase();
+      final name = entry.uri.pathSegments.last;
       if (!path.endsWith('.m4a') && !path.endsWith('.aac') &&
           !path.endsWith('.mp3') && !path.endsWith('.wav')) continue;
+      if (!include(name)) continue;
       try {
         final stat = await entry.stat();
         if (stat.size > 0) entries.add((file: entry, modified: stat.modified));

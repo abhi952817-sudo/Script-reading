@@ -54,6 +54,22 @@ void main() {
         {'clean_audio.m4a', 'voice.wav'});
   });
 
+  test('keeps Simple Reading voice recordings separate from clean audio exports', () async {
+    final directory = await service.getRecordingsDirectory();
+    final voice = File('${directory.path}/simple_voice_recording_123.m4a');
+    final clean = File('${directory.path}/clean_audio_456.m4a');
+    await voice.writeAsBytes([1, 2, 3]);
+    await clean.writeAsBytes([4, 5, 6]);
+
+    final voiceFiles = await service.listVoiceRecordings();
+    final cleanFiles = await service.listAudioRecordings();
+
+    expect(voiceFiles.map((file) => file.uri.pathSegments.last),
+        ['simple_voice_recording_123.m4a']);
+    expect(cleanFiles.map((file) => file.uri.pathSegments.last),
+        ['clean_audio_456.m4a']);
+  });
+
   test('deletes clean audio exports using the same private-folder guard', () async {
     final directory = await service.getRecordingsDirectory();
     final audio = File('${directory.path}/clean_audio.m4a');
