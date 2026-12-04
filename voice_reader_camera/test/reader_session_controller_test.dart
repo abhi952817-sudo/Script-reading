@@ -4,6 +4,7 @@ import 'package:voice_reader_camera/controllers/reader_session_controller.dart';
 import 'package:voice_reader_camera/models/reader_settings.dart';
 import 'package:voice_reader_camera/services/local_app_storage.dart';
 import 'package:voice_reader_camera/services/strict_line_matcher_service.dart';
+import 'package:voice_reader_camera/services/script_language_detection_service.dart';
 
 class FakeLocalAppStorage implements LocalAppStorage {
   String? script;
@@ -23,6 +24,27 @@ class FakeLocalAppStorage implements LocalAppStorage {
   @override
   Future<void> saveSettings(ReaderSettings value) async {
     settings = value;
+  }
+}
+
+
+class FakeLanguageIdentificationClient implements LanguageIdentificationClient {
+  FakeLanguageIdentificationClient(this.result, {this.onIdentify});
+
+  final String result;
+  final Future<String> Function(String text)? onIdentify;
+  int calls = 0;
+  bool closed = false;
+
+  @override
+  Future<String> identifyLanguage(String text) async {
+    calls++;
+    return onIdentify == null ? result : onIdentify!(text);
+  }
+
+  @override
+  Future<void> close() async {
+    closed = true;
   }
 }
 
@@ -68,6 +90,73 @@ void main() {
     expect(storage.script, 'Hello world');
     expect(controller.tokens.length, 2);
     controller.dispose();
+  });
+
+  test('detects script language automatically after pasted text loads', () async {
+    final client = FakeLanguageIdentificationClient('hi');
+    final detector = ScriptLanguageDetectionService(
+      clientFactory: () => client,
+    );
+    final controller = ReaderSessionController(
+      localStorage: FakeLocalAppStorage(),
+      languageDetectionService: detector,
+    );
+
+    await controller.loadScriptFromText('namaste dosto aaj hum padh rahe hain');
+    expect(controller.resolvedSpeechLocaleId, isNull);
+    expect(controller.isSpeechLocaleDetectionPending, isTrue);
+
+    expect(await controller.ensureSpeechLocaleResolved(), 'hi_IN');
+    expect(controller.resolvedSpeechLocaleId, 'hi_IN');
+    expect(controller.statusMessage, contains('Hindi'));
+    await controller.dispose();
+  });
+
+  test('does not guess a locale for an undetermined script language', () async {
+    final client = FakeLanguageIdentificationClient('und');
+    final controller = ReaderSessionController(
+      localStorage: FakeLocalAppStorage(),
+      languageDetectionService: ScriptLanguageDetectionService(
+        clientFactory: () => client,
+      ),
+    );
+
+    await controller.loadScriptFromText('abcdefghijklmno');
+    expect(await controller.ensureSpeechLocaleResolved(), isNull);
+    expect(controller.resolvedSpeechLocaleId, isNull);
+    expect(controller.statusMessage, contains('will not guess'));
+    await controller.dispose();
+  });
+
+  test('a slower old language result cannot overwrite a newer loaded script', () async {
+    final firstResult = Completer<String>();
+    final client = FakeLanguageIdentificationClient(
+      'unused',
+      onIdentify: (text) => text.startsWith('first')
+          ? firstResult.future
+          : Future<String>.value('fr'),
+    );
+    final controller = ReaderSessionController(
+      localStorage: FakeLocalAppStorage(),
+      languageDetectionService: ScriptLanguageDetectionService(
+        clientFactory: () => client,
+      ),
+    );
+
+    await controller.loadScriptFromText(
+      'first script contains enough words for language detection',
+    );
+    await Future<void>.delayed(Duration.zero);
+    await controller.loadScriptFromText(
+      'bonjour tout le monde nous parlons français aujourd’hui',
+    );
+    final latestResolution = controller.ensureSpeechLocaleResolved();
+    firstResult.complete('hi');
+
+    expect(await latestResolution, 'fr_FR');
+    expect(controller.resolvedSpeechLocaleId, 'fr_FR');
+    expect(controller.lastScriptText, startsWith('bonjour'));
+    await controller.dispose();
   });
 
   test('speed auto-scroll advances one word and stops at the end', () async {
@@ -258,7 +347,7 @@ void main() {
     await nextLaunch.initialize();
 
     expect(nextLaunch.settings.fontSize, 32);
-    expect(nextLaunch.settings.localeId, 'en_US');
+    expect(nextLaunch.settings.localeId, 'auto');
     expect(nextLaunch.settings.lookAheadWindow, 12);
     expect(nextLaunch.settings.autoScrollEnabled, false);
     expect(nextLaunch.settings.autoScrollSpeed, 55);
