@@ -362,13 +362,13 @@ if "MatchedRecordingProcessor(applicationContext)" not in content:
         1,
     )
 
-channel_anchor = """                exportFilteredVideo(inputPath, outputPath, preset, result)
+channel_anchor = """                exportCaptureProfile(inputPath, outputPath, preset, aspectRatio, cropMode, result)
             }
     }
 
     @OptIn(UnstableApi::class)
 """
-channel_replacement = """                exportFilteredVideo(inputPath, outputPath, preset, result)
+channel_replacement = """                exportCaptureProfile(inputPath, outputPath, preset, aspectRatio, cropMode, result)
             }
 
         MethodChannel(
