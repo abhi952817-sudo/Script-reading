@@ -10,6 +10,7 @@ import '../services/local_app_storage.dart';
 import '../services/script_loader_service.dart';
 import '../services/strict_line_matcher_service.dart';
 import '../services/voice_matcher_service.dart';
+import '../utils/speech_locale_resolver.dart';
 
 class ReaderSessionController extends ChangeNotifier {
   ReaderSessionController({LocalAppStorage? localStorage})
@@ -32,6 +33,18 @@ class ReaderSessionController extends ChangeNotifier {
   RecordingSession? _activeSession;
   bool _disposed = false;
   int _speechProfileSampleCount = 0;
+
+  String _scriptLoadedMessage(String prefix, String scriptText) {
+    final locale = SpeechLocaleResolver.preferredLocaleForText(
+      selectedLocaleId: _settings.localeId,
+      scriptText: scriptText,
+    );
+    final language = SpeechLocaleResolver.languageLabel(locale);
+    final selection = _settings.localeId == 'auto'
+        ? 'Auto → $language'
+        : language;
+    return '$prefix · Speech language: $selection';
+  }
 
   void _notifyIfAlive() {
     if (!_disposed) notifyListeners();
@@ -61,7 +74,7 @@ class ReaderSessionController extends ChangeNotifier {
       }
       if (savedScript != null && savedScript.trim().isNotEmpty) {
         _tokens = _scriptLoader.parseFromString(savedScript);
-        _statusMessage = 'Last script restored (${_tokens.length} words)';
+        _statusMessage = _scriptLoadedMessage('Last script restored', savedScript);
       }
       _notifyIfAlive();
     } catch (error) {
@@ -80,7 +93,7 @@ class ReaderSessionController extends ChangeNotifier {
     _isLiveMatchPreview = false;
     _statusMessage = _tokens.isEmpty
         ? 'No words found in script'
-        : 'Script loaded (${_tokens.length} words)';
+        : _scriptLoadedMessage('Script loaded (${_tokens.length} words)', text);
     _notifyIfAlive();
     try {
       await _localStorage.saveLastScript(text);
@@ -130,7 +143,7 @@ class ReaderSessionController extends ChangeNotifier {
       _isLiveMatchPreview = false;
       _statusMessage = _tokens.isEmpty
           ? 'File empty'
-          : 'File loaded (${_tokens.length} words)';
+          : _scriptLoadedMessage('File loaded (${_tokens.length} words)', content);
       await _localStorage.saveLastScript(content);
     } catch (error) {
       if (_disposed) return;
