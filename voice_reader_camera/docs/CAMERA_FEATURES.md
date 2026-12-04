@@ -18,9 +18,9 @@ This document describes the camera features retained for Voice Reader. The UI in
 | Device capability checks | Existing CameraX / Camera2 capability services |
 | Saved preferences | New capture settings are persisted locally |
 | Single-camera pause / resume | Camera plugin pause/resume API, Android API 24+ |
-| Video aspect ratio | Media3 post-processing for Normal Video and camera-switch merged output |
-| Fit / Fill | Fit preserves the complete frame with padding; Fill crops to the selected frame |
-| Dual-camera Split / PiP | Existing native Camera2 + EGL compositor, now selectable |
+| Video aspect ratio | Media3 post-processing for Normal Video, camera-switch merged output, and Strict Matched Clips |
+| Fit / Fill | Fit preserves the complete frame with padding; Fill crops to the selected frame for single-camera and strict matched exports; dual capture composes directly into the selected frame |
+| Dual-camera Split / PiP | Existing native Camera2 + EGL compositor, now selectable; selected color effect is exported after capture |
 | PiP size / position | Persisted settings passed into the EGL compositor at recording start |
 | Maximum duration | Recording-time stopwatch; paused intervals are excluded |
 
@@ -36,7 +36,7 @@ Supported output profiles:
 
 Fit uses Media3's scale-to-fit presentation, preserving the complete source frame. Fill uses scale-to-fit-with-crop. A failed export keeps the original recording rather than deleting or replacing it with an incomplete file.
 
-Camera-switch recordings use the same capture-profile export after their CameraX segments are merged.
+Camera-switch recordings use the same capture-profile export after their CameraX segments are merged. Strict Matched Clips applies the selected ratio and Fit/Fill mode to the matched video sequence only; clean audio remains unchanged.
 
 ## 3. Dual-camera pipeline
 
@@ -80,7 +80,7 @@ These are not part of the retained scope:
 - Custom freeform crop editor
 - Rebuilding or copying the Google JCA application
 
-The PiP size/position controls are simple functional settings, not the final UI design.
+The PiP size/position controls are simple functional settings, not the final UI design. Camera color effects are post-recording exports rather than live preview shaders, keeping capture overhead lower.
 
 ## 7. Verification status
 
