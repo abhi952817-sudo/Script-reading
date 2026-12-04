@@ -129,6 +129,11 @@ class SpeechLocaleResolver {
         locale = 'ml_IN';
       } else if (rune >= 0x0600 && rune <= 0x06FF) {
         locale = 'ur_PK';
+      } else if ((rune >= 0x0041 && rune <= 0x024F) ||
+          (rune >= 0x1E00 && rune <= 0x1EFF)) {
+        // Legacy Latin-script fallback only. Production Auto mode uses ML Kit,
+        // which can distinguish Romanized Hindi from English.
+        locale = 'en_IN';
       } else if (rune >= 0x3040 && rune <= 0x30FF) {
         locale = 'ja_JP';
       } else if (rune >= 0x4E00 && rune <= 0x9FFF) {
