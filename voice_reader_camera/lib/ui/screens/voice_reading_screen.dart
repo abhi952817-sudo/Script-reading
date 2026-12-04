@@ -113,7 +113,9 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
 
   Future<void> _listen() async {
     final localeId = await _session.ensureSpeechLocaleResolved();
-    if (!mounted) return;
+    // The user may pause while on-device language identification is pending.
+    // A stale start request must never reopen the microphone after that pause.
+    if (!mounted || !_session.isListening) return;
     if (localeId == null) {
       _session.setListeningState(
         false,
