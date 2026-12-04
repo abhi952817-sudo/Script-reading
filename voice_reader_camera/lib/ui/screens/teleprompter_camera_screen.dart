@@ -326,7 +326,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         _sessionController.onSpeechTranscript(text, isFinal: isFinal);
       },
       onStatus: (status) {
-        if (SpeechControllerService.isProviderFailure(status)) {
+        final providerFailure =
+            SpeechControllerService.isProviderFailure(status);
+        if (providerFailure) {
           _speechProviderFailureStreak++;
           if (_speechProviderFailureStreak >=
               SpeechControllerService.maxProviderFailureRetries) {
@@ -341,6 +343,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           if (mounted && _sessionController.isListening) {
             unawaited(_restartSpeechListening());
           }
+        } else if (SpeechControllerService.isRecoverableSessionWarning(status) &&
+            mounted &&
+            _sessionController.isListening) {
+          // no-match/timeouts can end Android's current listening window
+          // without a 'done' callback. Recover without counting them as
+          // provider/server failures.
+          unawaited(_restartSpeechListening());
         }
 
         if (SpeechControllerService.isSessionCompletedStatus(status) &&
@@ -374,9 +383,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               SpeechControllerService.maxProviderFailureRetries) {
         return;
       }
-      if (_speechProviderFailureStreak > 0) {
-        await _speechService.stopListening();
-      }
+      // Always close the previous native session before opening another.
+      // This avoids overlapping listen requests after 'done', timeout or error.
+      await _speechService.stopListening();
       final started = await _startSpeechListening();
       if (!started && mounted) {
         final previousStatus = _sessionController.statusMessage;
