@@ -77,3 +77,12 @@ Last updated: 2026-12-04
 - Prior exact-head CI for parent commit `c6dd501` passed all steps including analysis, unit tests, ARM64 release APK build and artifact upload (run 47302590405). This does not validate the new particle transition.
 
 - Follow-up compile-safety fix: particle animation curve inputs and clamped alpha values are explicitly converted to `double` in commit `0ce6b46`; CI for this exact head is pending.
+
+## 2026-12-04 — branded Android launcher icon
+
+- Updated `voice_reader_camera/tool/bootstrap_android.sh` so every regenerated Android host project installs the user's selected `assets/images/script_reader_logo.webp` as the actual Android launcher icon.
+- Android 8+ uses an adaptive icon with a dark navy background and an inset logo foreground; Android 7.1 and below use a legacy bitmap resource. The generated generic Flutter launcher PNGs are removed so they cannot override the branded icon.
+- Manifest keeps the `@mipmap/ic_launcher` reference and also sets the same branded resource as `roundIcon`; app label remains **Voice Reader**.
+- No extra Flutter package, runtime animation, camera processing, or permission was added. Splash/Home branding remains separate and unchanged; Camera Screen remains unchanged.
+- Code commit: `2765da944502ea23d5ab1da7cd773b2dc3763c56`.
+- Pending: exact-head CI (Android resource linking + release APK build), artifact check, and one complete user test on POCO M6 5G / Android 15 / HyperOS 2. Do not call the icon change complete on-device until the rebuilt APK is installed and checked.
