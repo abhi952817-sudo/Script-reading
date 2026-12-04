@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
-          aapt="$(find "$sdk_root/build-tools" -maxdepth 2 -type f -name aapt | sort -V | tail -n 1)"
+          aapt="$(find "$sdk_root/build-tools" -maxdepth 3 -type f -name aapt | sort -V | tail -n 1)"
           if [[ -z "$aapt" ]]; then
             echo "Android aapt tool not found under $sdk_root/build-tools"
             exit 1
