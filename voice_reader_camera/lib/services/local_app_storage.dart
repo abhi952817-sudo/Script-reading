@@ -106,7 +106,7 @@ class LocalAppStorage {
       lineHeight: await _preferences.getDouble(_lineHeightKey) ?? 1.6,
       readFadeOpacity: await _preferences.getDouble(_fadeOpacityKey) ?? 0.14,
       lookAheadWindow: await _preferences.getInt(_lookAheadKey) ?? 8,
-      localeId: await _preferences.getString(_localeKey) ?? 'hi_IN',
+      localeId: await _preferences.getString(_localeKey) ?? 'auto',
       filterPreset: CameraFilterPreset.values[safeFilterIndex],
       focusContentMode: legacyFocusMode,
       focusWordCount: focusWordCount,
