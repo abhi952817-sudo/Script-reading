@@ -108,7 +108,7 @@ internal class SpeechRecognitionCapabilityHandler(
 
         fun finish(values: Map<String, Any?>) {
             if (!completed.compareAndSet(false, true)) return
-            timeout?.let(mainHandler::removeCallbacks)
+            timeout?.let { pending -> mainHandler.removeCallbacks(pending) }
             try {
                 recognizer?.destroy()
             } catch (_: Exception) {
