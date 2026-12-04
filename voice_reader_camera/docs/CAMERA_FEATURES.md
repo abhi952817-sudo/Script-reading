@@ -80,7 +80,7 @@ These are not part of the retained scope:
 - Custom freeform crop editor
 - Rebuilding or copying the Google JCA application
 
-The PiP size/position controls are simple functional settings, not the final UI design. Camera color effects are post-recording exports rather than live preview shaders, keeping capture overhead lower.
+The PiP size/position controls are simple functional settings, not the final UI design. Color effects are applied to the Flutter preview texture in all camera modes and exported to the saved MP4 after Stop; preview filtering does not add a CPU frame-copy or encoder pipeline.
 
 ## 7. Verification status
 
