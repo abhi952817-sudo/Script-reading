@@ -52,10 +52,11 @@ class _PersistentBannerAdState extends State<_PersistentBannerAd> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (defaultTargetPlatform != TargetPlatform.android) return;
     final width = MediaQuery.sizeOf(context).width.truncate();
     if (width > 0 && width != _requestedWidth) {
       _requestedWidth = width;
-      _loadBanner(width);
+      unawaited(_loadBanner(width));
     }
   }
 
