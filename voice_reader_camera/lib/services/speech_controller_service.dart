@@ -3,8 +3,15 @@ import 'dart:async';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import '../utils/speech_locale_resolver.dart';
+import 'speech_recognition_capability_service.dart';
 
 class SpeechControllerService {
+  SpeechControllerService({
+    SpeechRecognitionCapabilityReader? capabilityReader,
+  }) : _capabilityReader =
+           capabilityReader ?? SpeechRecognitionCapabilityService();
+
+  final SpeechRecognitionCapabilityReader _capabilityReader;
   // speech_to_text exposes a process-wide singleton. All screens must share
   // its initialization, request generation and operation queue as well.
   static final SpeechToText _speech = SpeechToText();
@@ -170,6 +177,24 @@ class SpeechControllerService {
       return false;
     }
 
+    SpeechRecognitionCapabilities? verifiedCapabilities;
+    if (_capabilityReader.isAndroid && !allowNetworkRecognition) {
+      final capabilities = await _capabilityReader.inspect(localeId: localeId);
+      if (generation != _requestGeneration) return false;
+      if (capabilities == null) {
+        _statusListener?.call(
+          'Speech recognition unavailable: offline capability could not be verified. The app will not silently use network recognition.',
+        );
+        return false;
+      }
+      final blockReason = capabilities.offlineBlockReason(localeId);
+      if (blockReason != null) {
+        _statusListener?.call('Speech recognition unavailable: $blockReason');
+        return false;
+      }
+      verifiedCapabilities = capabilities;
+    }
+
     bool ready;
     try {
       ready = await initialize();
@@ -188,10 +213,15 @@ class SpeechControllerService {
     }
 
     try {
-      final resolvedLocale = await _resolveAvailableLocale(
-        localeId,
-        allowNetworkRecognition: allowNetworkRecognition,
-      );
+      final resolvedLocale = _capabilityReader.isAndroid &&
+              !allowNetworkRecognition
+          ? (verifiedCapabilities?.matchedOfflineLocale
+                  ?.replaceAll('-', '_') ??
+              localeId.trim())
+          : await _resolveAvailableLocale(
+              localeId,
+              allowNetworkRecognition: allowNetworkRecognition,
+            );
       if (generation != _requestGeneration) return false;
       if (resolvedLocale == null) {
         _statusListener?.call(
@@ -221,10 +251,14 @@ class SpeechControllerService {
         return true;
       });
       if (!started || generation != _requestGeneration) return false;
+      final localStatus = verifiedCapabilities != null &&
+              verifiedCapabilities.apiLevel < 33
+          ? 'Voice recognition started (on-device service available; language support will be confirmed by the provider)'
+          : 'Voice recognition started (verified on-device mode)';
       _statusListener?.call(
         allowNetworkRecognition
             ? 'Voice recognition started (network use allowed by setting)'
-            : 'Voice recognition started (on-device mode)',
+            : localStatus,
       );
       return true;
     } catch (error) {
@@ -232,7 +266,7 @@ class SpeechControllerService {
         _statusListener?.call(
           allowNetworkRecognition
               ? 'Speech recognition could not start: $error'
-              : 'On-device recognition is unavailable for $localeId. Enable network recognition or install the language pack.',
+              : 'On-device recognition could not start for $localeId. No network fallback was used; check the installed language pack.',
         );
       }
       return false;
