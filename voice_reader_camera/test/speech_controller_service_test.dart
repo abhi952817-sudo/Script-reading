@@ -32,6 +32,16 @@ void main() {
       );
     });
 
+    test('maps ML Kit language tags to matching speech locale regions', () {
+      expect(SpeechLocaleResolver.localeIdForLanguageTag('hi'), 'hi_IN');
+      expect(SpeechLocaleResolver.localeIdForLanguageTag('en'), 'en_IN');
+      expect(SpeechLocaleResolver.localeIdForLanguageTag('fr'), 'fr_FR');
+      expect(SpeechLocaleResolver.localeIdForLanguageTag('pt'), 'pt_BR');
+      expect(SpeechLocaleResolver.localeIdForLanguageTag('pt-PT'), 'pt_PT');
+      expect(SpeechLocaleResolver.localeIdForLanguageTag('und'), isNull);
+      expect(SpeechLocaleResolver.localeIdForLanguageTag(''), isNull);
+    });
+
     test('uses the exact locale exposed by the provider', () {
       expect(
         SpeechLocaleResolver.resolve(
