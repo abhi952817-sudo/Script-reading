@@ -78,10 +78,18 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
   Future<void> _formatScriptForSpeaking() async {
     await _commitPendingScript();
     if (!mounted) return;
+    final localeId = await _session.ensureSpeechLocaleResolved();
+    if (!mounted) return;
+    if (localeId == null) {
+      _session.setStatusMessage(
+        'The script language could not be identified confidently. Text formatting for speech was not started.',
+      );
+      return;
+    }
     final formatted = await ScriptFormatDialog.show(
       context,
       sourceText: _editor.text,
-      localeId: _session.settings.localeId,
+      localeId: localeId,
     );
     if (formatted == null || !mounted) return;
     _editor.text = formatted;
@@ -90,14 +98,28 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
   }
 
   Future<void> _listen() async {
+    final localeId = await _session.ensureSpeechLocaleResolved();
+    if (!mounted) return;
+    if (localeId == null) {
+      _session.setListeningState(
+        false,
+        status: 'Voice Matching paused: the script language was not identified confidently.',
+      );
+      return;
+    }
     final started = await _speech.startListening(
-      localeId: _session.settings.localeId,
+      localeId: localeId,
       allowNetworkRecognition: _session.settings.allowNetworkRecognition,
       onResult: (text, isFinal) {
         if (text.trim().isNotEmpty) _providerFailureStreak = 0;
         _session.onSpeechTranscript(text, isFinal: isFinal);
       },
       onStatus: (status) {
+        if (SpeechControllerService.isRecoverableSessionWarning(status) &&
+            mounted &&
+            _session.isListening) {
+          unawaited(_restart());
+        }
         if (SpeechControllerService.isProviderFailure(status)) {
           _providerFailureStreak++;
           if (_providerFailureStreak >=
@@ -154,9 +176,9 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
           _session.isListening &&
           _providerFailureStreak <
               SpeechControllerService.maxProviderFailureRetries) {
-        if (_providerFailureStreak > 0) {
-          await _speech.stopListening();
-        }
+        // End the previous native recognition window before reopening it,
+        // including a normal 'done' or recoverable no-match timeout.
+        await _speech.stopListening();
         await _listen();
       }
     } finally {
