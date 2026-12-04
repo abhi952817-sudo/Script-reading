@@ -4,6 +4,34 @@ import 'package:voice_reader_camera/utils/speech_locale_resolver.dart';
 
 void main() {
   group('SpeechLocaleResolver', () {
+    test('detects Hindi and English scripts for Auto mode', () {
+      expect(SpeechLocaleResolver.detectLocaleId('नमस्ते दुनिया'), 'hi_IN');
+      expect(SpeechLocaleResolver.detectLocaleId('Hello world'), 'en_IN');
+    });
+
+    test('detects other supported writing systems for Auto mode', () {
+      expect(SpeechLocaleResolver.detectLocaleId('வணக்கம் உலகம்'), 'ta_IN');
+      expect(SpeechLocaleResolver.detectLocaleId('বাংলা ভাষা'), 'bn_IN');
+      expect(SpeechLocaleResolver.detectLocaleId('こんにちは'), 'ja_JP');
+    });
+
+    test('explicit language selection overrides automatic script detection', () {
+      expect(
+        SpeechLocaleResolver.preferredLocaleForText(
+          selectedLocaleId: 'en_US',
+          scriptText: 'नमस्ते दुनिया',
+        ),
+        'en_US',
+      );
+      expect(
+        SpeechLocaleResolver.preferredLocaleForText(
+          selectedLocaleId: 'auto',
+          scriptText: 'नमस्ते दुनिया',
+        ),
+        'hi_IN',
+      );
+    });
+
     test('uses the exact locale exposed by the provider', () {
       expect(
         SpeechLocaleResolver.resolve(
