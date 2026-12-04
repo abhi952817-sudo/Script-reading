@@ -390,11 +390,14 @@ channel_replacement = """                exportFilteredVideo(inputPath, outputPa
                     val windows = call.argument<List<Map<String, Any>>>("windows")
                     val filterPreset = call.argument<String>("filterPreset") ?: "none"
                     val retainOriginal = call.argument<Boolean>("retainOriginalRecording") ?: true
+                    val aspectRatio = call.argument<Number>("aspectRatio")?.toFloat()
+                    val cropMode = call.argument<String>("cropMode") ?: "fit"
                     if (inputPath.isNullOrBlank() || windows.isNullOrEmpty()) {
                         result.error("INVALID_ARGUMENT", "Source path and accepted clip windows are required", null)
                     } else {
                         matchedRecordingProcessor.exportMatchedClips(
-                            inputPath, windows, filterPreset, retainOriginal, result
+                            inputPath, windows, filterPreset, retainOriginal,
+                            aspectRatio, cropMode, result
                         )
                     }
                 }
