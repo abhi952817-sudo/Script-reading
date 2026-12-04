@@ -31,6 +31,7 @@ class ReaderSessionController extends ChangeNotifier {
   ReaderSettings _settings = const ReaderSettings();
   RecordingSession? _activeSession;
   bool _disposed = false;
+  int _speechProfileSampleCount = 0;
 
   void _notifyIfAlive() {
     if (!_disposed) notifyListeners();
@@ -221,6 +222,7 @@ class ReaderSessionController extends ChangeNotifier {
     // Match every interim update from the last confirmed position. Speech
     // providers often send cumulative/corrected phrases, so interim matches
     // are previews only and never advance the confirmed cursor or logs.
+    final profileStopwatch = Stopwatch()..start();
     final matcher = VoiceMatcherService(lookAheadWindow: _settings.lookAheadWindow);
     final matchedIndices = matcher.matchTranscriptIndices(
       transcript: transcript,
@@ -228,6 +230,21 @@ class ReaderSessionController extends ChangeNotifier {
       currentIndex: _currentIndex,
       allowPartial: !isFinal,
     );
+    final matcherElapsedUs = profileStopwatch.elapsedMicroseconds;
+    _speechProfileSampleCount++;
+    if (kDebugMode &&
+        (_speechProfileSampleCount % 25 == 0 || matcherElapsedUs >= 10000)) {
+      debugPrint(
+        '[VoicePerf] matcher=' +
+            (matcherElapsedUs / 1000).toStringAsFixed(3) +
+            'ms final=' +
+            isFinal.toString() +
+            ' tokens=' +
+            _tokens.length.toString() +
+            ' matched=' +
+            matchedIndices.length.toString(),
+      );
+    }
     // The matcher cursor points to the next expected token, but the reader
     // highlight must remain on the last word actually spoken.
     _displayIndex = matchedIndices.isEmpty
