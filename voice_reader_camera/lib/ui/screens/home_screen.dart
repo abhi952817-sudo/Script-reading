@@ -33,6 +33,7 @@ class HomeScreen extends StatelessWidget {
               Center(
                 child: Hero(
                   tag: scriptReaderLogoHeroTag,
+                  flightShuttleBuilder: scriptReaderLogoFlightShuttleBuilder,
                   child: ScriptReaderLogo(
                     key: const ValueKey<String>('home-brand-logo'),
                     size: 112,

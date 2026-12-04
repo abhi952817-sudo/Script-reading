@@ -66,3 +66,12 @@ Last updated: 2026-12-03
 - Sound cues use Android system UI sounds; actual sound output depends on device sound settings/system implementation. No custom audio track is bundled.
 - Existing Home cards/routes remain intact; Camera Screen stays unchanged.
 - Updated splash widget test covers the longer sequence. Exact-commit CI and physical-device sound/animation tuning remain pending.
+
+
+## 2026-12-04 — particle-to-logo Hero transition
+
+- User-approved transition: after the full splash logo and feature cues, the logo must not travel as a complete image. It dissolves into many small multicolored glowing star particles, moves with the Hero flight into the Home header position, then the original logo fades back in as the particles gather.
+- Implementation adds a custom Hero flight shuttle and deterministic lightweight Canvas particles; the same logo asset is revealed at the destination. Home cards/routes and Camera Screen remain unchanged.
+- Updated splash test checks that the particle-flight layer appears during the route transition and that Home/logo/three cards remain present afterward.
+- Exact-head CI, APK artifact verification, visual alignment, particle appearance/performance and physical POCO M6 5G QA are pending. The effect is a particle approximation around the logo, not pixel-by-pixel extraction from the artwork; inspect the rendered result before calling the visual polish complete.
+- Prior exact-head CI for parent commit `c6dd501` passed all steps including analysis, unit tests, ARM64 release APK build and artifact upload (run 47302590405). This does not validate the new particle transition.

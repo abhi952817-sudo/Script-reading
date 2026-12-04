@@ -11,7 +11,13 @@ void main() {
     expect(find.text('Your reading studio'), findsNothing);
 
     await tester.pump(const Duration(milliseconds: 3500));
-    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pump(const Duration(milliseconds: 420));
+    expect(
+      find.byKey(const ValueKey<String>('script-reader-particle-flight')),
+      findsOneWidget,
+    );
+
+    await tester.pump(const Duration(milliseconds: 520));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey<String>('home-brand-logo')), findsOneWidget);

@@ -43,7 +43,6 @@ class _SplashScreenState extends State<SplashScreen>
         : progress >= _cameraStart ? 1 : 0;
     if (cue <= _lastSoundCue || cue == 0) return;
     _lastSoundCue = cue;
-    // Native system sounds keep this startup effect dependency-free.
     unawaited(SystemSound.play(
       cue == 4 ? SystemSoundType.alert : SystemSoundType.click,
     ));
@@ -125,6 +124,7 @@ class _SplashScreenState extends State<SplashScreen>
               animation: _controller,
               child: Hero(
                 tag: scriptReaderLogoHeroTag,
+                flightShuttleBuilder: scriptReaderLogoFlightShuttleBuilder,
                 child: ScriptReaderLogo(
                   key: const ValueKey<String>('splash-brand-logo'),
                   size: 220,
@@ -209,8 +209,8 @@ class _LogoFeatureEffectsPainter extends CustomPainter {
       final glow = Paint()
         ..shader = RadialGradient(
           colors: [
-            Color(0x66A9F7FF).withValues(alpha: 0.42 * pulse),
-            Color(0x00A9F7FF).withValues(alpha: 0),
+            const Color(0x66A9F7FF).withValues(alpha: 0.42 * pulse),
+            const Color(0x00A9F7FF).withValues(alpha: 0),
           ],
         ).createShader(Rect.fromCircle(center: center, radius: radius));
       canvas.drawCircle(center, radius, glow);
