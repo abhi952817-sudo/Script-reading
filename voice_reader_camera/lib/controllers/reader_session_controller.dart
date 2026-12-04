@@ -10,14 +10,20 @@ import '../services/local_app_storage.dart';
 import '../services/script_loader_service.dart';
 import '../services/strict_line_matcher_service.dart';
 import '../services/voice_matcher_service.dart';
+import '../services/script_language_detection_service.dart';
 import '../utils/speech_locale_resolver.dart';
 
 class ReaderSessionController extends ChangeNotifier {
-  ReaderSessionController({LocalAppStorage? localStorage})
-      : _localStorage = localStorage ?? LocalAppStorage();
+  ReaderSessionController({
+    LocalAppStorage? localStorage,
+    ScriptLanguageDetectionService? languageDetectionService,
+  })  : _localStorage = localStorage ?? LocalAppStorage(),
+        _scriptLanguageDetector =
+            languageDetectionService ?? ScriptLanguageDetectionService();
 
   final ScriptLoaderService _scriptLoader = ScriptLoaderService();
   final LocalAppStorage _localStorage;
+  final ScriptLanguageDetectionService _scriptLanguageDetector;
   final StrictLineMatcherService _strictLineMatcher = const StrictLineMatcherService();
 
   List<ScriptToken> _tokens = const [];
@@ -33,17 +39,75 @@ class ReaderSessionController extends ChangeNotifier {
   RecordingSession? _activeSession;
   bool _disposed = false;
   int _speechProfileSampleCount = 0;
+  String? _resolvedSpeechLocaleId;
+  bool _speechLocaleDetectionPending = false;
+  bool _speechLocaleDetectionComplete = false;
+  int _speechLocaleGeneration = 0;
+  Future<String?> _speechLocaleResolution = Future<String?>.value();
 
-  String _scriptLoadedMessage(String prefix, String scriptText) {
-    final locale = SpeechLocaleResolver.preferredLocaleForText(
-      selectedLocaleId: _settings.localeId,
-      scriptText: scriptText,
+  void _beginSpeechLocaleDetection({required String statusPrefix}) {
+    final text = _lastScriptText;
+    final generation = ++_speechLocaleGeneration;
+    _resolvedSpeechLocaleId = null;
+    _speechLocaleDetectionComplete = false;
+    _speechLocaleDetectionPending = true;
+
+    if (_tokens.isEmpty || text.trim().isEmpty) {
+      _speechLocaleDetectionPending = false;
+      _speechLocaleDetectionComplete = true;
+      _speechLocaleResolution = Future<String?>.value();
+      _statusMessage = 'No words found in script';
+      _notifyIfAlive();
+      return;
+    }
+
+    _statusMessage =
+        '$statusPrefix (${_tokens.length} words) · Detecting speech language on device…';
+    _notifyIfAlive();
+    _speechLocaleResolution = _resolveSpeechLocale(
+      text: text,
+      generation: generation,
+      statusPrefix: statusPrefix,
     );
-    final language = SpeechLocaleResolver.languageLabel(locale);
-    final selection = _settings.localeId == 'auto'
-        ? 'Auto → $language'
-        : language;
-    return '$prefix · Speech language: $selection';
+  }
+
+  Future<String?> _resolveSpeechLocale({
+    required String text,
+    required int generation,
+    required String statusPrefix,
+  }) async {
+    final localeId = await _scriptLanguageDetector.detectLocaleId(text);
+    if (_disposed || generation != _speechLocaleGeneration ||
+        text != _lastScriptText) {
+      return null;
+    }
+
+    _resolvedSpeechLocaleId = localeId;
+    _speechLocaleDetectionPending = false;
+    _speechLocaleDetectionComplete = true;
+    if (localeId == null) {
+      _statusMessage =
+          '$statusPrefix (${_tokens.length} words) · Script language is unclear. Voice Matching will not guess a language.';
+    } else {
+      final language = SpeechLocaleResolver.languageLabel(localeId);
+      _statusMessage =
+          '$statusPrefix (${_tokens.length} words) · Speech language auto-detected: $language';
+    }
+    _notifyIfAlive();
+    return localeId;
+  }
+
+  /// Waits for background script-language identification before opening the
+  /// speech recognizer. Ambiguous text returns null; no default locale is used.
+  Future<String?> ensureSpeechLocaleResolved() async {
+    if (_disposed || _tokens.isEmpty || _lastScriptText.trim().isEmpty) {
+      return null;
+    }
+    if (_speechLocaleDetectionComplete) return _resolvedSpeechLocaleId;
+    if (!_speechLocaleDetectionPending) {
+      _beginSpeechLocaleDetection(statusPrefix: 'Script loaded');
+    }
+    return _speechLocaleResolution;
   }
 
   void _notifyIfAlive() {
@@ -60,21 +124,25 @@ class ReaderSessionController extends ChangeNotifier {
   String get statusMessage => _statusMessage;
   String get lastScriptText => _lastScriptText;
   ReaderSettings get settings => _settings;
+  String? get resolvedSpeechLocaleId => _resolvedSpeechLocaleId;
+  bool get isSpeechLocaleDetectionPending => _speechLocaleDetectionPending;
   RecordingSession? get activeSession => _activeSession;
 
   Future<void> initialize() async {
     if (_disposed) return;
     try {
-      _settings = await _localStorage.loadSettings();
+      final storedSettings = await _localStorage.loadSettings();
       if (_disposed) return;
+      // Language selection is derived from the loaded script, not legacy prefs.
+      _settings = storedSettings.localeId == 'auto'
+          ? storedSettings
+          : storedSettings.copyWith(localeId: 'auto');
       final savedScript = await _localStorage.loadLastScript();
       if (_disposed) return;
-      if (savedScript != null) {
-        _lastScriptText = savedScript;
-      }
+      if (savedScript != null) _lastScriptText = savedScript;
       if (savedScript != null && savedScript.trim().isNotEmpty) {
         _tokens = _scriptLoader.parseFromString(savedScript);
-        _statusMessage = _scriptLoadedMessage('Last script restored', savedScript);
+        _beginSpeechLocaleDetection(statusPrefix: 'Last script restored');
       }
       _notifyIfAlive();
     } catch (error) {
@@ -91,10 +159,8 @@ class ReaderSessionController extends ChangeNotifier {
     _currentIndex = 0;
     _displayIndex = 0;
     _isLiveMatchPreview = false;
-    _statusMessage = _tokens.isEmpty
-        ? 'No words found in script'
-        : _scriptLoadedMessage('Script loaded (${_tokens.length} words)', text);
-    _notifyIfAlive();
+    _liveTranscript = '';
+    _beginSpeechLocaleDetection(statusPrefix: 'Script loaded');
     try {
       await _localStorage.saveLastScript(text);
     } catch (error) {
@@ -115,6 +181,7 @@ class ReaderSessionController extends ChangeNotifier {
 
   Future<void> loadScriptFromPath(String filePath) async {
     if (_disposed) return;
+    late final String content;
     try {
       final file = File(filePath);
       if (!await file.exists()) {
@@ -126,30 +193,35 @@ class ReaderSessionController extends ChangeNotifier {
       final bytes = await file.readAsBytes();
       // Prefer UTF-8; replace malformed bytes rather than failing the import.
       // Latin-1 remains a fallback for older plain-text exports.
-      String content;
       try {
         content = utf8.decode(bytes);
       } on FormatException {
         content = latin1.decode(bytes);
       }
-      if (content.startsWith('\uFEFF')) {
-        content = content.substring(1);
-      }
-      if (_disposed) return;
-      _lastScriptText = content;
-      _tokens = _scriptLoader.parseFromString(content);
-      _currentIndex = 0;
-      _displayIndex = 0;
-      _isLiveMatchPreview = false;
-      _statusMessage = _tokens.isEmpty
-          ? 'File empty'
-          : _scriptLoadedMessage('File loaded (${_tokens.length} words)', content);
-      await _localStorage.saveLastScript(content);
     } catch (error) {
       if (_disposed) return;
       _statusMessage = 'Could not read selected file: $error';
+      _notifyIfAlive();
+      return;
     }
-    _notifyIfAlive();
+    if (_disposed) return;
+    final normalizedContent = content.startsWith('\\uFEFF')
+        ? content.substring(1)
+        : content;
+    _lastScriptText = normalizedContent;
+    _tokens = _scriptLoader.parseFromString(normalizedContent);
+    _currentIndex = 0;
+    _displayIndex = 0;
+    _isLiveMatchPreview = false;
+    _liveTranscript = '';
+    _beginSpeechLocaleDetection(statusPrefix: 'File loaded');
+    try {
+      await _localStorage.saveLastScript(normalizedContent);
+    } catch (error) {
+      if (_disposed) return;
+      _statusMessage = 'File loaded but could not be saved locally: $error';
+      _notifyIfAlive();
+    }
   }
 
   /// Advances exactly one focus word only when speed-based progression is active.
@@ -178,10 +250,12 @@ class ReaderSessionController extends ChangeNotifier {
 
   Future<void> updateSettings(ReaderSettings newSettings) async {
     if (_disposed) return;
-    _settings = newSettings;
+    // Keep the setting for backwards-compatible storage, but do not expose a
+    // manual language override: the script's detected language is authoritative.
+    _settings = newSettings.copyWith(localeId: 'auto');
     _notifyIfAlive();
     try {
-      await _localStorage.saveSettings(newSettings);
+      await _localStorage.saveSettings(_settings);
     } catch (error) {
       if (_disposed) return;
       _statusMessage = 'Settings changed but could not be saved: $error';
@@ -335,6 +409,7 @@ class ReaderSessionController extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    unawaited(_scriptLanguageDetector.dispose());
     super.dispose();
   }
 }
