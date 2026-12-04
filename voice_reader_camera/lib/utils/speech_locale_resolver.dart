@@ -1,15 +1,110 @@
-/// Resolves a selected speech locale using the locale list exposed by the
-/// device's speech recognizer. On Android this list describes on-device
-/// support and is not a complete list of network-recognition locales.
+/// Maps a language identifier from on-device text language detection to a
+/// locale request for the platform speech recognizer.
+///
+/// Language identification returns a language tag, not a guarantee that the
+/// device has a speech model for that language. [resolve] separately checks
+/// the recognizer's advertised locales and never substitutes another language.
 class SpeechLocaleResolver {
   const SpeechLocaleResolver._();
+
+  static const Map<String, String> _defaultRegions = {
+    'ar': 'SA',
+    'bn': 'IN',
+    'de': 'DE',
+    'en': 'IN',
+    'es': 'ES',
+    'fa': 'IR',
+    'fr': 'FR',
+    'gu': 'IN',
+    'hi': 'IN',
+    'it': 'IT',
+    'ja': 'JP',
+    'kn': 'IN',
+    'ko': 'KR',
+    'ml': 'IN',
+    'mr': 'IN',
+    'ms': 'MY',
+    'ne': 'NP',
+    'nl': 'NL',
+    'or': 'IN',
+    'pa': 'IN',
+    'pt': 'BR',
+    'ru': 'RU',
+    'ta': 'IN',
+    'te': 'IN',
+    'th': 'TH',
+    'tr': 'TR',
+    'ur': 'PK',
+    'vi': 'VN',
+    'zh': 'CN',
+  };
+
+  static const Map<String, String> _languageNames = {
+    'ar': 'Arabic',
+    'bn': 'Bengali',
+    'de': 'German',
+    'en': 'English',
+    'es': 'Spanish',
+    'fa': 'Persian',
+    'fr': 'French',
+    'gu': 'Gujarati',
+    'hi': 'Hindi',
+    'it': 'Italian',
+    'ja': 'Japanese',
+    'kn': 'Kannada',
+    'ko': 'Korean',
+    'ml': 'Malayalam',
+    'mr': 'Marathi',
+    'ms': 'Malay',
+    'ne': 'Nepali',
+    'nl': 'Dutch',
+    'or': 'Odia',
+    'pa': 'Punjabi',
+    'pt': 'Portuguese',
+    'ru': 'Russian',
+    'ta': 'Tamil',
+    'te': 'Telugu',
+    'th': 'Thai',
+    'tr': 'Turkish',
+    'ur': 'Urdu',
+    'vi': 'Vietnamese',
+    'zh': 'Chinese',
+  };
 
   static String normalize(String localeId) =>
       localeId.trim().replaceAll('-', '_').toLowerCase();
 
-  /// Picks a recognizer locale from the script's writing system when Auto is
-  /// selected. This is a script heuristic, not semantic language detection.
-  static String detectLocaleId(String text) {
+  /// Convert an ML Kit language tag into a speech-recognizer locale.
+  ///
+  /// 'und' means the text model could not identify a language. It must never
+  /// become an arbitrary default such as Hindi or the device system language.
+  static String? localeIdForLanguageTag(String languageTag) {
+    final value = languageTag.trim().replaceAll('_', '-');
+    if (value.isEmpty || value.toLowerCase() == 'und') return null;
+
+    final parts = value.split('-').where((part) => part.isNotEmpty).toList();
+    if (parts.isEmpty) return null;
+    final language = parts.first.toLowerCase();
+    if (language == 'und' || language == 'mul' || language == 'zxx') {
+      return null;
+    }
+
+    String? region;
+    for (final part in parts.skip(1)) {
+      if (part.length == 2 && RegExp(r'^[a-zA-Z]{2}$').hasMatch(part)) {
+        region = part.toUpperCase();
+        break;
+      }
+    }
+    region ??= _defaultRegions[language];
+
+    return region == null ? language : '${language}_$region';
+  }
+
+  /// Legacy script-only heuristic. Production Auto mode uses ML Kit text
+  /// language identification instead, because writing-system counts cannot
+  /// distinguish Latin-script languages such as Romanized Hindi and English.
+  static String? detectLocaleId(String text) {
     final counts = <String, int>{};
     for (final rune in text.runes) {
       String? locale;
@@ -33,10 +128,7 @@ class SpeechLocaleResolver {
       } else if (rune >= 0x0D00 && rune <= 0x0D7F) {
         locale = 'ml_IN';
       } else if (rune >= 0x0600 && rune <= 0x06FF) {
-        locale = 'ur_IN';
-      } else if ((rune >= 0x0041 && rune <= 0x024F) ||
-          (rune >= 0x1E00 && rune <= 0x1EFF)) {
-        locale = 'en_IN';
+        locale = 'ur_PK';
       } else if (rune >= 0x3040 && rune <= 0x30FF) {
         locale = 'ja_JP';
       } else if (rune >= 0x4E00 && rune <= 0x9FFF) {
@@ -46,40 +138,25 @@ class SpeechLocaleResolver {
       } else if (rune >= 0x0E00 && rune <= 0x0E7F) {
         locale = 'th_TH';
       }
-      if (locale != null) counts.update(locale, (value) => value + 1,
-          ifAbsent: () => 1);
+      if (locale != null) {
+        counts.update(locale, (value) => value + 1, ifAbsent: () => 1);
+      }
     }
-    if (counts.isEmpty) return 'hi_IN';
+    if (counts.isEmpty) return null;
     return counts.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
   }
 
-  static String preferredLocaleForText({
+  static String? preferredLocaleForText({
     required String selectedLocaleId,
     required String scriptText,
   }) {
-    return selectedLocaleId == 'auto'
-        ? detectLocaleId(scriptText)
-        : selectedLocaleId;
+    return selectedLocaleId == 'auto' ? detectLocaleId(scriptText) : selectedLocaleId;
   }
 
-  static String languageLabel(String localeId) => switch (localeId) {
-        'hi_IN' => 'Hindi',
-        'en_IN' || 'en_US' || 'en_GB' => 'English',
-        'bn_IN' => 'Bengali',
-        'pa_IN' => 'Punjabi',
-        'gu_IN' => 'Gujarati',
-        'or_IN' => 'Odia',
-        'ta_IN' => 'Tamil',
-        'te_IN' => 'Telugu',
-        'kn_IN' => 'Kannada',
-        'ml_IN' => 'Malayalam',
-        'ur_IN' => 'Urdu',
-        'ja_JP' => 'Japanese',
-        'zh_CN' => 'Chinese',
-        'ko_KR' => 'Korean',
-        'th_TH' => 'Thai',
-        _ => localeId,
-      };
+  static String languageLabel(String localeId) {
+    final language = normalize(localeId).split('_').first;
+    return _languageNames[language] ?? language.toUpperCase();
+  }
 
   static String? resolve({
     required String preferredLocaleId,
@@ -88,16 +165,16 @@ class SpeechLocaleResolver {
     bool allowUnlistedPreferredLocale = false,
   }) {
     final preferredValue = preferredLocaleId.trim();
-    if (preferredValue.isEmpty) return null;
+    if (preferredValue.isEmpty ||
+        preferredValue.toLowerCase() == 'und') return null;
 
     final available = availableLocaleIds
         .map((id) => id.trim())
         .where((id) => id.isNotEmpty)
         .toList(growable: false);
 
-    // The platform API only reports on-device locales on Android. When the
-    // user explicitly allows network recognition, keep their requested locale
-    // even if it is not in that incomplete list.
+    // Android's on-device locale list can be incomplete for network-enabled
+    // services. Only explicit network opt-in may bypass that list.
     if (available.isEmpty) {
       return allowUnlistedPreferredLocale ? preferredValue : null;
     }
@@ -123,8 +200,8 @@ class SpeechLocaleResolver {
       }
     }
 
-    // A same-language regional variant is safe; silently changing languages
-    // is not. Preserve provider ordering when no system-locale preference exists.
+    // A regional variant of the same language is acceptable; changing the
+    // language itself is not. Preserve provider order otherwise.
     return sameLanguage.first;
   }
 }
