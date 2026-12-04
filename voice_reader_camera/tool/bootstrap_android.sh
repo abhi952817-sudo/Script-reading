@@ -158,6 +158,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.RgbFilter
 import androidx.media3.effect.RgbMatrix
+import androidx.media3.effect.Presentation
+import androidx.media3.common.Effect
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.Effects
@@ -180,7 +182,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
-                if (call.method != "applyFilter") {
+                if (call.method != "applyCaptureProfile") {
                     result.notImplemented()
                     return@setMethodCallHandler
                 }
@@ -188,6 +190,8 @@ class MainActivity : FlutterActivity() {
                 val inputPath = call.argument<String>("inputPath")
                 val outputPath = call.argument<String>("outputPath")
                 val preset = call.argument<String>("preset")
+                val aspectRatio = call.argument<Number>("aspectRatio")?.toFloat()
+                val cropMode = call.argument<String>("cropMode") ?: "fit"
                 if (inputPath.isNullOrBlank() || outputPath.isNullOrBlank() ||
                     preset.isNullOrBlank()
                 ) {
@@ -195,30 +199,54 @@ class MainActivity : FlutterActivity() {
                     return@setMethodCallHandler
                 }
 
-                exportFilteredVideo(inputPath, outputPath, preset, result)
+                exportCaptureProfile(inputPath, outputPath, preset, aspectRatio, cropMode, result)
             }
     }
 
     @OptIn(UnstableApi::class)
-    private fun exportFilteredVideo(
+    private fun exportCaptureProfile(
         inputPath: String,
         outputPath: String,
         preset: String,
+        aspectRatio: Float?,
+        cropMode: String,
         result: MethodChannel.Result
     ) {
         val input = File(inputPath)
         val output = File(outputPath)
-        if (!input.isFile) {
-            result.error("INPUT_NOT_FOUND", "The source recording no longer exists", null)
+        if (!input.isFile || input.length() <= 0L) {
+            result.error("INPUT_NOT_FOUND", "The source recording does not exist or is empty", null)
+            return
+        }
+        if (input.absolutePath == output.absolutePath) {
+            result.error("INVALID_OUTPUT_PATH", "The export must not overwrite its source recording", null)
+            return
+        }
+        if (aspectRatio != null && (!aspectRatio.isFinite() || aspectRatio < 0.25f || aspectRatio > 4f)) {
+            result.error("INVALID_ASPECT_RATIO", "The requested output aspect ratio is invalid", null)
+            return
+        }
+        if (cropMode !in setOf("fit", "fill")) {
+            result.error("INVALID_CROP_MODE", "Crop mode must be fit or fill", null)
             return
         }
         output.parentFile?.mkdirs()
         if (output.exists() && !output.delete()) {
-            result.error("OUTPUT_UNAVAILABLE", "Could not prepare filtered video output", null)
+            result.error("OUTPUT_UNAVAILABLE", "Could not prepare the capture-profile output", null)
             return
         }
 
-        val effect = when (preset) {
+        val videoEffects = mutableListOf<Effect>()
+        if (aspectRatio != null) {
+            val layout = if (cropMode == "fill") {
+                Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP
+            } else {
+                Presentation.LAYOUT_SCALE_TO_FIT
+            }
+            videoEffects.add(Presentation.createForAspectRatio(aspectRatio, layout))
+        }
+        val colorEffect: Effect? = when (preset) {
+            "none" -> null
             "mono" -> RgbFilter.createGrayscaleFilter()
             "vivid" -> diagonalRgbMatrix(1.12f, 1.12f, 1.12f)
             "warm" -> diagonalRgbMatrix(1.08f, 1.0f, 0.94f)
@@ -228,11 +256,16 @@ class MainActivity : FlutterActivity() {
                 return
             }
         }
+        if (colorEffect != null) videoEffects.add(colorEffect)
+        if (videoEffects.isEmpty()) {
+            result.success(inputPath)
+            return
+        }
 
         try {
             val mediaItem = MediaItem.fromUri(Uri.fromFile(input))
             val editedItem = EditedMediaItem.Builder(mediaItem)
-                .setEffects(Effects(emptyList(), listOf(effect)))
+                .setEffects(Effects(emptyList(), videoEffects))
                 .build()
             val transformer = Transformer.Builder(applicationContext)
                 .addListener(object : Transformer.Listener {
@@ -241,7 +274,13 @@ class MainActivity : FlutterActivity() {
                         exportResult: ExportResult
                     ) {
                         activeTransformers.remove(output.absolutePath)
-                        runOnUiThread { result.success(output.absolutePath) }
+                        runOnUiThread {
+                            if (output.isFile && output.length() > 0L) {
+                                result.success(output.absolutePath)
+                            } else {
+                                result.error("EXPORT_EMPTY", "The capture-profile export produced no usable MP4", null)
+                            }
+                        }
                     }
 
                     override fun onError(
@@ -250,10 +289,11 @@ class MainActivity : FlutterActivity() {
                         exportException: ExportException
                     ) {
                         activeTransformers.remove(output.absolutePath)
+                        output.delete()
                         runOnUiThread {
                             result.error(
                                 "EXPORT_FAILED",
-                                exportException.message ?: "Video filter export failed",
+                                exportException.message ?: "Capture-profile export failed",
                                 null
                             )
                         }
@@ -264,7 +304,8 @@ class MainActivity : FlutterActivity() {
             transformer.start(editedItem, output.absolutePath)
         } catch (error: Exception) {
             activeTransformers.remove(output.absolutePath)
-            result.error("EXPORT_START_FAILED", error.message ?: "Could not start video export", null)
+            output.delete()
+            result.error("EXPORT_START_FAILED", error.message ?: "Could not start capture-profile export", null)
         }
     }
 
