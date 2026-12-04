@@ -28,6 +28,7 @@ Script-reading/
     │   ├── services/
     │   │   ├── local_app_storage.dart          # Script/settings persistence
     │   │   ├── script_loader_service.dart      # Text to script tokens
+    │   │   ├── script_language_detection_service.dart # On-device script language identification
     │   │   ├── speech_controller_service.dart  # Android speech-to-text adapter
     │   │   ├── voice_matcher_service.dart      # Spoken text to script position
     │   │   ├── camera_recorder_service.dart    # Normal CameraX video capture
@@ -50,9 +51,12 @@ Script-reading/
     │   │       ├── camera_background_view.dart  # Camera preview and preview filters
     │   │       └── session_control_bar.dart
     │   ├── utils/
-    │   │   └── text_normalizer.dart              # Unicode/Hindi text normalization
+    │   │   ├── speech_locale_resolver.dart        # Detected language to provider locale
+    │   │   └── text_normalizer.dart              # Unicode multilingual normalization
     ├── test/
     │   ├── reader_session_controller_test.dart
+    │   ├── script_language_detection_service_test.dart
+    │   ├── speech_controller_service_test.dart
     │   ├── recording_library_service_test.dart
     │   ├── text_normalizer_test.dart
     │   └── voice_matcher_service_test.dart
@@ -102,9 +106,10 @@ main.dart
 - Camera-free script reading with optional speech-to-text matching.
 - Hindi (India), English (India), and English (US) locale choices are exposed in settings.
 - Matching uses normalized Unicode words and a configurable look-ahead window. Interim speech results preview the current match and move the reading highlight in real time; the confirmed cursor and match logs advance only when the recognizer finalizes the phrase, so cumulative/corrected interim results do not double-count words.
-- The Voice Reading screen displays the recognized transcript and whether the current highlighted word is a live preview or a confirmed match. Select the matching speech language (Hindi India, English India, or English US) in settings; mixed-language code-switching within one utterance is not guaranteed by the underlying Android speech provider.
+- The Voice Reading screen displays the recognized transcript and whether the current highlighted word is a live preview or a confirmed match. Language is detected from loaded script text by on-device ML Kit and resolved to a compatible Android speech-recognition locale in the background; no language picker is required. mixed-language code-switching within one utterance is not guaranteed by the underlying Android speech provider.
 - Microphone permission is requested when the user starts voice matching, not merely by opening the screen. Script edits are debounced before local parsing/persistence; pending editor text is flushed to local storage when leaving the screen.
 - On-device recognition is the default. Network-backed recognition is an explicit opt-in; actual behavior depends on the installed Android speech provider and its supported languages.
+- Script-language identification is separate from audio recognition: it analyzes a bounded sample of loaded text locally and does not record or upload microphone audio. ML Kit returns one dominant language for a string; it does not separate multiple languages within the same sentence. Highly mixed Hindi-English code-switching therefore still depends on the single selected speech locale and is not guaranteed to match perfectly.
 
 ### Camera Recording
 - Front/back camera selection, camera preview, rear-camera torch where available, camera-reported zoom slider, exposure compensation slider where supported, tap-to-focus and tap-to-expose, teleprompter text, and microphone/audio video recording. Unsupported controls are hidden or fail closed rather than assuming hardware support.
