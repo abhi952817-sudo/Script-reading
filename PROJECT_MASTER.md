@@ -75,3 +75,12 @@ Last updated: 2026-12-03
 - Updated splash test checks that the particle-flight layer appears during the route transition and that Home/logo/three cards remain present afterward.
 - Exact-head CI, APK artifact verification, visual alignment, particle appearance/performance and physical POCO M6 5G QA are pending. The effect is a particle approximation around the logo, not pixel-by-pixel extraction from the artwork; inspect the rendered result before calling the visual polish complete.
 - Prior exact-head CI for parent commit `c6dd501` passed all steps including analysis, unit tests, ARM64 release APK build and artifact upload (run 47302590405). This does not validate the new particle transition.
+
+
+## 2026-12-04 — isolated particle-animation performance fix
+
+- Original user-owned particle transition commit: `5b4eab93e892281a12ec07e6e3910bcdfd3c0570`.
+- Isolated work branch: `fix/logo-particle-animation-performance`; based directly on the original particle commit so concurrent commits on `feature/unified-reading-recording-modes` are excluded.
+- Performance change: particle star geometry and Paint objects are prepared once and reused during animation frames; star paths are drawn through Canvas transforms rather than rebuilding 54 Path objects per frame. The 54-particle look, burst/gather timing, glow, and logo reveal are retained.
+- Isolated draft validation PR: #7, base `test-base/particle-5b4eab9` pinned to the original commit. PR is draft and must not be merged automatically.
+- Exact-head CI has not yet reported a run for the isolated fix commit. Automated CI, widget test, APK build, visual review, and physical-device frame-time checks remain pending. Do not claim smooth performance until tested on the POCO M6 5G.
