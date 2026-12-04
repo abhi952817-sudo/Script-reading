@@ -178,3 +178,16 @@ Last updated: 2026-12-04
 - Android bootstrap now adds a manifest-merger removal directive for that provider. The app retains explicit `MobileAds.instance.initialize()` only after UMP `canRequestAds()` is true, then issues ad requests.
 - CI now also dumps the built APK's merged manifest tree and fails if the GMA startup provider is present. The report is included in the artifact alongside the permission list.
 - This hardening change is pending exact-head CI. Runtime traffic inspection on an Android device remains required before claiming that the ad SDK performs no network activity before consent.
+
+
+### 2026-12-04 — final test-mode AdMob APK and merged-manifest verification
+
+- Exact source commit built: `fd43e4bedcb90eeb72b66b0b1226907a19a44d4f`; active branch: `feature/unified-reading-recording-modes`. No changes were made to `main`.
+- Exact-head GitHub Actions run `47330574669` completed successfully. Android host bootstrap, `flutter pub get`, `flutter analyze --no-fatal-infos`, all `flutter test --reporter expanded` unit/widget tests, ARM64 release APK build, merged APK permission audit and artifact upload all passed.
+- Artifact: `voice-reader-camera-arm64-apk`, ID `15839554148`; uploaded 2026-12-04 and expires 2026-12-18. APK SHA-256: `f0208e2bdf29d780c36a7957a9822eab6395a29ad863b0b371ab76915295b36a`. The verified local copy is `/mnt/data/voice-reader-camera-test.apk`.
+- The artifact's merged permission report contains CAMERA, RECORD_AUDIO, INTERNET, ACCESS_NETWORK_STATE, AD_ID, ACCESS_ADSERVICES_AD_ID, ACCESS_ADSERVICES_ATTRIBUTION, ACCESS_ADSERVICES_TOPICS, WAKE_LOCK and FOREGROUND_SERVICE plus the app-private dynamic receiver permission. Broad shared-storage permissions (READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE, MANAGE_EXTERNAL_STORAGE and READ_MEDIA_*) are absent.
+- The artifact's binary merged manifest does not contain `com.google.android.gms.ads.MobileAdsInitProvider`; its presence would have failed CI. The test App ID is `ca-app-pub-3940256099942544~3347511713`.
+- All ad unit IDs remain Google's official test IDs: banner `ca-app-pub-3940256099942544/9214589741`, interstitial `ca-app-pub-3940256099942544/1033173712`, App Open `ca-app-pub-3940256099942544/9257395921`. No production AdMob IDs have been inserted.
+- Source/CI evidence confirms the intended screen placement, frequency guards, UMP API call order and absence of the legacy GMA automatic startup provider in the built manifest. It does not prove zero network traffic before consent; that still requires runtime network inspection on an Android handset. UMP messages/real-world geography and consent UX also need a device check.
+- Physical-device install and visual/interaction test on POCO M6 5G / Android 15 / HyperOS 2 remain pending user testing. Do not mark the ads feature fully production-verified until that test is complete.
+- Ad-Free upgrade/Play Billing and the end-user Ad Feedback delivery destination remain pending separate product decisions. An Ad-Free purchase would disable ads only; it does not by itself disable optional network speech-recognition processing.
