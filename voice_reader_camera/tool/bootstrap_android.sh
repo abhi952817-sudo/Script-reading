@@ -125,11 +125,11 @@ copy2(logo, res / "drawable-nodpi/script_reader_logo.webp")
     android:gravity="center" />""")
 
 colors = res / "values/colors.xml"
-existing = colors.read_text() if colors.exists() else "<resources>\\n</resources>\\n"
+existing = colors.read_text() if colors.exists() else "<resources>\n</resources>\n"
 if "ic_launcher_background" not in existing:
     existing = existing.replace(
         "</resources>",
-        '    <color name="ic_launcher_background">#0B1820</color>\\n</resources>'
+        '    <color name="ic_launcher_background">#0B1820</color>\n</resources>'
     )
 colors.write_text(existing)
 
@@ -144,15 +144,15 @@ for folder in res.glob("mipmap-*"):
 
 manifest = Path("android/app/src/main/AndroidManifest.xml")
 xml = manifest.read_text()
-xml = xml.replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@mipmap/ic_launcher"\\n        android:roundIcon="@mipmap/ic_launcher"')
+xml = xml.replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@mipmap/ic_launcher"\n        android:roundIcon="@mipmap/ic_launcher"')
 xml = xml.replace('android:label="voice_reader_camera"', 'android:label="Voice Reader"')
 xml = xml.replace('android:label="Voice Reader Camera"', 'android:label="Voice Reader"')
 if "com.google.android.gms.ads.APPLICATION_ID" not in xml:
     xml = xml.replace(
         "    </application>",
-        '        <meta-data\\n'
-        '            android:name="com.google.android.gms.ads.APPLICATION_ID"\\n'
-        '            android:value="ca-app-pub-3940256099942544~3347511713" />\\n'
+        '        <meta-data\n'
+        '            android:name="com.google.android.gms.ads.APPLICATION_ID"\n'
+        '            android:value="ca-app-pub-3940256099942544~3347511713" />\n'
         '    </application>'
     )
 manifest.write_text(xml)
