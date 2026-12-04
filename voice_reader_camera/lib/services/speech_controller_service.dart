@@ -21,6 +21,14 @@ class SpeechControllerService {
   static bool isSessionCompletedStatus(String status) =>
       status.trim().toLowerCase() == 'done';
 
+  /// Android may end a short recognition window without emitting 'done'.
+  /// These errors are recoverable session endings, not fatal app errors.
+  static bool isRecoverableSessionWarning(String status) {
+    final value = status.trim().toLowerCase();
+    return _containsErrorCode(value, 'error_no_match') ||
+        _containsErrorCode(value, 'error_speech_timeout');
+  }
+
   /// Android's speech plugin currently marks some session-level failures as
   /// permanent even when the next recognition session can recover.
   static bool _containsErrorCode(String message, String code) {
