@@ -9,7 +9,7 @@ class TextNormalizer {
   // Arabic tashkeel and tatweel are optional pronunciation/ornamental marks.
   // Removing them avoids false mismatches without removing meaningful letters
   // or Indic vowel signs (matras).
-  static final RegExp _optionalArabicMarks = RegExp(r'[\u0640-\u065F\u0670]');
+  static final RegExp _optionalArabicMarks = RegExp(r'[\u0640\u064B-\u065F\u0670]');
 
   static String clean(String input) {
     return input
