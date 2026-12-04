@@ -211,9 +211,23 @@ class QuickReaderControlsSheet extends StatelessWidget {
                     prefixIcon: Icon(Icons.language),
                   ),
                   items: const [
+                    DropdownMenuItem(value: 'auto', child: Text('Auto — detect from script')),
                     DropdownMenuItem(value: 'hi_IN', child: Text('Hindi (India)')),
                     DropdownMenuItem(value: 'en_IN', child: Text('English (India)')),
                     DropdownMenuItem(value: 'en_US', child: Text('English (US)')),
+                    DropdownMenuItem(value: 'bn_IN', child: Text('Bengali')),
+                    DropdownMenuItem(value: 'pa_IN', child: Text('Punjabi')),
+                    DropdownMenuItem(value: 'gu_IN', child: Text('Gujarati')),
+                    DropdownMenuItem(value: 'or_IN', child: Text('Odia')),
+                    DropdownMenuItem(value: 'ta_IN', child: Text('Tamil')),
+                    DropdownMenuItem(value: 'te_IN', child: Text('Telugu')),
+                    DropdownMenuItem(value: 'kn_IN', child: Text('Kannada')),
+                    DropdownMenuItem(value: 'ml_IN', child: Text('Malayalam')),
+                    DropdownMenuItem(value: 'ur_IN', child: Text('Urdu')),
+                    DropdownMenuItem(value: 'ja_JP', child: Text('Japanese')),
+                    DropdownMenuItem(value: 'zh_CN', child: Text('Chinese')),
+                    DropdownMenuItem(value: 'ko_KR', child: Text('Korean')),
+                    DropdownMenuItem(value: 'th_TH', child: Text('Thai')),
                   ],
                   onChanged: isRecording
                       ? null
