@@ -148,3 +148,11 @@ Last updated: 2026-12-04
 - Added a shared Flutter `RouteObserver` so an underlying banner is disposed as soon as another route covers it and is reloaded only when its own route becomes visible again. This prevents Home/Reading/Library banners from staying active beneath Camera, Voice or Playback screens.
 - Reduced the fail-closed UMP timeout from 20 seconds to 12 seconds to limit startup delay when UMP/network is unavailable. Ads remain disabled unless UMP explicitly allows requests.
 - Re-run analysis, tests and ARM64 build on this correction before treating the feature as build-ready.
+
+
+### 2026-12-04 — post-CI ad placement correctness follow-up
+
+- Exact-head CI for `ff93b170d973d95c5b65adaf2de9a243a5947f87` passed Android bootstrap, dependency install, `flutter analyze`, all unit tests, ARM64 release APK build, and artifact upload. Run: `47326536747`; artifact: `voice-reader-camera-arm64-apk` (14,706,346 bytes, expires 2026-12-18). This is a CI artifact, not a physical-device/runtime consent check.
+- Additional source review found a RouteObserver lifecycle edge case: an ad widget may subscribe after the current route's initial `didPush` event. The widget now seeds visibility from `route.isCurrent` during dependency setup, so the initial visible screen can load its banner; later pushes still dispose covered banners and `didPopNext` can reload the visible route.
+- Tightened Simple Reading banner lifetime: once the user starts the current script, the banner stays hidden through pause, stop, and natural completion. It returns only when a new/different script is loaded; the natural-completion interstitial remains a separate allowed placement.
+- These two follow-up corrections are not yet validated by CI. Re-run exact-head analyze/tests/ARM64 build after commit. No device test is claimed.

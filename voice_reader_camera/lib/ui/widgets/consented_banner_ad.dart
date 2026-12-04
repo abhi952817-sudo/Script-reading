@@ -37,6 +37,9 @@ class _ConsentedBannerAdState extends State<ConsentedBannerAd> with RouteAware {
     if (route is PageRoute<dynamic> && route != _route) {
       if (_route != null) appRouteObserver.unsubscribe(this);
       _route = route;
+      // A banner can mount after didPush already fired (for example Home
+      // after the splash route replacement). Seed visibility from live state.
+      _routeVisible = route.isCurrent;
       appRouteObserver.subscribe(this, route);
     }
     _maybeLoad();
