@@ -435,6 +435,15 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       return;
     }
 
+    // Commit the editor before language identification so pasted text and the
+    // recognizer locale always refer to the same script revision.
+    await _sessionController.loadScriptFromText(_pasteController.text);
+    if (!mounted) return;
+    if (_sessionController.tokens.isEmpty) {
+      _sessionController.setStatusMessage('Paste or load a script before starting Voice Matching.');
+      return;
+    }
+
     if (!await _requestMicrophonePermission() || !mounted) return;
     if (_sessionController.settings.progressionMode !=
         ReaderProgressionMode.voiceMatching) {
@@ -883,6 +892,11 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         );
         return;
       }
+    }
+    if (!strictMode &&
+        _pasteController.text != _sessionController.lastScriptText) {
+      await _sessionController.loadScriptFromText(_pasteController.text);
+      if (!mounted) return;
     }
     if (strictMode && _sessionController.isListening) {
       _sessionController.setListeningState(
