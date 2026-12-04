@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 
 import '../models/script_token.dart';
+import '../utils/speech_locale_resolver.dart';
 import '../utils/text_normalizer.dart';
 import 'matched_line_alignment_service.dart';
 
@@ -108,7 +109,11 @@ class LiveMatchedRecordingService {
   }) async {
     if (_active) throw StateError('Live matched audio capture is already active.');
     if (scriptTokens.isEmpty) throw ArgumentError('A non-empty script is required.');
-    if (localeId.trim().isEmpty) throw ArgumentError('A speech-recognition language is required.');
+    if (!SpeechLocaleResolver.isResolvedLocaleId(localeId)) {
+      throw ArgumentError(
+        'A resolved script language is required before strict speech capture can start.',
+      );
+    }
     if (audioPath.trim().isEmpty) throw ArgumentError('A private audio output path is required.');
     if (estimatedVideoStartElapsedRealtimeNanos <= 0) {
       throw ArgumentError('A valid camera start timestamp is required.');
