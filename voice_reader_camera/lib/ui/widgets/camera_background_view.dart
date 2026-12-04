@@ -19,7 +19,7 @@ class CameraBackgroundView extends StatelessWidget {
     this.focusIndicator,
   });
 
-  ColorFilter? _buildFilter(CameraFilterPreset preset) {
+  static ColorFilter? filterForPreset(CameraFilterPreset preset) {
     switch (preset) {
       case CameraFilterPreset.none:
         return null;
@@ -54,6 +54,14 @@ class CameraBackgroundView extends StatelessWidget {
     }
   }
 
+  /// Applies the same lightweight Flutter preview effect to CameraX and
+  /// native Camera2 texture previews. Encoded files are processed separately
+  /// after Stop, so this never adds a CPU frame-copy pipeline to recording.
+  static Widget applyFilter(Widget child, CameraFilterPreset preset) {
+    final filter = filterForPreset(preset);
+    return filter == null ? child : ColorFiltered(colorFilter: filter, child: child);
+  }
+
   @override
   Widget build(BuildContext context) {
     final ctrl = controller;
@@ -63,11 +71,7 @@ class CameraBackgroundView extends StatelessWidget {
       );
     }
 
-    final filter = _buildFilter(filterPreset);
-    Widget preview = CameraPreview(ctrl);
-    if (filter != null) {
-      preview = ColorFiltered(colorFilter: filter, child: preview);
-    }
+    final preview = applyFilter(CameraPreview(ctrl), filterPreset);
 
     // CameraPreview already applies the camera sensor/display rotation and
     // its own preview aspect ratio. Wrapping it in another AspectRatio using
