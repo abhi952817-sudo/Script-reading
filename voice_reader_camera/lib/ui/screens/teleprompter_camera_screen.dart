@@ -311,8 +311,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
     await _sessionController.loadScriptFromText(_pasteController.text);
     final localeId = await _sessionController.ensureSpeechLocaleResolved();
-    // Pause/dispose may happen while detection is in progress.
-    if (!mounted || !_sessionController.isListening) return false;
+    if (!mounted) return;
     if (localeId == null) {
       _sessionController.setStatusMessage(
         'The script language could not be identified confidently. Text formatting for speech was not started.',
@@ -334,7 +333,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
   Future<bool> _startSpeechListening() async {
     final localeId = await _sessionController.ensureSpeechLocaleResolved();
-    if (!mounted) return false;
+    // Pause/dispose may happen while the on-device language model is resolving.
+    if (!mounted || !_sessionController.isListening) return false;
     if (localeId == null) {
       _sessionController.setListeningState(
         false,
