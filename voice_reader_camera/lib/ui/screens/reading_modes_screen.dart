@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/consented_banner_ad.dart';
+
 import 'simple_reading_screen.dart';
 import 'voice_reading_screen.dart';
 
@@ -76,6 +78,7 @@ class ReadingModesScreen extends StatelessWidget {
             ],
           ),
         ),
+        bottomNavigationBar: const ConsentedBannerAd(),
       );
 }
 

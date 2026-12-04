@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/consented_banner_ad.dart';
+import '../widgets/privacy_options_button.dart';
+
 import '../widgets/script_reader_logo.dart';
 import 'reading_modes_screen.dart';
 import 'saved_recordings_screen.dart';
@@ -19,6 +22,7 @@ class HomeScreen extends StatelessWidget {
         appBar: AppBar(
           title: const Text('Voice Reader'),
           actions: [
+            const PrivacyOptionsButton(),
             IconButton(
               tooltip: 'Saved recordings',
               onPressed: () => _open(context, const SavedRecordingsScreen()),
@@ -108,6 +112,7 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
         ),
+        bottomNavigationBar: const ConsentedBannerAd(),
       );
 }
 

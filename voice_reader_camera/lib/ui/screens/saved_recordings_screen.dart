@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 import '../../services/recording_library_service.dart';
+import '../widgets/consented_banner_ad.dart';
 import '../../services/recording_share_service.dart';
 
 class SavedRecordingsScreen extends StatefulWidget {
@@ -204,6 +205,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
                         },
                       ),
                     ),
+      bottomNavigationBar: const ConsentedBannerAd(),
     );
   }
 }

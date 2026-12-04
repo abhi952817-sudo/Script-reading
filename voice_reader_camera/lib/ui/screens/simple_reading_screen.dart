@@ -2,8 +2,10 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../controllers/reader_session_controller.dart';
+import '../../services/app_ads_service.dart';
 import '../../models/reader_settings.dart';
 import '../../services/script_loader_service.dart';
+import '../widgets/consented_banner_ad.dart';
 import '../widgets/script_format_dialog.dart';
 import '../widgets/scrolling_script_view.dart';
 import '../widgets/settings_filter_sheet.dart';
@@ -22,6 +24,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   Timer? _timer;
   bool _running = false;
   bool _resumeAfterBackground = false;
+  bool _hasStartedCurrentScript = false;
 
   @override
   void initState() {
@@ -69,6 +72,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     await _session.loadScriptFromPath(path);
     if (!mounted) return;
     _editor.text = _session.lastScriptText;
+    setState(() => _hasStartedCurrentScript = false);
     _pause();
     if (_session.settings.autoScrollEnabled) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _start());
@@ -91,6 +95,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     await _session.loadScriptFromText(_editor.text);
     if (!mounted) return;
     _pause();
+    setState(() => _hasStartedCurrentScript = false);
     if (_scroll.hasClients) _scroll.jumpTo(0);
     if (_session.settings.autoScrollEnabled) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _start());
@@ -101,7 +106,10 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     if (_session.tokens.isEmpty || _running ||
         _session.settings.progressionMode != ReaderProgressionMode.speedAutoScroll) return;
     if (!_session.settings.focusLineMode && !_scroll.hasClients) return;
-    setState(() => _running = true);
+    setState(() {
+      _running = true;
+      _hasStartedCurrentScript = true;
+    });
 
     if (_session.settings.focusLineMode) {
       final milliseconds = (30000 / _session.settings.autoScrollSpeed)
@@ -111,9 +119,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         final next = _session.currentIndex + 1;
         if (next >= _session.tokens.length) {
           _session.jumpToIndex(_session.tokens.length - 1);
-          _pause();
+          _finishReadingNaturally();
         } else if (!_session.advanceByAutoScroll()) {
-          _pause();
+          _finishReadingNaturally();
         }
       });
       return;
@@ -124,7 +132,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       final next = _scroll.offset + _session.settings.autoScrollSpeed / 25;
       if (next >= _scroll.position.maxScrollExtent) {
         _scroll.jumpTo(_scroll.position.maxScrollExtent);
-        _pause();
+        _finishReadingNaturally();
       } else {
         _scroll.jumpTo(next);
       }
@@ -135,6 +143,18 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     _timer?.cancel();
     _timer = null;
     if (mounted && _running) setState(() => _running = false);
+  }
+
+  void _finishReadingNaturally() {
+    _timer?.cancel();
+    _timer = null;
+    if (mounted) {
+      setState(() {
+        _running = false;
+        _hasStartedCurrentScript = false;
+      });
+    }
+    unawaited(AppAdsService.instance.showInterstitialAfterNaturalCompletion());
   }
 
   Future<void> _onSettingsChanged(ReaderSettings nextSettings) async {
@@ -297,6 +317,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
           ],
         ),
       ),
+      bottomNavigationBar: _hasStartedCurrentScript
+          ? null
+          : const ConsentedBannerAd(),
     ),
   );
 }

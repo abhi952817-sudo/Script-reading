@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../services/app_ads_service.dart';
 import '../widgets/script_reader_logo.dart';
 import 'home_screen.dart';
 
@@ -56,9 +57,12 @@ class _SplashScreenState extends State<SplashScreen>
     return math.sin(local * math.pi);
   }
 
-  void _openHome() {
+  Future<void> _openHome() async {
     if (!mounted || _openingHome) return;
     _openingHome = true;
+    await AppAdsService.instance.markAppLaunchSuccessful();
+    await AppAdsService.instance.showAppOpenOnStartup();
+    if (!mounted) return;
     Navigator.of(context).pushReplacement<void, void>(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 880),
