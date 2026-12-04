@@ -149,8 +149,10 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     _timer?.cancel();
     _timer = null;
     if (mounted) {
-      // Keep the banner hidden after the user has started this script.
-      // It may return only after a different script is loaded.
+      setState(() {
+        _running = false;
+        // Keep _hasStartedCurrentScript true: no banner after reading begins.
+      });
     }
     unawaited(AppAdsService.instance.showInterstitialAfterNaturalCompletion());
   }

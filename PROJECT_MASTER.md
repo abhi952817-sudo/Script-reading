@@ -164,3 +164,9 @@ Last updated: 2026-12-04
 - The Android bootstrap script now adds manifest-merger removal directives for legacy `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE`. Camera-plugin documentation explicitly recommends removing READ_EXTERNAL_STORAGE when neither the app nor its dependencies need it. Existing Camera and RECORD_AUDIO runtime permissions are retained for the selected camera/voice features.
 - CI now runs `aapt dump permissions` against the built release APK, saves the merged permission report into the artifact, and fails if broad legacy shared-storage permissions remain. The Privacy Sandbox and advertising identifier permissions contributed by Google Mobile Ads are intentionally not silently stripped; they remain governed by the SDK and configured consent choices.
 - Parent commit for this hardening change: `93a4d46c4112143f7da975e44c483210ba1c2304`. CI for this follow-up patch is pending. Do not claim the storage permissions are removed until the next APK audit report confirms it.
+
+
+### 2026-12-04 — Simple Reading completion state correction
+
+- Final source review found that the banner-lifetime tightening had removed the `_running = false` state update from natural completion while correctly keeping the banner hidden. Restored the reading-complete state update without resetting `_hasStartedCurrentScript`; pause UI is now reset and the banner remains hidden until another script is loaded or the screen is exited.
+- This correction is included in the next exact-head CI/APK run. The prior CI run will be superseded by the latest commit.
