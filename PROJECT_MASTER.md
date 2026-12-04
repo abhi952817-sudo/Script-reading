@@ -170,3 +170,11 @@ Last updated: 2026-12-04
 
 - Final source review found that the banner-lifetime tightening had removed the `_running = false` state update from natural completion while correctly keeping the banner hidden. Restored the reading-complete state update without resetting `_hasStartedCurrentScript`; pause UI is now reset and the banner remains hidden until another script is loaded or the screen is exited.
 - This correction is included in the next exact-head CI/APK run. The prior CI run will be superseded by the latest commit.
+
+
+### 2026-12-04 — prevent pre-consent Ad SDK startup
+
+- Inspection of the successful test APK's binary AndroidManifest found the legacy GMA provider `com.google.android.gms.ads.MobileAdsInitProvider`. Because it is a process-start ContentProvider, delaying the Dart `MobileAds.initialize()` call alone does not establish that the SDK has not begun startup initialization before UMP.
+- Android bootstrap now adds a manifest-merger removal directive for that provider. The app retains explicit `MobileAds.instance.initialize()` only after UMP `canRequestAds()` is true, then issues ad requests.
+- CI now also dumps the built APK's merged manifest tree and fails if the GMA startup provider is present. The report is included in the artifact alongside the permission list.
+- This hardening change is pending exact-head CI. Runtime traffic inspection on an Android device remains required before claiming that the ad SDK performs no network activity before consent.

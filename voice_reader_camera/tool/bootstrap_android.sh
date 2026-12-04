@@ -36,6 +36,20 @@ if 'tools:node="remove"' not in content:
         1,
     )
 
+# Remove the legacy GMA startup ContentProvider so it cannot initialize the
+# advertising SDK before the app has completed its UMP consent gate. The app
+# still calls MobileAds.initialize() explicitly after UMP says ads are allowed.
+ads_provider_removal = """        <provider
+            android:name="com.google.android.gms.ads.MobileAdsInitProvider"
+            tools:node="remove" />
+"""
+if "com.google.android.gms.ads.MobileAdsInitProvider" not in content:
+    content = content.replace(
+        "    </application>",
+        ads_provider_removal + "    </application>",
+        1,
+    )
+
 permissions = (
     '    <uses-permission android:name="android.permission.CAMERA" />\n'
     '    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n'

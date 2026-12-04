@@ -58,11 +58,16 @@ jobs:
           fi
           apk="build/app/outputs/flutter-apk/app-release.apk"
           "$aapt" dump permissions "$apk" | tee build/android-merged-permissions.txt
+          "$aapt" dump xmltree "$apk" AndroidManifest.xml | tee build/android-merged-manifest-tree.txt
           if grep -Eq 'android.permission.(READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|READ_MEDIA_[A-Z_]+)' build/android-merged-permissions.txt; then
             echo "Unexpected broad shared-storage permission found in the merged APK manifest."
             exit 1
           fi
-          echo "No broad shared-storage permissions found."
+          if grep -Fq 'com.google.android.gms.ads.MobileAdsInitProvider' build/android-merged-manifest-tree.txt; then
+            echo "The GMA startup provider remains in the merged manifest; UMP cannot gate process-start initialization."
+            exit 1
+          fi
+          echo "No broad shared-storage permissions or automatic GMA startup provider found."
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -71,5 +76,6 @@ jobs:
           path: |
             voice_reader_camera/build/app/outputs/flutter-apk/app-release.apk
             voice_reader_camera/build/android-merged-permissions.txt
+            voice_reader_camera/build/android-merged-manifest-tree.txt
           if-no-files-found: error
           retention-days: 14
