@@ -53,6 +53,32 @@ void main() {
     });
   });
 
+  test('exports an aspect-ratio-only profile with no color filter', () async {
+    MethodCall? received;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      received = call;
+      return '/private/square.mp4';
+    });
+
+    final output = await VideoFilterExportService().applyCaptureProfile(
+      inputPath: '/private/source.mp4',
+      outputPath: '/private/square.mp4',
+      preset: CameraFilterPreset.none,
+      aspectRatio: CameraAspectRatio.square1x1,
+      cropMode: CameraCropMode.fill,
+    );
+
+    expect(output, '/private/square.mp4');
+    expect(received?.method, 'applyCaptureProfile');
+    expect(received?.arguments, {
+      'inputPath': '/private/source.mp4',
+      'outputPath': '/private/square.mp4',
+      'preset': 'none',
+      'aspectRatio': 1.0,
+      'cropMode': 'fill',
+    });
+  });
+
   test('surfaces native export errors to the caller', () async {
     messenger.setMockMethodCallHandler(channel, (call) async {
       throw PlatformException(code: 'EXPORT_FAILED', message: 'codec unavailable');
