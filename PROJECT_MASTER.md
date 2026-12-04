@@ -46,3 +46,14 @@ Last updated: 2026-12-03
 - CI run `47062568000` was started for the code commit. It is being superseded by this documentation checkpoint so the next exact-head run can validate both the code and this master file. No final CI result is claimed yet.
 - Next: inspect the exact-head CI result; if analysis/tests/build pass, install the resulting APK and test portrait start, landscape start, rotation during recording, and front/rear switch during a recording. Verify actual MP4 width/height/rotation metadata and playback aspect ratio. Keep device verification open until the user reports results.
 - Current code commit before this documentation update: `3bb13416023c2a17064a638dec7f4f8168d391f3`.
+
+
+## 2026-12-04 — branded Android splash-to-home animation
+
+- Approved artwork: user's selected transparent 3D Script Reader logo, stored as a 384×384 transparent WebP asset at `voice_reader_camera/assets/images/script_reader_logo.webp` to keep runtime decoding light while preserving its layout and aspect ratio.
+- Android native splash uses this same image and a dark navy background on both older Android releases and Android 12+.
+- Flutter then fades, gently scales and lifts the logo into view; an 880 ms Hero flight carries it into the Home Screen header while Home content fades/slides in.
+- Home remains the first destination after the splash. Existing Reading workspace, Camera recording and Saved library cards and their routes are retained.
+- Camera Screen is intentionally unchanged and does not display the logo. iOS splash and launcher icon work are out of scope.
+- Implementation: `lib/main.dart`, `lib/ui/screens/splash_screen.dart`, `lib/ui/screens/home_screen.dart`, `lib/ui/widgets/script_reader_logo.dart`, `assets/images/script_reader_logo.webp`, `pubspec.yaml`, `tool/bootstrap_android.sh`, and Home/Splash widget tests.
+- Verification: local bootstrap simulation and XML parsing passed; GitHub Actions CI pending. Physical POCO M6 5G / Android 15 / HyperOS 2 verification remains pending and must not be inferred from CI.

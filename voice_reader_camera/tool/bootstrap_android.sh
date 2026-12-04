@@ -761,3 +761,105 @@ if "ConcurrentDualCameraRecordingEngine(" not in content:
     content = content[:insertion_point] + "\n\n" + registration + content[insertion_point:]
     main_activity.write_text(content)
 PY
+
+# Install the selected transparent Script Reader artwork in Android's native splash resources.
+python3 - <<'PY'
+from pathlib import Path
+import re
+import shutil
+import xml.etree.ElementTree as ET
+
+asset = Path("assets/images/script_reader_logo.webp")
+if not asset.is_file():
+    raise SystemExit(f"Required Script Reader logo is missing: {asset}")
+image_bytes = asset.read_bytes()
+if len(image_bytes) < 16 or image_bytes[:4] != b"RIFF" or image_bytes[8:12] != b"WEBP":
+    raise SystemExit("Script Reader logo asset is not a valid WebP image.")
+
+android_ns = "http://schemas.android.com/apk/res/android"
+ET.register_namespace("android", android_ns)
+res = Path("android/app/src/main/res")
+background = "#07091F"
+
+colors_path = res / "values/colors.xml"
+colors_path.parent.mkdir(parents=True, exist_ok=True)
+colors_root = ET.parse(colors_path).getroot() if colors_path.exists() else ET.Element("resources")
+splash_color = next((item for item in colors_root.findall("color") if item.get("name") == "script_reader_splash_background"), None)
+if splash_color is None:
+    splash_color = ET.SubElement(colors_root, "color", {"name": "script_reader_splash_background"})
+splash_color.text = background
+ET.indent(colors_root, space="    ")
+ET.ElementTree(colors_root).write(colors_path, encoding="utf-8", xml_declaration=True)
+
+logo_drawable = res / "drawable-nodpi/script_reader_logo.webp"
+logo_drawable.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(asset, logo_drawable)
+
+launch_background = (
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    f'<layer-list xmlns:android="{android_ns}">\n'
+    '    <item android:drawable="@color/script_reader_splash_background" />\n'
+    '    <item android:gravity="center">\n'
+    '        <bitmap android:src="@drawable/script_reader_logo" android:gravity="center" android:tileMode="disabled" />\n'
+    '    </item>\n'
+    '</layer-list>\n'
+)
+for folder in ("drawable", "drawable-v21"):
+    destination = res / folder / "launch_background.xml"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(launch_background, encoding="utf-8")
+
+def ensure_style(path: Path, launch_items: dict[str, str], normal_items: dict[str, str]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    root = ET.parse(path).getroot() if path.exists() else ET.Element("resources")
+    def get_style(name: str) -> ET.Element:
+        style = next((node for node in root.findall("style") if node.get("name") == name), None)
+        if style is None:
+            style = ET.SubElement(root, "style", {"name": name, "parent": "@android:style/Theme.Light.NoTitleBar"})
+        return style
+    def set_items(style: ET.Element, values: dict[str, str]) -> None:
+        for name, value in values.items():
+            item = next((child for child in style.findall("item") if child.get("name") == name), None)
+            if item is None:
+                item = ET.SubElement(style, "item", {"name": name})
+            item.text = value
+    set_items(get_style("LaunchTheme"), launch_items)
+    set_items(get_style("NormalTheme"), normal_items)
+    ET.indent(root, space="    ")
+    ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
+
+ensure_style(
+    res / "values/styles.xml",
+    {
+        "android:windowBackground": "@drawable/launch_background",
+        "android:statusBarColor": "@color/script_reader_splash_background",
+        "android:navigationBarColor": "@color/script_reader_splash_background",
+        "android:windowLightStatusBar": "false",
+    },
+    {"android:windowBackground": "@color/script_reader_splash_background"},
+)
+ensure_style(
+    res / "values-v31/styles.xml",
+    {
+        "android:windowSplashScreenBackground": "@color/script_reader_splash_background",
+        "android:windowSplashScreenAnimatedIcon": "@drawable/script_reader_logo",
+        "android:windowSplashScreenIconBackgroundColor": "@color/script_reader_splash_background",
+        "android:windowBackground": "@color/script_reader_splash_background",
+    },
+    {"android:windowBackground": "@color/script_reader_splash_background"},
+)
+
+manifest = Path("android/app/src/main/AndroidManifest.xml")
+manifest_text = manifest.read_text(encoding="utf-8")
+if "io.flutter.embedding.android.NormalTheme" not in manifest_text:
+    activity = re.search(r"<activity\b[^>]*>", manifest_text, flags=re.DOTALL)
+    if activity is None:
+        raise SystemExit("Could not find MainActivity in the generated Android manifest.")
+    metadata = (
+        '\n            <meta-data '
+        'android:name="io.flutter.embedding.android.NormalTheme" '
+        'android:resource="@style/NormalTheme" />'
+    )
+    manifest_text = manifest_text[:activity.end()] + metadata + manifest_text[activity.end():]
+    manifest.write_text(manifest_text, encoding="utf-8")
+PY

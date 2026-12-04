@@ -29,3 +29,5 @@ flutter:
   # The app uses Flutter Material Icons throughout its controls and settings.
   # Explicitly bundle the icon font so these glyphs render on release builds.
   uses-material-design: true
+  assets:
+    - assets/images/script_reader_logo.webp

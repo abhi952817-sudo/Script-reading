@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/script_reader_logo.dart';
 import 'reading_modes_screen.dart';
 import 'saved_recordings_screen.dart';
 import 'teleprompter_camera_screen.dart';
@@ -27,8 +28,18 @@ class HomeScreen extends StatelessWidget {
         ),
         body: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
             children: [
+              Center(
+                child: Hero(
+                  tag: scriptReaderLogoHeroTag,
+                  child: ScriptReaderLogo(
+                    key: const ValueKey<String>('home-brand-logo'),
+                    size: 112,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
               const Text(
                 'Your reading studio',
                 style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
