@@ -204,3 +204,26 @@ Last updated: 2026-12-04
 - Implementation commits: `17e010ac820eb94fb64365146f1945f617f99926` and finalization/lifecycle correction `5d234cc0f116ecbe8b17c3ebc536975f9b53d383`.
 - Exact-head CI run `47333292912` for commit `17e010ac820eb94fb64365146f1945f617f99926` passed dependency installation, `flutter analyze`, and all unit tests. The ARM64 APK build and manifest audit were still in progress when this checkpoint was written. The follow-up commit `5d234cc` cancels/supersedes that run; a new exact-head run must validate the final atomic-file and stop-future corrections before calling the APK build-ready.
 - Physical-device microphone permission, record/stop/save, interruption/background behavior, playback, share/delete and low-end-device behavior remain pending user test. Do not mark device QA complete until tested on POCO M6 5G / Android 15 / HyperOS 2.
+
+
+## 2026-12-04 — cross-branch CI failure audit (latest GitHub state)
+
+- Repository checked: `abhi952817-sudo/Script-reading`; 17 existing branches enumerated. No branch was merged, deleted, or force-updated during this audit.
+- Active branch remains `feature/unified-reading-recording-modes`; current HEAD is documentation checkpoint `7134f3f31db7e63598a9c7f30bf86644c2744940`, whose parent code commit is `5d234cc0f116ecbe8b17c3ebc536975f9b53d383`.
+- Latest exact-code CI run: [47333292912](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47333292912) on `5d234cc` — SUCCESS. Flutter analysis passed, all 236 unit/widget tests passed, ARM64 release APK built (27.1 MB), merged-manifest permission audit passed, and artifact upload completed.
+- Artifact: `voice-reader-camera-arm64-apk`, ID `15840483943`, expires 2026-12-18. APK zip SHA-256: `165986ea4fedc9afd389499b38382fd28a90cbc84ff872cb8f849ace7f257e9f`. Artifact page: https://github.com/abhi952817-sudo/Script-reading/actions/runs/47333292912/artifacts/15840483943
+- Merged APK permissions include CAMERA, RECORD_AUDIO, INTERNET, ACCESS_NETWORK_STATE, Google advertising/Privacy Sandbox identifiers, WAKE_LOCK and FOREGROUND_SERVICE. CI confirms broad shared-storage permissions (READ/WRITE_EXTERNAL_STORAGE, MANAGE_EXTERNAL_STORAGE, READ_MEDIA_*) are absent, and the automatic `MobileAdsInitProvider` is absent. This is the intended permission audit result for current source; device/runtime behavior remains untested.
+- Intermediate CI failures on this branch were inspected and are not current-head failures:
+  - Run `47325685607`: analyzer rejected a non-const `ConsentRequestParameters()` invocation in `app_ads_service.dart:107`; a later correction removed this analyzer error, and current exact-code analysis passes.
+  - Run `47326049478`: a Splash particle-transition widget test expected `script-reader-particle-flight` at a fixed frame and found no widget. The later route-transition timing correction was followed by successful run `47326536747`; the latest exact-code run `47333292912` also passes the full suite.
+  - Other failed rapid-push runs were superseded by later commits; do not treat cancelled runs as code failures.
+- Other branch-head CI evidence:
+  - `feature/universal-speech-recognition-compat`: current HEAD `42e2412`, run `47330578111` SUCCESS.
+  - `fix/logo-particle-animation-performance`: current HEAD `ce33881`, run `47307739489` SUCCESS.
+  - `main`: latest HEAD run `47028760846` SUCCESS; main was read-only during this audit.
+  - `feature/matched-audio-video-recording`: last known head run `46358301255` SUCCESS (not a new run for this audit window).
+  - `feat/complete-app-icons-launcher`: last known head run `46335879965` SUCCESS (not a new run for this audit window).
+  - `fix/phase-1-voice-speech`: last known head run `46345240970` SUCCESS (not a new run for this audit window).
+  - Remaining branches with no workflow run attached to their current HEAD are **UNVERIFIED**, not passed: `docs/audit-report-2026-11-30`, `docs/icon-audit`, `feat/professional-tabler-icons`, `feat/universal-reading-modes`, `feature/poco-camera-settings`, `fix/flutter-analyzer-camera-speech`, `fix/flutter-ci-analysis`, `fix/phase-2-script-rendering`, `fix/poco-hyperos2-speech-controls`, and `test-base/particle-5b4eab9` (its latest run was cancelled).
+- Outcome: no currently failing CI job was found on the latest active code commit. No new source fix was necessary; previously failing intermediate commits are superseded by later passing commits. Do not create cosmetic commits just to erase historical failed runs.
+- Still pending: install the verified APK and complete one user-led physical-device test on POCO M6 5G / Android 15 / HyperOS 2, including microphone permission, voice record/stop/save, app interruption/background, playback/share/delete, and splash animation/performance. CI does not replace this device QA.
