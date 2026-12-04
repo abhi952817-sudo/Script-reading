@@ -1288,11 +1288,21 @@ class MatchedRecordingProcessor(private val context: Context) {
         rawWindows: List<Map<String, Any>>,
         filterPreset: String,
         retainOriginal: Boolean,
+        aspectRatio: Float?,
+        cropMode: String,
         result: MethodChannel.Result,
     ) {
         val source = File(inputPath)
         if (!source.isFile || source.length() <= 0L) {
             result.error("SOURCE_NOT_FOUND", "The source recording is missing or empty.", null)
+            return
+        }
+        if (aspectRatio != null && (!aspectRatio.isFinite() || aspectRatio < 0.25f || aspectRatio > 4f)) {
+            result.error("INVALID_ASPECT_RATIO", "The requested matched-clip aspect ratio is invalid.", null)
+            return
+        }
+        if (cropMode !in setOf("fit", "fill")) {
+            result.error("INVALID_CROP_MODE", "Matched-clip crop mode must be fit or fill.", null)
             return
         }
         val windows = rawWindows.mapNotNull { raw ->
@@ -1329,6 +1339,8 @@ class MatchedRecordingProcessor(private val context: Context) {
             windows = windows,
             audioOnly = false,
             filterPreset = filterPreset,
+            aspectRatio = aspectRatio,
+            cropMode = cropMode,
             completion = videoExport@{ videoError ->
                 if (videoError != null) {
                     safeDelete(videoTemp, audioTemp)
@@ -1345,6 +1357,8 @@ class MatchedRecordingProcessor(private val context: Context) {
                     windows = windows,
                     audioOnly = true,
                     filterPreset = "none",
+                    aspectRatio = null,
+                    cropMode = "fit",
                     completion = audioExport@{ audioError ->
                         if (audioError != null) {
                             safeDelete(videoTemp, audioTemp)
@@ -1400,6 +1414,8 @@ class MatchedRecordingProcessor(private val context: Context) {
         windows: List<ClipWindow>,
         audioOnly: Boolean,
         filterPreset: String,
+        aspectRatio: Float?,
+        cropMode: String,
         completion: (Exception?) -> Unit,
     ) {
         try {
@@ -1417,8 +1433,20 @@ class MatchedRecordingProcessor(private val context: Context) {
                     .setClippingConfiguration(clipping)
                     .build()
                 val itemBuilder = EditedMediaItem.Builder(mediaItem).setRemoveVideo(audioOnly)
-                if (!audioOnly && filterPreset != "none") {
-                    itemBuilder.setEffects(Effects(emptyList(), listOf(createEffect(filterPreset))))
+                if (!audioOnly) {
+                    val videoEffects = mutableListOf<Effect>()
+                    if (aspectRatio != null) {
+                        val layout = if (cropMode == "fill") {
+                            Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP
+                        } else {
+                            Presentation.LAYOUT_SCALE_TO_FIT
+                        }
+                        videoEffects.add(Presentation.createForAspectRatio(aspectRatio, layout))
+                    }
+                    if (filterPreset != "none") videoEffects.add(createEffect(filterPreset))
+                    if (videoEffects.isNotEmpty()) {
+                        itemBuilder.setEffects(Effects(emptyList(), videoEffects))
+                    }
                 }
                 itemBuilder.build()
             }
