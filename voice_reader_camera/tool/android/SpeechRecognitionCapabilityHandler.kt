@@ -104,9 +104,11 @@ internal class SpeechRecognitionCapabilityHandler(
         val completed = AtomicBoolean(false)
         var recognizer: SpeechRecognizer? = null
 
+        var timeout: Runnable? = null
+
         fun finish(values: Map<String, Any?>) {
             if (!completed.compareAndSet(false, true)) return
-            mainHandler.removeCallbacksAndMessages(result)
+            timeout?.let(mainHandler::removeCallbacks)
             try {
                 recognizer?.destroy()
             } catch (_: Exception) {
@@ -115,7 +117,7 @@ internal class SpeechRecognitionCapabilityHandler(
             result.success(values)
         }
 
-        val timeout = Runnable {
+        timeout = Runnable {
             val failed = response.toMutableMap()
             failed["offlineLanguageStatus"] = "check_failed"
             failed["supportCheckError"] = "Recognition support query timed out."
