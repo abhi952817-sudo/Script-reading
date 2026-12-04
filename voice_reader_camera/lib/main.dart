@@ -9,7 +9,7 @@ const _androidTestBannerAdUnitId = 'ca-app-pub-3940256099942544/9214589741';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  unawaited(MobileAds.instance.initialize());
+  if (defaultTargetPlatform == TargetPlatform.android) {\n    unawaited(MobileAds.instance.initialize());\n  }
   runApp(const VoiceReaderCameraApp());
 }
 
