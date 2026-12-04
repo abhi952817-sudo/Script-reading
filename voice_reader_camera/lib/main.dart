@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,7 +10,9 @@ const _androidTestBannerAdUnitId = 'ca-app-pub-3940256099942544/9214589741';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  if (defaultTargetPlatform == TargetPlatform.android) {\n    unawaited(MobileAds.instance.initialize());\n  }
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    unawaited(MobileAds.instance.initialize());
+  }
   runApp(const VoiceReaderCameraApp());
 }
 
@@ -99,6 +102,9 @@ class _PersistentBannerAdState extends State<_PersistentBannerAd> {
 
   @override
   Widget build(BuildContext context) {
+    if (defaultTargetPlatform != TargetPlatform.android) {
+      return const SizedBox.shrink();
+    }
     final ad = _bannerAd;
     if (ad == null) return const SizedBox.shrink();
 
