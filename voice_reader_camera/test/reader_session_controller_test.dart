@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_reader_camera/controllers/reader_session_controller.dart';
 import 'package:voice_reader_camera/models/reader_settings.dart';
@@ -79,6 +80,45 @@ void main() {
       ['नमस्ते', 'दुनिया'],
     );
     controller.dispose();
+  });
+
+  test('detects language after restoring the last saved script', () async {
+    final client = FakeLanguageIdentificationClient('hi');
+    final storage = FakeLocalAppStorage()..script = 'नमस्ते दुनिया आज मिलते हैं';
+    final controller = ReaderSessionController(
+      localStorage: storage,
+      languageDetectionService: ScriptLanguageDetectionService(
+        clientFactory: () => client,
+      ),
+    );
+
+    await controller.initialize();
+
+    expect(await controller.ensureSpeechLocaleResolved(), 'hi_IN');
+    expect(controller.resolvedSpeechLocaleId, 'hi_IN');
+    controller.dispose();
+  });
+
+  test('detects language after importing a text file', () async {
+    final directory = await Directory.systemTemp.createTemp('voice_reader_lang_');
+    try {
+      final file = File('${directory.path}/script.txt');
+      await file.writeAsString('bonjour tout le monde nous parlons français');
+      final controller = ReaderSessionController(
+        localStorage: FakeLocalAppStorage(),
+        languageDetectionService: ScriptLanguageDetectionService(
+          clientFactory: () => FakeLanguageIdentificationClient('fr'),
+        ),
+      );
+
+      await controller.loadScriptFromPath(file.path);
+
+      expect(await controller.ensureSpeechLocaleResolved(), 'fr_FR');
+      expect(controller.lastScriptText, contains('bonjour'));
+      controller.dispose();
+    } finally {
+      await directory.delete(recursive: true);
+    }
   });
 
   test('saves a pasted script before completing the load', () async {
