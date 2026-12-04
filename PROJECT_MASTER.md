@@ -191,3 +191,16 @@ Last updated: 2026-12-04
 - Source/CI evidence confirms the intended screen placement, frequency guards, UMP API call order and absence of the legacy GMA automatic startup provider in the built manifest. It does not prove zero network traffic before consent; that still requires runtime network inspection on an Android handset. UMP messages/real-world geography and consent UX also need a device check.
 - Physical-device install and visual/interaction test on POCO M6 5G / Android 15 / HyperOS 2 remain pending user testing. Do not mark the ads feature fully production-verified until that test is complete.
 - Ad-Free upgrade/Play Billing and the end-user Ad Feedback delivery destination remain pending separate product decisions. An Ad-Free purchase would disable ads only; it does not by itself disable optional network speech-recognition processing.
+
+
+### 2026-12-04 — Simple Reading voice recording feature
+
+- Added a dedicated `Record Voice` control to the existing Simple Reading screen. It records the user's narration through the device microphone using the `record: ^7.2.0` package (AAC-LC, mono, 44.1 kHz, 64 kbps). This is ordinary local audio capture only; it does not invoke speech recognition or voice matching.
+- Microphone permission is requested only after the user taps Record Voice. The screen labels the behavior as device-local voice recording with no voice matching. Existing `RECORD_AUDIO` manifest permission is reused; no broad storage permission is introduced.
+- The user can stop and save manually. A recording is also finalized when Simple Reading naturally completes, the app goes inactive/background, or the Simple Reading screen is disposed. If the user pauses auto-scroll, the microphone recording continues until stopped.
+- Active takes are written under the hidden app-private `recordings/.processing` folder. Only after recorder stop and non-empty-file verification are they renamed into the visible recordings root. This prevents interrupted/incomplete takes from appearing as completed gallery items.
+- The existing Saved Recordings screen now has a separate `Voice Recordings` section. Items can be played, shared, and deleted using the existing private-folder safety guard. Existing Strict Matched Clips `Clean Audio` exports remain in their own section.
+- New library test confirms Simple Reading voice files are listed separately from Clean Audio exports. Existing recording library tests remain in place.
+- Implementation commits: `17e010ac820eb94fb64365146f1945f617f99926` and finalization/lifecycle correction `5d234cc0f116ecbe8b17c3ebc536975f9b53d383`.
+- Exact-head CI run `47333292912` for commit `17e010ac820eb94fb64365146f1945f617f99926` passed dependency installation, `flutter analyze`, and all unit tests. The ARM64 APK build and manifest audit were still in progress when this checkpoint was written. The follow-up commit `5d234cc` cancels/supersedes that run; a new exact-head run must validate the final atomic-file and stop-future corrections before calling the APK build-ready.
+- Physical-device microphone permission, record/stop/save, interruption/background behavior, playback, share/delete and low-end-device behavior remain pending user test. Do not mark device QA complete until tested on POCO M6 5G / Android 15 / HyperOS 2.
