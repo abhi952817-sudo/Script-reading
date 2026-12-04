@@ -96,9 +96,9 @@ class _LogoParticleFlightPainter extends CustomPainter {
     ..style = PaintingStyle.stroke
     ..strokeWidth = 1.2;
 
-  static final _particles = List<_LogoParticle>.generate(54, (index) {
+  static final _particles = List<_LogoParticle>.generate(36, (index) {
     final random = math.Random(417 + index * 37);
-    final angle = (index / 54) * math.pi * 2 +
+    final angle = (index / 36) * math.pi * 2 +
         (random.nextDouble() - 0.5) * 0.48;
     final burstRadius = 0.16 + random.nextDouble() * 0.38;
     final targetRadius = 0.12 + random.nextDouble() * 0.31;
@@ -113,9 +113,7 @@ class _LogoParticleFlightPainter extends CustomPainter {
       size: 1.2 + random.nextDouble() * 2.2,
       phase: random.nextDouble() * 0.12,
       color: color,
-      glowPaint: Paint()
-        ..color = color.withValues(alpha: 0.42)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.2),
+      glowPaint: Paint()..color = color.withValues(alpha: 0.18),
       starPaint: Paint()..color = color,
     );
   });
@@ -146,9 +144,11 @@ class _LogoParticleFlightPainter extends CustomPainter {
       );
       final radius = particle.size * (0.72 + (0.28 * (1 - gather)));
 
+      // A translucent halo avoids per-particle blur filters, which are
+      // expensive on entry-level GPUs.
       particle.glowPaint.color =
-          particle.color.withValues(alpha: alpha * 0.42);
-      canvas.drawCircle(point, radius * 2.1, particle.glowPaint);
+          particle.color.withValues(alpha: alpha * 0.18);
+      canvas.drawCircle(point, radius * 1.65, particle.glowPaint);
 
       particle.starPaint.color = particle.color.withValues(alpha: alpha);
       canvas
