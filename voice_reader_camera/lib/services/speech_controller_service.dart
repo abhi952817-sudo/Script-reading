@@ -95,6 +95,10 @@ class SpeechControllerService {
     if (_containsErrorCode(value, 'error_busy')) {
       return 'error_busy — Android speech service is busy. The app will retry a limited number of times.';
     }
+    if (_containsErrorCode(value, 'error_language_not_supported') ||
+        _containsErrorCode(value, 'error_language_unavailable')) {
+      return '$errorMessage — the selected language is not available in the active speech service. Check the installed offline language model; network recognition remains off unless enabled in settings.';
+    }
     if (_containsErrorCode(value, 'error_no_match') ||
         _containsErrorCode(value, 'error_speech_timeout')) {
       return errorMessage + ' — no clear speech was received in this listening window.';
