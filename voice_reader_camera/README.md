@@ -30,6 +30,7 @@ Script-reading/
     │   │   ├── script_loader_service.dart      # Text to script tokens
     │   │   ├── script_language_detection_service.dart # On-device script language identification
     │   │   ├── speech_controller_service.dart  # Android speech-to-text adapter
+    │   │   ├── speech_recognition_capability_service.dart # Runtime Android offline capability policy
     │   │   ├── voice_matcher_service.dart      # Spoken text to script position
     │   │   ├── camera_recorder_service.dart    # Normal CameraX video capture
     │   │   ├── live_camera2_recording_service.dart # Strict Camera2 segment capture
@@ -108,7 +109,11 @@ main.dart
 - Matching uses normalized Unicode words and a configurable look-ahead window. Interim speech results preview the current match and move the reading highlight in real time; the confirmed cursor and match logs advance only when the recognizer finalizes the phrase, so cumulative/corrected interim results do not double-count words.
 - The Voice Reading screen displays the recognized transcript and whether the current highlighted word is a live preview or a confirmed match. Language is detected from loaded script text by on-device ML Kit and resolved to a compatible Android speech-recognition locale in the background; no language picker is required. ML Kit can identify Romanized Hindi as Hindi, but language identification does not transliterate script words. If an Android speech provider returns Devanagari while the loaded Hindi script is written in Latin characters, exact word matching may not align; fuzzy matching is not used to force an unsafe match. Mixed-language code-switching within one utterance is also not guaranteed by the underlying Android speech provider.
 - Microphone permission is requested when the user starts voice matching, not merely by opening the screen. Script edits are debounced before local parsing/persistence; pending editor text is flushed to local storage when leaving the screen.
-- On-device recognition is the default. Network-backed recognition is an explicit opt-in; actual behavior depends on the installed Android speech provider and its supported languages.
+- Local-only Android Voice Matching is capability-gated. API 31+ must expose an on-device RecognitionService; API 33+ must also report the selected language model as installed. Android 12/12L can verify service availability but cannot preflight each language through the public API.
+- On Android versions below API 31, the app does not treat the provider-dependent `EXTRA_PREFER_OFFLINE` hint as proof of offline processing. Local-only recognition remains disabled unless a dedicated on-device service can be verified; network recognition requires explicit user opt-in.
+- Offline language models are never downloaded automatically. Downloadable or pending models are reported as unavailable until Android reports them installed.
+- Segmented recognition and word timing are not enabled based only on API level. The installed RecognitionService must return the relevant callbacks/data at runtime.
+- The Reading Timer and confirmed-word counter must remain independent of the recognizer's callback cadence and session restarts.
 - Script-language identification is separate from audio recognition: it analyzes a bounded sample of loaded text locally and does not record or upload microphone audio. ML Kit returns one dominant language for a string; it does not separate multiple languages within the same sentence. Highly mixed Hindi-English code-switching therefore still depends on the single selected speech locale and is not guaranteed to match perfectly.
 
 ### Camera Recording
@@ -141,7 +146,7 @@ main.dart
 - Camera permission is requested when Camera Recording opens. Microphone permission is requested only when the user starts voice matching or starts a recording with audio.
 - Microphone access is requested for Voice Reading only after the user explicitly starts voice matching. Camera preview initializes without audio capture; Camera Recording reinitializes the camera with audio only after the user grants microphone permission and starts recording.
 - Simple Reading is designed to work without camera or microphone access.
-- On-device speech recognition is the default. If the user enables network recognition for live Voice Reading, the Android speech provider may process audio using network services; provider behavior and privacy terms are outside this app's control.
+- Local-only recognition is used only after the Android on-device service and, on API 33+, the installed language model pass capability checks. If the user explicitly enables network recognition, the default provider may process audio using network services; provider behavior and privacy terms are outside this app's control. Older Android versions without a verifiable on-device service do not silently fall back to network recognition.
 - Strict Live Matched Clips captures microphone audio once through Android `AudioRecord` while Camera2 records silent video. A bounded PCM stream is injected into Android's on-device SpeechRecognizer for live segmented word timing; the recognizer does not receive an uploaded or post-recording audio file. Strict Live does not honor the live network-recognition opt-in and never falls back to an online provider.
 - Color filters are limited to natural color changes (Original, Vivid, Warm, Cool, Mono); no face/body reshaping feature is included.
 - Filtered-video and matched-clip exports are performed on-device through native MethodChannels and AndroidX Media3 Transformer (`media3-transformer` + `media3-effect`). The Android host, filter bridge, and matched-recording processor are regenerated by `tool/bootstrap_android.sh`.
