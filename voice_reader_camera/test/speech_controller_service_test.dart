@@ -32,6 +32,14 @@ void main() {
       );
     });
 
+    test('recognizer locale guard rejects unresolved Auto sentinels', () {
+      expect(SpeechLocaleResolver.isResolvedLocaleId('hi_IN'), isTrue);
+      expect(SpeechLocaleResolver.isResolvedLocaleId('fr-FR'), isTrue);
+      expect(SpeechLocaleResolver.isResolvedLocaleId('auto'), isFalse);
+      expect(SpeechLocaleResolver.isResolvedLocaleId('und'), isFalse);
+      expect(SpeechLocaleResolver.isResolvedLocaleId(''), isFalse);
+    });
+
     test('maps ML Kit language tags to matching speech locale regions', () {
       expect(SpeechLocaleResolver.localeIdForLanguageTag('hi'), 'hi_IN');
       expect(SpeechLocaleResolver.localeIdForLanguageTag('en'), 'en_IN');
