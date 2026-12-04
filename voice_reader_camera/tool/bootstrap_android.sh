@@ -212,6 +212,10 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        SpeechRecognitionCapabilityHandler.register(
+            applicationContext,
+            flutterEngine.dartExecutor.binaryMessenger
+        )
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
                 if (call.method != "applyCaptureProfile") {
@@ -368,6 +372,7 @@ cp "tool/android/LiveMatchedAudioEngine.kt" "$native_dir/LiveMatchedAudioEngine.
 cp "tool/android/LiveCamera2SegmentEngine.kt" "$native_dir/LiveCamera2SegmentEngine.kt"
 cp "tool/android/ConcurrentCameraCapabilityProbe.kt" "$native_dir/ConcurrentCameraCapabilityProbe.kt"
 cp "tool/android/ConcurrentDualCameraRecordingEngine.kt" "$native_dir/ConcurrentDualCameraRecordingEngine.kt"
+cp "tool/android/SpeechRecognitionCapabilityHandler.kt" "$native_dir/SpeechRecognitionCapabilityHandler.kt"
 
 python3 - <<'PY'
 from pathlib import Path
