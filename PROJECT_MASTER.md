@@ -1,6 +1,6 @@
 # PROJECT MASTER — Script Reading
 
-Last updated: 2026-12-03
+Last updated: 2026-12-04
 
 ## Repository guardrails
 - Repository: `abhi952817-sudo/Script-reading`.
@@ -17,10 +17,10 @@ Last updated: 2026-12-03
 - Previously approved Smart Voice Follow design on `feature/poco-camera-settings` is design-only; do not copy it into this branch without a separate implementation plan and compatibility check.
 
 ## Current verified development state
-- Active branch head: `e283702c2558099f136a13107f2df2f5aa2d0f80` (2026-12-03).
-- Latest feature: three-line Quick Focus control, implemented in `voice_reader_camera/lib/ui/widgets/quick_reader_controls_sheet.dart`.
-- Related coverage: three-line focus rendering/layout, settings bounds/persistence, scaled-screen behavior, and UI selection test in `voice_reader_camera/test/quick_reader_controls_sheet_test.dart` and related focus tests.
-- Latest exact-head Android APK CI run: [47055879929](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47055879929) — completed successfully on `e283702`.
+- Active branch head: `7977f962a1abf3bf1ef66db75345da9f6e4a6ecf` (2026-12-04; current at this checkpoint).
+- Latest feature: splash-to-home logo particle transition, implemented in `voice_reader_camera/lib/ui/widgets/script_reader_logo.dart` and wired in the Splash/Home Hero widgets.
+- Related coverage: splash particle-flight layer and post-transition Home logo plus all three Home cards in `voice_reader_camera/test/splash_screen_test.dart`.
+- Exact-head Android APK CI run: [47304298327](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47304298327) — pending at this checkpoint.
 - Earlier rapid CI runs were cancelled by newer pushes; the latest exact-head run is the relevant successful result.
 - CI success confirms the workflow passed; it does not establish physical-device camera, microphone, layout, performance or recording compatibility.
 - No merge to `main` is recorded here.
