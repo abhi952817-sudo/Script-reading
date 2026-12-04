@@ -17,6 +17,7 @@ import '../../services/live_camera2_recording_service.dart';
 import '../../services/dual_camera_recording_service.dart';
 import '../../services/dual_camera_capability_service.dart';
 import '../../services/recording_file_store.dart';
+import '../../services/video_filter_export_service.dart';
 import '../../services/speech_controller_service.dart';
 import '../../services/script_loader_service.dart';
 import '../widgets/camera_background_view.dart';
@@ -48,6 +49,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   final DualCameraRecordingService _dualCameraService =
       DualCameraRecordingService();
   final RecordingFileStore _recordingFileStore = RecordingFileStore();
+  final VideoFilterExportService _videoFilterExportService = VideoFilterExportService();
   LiveCamera2Capabilities? _liveCamera2Capabilities;
   DualCameraPreview? _dualCameraPreview;
   DualCameraCapability? _dualCameraCapability;
@@ -682,6 +684,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           postRollMs: settings.postRollSeconds * 1000,
           retainOriginalRecording: settings.retainOriginalRecording,
           filterPreset: settings.filterPreset,
+          aspectRatio: settings.cameraAspectRatio,
+          cropMode: settings.cameraCropMode,
         );
         if (!mounted) return;
 
@@ -1043,6 +1047,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
             postRollMs: settings.postRollSeconds * 1000,
             retainOriginalRecording: true,
             filterPreset: CameraFilterPreset.none,
+            aspectRatio: settings.cameraAspectRatio,
+            cropMode: settings.cameraCropMode,
           );
           final path = recovered.originalSourcePath;
           _sessionController.setRecordingState(
@@ -1089,13 +1095,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       setState(() => _dualCameraModeEnabled = false);
       return;
     }
-    if (_sessionController.settings.filterPreset != CameraFilterPreset.none) {
-      _sessionController.setStatusMessage(
-        'Dual Camera capture currently requires the Original filter. Select Filter: None before recording.',
-      );
-      return;
-    }
-
     String? outputPath;
     try {
       // The dual engine owns both physical cameras and the microphone. Release
@@ -1250,18 +1249,63 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
+  Future<({File file, String? warning})> _persistDualCameraOutput(String path) async {
+    final source = File(path);
+    if (!await source.exists() || await source.length() <= 1024) {
+      throw FileSystemException('The dual-camera MP4 is missing or incomplete.', path);
+    }
+
+    File fileToSave = source;
+    String? warning;
+    final preset = _sessionController.settings.filterPreset;
+    if (preset != CameraFilterPreset.none) {
+      final filteredPath = await _recordingFileStore.createProcessingFilePath(
+        prefix: 'dual_camera_filtered',
+        extension: 'mp4',
+      );
+      try {
+        // Aspect ratio and Fit/Fill were already composed into the native
+        // dual-camera frame. This export applies only the selected color effect.
+        await _videoFilterExportService.applyCaptureProfile(
+          inputPath: source.path,
+          outputPath: filteredPath,
+          preset: preset,
+          aspectRatio: CameraAspectRatio.source,
+          cropMode: CameraCropMode.fit,
+        );
+        final filtered = File(filteredPath);
+        if (!await filtered.exists() || await filtered.length() <= 1024) {
+          throw StateError('The dual-camera filter export did not produce a usable MP4.');
+        }
+        fileToSave = filtered;
+      } catch (error) {
+        warning = 'The selected camera effect could not be exported; the original dual-camera video was saved instead. $error';
+        final incomplete = File(filteredPath);
+        if (await incomplete.exists()) {
+          try { await incomplete.delete(); } catch (_) {}
+        }
+      }
+    }
+
+    final saved = await _recordingFileStore.persistRecording(fileToSave);
+    if (!identical(fileToSave, source) && await source.exists()) {
+      try { await source.delete(); } catch (_) {}
+    }
+    return (file: saved, warning: warning);
+  }
+
   Future<void> _finalizeDualCameraRecording() async {
     final outputPath = _dualCameraOutputPath;
     try {
       final result = await _dualCameraService.stopRecording();
-      final saved = await _recordingFileStore.persistRecording(File(result.path));
+      final persisted = await _persistDualCameraOutput(result.path);
       _sessionController.setRecordingState(
         false,
-        mediaPath: saved.path,
-        status: 'Dual Camera video saved: ${saved.path} (${result.width}×${result.height}, ${result.durationMs ~/ 1000}s, audio included).',
+        mediaPath: persisted.file.path,
+        status: 'Dual Camera video saved: ${persisted.file.path} (${result.width}×${result.height}, ${result.durationMs ~/ 1000}s, audio included).' +
+            (persisted.warning == null ? '' : ' ${persisted.warning}'),
       );
     } catch (error) {
-      // Do not leave the native camera sessions open after a failed stop.
       try {
         await _dualCameraService.close();
       } catch (_) {}
@@ -1303,7 +1347,11 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       if (event['outputValid'] == true && outputPath != null) {
         final source = File(outputPath);
         if (await source.exists() && await source.length() > 1024) {
-          savedFile = await _recordingFileStore.persistRecording(source);
+          final persisted = await _persistDualCameraOutput(source.path);
+          savedFile = persisted.file;
+          if (persisted.warning != null) {
+            _sessionController.setStatusMessage(persisted.warning!);
+          }
         }
       }
       _sessionController.setRecordingState(
@@ -1388,7 +1436,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
   Future<void> _focusCameraAt(Offset normalizedPoint) async {
     _focusIndicatorTimer?.cancel();
-    _clearRecordingDurationLimit();
     if (mounted) {
       setState(() => _focusIndicator = normalizedPoint);
     }
@@ -1645,6 +1692,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         segmentPaths: List<String>.unmodifiable(_cameraXSegmentPaths),
         segmentDirectoryPath: directory,
         filterPreset: _sessionController.settings.filterPreset,
+        aspectRatio: _sessionController.settings.cameraAspectRatio,
+        cropMode: _sessionController.settings.cameraCropMode,
       );
       _cameraXSegmentPaths.clear();
       _cameraXSegmentDirectory = null;
