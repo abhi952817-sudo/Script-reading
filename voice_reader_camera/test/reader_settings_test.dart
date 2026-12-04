@@ -19,10 +19,18 @@ void main() {
     expect(safe.readFadeOpacity, 1);
     expect(safe.autoScrollSpeed, 5);
     expect(safe.lookAheadWindow, 20);
-    expect(safe.localeId, 'hi_IN');
+    expect(safe.localeId, 'auto');
     expect(safe.focusContentMode, FocusContentMode.automatic);
     expect(safe.focusAnchorPosition, 0.5);
     expect(safe.focusAnchorAuto, isTrue);
+  });
+
+  test('uses automatic script language selection by default', () {
+    expect(const ReaderSettings().localeId, 'auto');
+    expect(
+      const ReaderSettings(localeId: 'ta_IN').sanitized().localeId,
+      'ta_IN',
+    );
   });
 
   test('clamps and copies the fixed reading anchor independently', () {
