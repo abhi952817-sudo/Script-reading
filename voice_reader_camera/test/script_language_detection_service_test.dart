@@ -1,0 +1,131 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:voice_reader_camera/services/script_language_detection_service.dart';
+
+class FakeLanguageIdentificationClient
+    implements LanguageIdentificationClient {
+  FakeLanguageIdentificationClient(this.result, {this.onIdentify});
+
+  final String result;
+  final Future<String> Function(String text)? onIdentify;
+  int calls = 0;
+  bool closed = false;
+  String? lastText;
+
+  @override
+  Future<String> identifyLanguage(String text) async {
+    calls++;
+    lastText = text;
+    final callback = onIdentify;
+    return callback == null ? result : callback(text);
+  }
+
+  @override
+  Future<void> close() async {
+    closed = true;
+  }
+}
+
+void main() {
+  group('ScriptLanguageDetectionService', () {
+    test('maps Romanized Hindi text identification to Hindi speech locale', () async {
+      final client = FakeLanguageIdentificationClient('hi');
+      final service = ScriptLanguageDetectionService(
+        clientFactory: () => client,
+      );
+
+      expect(
+        await service.detectLocaleId(
+          'namaste dosto aaj hum ek naya vishay samjhenge',
+        ),
+        'hi_IN',
+      );
+      expect(client.calls, 1);
+      await service.dispose();
+      expect(client.closed, isTrue);
+    });
+
+    test('maps a language other than Hindi or English', () async {
+      final client = FakeLanguageIdentificationClient('fr');
+      final service = ScriptLanguageDetectionService(
+        clientFactory: () => client,
+      );
+
+      expect(
+        await service.detectLocaleId(
+          'bonjour tout le monde nous parlons français aujourd’hui',
+        ),
+        'fr_FR',
+      );
+      await service.dispose();
+    });
+
+    test('does not guess a locale when ML Kit returns undetermined', () async {
+      final client = FakeLanguageIdentificationClient('und');
+      final service = ScriptLanguageDetectionService(
+        clientFactory: () => client,
+      );
+
+      expect(await service.detectLocaleId('abcdefghijklmno'), isNull);
+      await service.dispose();
+    });
+
+    test('does not call the model for empty, numeric or too-short text', () async {
+      final client = FakeLanguageIdentificationClient('en');
+      final service = ScriptLanguageDetectionService(
+        clientFactory: () => client,
+      );
+
+      expect(await service.detectLocaleId('  \n  '), isNull);
+      expect(await service.detectLocaleId('123456789'), isNull);
+      expect(await service.detectLocaleId('abc'), isNull);
+      expect(client.calls, 0);
+      await service.dispose();
+    });
+
+    test('samples long text from the beginning, middle and end within bounds', () {
+      final text = List<String>.filled(5000, 'a').join();
+      final sample =
+          ScriptLanguageDetectionService.createIdentificationSample(text);
+
+      expect(sample, isNotNull);
+      expect(
+        sample!.runes.length,
+        lessThanOrEqualTo(
+          ScriptLanguageDetectionService.maxSampleCharacters + 2,
+        ),
+      );
+      expect(sample.split('\n'), hasLength(3));
+      expect(sample.split('\n').every((part) => part.length == 800), isTrue);
+    });
+
+    test('a newer detection request supersedes an older in-flight request', () async {
+      final first = Completer<String>();
+      final client = FakeLanguageIdentificationClient(
+        'unused',
+        onIdentify: (text) {
+          if (text.startsWith('first')) return first.future;
+          return Future<String>.value('fr');
+        },
+      );
+      final service = ScriptLanguageDetectionService(
+        clientFactory: () => client,
+      );
+
+      final oldRequest = service.detectLocaleId(
+        'first document with enough words for language detection',
+      );
+      await Future<void>.delayed(Duration.zero);
+      final newRequest = service.detectLocaleId(
+        'bonjour tout le monde nous parlons français aujourd’hui',
+      );
+      first.complete('hi');
+
+      expect(await oldRequest, isNull);
+      expect(await newRequest, 'fr_FR');
+      expect(client.calls, 2);
+      await service.dispose();
+    });
+  });
+}
