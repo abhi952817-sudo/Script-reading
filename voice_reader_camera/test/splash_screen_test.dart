@@ -3,14 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:voice_reader_camera/ui/screens/splash_screen.dart';
 
 void main() {
-  testWidgets('splash opens the home screen and keeps the three feature cards',
+  testWidgets('splash animates logo effects then opens home with all cards',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
 
     expect(find.byKey(const ValueKey<String>('splash-brand-logo')), findsOneWidget);
     expect(find.text('Your reading studio'), findsNothing);
 
-    await tester.pump(const Duration(milliseconds: 1220));
+    await tester.pump(const Duration(milliseconds: 3500));
     await tester.pump(const Duration(milliseconds: 900));
     await tester.pumpAndSettle();
 

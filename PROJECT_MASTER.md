@@ -57,3 +57,12 @@ Last updated: 2026-12-03
 - Camera Screen is intentionally unchanged and does not display the logo. iOS splash and launcher icon work are out of scope.
 - Implementation: `lib/main.dart`, `lib/ui/screens/splash_screen.dart`, `lib/ui/screens/home_screen.dart`, `lib/ui/widgets/script_reader_logo.dart`, `assets/images/script_reader_logo.webp`, `pubspec.yaml`, `tool/bootstrap_android.sh`, and Home/Splash widget tests.
 - Verification: local bootstrap simulation and XML parsing passed; GitHub Actions CI pending. Physical POCO M6 5G / Android 15 / HyperOS 2 verification remains pending and must not be inferred from CI.
+
+
+## 2026-12-04 — detailed logo feature-pop and sparkle intro
+
+- Splash sequence extended to 3.4 seconds: logo fade/zoom, sequential camera / microphone / book focus pulses, soft native UI click + selection haptic at each cue, a final alert-style sparkle cue, then the existing 880 ms Hero flight into the Home header.
+- Feature focus uses lightweight Flutter canvas glows/rings and anchor-based scale pulses; no camera/microphone permissions, third-party audio package, downloaded sounds or network are added.
+- Sound cues use Android system UI sounds; actual sound output depends on device sound settings/system implementation. No custom audio track is bundled.
+- Existing Home cards/routes remain intact; Camera Screen stays unchanged.
+- Updated splash widget test covers the longer sequence. Exact-commit CI and physical-device sound/animation tuning remain pending.
