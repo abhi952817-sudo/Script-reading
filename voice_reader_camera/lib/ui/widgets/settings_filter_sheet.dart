@@ -508,7 +508,7 @@ class SettingsFilterSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'The selected effect is applied to the preview and exported recording when you stop. Export may take extra time; if processing fails, the original recording is kept.',
+                  'The selected effect is applied to the saved recording after Stop. Live preview stays unfiltered to avoid extra GPU load; if export fails, the original recording is kept.',
                   style: TextStyle(fontSize: 12),
                 ),
                 const SizedBox(height: 12),
