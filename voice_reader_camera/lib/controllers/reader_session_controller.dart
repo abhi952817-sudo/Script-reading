@@ -63,12 +63,14 @@ class ReaderSessionController extends ChangeNotifier {
 
     _statusMessage =
         '$statusPrefix (${_tokens.length} words) · Detecting speech language on device…';
-    _notifyIfAlive();
+    // Publish the matching Future before notifying listeners so any
+    // re-entrant start request awaits this exact script revision.
     _speechLocaleResolution = _resolveSpeechLocale(
       text: text,
       generation: generation,
       statusPrefix: statusPrefix,
     );
+    _notifyIfAlive();
   }
 
   Future<String?> _resolveSpeechLocale({
@@ -87,7 +89,7 @@ class ReaderSessionController extends ChangeNotifier {
     _speechLocaleDetectionComplete = true;
     if (localeId == null) {
       _statusMessage =
-          '$statusPrefix (${_tokens.length} words) · Script language is unclear. Voice Matching will not guess a language.';
+          '$statusPrefix (${_tokens.length} words) · On-device language detection could not identify this script confidently. Voice Matching will not guess a language.';
     } else {
       final language = SpeechLocaleResolver.languageLabel(localeId);
       _statusMessage =
