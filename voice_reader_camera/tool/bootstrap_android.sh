@@ -15,6 +15,27 @@ from pathlib import Path
 manifest = Path("android/app/src/main/AndroidManifest.xml")
 content = manifest.read_text()
 
+# The app imports text through Android's Storage Access Framework and stores
+# recordings in its own app-private directory. It does not need broad shared
+# storage access. Remove legacy permissions contributed by transitive plugins.
+android_namespace = 'xmlns:android="http://schemas.android.com/apk/res/android"'
+tools_namespace = 'xmlns:tools="http://schemas.android.com/tools"'
+if tools_namespace not in content:
+    content = content.replace(android_namespace, android_namespace + "\n    " + tools_namespace, 1)
+
+storage_permission_removals = (
+    '    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" '
+    'tools:node="remove" />\n'
+    '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" '
+    'tools:node="remove" />\n'
+)
+if 'tools:node="remove"' not in content:
+    content = content.replace(
+        "    <application",
+        storage_permission_removals + "    <application",
+        1,
+    )
+
 permissions = (
     '    <uses-permission android:name="android.permission.CAMERA" />\n'
     '    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n'

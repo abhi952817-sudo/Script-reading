@@ -46,10 +46,30 @@ jobs:
       - name: Build lightweight ARM64 release APK
         run: flutter build apk --release --target-platform android-arm64
 
+      - name: Audit merged APK permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          aapt="$(find "$sdk_root/build-tools" -maxdepth 2 -type f -name aapt | sort -V | tail -n 1)"
+          if [[ -z "$aapt" ]]; then
+            echo "Android aapt tool not found under $sdk_root/build-tools"
+            exit 1
+          fi
+          apk="build/app/outputs/flutter-apk/app-release.apk"
+          "$aapt" dump permissions "$apk" | tee build/android-merged-permissions.txt
+          if grep -Eq 'android.permission.(READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|READ_MEDIA_[A-Z_]+)' build/android-merged-permissions.txt; then
+            echo "Unexpected broad shared-storage permission found in the merged APK manifest."
+            exit 1
+          fi
+          echo "No broad shared-storage permissions found."
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: voice-reader-camera-arm64-apk
-          path: voice_reader_camera/build/app/outputs/flutter-apk/app-release.apk
+          path: |
+            voice_reader_camera/build/app/outputs/flutter-apk/app-release.apk
+            voice_reader_camera/build/android-merged-permissions.txt
           if-no-files-found: error
           retention-days: 14
