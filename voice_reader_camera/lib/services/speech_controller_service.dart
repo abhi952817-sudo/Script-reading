@@ -163,6 +163,12 @@ class SpeechControllerService {
     final generation = ++_requestGeneration;
     _activeAllowNetworkRecognition = allowNetworkRecognition;
     _statusListener = onStatus;
+    if (!SpeechLocaleResolver.isResolvedLocaleId(localeId)) {
+      _statusListener?.call(
+        'Speech recognition unavailable: automatic script language detection must finish before recognition starts.',
+      );
+      return false;
+    }
 
     bool ready;
     try {
