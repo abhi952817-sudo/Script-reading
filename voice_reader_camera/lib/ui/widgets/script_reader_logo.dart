@@ -17,7 +17,7 @@ Widget scriptReaderLogoFlightShuttleBuilder(
     builder: (context, _) {
       final progress = Curves.easeInOutCubic.transform(animation.value);
       final logoReveal = Curves.easeOutCubic
-          .transform(((progress - 0.76) / 0.24).clamp(0.0, 1.0));
+          .transform(((progress - 0.76) / 0.24).clamp(0.0, 1.0).toDouble());
       return Stack(
         key: const ValueKey<String>('script-reader-particle-flight'),
         fit: StackFit.expand,
@@ -103,9 +103,9 @@ class _LogoParticleFlightPainter extends CustomPainter {
 
     final shortestSide = size.shortestSide;
     final burst = Curves.easeOutCubic
-        .transform((progress / 0.43).clamp(0.0, 1.0));
+        .transform((progress / 0.43).clamp(0.0, 1.0).toDouble());
     final gather = Curves.easeInOutCubic
-        .transform(((progress - 0.48) / 0.43).clamp(0.0, 1.0));
+        .transform(((progress - 0.48) / 0.43).clamp(0.0, 1.0).toDouble());
     final center = Offset(size.width / 2, size.height / 2);
 
     for (final particle in _particles) {
@@ -116,7 +116,7 @@ class _LogoParticleFlightPainter extends CustomPainter {
       final twinkle = 0.62 + (0.38 * math.sin(
         (progress * 18 + particle.phase * 30) * math.pi,
       ).abs());
-      final alpha = ((1 - (progress * 0.15)) * twinkle).clamp(0.0, 1.0);
+      final alpha = ((1 - (progress * 0.15)) * twinkle).clamp(0.0, 1.0).toDouble();
       final point = Offset(
         center.dx + (x * shortestSide),
         center.dy + (y * shortestSide),
@@ -144,7 +144,7 @@ class _LogoParticleFlightPainter extends CustomPainter {
     }
 
     if (progress < 0.32 || progress > 0.92) return;
-    final haloProgress = ((progress - 0.32) / 0.60).clamp(0.0, 1.0);
+    final haloProgress = ((progress - 0.32) / 0.60).clamp(0.0, 1.0).toDouble();
     final haloRadius = shortestSide * (0.25 + haloProgress * 0.12);
     canvas.drawCircle(
       center,
