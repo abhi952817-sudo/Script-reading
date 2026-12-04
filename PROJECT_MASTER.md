@@ -156,3 +156,17 @@ Last updated: 2026-12-04
 - Additional source review found a RouteObserver lifecycle edge case: an ad widget may subscribe after the current route's initial `didPush` event. The widget now seeds visibility from `route.isCurrent` during dependency setup, so the initial visible screen can load its banner; later pushes still dispose covered banners and `didPopNext` can reload the visible route.
 - Tightened Simple Reading banner lifetime: once the user starts the current script, the banner stays hidden through pause, stop, and natural completion. It returns only when a new/different script is loaded; the natural-completion interstitial remains a separate allowed placement.
 - These two follow-up corrections are not yet validated by CI. Re-run exact-head analyze/tests/ARM64 build after commit. No device test is claimed.
+
+
+### 2026-12-04 — merged Android manifest permission audit
+
+- A binary-manifest inspection of the successful ARM64 test APK from CI run `47326536747` confirmed the test AdMob App ID and these merged permissions: CAMERA, RECORD_AUDIO, INTERNET, ACCESS_NETWORK_STATE, AD_ID, ACCESS_ADSERVICES_AD_ID, ACCESS_ADSERVICES_ATTRIBUTION, ACCESS_ADSERVICES_TOPICS, WAKE_LOCK, FOREGROUND_SERVICE, plus legacy READ/WRITE_EXTERNAL_STORAGE declarations. The app uses the SAF file picker for imported text and stores recordings under its app-private documents directory; it does not use shared-storage APIs.
+- The Android bootstrap script now adds manifest-merger removal directives for legacy `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE`. Camera-plugin documentation explicitly recommends removing READ_EXTERNAL_STORAGE when neither the app nor its dependencies need it. Existing Camera and RECORD_AUDIO runtime permissions are retained for the selected camera/voice features.
+- CI now runs `aapt dump permissions` against the built release APK, saves the merged permission report into the artifact, and fails if broad legacy shared-storage permissions remain. The Privacy Sandbox and advertising identifier permissions contributed by Google Mobile Ads are intentionally not silently stripped; they remain governed by the SDK and configured consent choices.
+- Parent commit for this hardening change: `93a4d46c4112143f7da975e44c483210ba1c2304`. CI for this follow-up patch is pending. Do not claim the storage permissions are removed until the next APK audit report confirms it.
+
+
+### 2026-12-04 — Simple Reading completion state correction
+
+- Final source review found that the banner-lifetime tightening had removed the `_running = false` state update from natural completion while correctly keeping the banner hidden. Restored the reading-complete state update without resetting `_hasStartedCurrentScript`; pause UI is now reset and the banner remains hidden until another script is loaded or the screen is exited.
+- This correction is included in the next exact-head CI/APK run. The prior CI run will be superseded by the latest commit.
