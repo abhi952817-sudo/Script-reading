@@ -79,13 +79,32 @@ class _LogoParticleFlightPainter extends CustomPainter {
     Color(0xFFE9F7FF),
   ];
 
-  static final _particles = List<_LogoParticle>.generate(54, (index) {
+  // A unit star is shared by every particle. Canvas transforms position and
+  // scale it, avoiding a new Path allocation on every animation frame.
+  static final Path _starPath = Path()
+    ..moveTo(0, -1.8)
+    ..lineTo(0.48, -0.48)
+    ..lineTo(1.8, 0)
+    ..lineTo(0.48, 0.48)
+    ..lineTo(0, 1.8)
+    ..lineTo(-0.48, 0.48)
+    ..lineTo(-1.8, 0)
+    ..lineTo(-0.48, -0.48)
+    ..close();
+
+  static final Paint _haloPaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.2;
+
+  static final _particles = List<_LogoParticle>.generate(36, (index) {
     final random = math.Random(417 + index * 37);
-    final angle = (index / 54) * math.pi * 2 +
+    final angle = (index / 36) * math.pi * 2 +
         (random.nextDouble() - 0.5) * 0.48;
     final burstRadius = 0.16 + random.nextDouble() * 0.38;
     final targetRadius = 0.12 + random.nextDouble() * 0.31;
-    final targetAngle = (index / 54) * math.pi * 2;
+    final targetAngle = (index / 36) * math.pi * 2;
+    final color = _palette[index % _palette.length];
+
     return _LogoParticle(
       burstX: math.cos(angle) * burstRadius,
       burstY: math.sin(angle) * burstRadius,
@@ -93,7 +112,9 @@ class _LogoParticleFlightPainter extends CustomPainter {
       targetY: math.sin(targetAngle) * targetRadius,
       size: 1.2 + random.nextDouble() * 2.2,
       phase: random.nextDouble() * 0.12,
-      color: _palette[index % _palette.length],
+      color: color,
+      glowPaint: Paint()..color = color.withValues(alpha: 0.18),
+      starPaint: Paint()..color = color,
     );
   });
 
@@ -123,38 +144,27 @@ class _LogoParticleFlightPainter extends CustomPainter {
       );
       final radius = particle.size * (0.72 + (0.28 * (1 - gather)));
 
-      final glow = Paint()
-        ..color = particle.color.withValues(alpha: alpha * 0.42)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.2);
-      canvas.drawCircle(point, radius * 2.1, glow);
+      // A translucent halo avoids per-particle blur filters, which are
+      // expensive on entry-level GPUs.
+      particle.glowPaint.color =
+          particle.color.withValues(alpha: alpha * 0.18);
+      canvas.drawCircle(point, radius * 1.65, particle.glowPaint);
 
-      final starPaint = Paint()
-        ..color = particle.color.withValues(alpha: alpha);
-      final star = Path()
-        ..moveTo(point.dx, point.dy - radius * 1.8)
-        ..lineTo(point.dx + radius * 0.48, point.dy - radius * 0.48)
-        ..lineTo(point.dx + radius * 1.8, point.dy)
-        ..lineTo(point.dx + radius * 0.48, point.dy + radius * 0.48)
-        ..lineTo(point.dx, point.dy + radius * 1.8)
-        ..lineTo(point.dx - radius * 0.48, point.dy + radius * 0.48)
-        ..lineTo(point.dx - radius * 1.8, point.dy)
-        ..lineTo(point.dx - radius * 0.48, point.dy - radius * 0.48)
-        ..close();
-      canvas.drawPath(star, starPaint);
+      particle.starPaint.color = particle.color.withValues(alpha: alpha);
+      canvas
+        ..save()
+        ..translate(point.dx, point.dy)
+        ..scale(radius)
+        ..drawPath(_starPath, particle.starPaint)
+        ..restore();
     }
 
     if (progress < 0.32 || progress > 0.92) return;
     final haloProgress = ((progress - 0.32) / 0.60).clamp(0.0, 1.0);
     final haloRadius = shortestSide * (0.25 + haloProgress * 0.12);
-    canvas.drawCircle(
-      center,
-      haloRadius,
-      Paint()
-        ..color = const Color(0xFFB8EFFF)
-            .withValues(alpha: 0.12 * (1 - haloProgress))
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
-    );
+    _haloPaint.color = const Color(0xFFB8EFFF)
+        .withValues(alpha: 0.12 * (1 - haloProgress));
+    canvas.drawCircle(center, haloRadius, _haloPaint);
   }
 
   @override
@@ -171,6 +181,8 @@ class _LogoParticle {
     required this.size,
     required this.phase,
     required this.color,
+    required this.glowPaint,
+    required this.starPaint,
   });
 
   final double burstX;
@@ -180,4 +192,6 @@ class _LogoParticle {
   final double size;
   final double phase;
   final Color color;
+  final Paint glowPaint;
+  final Paint starPaint;
 }
