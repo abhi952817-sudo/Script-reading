@@ -91,7 +91,9 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
     await _commitPendingScript();
     if (!mounted) return;
     final localeId = await _session.ensureSpeechLocaleResolved();
-    if (!mounted) return;
+    // Pause or disposal may happen while the on-device language model is
+    // resolving. Never start the mic from a stale start request.
+    if (!mounted || !_session.isListening) return;
     if (localeId == null) {
       _session.setStatusMessage(
         'The script language could not be identified confidently. Text formatting for speech was not started.',
