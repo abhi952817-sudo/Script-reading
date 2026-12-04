@@ -58,6 +58,12 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
   }
 
   Future<void> _pick() async {
+    if (_session.isListening) {
+      _session.setStatusMessage(
+        'Pause Voice Matching before loading a different script.',
+      );
+      return;
+    }
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ScriptLoaderService.supportedTextExtensions,
@@ -76,6 +82,12 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
   }
 
   Future<void> _formatScriptForSpeaking() async {
+    if (_session.isListening) {
+      _session.setStatusMessage(
+        'Pause Voice Matching before changing the script text.',
+      );
+      return;
+    }
     await _commitPendingScript();
     if (!mounted) return;
     final localeId = await _session.ensureSpeechLocaleResolved();
@@ -287,6 +299,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
                     children: [
                       TextField(
                         controller: _editor,
+                        readOnly: _session.isListening,
                         minLines: 2,
                         maxLines: 3,
                         decoration: const InputDecoration(
@@ -313,7 +326,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
                       Row(
                         children: [
                           OutlinedButton.icon(
-                            onPressed: _pick,
+                            onPressed: _session.isListening ? null : _pick,
                             icon: const Icon(Icons.file_open),
                             label: const Text('Open text'),
                           ),
@@ -334,7 +347,8 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton.icon(
-                          onPressed: _editor.text.trim().isEmpty
+                          onPressed: _session.isListening ||
+                                  _editor.text.trim().isEmpty
                               ? null
                               : _formatScriptForSpeaking,
                           icon: const Icon(Icons.auto_fix_high),
