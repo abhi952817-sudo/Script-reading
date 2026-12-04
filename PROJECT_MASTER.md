@@ -75,3 +75,5 @@ Last updated: 2026-12-03
 - Updated splash test checks that the particle-flight layer appears during the route transition and that Home/logo/three cards remain present afterward.
 - Exact-head CI, APK artifact verification, visual alignment, particle appearance/performance and physical POCO M6 5G QA are pending. The effect is a particle approximation around the logo, not pixel-by-pixel extraction from the artwork; inspect the rendered result before calling the visual polish complete.
 - Prior exact-head CI for parent commit `c6dd501` passed all steps including analysis, unit tests, ARM64 release APK build and artifact upload (run 47302590405). This does not validate the new particle transition.
+
+- Follow-up compile-safety fix: particle animation curve inputs and clamped alpha values are explicitly converted to `double` in commit `0ce6b46`; CI for this exact head is pending.
