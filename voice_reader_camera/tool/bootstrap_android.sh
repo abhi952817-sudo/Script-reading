@@ -91,38 +91,62 @@ gradle.projectsEvaluated {
 PY
 
 
-# Install a branded, dependency-free Android launcher icon (adaptive + legacy).
+# Install the selected Script Reader artwork as the Android launcher icon.
+# Use the same transparent WebP as Splash/Home; no extra package or runtime work.
 python3 - <<'PY'
 from pathlib import Path
+from shutil import copy2
+
+logo = Path("assets/images/script_reader_logo.webp")
+if not logo.is_file():
+    raise SystemExit("Required launcher artwork is missing: " + str(logo))
+
 res = Path("android/app/src/main/res")
-for folder in ("drawable", "mipmap-anydpi-v26", "mipmap-anydpi", "values"):
+for folder in ("drawable-nodpi", "drawable", "mipmap-anydpi-v26", "mipmap-anydpi", "values"):
     (res / folder).mkdir(parents=True, exist_ok=True)
 
-foreground = """<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M30,20 L68,20 Q74,20 74,26 L74,82 Q74,88 68,88 L30,88 Q24,88 24,82 L24,26 Q24,20 30,20 Z"/>
-    <path android:fillColor="#0F766E"
-        android:pathData="M34,32 L64,32 L64,36 L34,36 Z M34,43 L64,43 L64,47 L34,47 Z M34,54 L52,54 L52,58 L34,58 Z"/>
-    <path android:fillColor="#0F766E"
-        android:pathData="M78,38 C78,34 81,31 85,31 C89,31 92,34 92,38 L92,56 C92,63 87,68 80,69 L80,77 L74,77 L74,69 C67,68 62,63 62,56 L62,52 L68,52 L68,56 C68,61 72,65 78,65 C84,65 88,61 88,56 L88,38 C88,36 87,35 85,35 C83,35 82,36 82,38 L82,54 L78,54 Z"/>
-</vector>"""
-(res / "drawable/ic_launcher_foreground.xml").write_text(foreground)
+# Android 7+ supports WebP drawables. Keep the original transparent artwork.
+copy2(logo, res / "drawable-nodpi/script_reader_logo.webp")
+
+# Adaptive icon safe zone: inset the artwork so launchers can apply circle,
+# squircle and rounded-square masks without clipping the logo.
+(res / "drawable/ic_launcher_foreground.xml").write_text("""<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/script_reader_logo"
+    android:inset="18dp" />""")
+
 (res / "mipmap-anydpi-v26/ic_launcher.xml").write_text("""<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/ic_launcher_background"/>
-    <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
 </adaptive-icon>""")
-(res / "mipmap-anydpi/ic_launcher.xml").write_text(foreground)
+
+# Legacy launchers (Android 7.1 and below) use the same logo as a bitmap.
+(res / "mipmap-anydpi/ic_launcher.xml").write_text("""<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/script_reader_logo"
+    android:gravity="center" />""")
 
 colors = res / "values/colors.xml"
-existing = colors.read_text() if colors.exists() else "<resources>\n</resources>\n"
+existing = colors.read_text() if colors.exists() else "<resources>\\n</resources>\\n"
 if "ic_launcher_background" not in existing:
-    existing = existing.replace("</resources>", '    <color name="ic_launcher_background">#0B1820</color>\n</resources>')
+    existing = existing.replace(
+        "</resources>",
+        '    <color name="ic_launcher_background">#0B1820</color>\\n</resources>'
+    )
 colors.write_text(existing)
 
+# Remove Flutter's generated generic density PNGs so they cannot override the
+# branded anydpi resources on older Android versions.
+for folder in res.glob("mipmap-*"):
+    if folder.is_dir() and folder.name not in {"mipmap-anydpi", "mipmap-anydpi-v26"}:
+        for name in ("ic_launcher.png", "ic_launcher_round.png"):
+            candidate = folder / name
+            if candidate.exists():
+                candidate.unlink()
+
 manifest = Path("android/app/src/main/AndroidManifest.xml")
-xml = manifest.read_text().replace('android:label="voice_reader_camera"', 'android:label="Voice Reader"')
+xml = manifest.read_text()
+xml = xml.replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@mipmap/ic_launcher"\\n        android:roundIcon="@mipmap/ic_launcher"')
+xml = xml.replace('android:label="voice_reader_camera"', 'android:label="Voice Reader"')
+xml = xml.replace('android:label="Voice Reader Camera"', 'android:label="Voice Reader"')
 manifest.write_text(xml)
 PY
 
