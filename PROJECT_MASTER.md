@@ -86,3 +86,13 @@ Last updated: 2026-12-04
 - No extra Flutter package, runtime animation, camera processing, or permission was added. Splash/Home branding remains separate and unchanged; Camera Screen remains unchanged.
 - Code commit: `2765da944502ea23d5ab1da7cd773b2dc3763c56`.
 - Pending: exact-head CI (Android resource linking + release APK build), artifact check, and one complete user test on POCO M6 5G / Android 15 / HyperOS 2. Do not call the icon change complete on-device until the rebuilt APK is installed and checked.
+
+## 2026-12-04 — persistent bottom banner ad
+
+- Added Google Mobile Ads Flutter plugin `google_mobile_ads: ^9.2.0` and initialized the SDK on Android only.
+- Added a fixed bottom anchored adaptive banner in the root `MaterialApp.builder`, so it remains in the same bottom slot while navigating between Home, Reading, Camera and Saved Library routes. The banner uses SafeArea and reserves its height only after a successful load; failed/no-fill requests leave no blank strip and are disposed cleanly.
+- Uses Google's official Android test App ID `ca-app-pub-3940256099942544~3347511713` and test banner unit `ca-app-pub-3940256099942544/9214589741` only. These are test IDs, not production monetization IDs. Replace them with the user's own AdMob Android App ID and banner Ad Unit ID before publishing.
+- Android metadata is injected by `tool/bootstrap_android.sh` because the Android project is regenerated during CI. No camera permission, background polling, interstitial, or rewarded ads added. iOS ads are intentionally not configured.
+- Adaptive banner API follows current Google Flutter documentation; automatic refresh frequency is configured in AdMob, and refresh only happens while the banner is visible.
+- Relevant commits: dependency `e510932`, root placement `e2dd68c`, banner widget `fb04b62`, Android test App ID metadata `94ccb0c`, launcher-script newline correction `243ef8c`, Android-only initialization guard `b318e37`.
+- Pending verification: exact-head GitHub Actions analyze/tests/ARM64 release APK; inspect Android resource manifest output; install and confirm banner remains below screens without obscuring Camera controls. Production activation also needs the user's AdMob App ID + Banner Ad Unit ID, plus Play Console ads/privacy declarations.
