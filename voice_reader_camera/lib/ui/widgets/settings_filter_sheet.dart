@@ -335,6 +335,13 @@ class SettingsFilterSheet extends StatelessWidget {
                     if (value != null) onChanged(settings.copyWith(localeId: value));
                   },
                 ),
+                const Padding(
+                  padding: EdgeInsets.only(top: 4),
+                  child: Text(
+                    'Auto selects from the script writing system. Manual choices require that language to be supported by the phone speech service.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   secondary: const Icon(Icons.cloud_outlined),
