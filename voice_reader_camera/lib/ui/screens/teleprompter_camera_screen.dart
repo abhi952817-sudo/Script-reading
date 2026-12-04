@@ -19,7 +19,6 @@ import '../../services/dual_camera_capability_service.dart';
 import '../../services/recording_file_store.dart';
 import '../../services/video_filter_export_service.dart';
 import '../../services/speech_controller_service.dart';
-import '../../utils/speech_locale_resolver.dart';
 import '../../services/script_loader_service.dart';
 import '../widgets/camera_background_view.dart';
 import '../widgets/scrolling_script_view.dart';
@@ -304,13 +303,19 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       _sessionController.setStatusMessage('Paste or load a script first.');
       return;
     }
+    await _sessionController.loadScriptFromText(_pasteController.text);
+    final localeId = await _sessionController.ensureSpeechLocaleResolved();
+    if (!mounted) return;
+    if (localeId == null) {
+      _sessionController.setStatusMessage(
+        'The script language could not be identified confidently. Text formatting for speech was not started.',
+      );
+      return;
+    }
     final formatted = await ScriptFormatDialog.show(
       context,
       sourceText: _pasteController.text,
-      localeId: SpeechLocaleResolver.preferredLocaleForText(
-        selectedLocaleId: _sessionController.settings.localeId,
-        scriptText: _pasteController.text,
-      ),
+      localeId: localeId,
     );
     if (formatted == null || !mounted) return;
     _pasteController.text = formatted;
@@ -321,11 +326,17 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<bool> _startSpeechListening() async {
+    final localeId = await _sessionController.ensureSpeechLocaleResolved();
+    if (!mounted) return false;
+    if (localeId == null) {
+      _sessionController.setListeningState(
+        false,
+        status: 'Voice Matching paused: the script language was not identified confidently.',
+      );
+      return false;
+    }
     return _speechService.startListening(
-      localeId: SpeechLocaleResolver.preferredLocaleForText(
-        selectedLocaleId: _sessionController.settings.localeId,
-        scriptText: _sessionController.lastScriptText,
-      ),
+      localeId: localeId,
       allowNetworkRecognition:
           _sessionController.settings.allowNetworkRecognition,
       onResult: (text, isFinal) {
@@ -853,12 +864,22 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     final settings = _sessionController.settings;
     final strictMode =
         settings.matchedRecordingMode == MatchedRecordingMode.strictMatchedClips;
+    String? strictSpeechLocaleId;
     if (strictMode) {
       await _sessionController.loadScriptFromText(_pasteController.text);
       if (!mounted) return;
       if (_sessionController.tokens.isEmpty) {
         _sessionController.setStatusMessage(
           'Load a non-empty script before starting Strict Live Matched Clips.',
+        );
+        return;
+      }
+      strictSpeechLocaleId =
+          await _sessionController.ensureSpeechLocaleResolved();
+      if (!mounted) return;
+      if (strictSpeechLocaleId == null) {
+        _sessionController.setStatusMessage(
+          'Strict Live Matched Clips was not started because the script language could not be identified confidently.',
         );
         return;
       }
@@ -950,10 +971,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       );
       await _liveMatchedRecordingService.start(
         scriptTokens: _sessionController.tokens,
-        localeId: SpeechLocaleResolver.preferredLocaleForText(
-          selectedLocaleId: settings.localeId,
-          scriptText: _sessionController.lastScriptText,
-        ),
+        localeId: strictSpeechLocaleId!,
         audioPath: audioPath,
         estimatedVideoStartElapsedRealtimeNanos:
             capabilities.videoStartElapsedRealtimeNanos,
