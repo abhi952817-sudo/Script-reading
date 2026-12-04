@@ -269,6 +269,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
 
   Future<void> _pickTxtFile() async {
+    if (_sessionController.isListening) {
+      _sessionController.setStatusMessage(
+        'Pause Voice Matching before loading a different script.',
+      );
+      return;
+    }
     if (_sessionController.isRecording || _isFinalizingRecording) {
       _sessionController.setStatusMessage(
         'Stop recording and finish saving the matched clips before loading another script.',
@@ -292,10 +298,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _formatCurrentScriptForSpeaking() async {
-    if (_sessionController.isRecording || _isStartingRecording ||
-        _isFinalizingRecording) {
+    if (_sessionController.isListening || _sessionController.isRecording ||
+        _isStartingRecording || _isFinalizingRecording) {
       _sessionController.setStatusMessage(
-        'Stop recording before changing the script text.',
+        'Pause Voice Matching and stop recording before changing the script text.',
       );
       return;
     }
@@ -874,6 +880,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     final strictMode =
         settings.matchedRecordingMode == MatchedRecordingMode.strictMatchedClips;
     String? strictSpeechLocaleId;
+    if (strictMode && _sessionController.isListening) {
+      _sessionController.setListeningState(
+        false,
+        status: 'Strict mode uses one native microphone source for recording and matching.',
+      );
+      await _speechService.stopListening();
+    }
     if (strictMode) {
       await _sessionController.loadScriptFromText(_pasteController.text);
       if (!mounted) return;
@@ -897,13 +910,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         _pasteController.text != _sessionController.lastScriptText) {
       await _sessionController.loadScriptFromText(_pasteController.text);
       if (!mounted) return;
-    }
-    if (strictMode && _sessionController.isListening) {
-      _sessionController.setListeningState(
-        false,
-        status: 'Strict mode uses one native microphone source for recording and matching.',
-      );
-      await _speechService.stopListening();
     }
     if (!await _requestCameraPermission() ||
         !mounted || !_foregroundState.isForeground) return;
@@ -2199,7 +2205,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         Expanded(
                           child: TextField(
                             controller: _pasteController,
-                            readOnly: _sessionController.isRecording ||
+                            readOnly: _sessionController.isListening ||
+                                _sessionController.isRecording ||
                                 _isStartingRecording ||
                                 _isFinalizingRecording,
                             style: const TextStyle(color: Colors.white),
