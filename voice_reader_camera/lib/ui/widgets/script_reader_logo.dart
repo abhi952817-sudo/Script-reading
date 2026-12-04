@@ -102,7 +102,7 @@ class _LogoParticleFlightPainter extends CustomPainter {
         (random.nextDouble() - 0.5) * 0.48;
     final burstRadius = 0.16 + random.nextDouble() * 0.38;
     final targetRadius = 0.12 + random.nextDouble() * 0.31;
-    final targetAngle = (index / 54) * math.pi * 2;
+    final targetAngle = (index / 36) * math.pi * 2;
     final color = _palette[index % _palette.length];
 
     return _LogoParticle(
