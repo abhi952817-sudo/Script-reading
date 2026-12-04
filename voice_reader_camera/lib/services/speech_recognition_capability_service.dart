@@ -85,9 +85,6 @@ class SpeechRecognitionCapabilities {
   /// provide the newer per-language preflight API; unsupported locales still
   /// fail closed at recognition time without switching to a network service.
   String? offlineBlockReason(String localeId) {
-    if (!defaultRecognizerAvailable) {
-      return 'No Android speech-recognition service is available on this device.';
-    }
     if (apiLevel < 31) {
       return 'This Android version cannot verify a dedicated on-device speech recognizer. Network recognition remains disabled. Use Simple Reading or explicitly allow network recognition.';
     }
