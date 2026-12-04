@@ -5,6 +5,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../services/app_ads_service.dart';
+import '../route_observer.dart';
 
 /// Mount only on screens where the approved placement allows a banner.
 class ConsentedBannerAd extends StatefulWidget {
@@ -14,12 +15,14 @@ class ConsentedBannerAd extends StatefulWidget {
   State<ConsentedBannerAd> createState() => _ConsentedBannerAdState();
 }
 
-class _ConsentedBannerAdState extends State<ConsentedBannerAd> {
+class _ConsentedBannerAdState extends State<ConsentedBannerAd> with RouteAware {
   final AppAdsService _ads = AppAdsService.instance;
   BannerAd? _banner;
   bool _loaded = false;
   int? _requestedWidth;
   int _requestToken = 0;
+  PageRoute<dynamic>? _route;
+  bool _routeVisible = false;
 
   @override
   void initState() {
@@ -30,7 +33,38 @@ class _ConsentedBannerAdState extends State<ConsentedBannerAd> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route is PageRoute<dynamic> && route != _route) {
+      if (_route != null) appRouteObserver.unsubscribe(this);
+      _route = route;
+      appRouteObserver.subscribe(this, route);
+    }
     _maybeLoad();
+  }
+
+  @override
+  void didPush() {
+    _routeVisible = true;
+    _maybeLoad();
+  }
+
+  @override
+  void didPopNext() {
+    _routeVisible = true;
+    _maybeLoad();
+  }
+
+  @override
+  void didPushNext() {
+    _routeVisible = false;
+    _disposeBanner();
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void didPop() {
+    _routeVisible = false;
+    _disposeBanner();
   }
 
   void _onAdsStateChanged() {
@@ -44,7 +78,8 @@ class _ConsentedBannerAdState extends State<ConsentedBannerAd> {
   }
 
   void _maybeLoad() {
-    if (!_ads.canRequestAds ||
+    if (!_routeVisible ||
+        !_ads.canRequestAds ||
         defaultTargetPlatform != TargetPlatform.android) {
       return;
     }
@@ -114,11 +149,13 @@ class _ConsentedBannerAdState extends State<ConsentedBannerAd> {
     final banner = _banner;
     _banner = null;
     _loaded = false;
+    _requestedWidth = null;
     if (banner != null) unawaited(banner.dispose());
   }
 
   @override
   void dispose() {
+    if (_route != null) appRouteObserver.unsubscribe(this);
     _ads.removeListener(_onAdsStateChanged);
     _disposeBanner();
     super.dispose();
@@ -126,7 +163,8 @@ class _ConsentedBannerAdState extends State<ConsentedBannerAd> {
 
   @override
   Widget build(BuildContext context) {
-    if (defaultTargetPlatform != TargetPlatform.android ||
+    if (!_routeVisible ||
+        defaultTargetPlatform != TargetPlatform.android ||
         !_ads.canRequestAds ||
         !_loaded ||
         _banner == null) {

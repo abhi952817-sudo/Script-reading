@@ -135,7 +135,7 @@ class AppAdsService extends ChangeNotifier {
     }
 
     try {
-      await completed.future.timeout(const Duration(seconds: 20));
+      await completed.future.timeout(const Duration(seconds: 12));
     } on TimeoutException {
       // Fail closed if UMP cannot reply; a late valid callback can still
       // refresh consent and enable ads without blocking app navigation.

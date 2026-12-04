@@ -139,3 +139,12 @@ Last updated: 2026-12-04
 - Exact-head CI run `47325685607` on initial ad commit `998947c19ee0247300e6e553c14a3a7b1c00e52b`: Android bootstrap and `flutter pub get` passed; `flutter analyze` failed on one error, `const_with_non_const` at `ConsentRequestParameters()`. Unit tests and APK build were skipped by the workflow.
 - Corrected the non-const constructor call. Added a 20-second fail-closed UMP response timeout so a network/UMP stall cannot hold the app at startup indefinitely; a late valid UMP callback can still enable ads. Splash now catches startup-ad errors and continues to Home.
 - Re-run CI on the correction commit before treating analysis, tests or APK build as passed.
+
+
+### Follow-up CI result and reliability corrections
+
+- Exact-head CI run `47326049478` on `251db754abe2bb257d0e947112967d4aa983cd19`: Android bootstrap, dependency install and `flutter analyze` passed. The unit-test step failed in the existing Splash particle-transition widget test because its fixed-time assertion did not find the Hero flight key at the expected frame; APK build was skipped.
+- The failure points to the splash route transition being delayed by awaiting the SharedPreferences launch counter. The counter is now persisted asynchronously so it cannot hold the Hero route transition. App Open is still awaited only when already loaded and eligible.
+- Added a shared Flutter `RouteObserver` so an underlying banner is disposed as soon as another route covers it and is reloaded only when its own route becomes visible again. This prevents Home/Reading/Library banners from staying active beneath Camera, Voice or Playback screens.
+- Reduced the fail-closed UMP timeout from 20 seconds to 12 seconds to limit startup delay when UMP/network is unavailable. Ads remain disabled unless UMP explicitly allows requests.
+- Re-run analysis, tests and ARM64 build on this correction before treating the feature as build-ready.
