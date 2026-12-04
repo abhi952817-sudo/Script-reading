@@ -2061,7 +2061,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     child: Center(
                       child: AspectRatio(
                         aspectRatio: _dualCameraPreview!.width / _dualCameraPreview!.height,
-                        child: Texture(textureId: _dualCameraPreview!.textureId),
+                        child: CameraBackgroundView.applyFilter(
+                          Texture(textureId: _dualCameraPreview!.textureId),
+                          _sessionController.settings.filterPreset,
+                        ),
                       ),
                     ),
                   ),
@@ -2096,7 +2099,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                               child: Stack(
                                 fit: StackFit.expand,
                                 children: [
-                                  Texture(textureId: _liveCamera2Capabilities!.textureId),
+                                  CameraBackgroundView.applyFilter(
+                                    Texture(textureId: _liveCamera2Capabilities!.textureId),
+                                    _sessionController.settings.filterPreset,
+                                  ),
                                   if (_focusIndicator != null)
                                     Align(
                                       alignment: Alignment(
