@@ -13,7 +13,7 @@ void main() {
     messenger.setMockMethodCallHandler(channel, null);
   });
 
-  test('does not invoke native processing for Original', () async {
+  test('does not invoke native processing for Original source output', () async {
     var called = false;
     messenger.setMockMethodCallHandler(channel, (call) async {
       called = true;
@@ -29,7 +29,7 @@ void main() {
     expect(called, isFalse);
   });
 
-  test('sends selected preset and file paths to Android exporter', () async {
+  test('sends preset, source ratio and crop mode to Android capture-profile exporter', () async {
     MethodCall? received;
     messenger.setMockMethodCallHandler(channel, (call) async {
       received = call;
@@ -43,11 +43,13 @@ void main() {
     );
 
     expect(output, '/private/filtered.mp4');
-    expect(received?.method, 'applyFilter');
+    expect(received?.method, 'applyCaptureProfile');
     expect(received?.arguments, {
       'inputPath': '/private/recording.mp4',
       'outputPath': '/private/filtered.mp4',
       'preset': 'warm',
+      'aspectRatio': null,
+      'cropMode': 'fit',
     });
   });
 
