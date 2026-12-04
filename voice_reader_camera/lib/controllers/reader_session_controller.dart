@@ -205,9 +205,10 @@ class ReaderSessionController extends ChangeNotifier {
       return;
     }
     if (_disposed) return;
-    final normalizedContent = content.startsWith('\\uFEFF')
-        ? content.substring(1)
-        : content;
+    final normalizedContent =
+        content.startsWith(String.fromCharCode(0xFEFF))
+            ? content.substring(1)
+            : content;
     _lastScriptText = normalizedContent;
     _tokens = _scriptLoader.parseFromString(normalizedContent);
     _currentIndex = 0;
