@@ -57,6 +57,8 @@ class MatchedRecordingProcessorService {
     required int postRollMs,
     required bool retainOriginalRecording,
     required CameraFilterPreset filterPreset,
+    CameraAspectRatio aspectRatio = CameraAspectRatio.source,
+    CameraCropMode cropMode = CameraCropMode.fit,
   }) async {
     if (scriptText.trim().isEmpty) {
       throw ArgumentError('Load a script before using Strict Matched Clips.');
@@ -151,11 +153,13 @@ class MatchedRecordingProcessorService {
 
     final exported = await _channel.invokeMapMethod<String, dynamic>(
       'exportMatchedClips',
-      <String, Object>{
+      <String, Object?>{
         'inputPath': inputPath,
         'windows': windows,
         'filterPreset': filterPreset.name,
         'retainOriginalRecording': retainOriginalRecording,
+        'aspectRatio': aspectRatio.ratio,
+        'cropMode': cropMode.name,
       },
     );
     if (exported == null || exported['status'] != 'success') {
@@ -288,6 +292,8 @@ class MatchedRecordingProcessorService {
     required int postRollMs,
     required bool retainOriginalRecording,
     required CameraFilterPreset filterPreset,
+    CameraAspectRatio aspectRatio = CameraAspectRatio.source,
+    CameraCropMode cropMode = CameraCropMode.fit,
   }) async {
     if (videoSegments.isEmpty) {
       throw StateError('The rolling camera buffer returned no video segments.');
@@ -413,11 +419,13 @@ class MatchedRecordingProcessorService {
 
     final exported = await _channel.invokeMapMethod<String, dynamic>(
       'exportMatchedClips',
-      <String, Object>{
+      <String, Object?>{
         'inputPath': combinedPath,
         'windows': windows,
         'filterPreset': filterPreset.name,
         'retainOriginalRecording': retainOriginalRecording,
+        'aspectRatio': aspectRatio.ratio,
+        'cropMode': cropMode.name,
       },
     );
     if (exported == null || exported['status'] != 'success') {
