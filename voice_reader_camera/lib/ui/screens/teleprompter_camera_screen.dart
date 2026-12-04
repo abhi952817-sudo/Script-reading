@@ -84,6 +84,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   bool _microphonePermissionDenied = false;
   bool _microphonePermissionNeedsSettings = false;
   bool _microphonePermissionWasRequested = false;
+  final Stopwatch _recordingDurationStopwatch = Stopwatch();
+  Timer? _recordingDurationTimer;
 
   @override
   void initState() {
@@ -526,6 +528,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   Future<void> _stopAndFinalizeRecording({required bool backgrounded}) async {
     if (_isFinalizingRecording) return;
     _isFinalizingRecording = true;
+    _clearRecordingDurationLimit();
     if (mounted) setState(() {});
 
     try {
@@ -573,6 +576,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               segmentPaths: List<String>.unmodifiable(_cameraXSegmentPaths),
               segmentDirectoryPath: directory,
               filterPreset: settings.filterPreset,
+              aspectRatio: settings.cameraAspectRatio,
+              cropMode: settings.cameraCropMode,
             );
             _cameraXSegmentPaths.clear();
             _cameraXSegmentDirectory = null;
@@ -594,6 +599,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           try {
             final savedPath = await _cameraService.stopVideoRecording(
               filterPreset: settings.filterPreset,
+              aspectRatio: settings.cameraAspectRatio,
+              cropMode: settings.cameraCropMode,
             );
             _sessionController.setRecordingState(
               false,
@@ -755,6 +762,38 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
 
+  void _beginRecordingDurationLimit() {
+    _recordingDurationTimer?.cancel();
+    _recordingDurationStopwatch..reset()..start();
+    final limitMinutes = _sessionController.settings.maximumRecordingDurationMinutes;
+    if (limitMinutes <= 0) return;
+    _recordingDurationTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted || !_sessionController.isRecording) {
+        timer.cancel();
+        return;
+      }
+      if (_recordingDurationStopwatch.elapsed >= Duration(minutes: limitMinutes)) {
+        timer.cancel();
+        _sessionController.setStatusMessage('The configured $limitMinutes-minute recording limit was reached. Saving the recording…');
+        unawaited(_stopAndFinalizeRecording(backgrounded: false));
+      }
+    });
+  }
+
+  void _setRecordingDurationPaused(bool paused) {
+    if (paused) {
+      _recordingDurationStopwatch.stop();
+    } else if (_sessionController.isRecording) {
+      _recordingDurationStopwatch.start();
+    }
+  }
+
+  void _clearRecordingDurationLimit() {
+    _recordingDurationTimer?.cancel();
+    _recordingDurationTimer = null;
+    _recordingDurationStopwatch..stop()..reset();
+  }
+
   Future<void> _toggleRecord() async {
     if (_isCameraSwitching) {
       _sessionController.setStatusMessage('Wait for the camera switch to finish before stopping or restarting recording.');
@@ -842,6 +881,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         await _cameraService.startVideoRecording();
         if (_cameraService.isRecordingVideo) {
           _sessionController.setRecordingState(true, status: 'Recording video + audio…');
+          _beginRecordingDurationLimit();
         }
       } catch (error) {
         _sessionController.setStatusMessage('Could not start recording: ' + error.toString());
@@ -967,6 +1007,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         true,
         status: 'Strict Live Matched Clips: native Camera2 is recording short disk-backed video segments. Exact complete lines are matched live and accepted windows are pinned.',
       );
+      _beginRecordingDurationLimit();
       if (_liveCamera2Service.storageCritical && !_isFinalizingRecording) {
         unawaited(_stopAndFinalizeRecording(backgrounded: false));
       }
@@ -1088,9 +1129,17 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         },
       );
 
+      final settings = _sessionController.settings;
       final preview = await _dualCameraService.startRecording(
         outputPath: outputPath,
-        layout: DualCameraLayout.split,
+        layout: settings.dualCameraLayout == DualCameraLayoutPreference.pictureInPicture
+            ? DualCameraLayout.pictureInPicture
+            : DualCameraLayout.split,
+        aspectRatio: settings.cameraAspectRatio.ratio ?? (16 / 9),
+        cropMode: settings.cameraCropMode.name,
+        pipScale: settings.pipScale,
+        pipHorizontalPosition: settings.pipHorizontalPosition,
+        pipVerticalPosition: settings.pipVerticalPosition,
       );
       if (!mounted || !_foregroundState.isForeground) {
         await _dualCameraService.stopRecording();
@@ -1104,6 +1153,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         true,
         status: 'Dual Camera recording: front + rear cameras are composed into one video with synchronized microphone audio.',
       );
+      _beginRecordingDurationLimit();
     } catch (error) {
       await _dualCameraService.close();
       await _dualCameraEventSubscription?.cancel();
@@ -1148,6 +1198,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
             true,
             status: 'Normal Video is recording. Dual Camera was unavailable; single-camera fallback is active.$recoveryNote',
           );
+          _beginRecordingDurationLimit();
         }
       } catch (fallbackError) {
         _sessionController.setRecordingState(
@@ -1169,6 +1220,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         }
         if (!mounted) return;
         setState(() => _dualCameraPaused = _dualCameraService.isPaused);
+        _setRecordingDurationPaused(_dualCameraService.isPaused);
         _sessionController.setStatusMessage(
           _dualCameraService.isPaused
               ? 'Dual Camera paused. Both video streams and microphone capture are paused.'
@@ -1185,6 +1237,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       }
       if (!mounted) return;
       setState(() {});
+      _setRecordingDurationPaused(_cameraService.isRecordingPaused);
       _sessionController.setStatusMessage(
         _cameraService.isRecordingPaused
             ? 'Recording paused. Press Resume to continue the same video.'
@@ -1217,6 +1270,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         status: 'Dual Camera could not finalize a verified MP4: $error. Any source file remains in the private recovery folder ${outputPath ?? ""}.',
       );
     } finally {
+      _clearRecordingDurationLimit();
       _dualCameraPreview = null;
       _dualCameraPaused = false;
       _dualCameraOutputPath = null;
@@ -1334,6 +1388,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
   Future<void> _focusCameraAt(Offset normalizedPoint) async {
     _focusIndicatorTimer?.cancel();
+    _clearRecordingDurationLimit();
     if (mounted) {
       setState(() => _focusIndicator = normalizedPoint);
     }
@@ -1767,7 +1822,14 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                 previous.preRollSeconds != updated.preRollSeconds ||
                 previous.postRollSeconds != updated.postRollSeconds ||
                 previous.retainOriginalRecording != updated.retainOriginalRecording ||
-                previous.filterPreset != updated.filterPreset;
+                previous.filterPreset != updated.filterPreset ||
+                previous.cameraAspectRatio != updated.cameraAspectRatio ||
+                previous.cameraCropMode != updated.cameraCropMode ||
+                previous.dualCameraLayout != updated.dualCameraLayout ||
+                previous.pipScale != updated.pipScale ||
+                previous.pipHorizontalPosition != updated.pipHorizontalPosition ||
+                previous.pipVerticalPosition != updated.pipVerticalPosition ||
+                previous.maximumRecordingDurationMinutes != updated.maximumRecordingDurationMinutes;
             final recognitionConfigurationChanged = previous.localeId != updated.localeId;
             if (recordingActive &&
                 (lensChanged || recordingConfigurationChanged || recognitionConfigurationChanged)) {

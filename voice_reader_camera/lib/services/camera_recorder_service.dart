@@ -566,12 +566,20 @@ class CameraRecorderService {
 
   Future<String?> stopVideoRecording({
     CameraFilterPreset filterPreset = CameraFilterPreset.none,
+    CameraAspectRatio aspectRatio = CameraAspectRatio.source,
+    CameraCropMode cropMode = CameraCropMode.fit,
   }) {
-    return _serialize(() => _stopVideoRecording(filterPreset: filterPreset));
+    return _serialize(() => _stopVideoRecording(
+      filterPreset: filterPreset,
+      aspectRatio: aspectRatio,
+      cropMode: cropMode,
+    ));
   }
 
   Future<String?> _stopVideoRecording({
     required CameraFilterPreset filterPreset,
+    CameraAspectRatio aspectRatio = CameraAspectRatio.source,
+    CameraCropMode cropMode = CameraCropMode.fit,
   }) async {
     lastFilterWarning = null;
     final ctrl = _controller;
@@ -594,7 +602,7 @@ class CameraRecorderService {
     // The library only lists files from this app-private documents directory.
     final savedFile = await _recordingFileStore.persistRecording(File(video.path));
     final destination = savedFile.path;
-    if (filterPreset == CameraFilterPreset.none) return destination;
+    if (filterPreset == CameraFilterPreset.none && aspectRatio == CameraAspectRatio.source) return destination;
 
     // Keep in-progress exports outside the library's top-level scan so a
     // process interruption cannot make an incomplete MP4 look like a saved video.
@@ -604,10 +612,12 @@ class CameraRecorderService {
         '${processingDirectory.path}/${savedFile.uri.pathSegments.last}.filtered.mp4';
     final backupPath = '$destination.original.tmp';
     try {
-      await _videoFilterExportService.applyFilter(
+      await _videoFilterExportService.applyCaptureProfile(
         inputPath: savedFile.path,
         outputPath: filteredPath,
         preset: filterPreset,
+        aspectRatio: aspectRatio,
+        cropMode: cropMode,
       );
       final filteredFile = File(filteredPath);
       if (!await filteredFile.exists() || await filteredFile.length() == 0) {
@@ -630,7 +640,7 @@ class CameraRecorderService {
       return destination;
     } catch (error) {
       lastFilterWarning =
-          'Filter export failed; the original recording was saved instead: $error';
+          'Video crop/filter export failed; the original recording was saved instead: $error';
       final backup = File(backupPath);
       var fallbackPath = savedFile.path;
       if (!await File(destination).exists() && await backup.exists()) {

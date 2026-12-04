@@ -197,6 +197,8 @@ class MatchedRecordingProcessorService {
     required List<String> segmentPaths,
     required String segmentDirectoryPath,
     required CameraFilterPreset filterPreset,
+    CameraAspectRatio aspectRatio = CameraAspectRatio.source,
+    CameraCropMode cropMode = CameraCropMode.fit,
   }) async {
     if (segmentPaths.isEmpty) {
       throw ArgumentError('At least one completed camera segment is required.');
@@ -232,15 +234,18 @@ class MatchedRecordingProcessorService {
       throw StateError('Media3 reported completion without a usable merged recording.');
     }
 
-    if (filterPreset != CameraFilterPreset.none) {
+    if (filterPreset != CameraFilterPreset.none ||
+        aspectRatio != CameraAspectRatio.source) {
       final filteredPath = await _recordingFileStore.createProcessingFilePath(
-        prefix: 'camera_switch_filtered',
+        prefix: 'camera_switch_profiled',
         extension: 'mp4',
       );
-      await _videoFilterExportService.applyFilter(
+      await _videoFilterExportService.applyCaptureProfile(
         inputPath: output.path,
         outputPath: filteredPath,
         preset: filterPreset,
+        aspectRatio: aspectRatio,
+        cropMode: cropMode,
       );
       final filtered = File(filteredPath);
       if (!await filtered.exists() || await filtered.length() <= 0) {

@@ -23,6 +23,25 @@ enum CameraFrameRate {
 /// CameraX stabilization levels, filtered by the active camera's capabilities.
 enum CameraStabilizationMode { off, level1, level2, level3 }
 
+/// Final encoded video shape. Source keeps the camera's natural recording ratio.
+enum CameraAspectRatio {
+  source,
+  landscape16x9,
+  portrait9x16,
+  square1x1;
+
+  double? get ratio => switch (this) {
+    CameraAspectRatio.source => null,
+    CameraAspectRatio.landscape16x9 => 16 / 9,
+    CameraAspectRatio.portrait9x16 => 9 / 16,
+    CameraAspectRatio.square1x1 => 1,
+  };
+}
+
+enum CameraCropMode { fit, fill }
+
+enum DualCameraLayoutPreference { split, pictureInPicture }
+
 /// Legacy presets retained to migrate older saved reader preferences.
 enum ReaderFontWeight { light, normal, medium, bold }
 
@@ -97,6 +116,11 @@ class ReaderSettings {
   final CameraVideoQuality videoQuality;
   final CameraFrameRate frameRate;
   final CameraStabilizationMode stabilizationMode;
+  final CameraAspectRatio cameraAspectRatio;
+  final CameraCropMode cameraCropMode;
+  final DualCameraLayoutPreference dualCameraLayout;
+  final double pipScale, pipHorizontalPosition, pipVerticalPosition;
+  final int maximumRecordingDurationMinutes;
 
   const ReaderSettings({
     this.fontSize = 24.0,
@@ -125,6 +149,13 @@ class ReaderSettings {
     this.videoQuality = CameraVideoQuality.p720,
     this.frameRate = CameraFrameRate.auto,
     this.stabilizationMode = CameraStabilizationMode.off,
+    this.cameraAspectRatio = CameraAspectRatio.source,
+    this.cameraCropMode = CameraCropMode.fit,
+    this.dualCameraLayout = DualCameraLayoutPreference.split,
+    this.pipScale = 0.34,
+    this.pipHorizontalPosition = 0.98,
+    this.pipVerticalPosition = 0.98,
+    this.maximumRecordingDurationMinutes = 0,
   });
 
   /// Apply a creator profile while preserving language, camera, recording and
@@ -196,6 +227,13 @@ class ReaderSettings {
       videoQuality: videoQuality,
       frameRate: frameRate,
       stabilizationMode: stabilizationMode,
+      cameraAspectRatio: cameraAspectRatio,
+      cameraCropMode: cameraCropMode,
+      dualCameraLayout: dualCameraLayout,
+      pipScale: bounded(pipScale, 0.34, 0.18, 0.48),
+      pipHorizontalPosition: bounded(pipHorizontalPosition, 0.98, 0.02, 0.98),
+      pipVerticalPosition: bounded(pipVerticalPosition, 0.98, 0.02, 0.98),
+      maximumRecordingDurationMinutes: maximumRecordingDurationMinutes.clamp(0, 180),
     );
   }
 
@@ -226,6 +264,13 @@ class ReaderSettings {
     CameraVideoQuality? videoQuality,
     CameraFrameRate? frameRate,
     CameraStabilizationMode? stabilizationMode,
+    CameraAspectRatio? cameraAspectRatio,
+    CameraCropMode? cameraCropMode,
+    DualCameraLayoutPreference? dualCameraLayout,
+    double? pipScale,
+    double? pipHorizontalPosition,
+    double? pipVerticalPosition,
+    int? maximumRecordingDurationMinutes,
   }) => ReaderSettings(
     fontSize: fontSize ?? this.fontSize,
     lineHeight: lineHeight ?? this.lineHeight,
@@ -253,5 +298,12 @@ class ReaderSettings {
     videoQuality: videoQuality ?? this.videoQuality,
     frameRate: frameRate ?? this.frameRate,
     stabilizationMode: stabilizationMode ?? this.stabilizationMode,
+    cameraAspectRatio: cameraAspectRatio ?? this.cameraAspectRatio,
+    cameraCropMode: cameraCropMode ?? this.cameraCropMode,
+    dualCameraLayout: dualCameraLayout ?? this.dualCameraLayout,
+    pipScale: pipScale ?? this.pipScale,
+    pipHorizontalPosition: pipHorizontalPosition ?? this.pipHorizontalPosition,
+    pipVerticalPosition: pipVerticalPosition ?? this.pipVerticalPosition,
+    maximumRecordingDurationMinutes: maximumRecordingDurationMinutes ?? this.maximumRecordingDurationMinutes,
   );
 }

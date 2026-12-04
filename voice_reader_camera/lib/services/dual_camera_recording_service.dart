@@ -167,6 +167,11 @@ class DualCameraRecordingService {
   Future<DualCameraPreview> startRecording({
     required String outputPath,
     DualCameraLayout layout = DualCameraLayout.split,
+    double aspectRatio = 16 / 9,
+    String cropMode = 'fit',
+    double pipScale = 0.34,
+    double pipHorizontalPosition = 0.98,
+    double pipVerticalPosition = 0.98,
   }) async {
     if (_active) {
       throw StateError('A dual-camera recording is already active.');
@@ -181,6 +186,11 @@ class DualCameraRecordingService {
       <String, Object>{
         'outputPath': outputPath,
         'layout': layout.channelValue,
+        'aspectRatio': aspectRatio,
+        'cropMode': cropMode,
+        'pipScale': pipScale,
+        'pipX': pipHorizontalPosition,
+        'pipY': pipVerticalPosition,
       },
     );
     if (data == null) {

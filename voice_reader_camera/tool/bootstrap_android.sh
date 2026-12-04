@@ -676,12 +676,20 @@ if "ConcurrentDualCameraRecordingEngine(" not in content:
                 "startRecording" -> {
                     val outputPath = call.argument<String>("outputPath")
                     val layout = call.argument<String>("layout") ?: "split"
+                    val aspectRatio = call.argument<Double>("aspectRatio")?.toFloat() ?: (16f / 9f)
+                    val cropMode = call.argument<String>("cropMode") ?: "fit"
+                    val pipScale = call.argument<Double>("pipScale")?.toFloat() ?: 0.34f
+                    val pipX = call.argument<Double>("pipX")?.toFloat() ?: 0.98f
+                    val pipY = call.argument<Double>("pipY")?.toFloat() ?: 0.98f
                     if (outputPath.isNullOrBlank()) {
                         result.error("INVALID_ARGUMENT", "A private output path is required.", null)
                     } else if (engine == null) {
                         result.error("DUAL_CAMERA_UNAVAILABLE", "The dual-camera engine is not initialized.", null)
                     } else {
-                        engine.startRecording(outputPath, layout, result)
+                        engine.startRecording(
+                            outputPath, layout, aspectRatio, cropMode,
+                            pipScale, pipX, pipY, result
+                        )
                     }
                 }
                 "pauseRecording" -> {

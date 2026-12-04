@@ -107,6 +107,10 @@ class ConcurrentDualCameraRecordingEngine(
     private var outputWidth = DEFAULT_OUTPUT_WIDTH
     private var outputHeight = DEFAULT_OUTPUT_HEIGHT
     private var layout = LAYOUT_SPLIT
+    private var cropMode = CROP_FIT
+    private var pipScale = 0.34f
+    private var pipX = 0.98f
+    private var pipY = 0.98f
     private var frontCameraId: String? = null
     private var backCameraId: String? = null
     private var frontStreamSize: Size? = null
@@ -118,6 +122,11 @@ class ConcurrentDualCameraRecordingEngine(
     fun startRecording(
         outputPath: String,
         requestedLayout: String,
+        requestedAspectRatio: Float,
+        requestedCropMode: String,
+        requestedPipScale: Float,
+        requestedPipX: Float,
+        requestedPipY: Float,
         result: MethodChannel.Result,
     ) {
         if (active || startResult != null) {
@@ -142,6 +151,20 @@ class ConcurrentDualCameraRecordingEngine(
         }
         if (requestedLayout !in setOf(LAYOUT_SPLIT, LAYOUT_PIP)) {
             result.error("INVALID_DUAL_CAMERA_LAYOUT", "Layout must be 'split' or 'pip'.", null)
+            return
+        }
+        if (!requestedAspectRatio.isFinite() || requestedAspectRatio < 0.25f || requestedAspectRatio > 4f) {
+            result.error("INVALID_ASPECT_RATIO", "The requested dual-camera output ratio is invalid.", null)
+            return
+        }
+        if (requestedCropMode !in setOf(CROP_FIT, CROP_FILL)) {
+            result.error("INVALID_CROP_MODE", "Crop mode must be fit or fill.", null)
+            return
+        }
+        if (!requestedPipScale.isFinite() || requestedPipScale !in 0.18f..0.48f ||
+            !requestedPipX.isFinite() || requestedPipX !in 0.02f..0.98f ||
+            !requestedPipY.isFinite() || requestedPipY !in 0.02f..0.98f) {
+            result.error("INVALID_PIP_LAYOUT", "PiP size or position is outside its supported range.", null)
             return
         }
 
@@ -193,6 +216,22 @@ class ConcurrentDualCameraRecordingEngine(
         startResult = result
         outputFile = output
         layout = requestedLayout
+        cropMode = requestedCropMode
+        pipScale = requestedPipScale
+        pipX = requestedPipX
+        pipY = requestedPipY
+        val safeRatio = if (requestedAspectRatio <= 0f) (16f / 9f) else requestedAspectRatio
+        if (safeRatio > 1.001f) {
+            outputWidth = 1280
+            outputHeight = ((outputWidth / safeRatio).toInt() / 2) * 2
+        } else if (safeRatio < 0.999f) {
+            outputWidth = 720
+            outputHeight = ((outputWidth / safeRatio).toInt() / 2) * 2
+        } else {
+            outputWidth = 720
+            outputHeight = 720
+        }
+        outputHeight = outputHeight.coerceIn(270, 3840)
         active = true
         recording = true
         paused = false
@@ -256,6 +295,10 @@ class ConcurrentDualCameraRecordingEngine(
             outputWidth = outputWidth,
             outputHeight = outputHeight,
             layout = layout,
+            cropMode = cropMode,
+            pipScale = pipScale,
+            pipX = pipX,
+            pipY = pipY,
             onFrameRendered = {
                 frameCount.incrementAndGet()
                 worker?.post { completeStartAfterFirstFrame() }
@@ -1084,6 +1127,8 @@ class ConcurrentDualCameraRecordingEngine(
         private const val MIN_FREE_STORAGE_BYTES = 512L * 1024L * 1024L
         const val LAYOUT_SPLIT = "split"
         const val LAYOUT_PIP = "pip"
+        const val CROP_FIT = "fit"
+        const val CROP_FILL = "fill"
     }
 }
 
@@ -1100,6 +1145,10 @@ private class DualCameraGlCompositor(
     private val outputWidth: Int,
     private val outputHeight: Int,
     private val layout: String,
+    private val cropMode: String,
+    private val pipScale: Float,
+    private val pipX: Float,
+    private val pipY: Float,
     private val onFrameRendered: () -> Unit,
     private val onFatalError: (String) -> Unit,
 ) {
@@ -1376,24 +1425,30 @@ private class DualCameraGlCompositor(
         val backMatrix = FloatArray(16)
         frontTextureSource?.getTransformMatrix(frontMatrix)
         backTextureSource?.getTransformMatrix(backMatrix)
+        val fill = cropMode == ConcurrentDualCameraRecordingEngine.CROP_FILL
         if (layout == ConcurrentDualCameraRecordingEngine.LAYOUT_PIP) {
-            drawTexture(backTexture, backMatrix, backSize, mirror = false, 0, 0, w, h)
-            val insetWidth = (w * 0.34f).toInt().coerceAtLeast(1)
-            val insetHeight = (h * 0.34f).toInt().coerceAtLeast(1)
+            drawTexture(backTexture, backMatrix, backSize, mirror = false, 0, 0, w, h, fill)
+            val shortSide = min(w, h).toFloat()
+            val insetWidth = (shortSide * pipScale).toInt().coerceIn(1, w)
+            val frontAspect = frontSize.width.toFloat() / frontSize.height.toFloat()
+            val insetHeight = (insetWidth / frontAspect).toInt().coerceIn(1, h)
+            val left = ((w - insetWidth) * pipX).toInt().coerceIn(0, w - insetWidth)
+            val top = ((h - insetHeight) * pipY).toInt().coerceIn(0, h - insetHeight)
             drawTexture(
                 frontTexture,
                 frontMatrix,
                 frontSize,
                 mirror = true,
-                (w - insetWidth - w * 0.035f).toInt().coerceAtLeast(0),
-                (h - insetHeight - h * 0.035f).toInt().coerceAtLeast(0),
+                left,
+                h - top - insetHeight,
                 insetWidth,
                 insetHeight,
+                fill,
             )
         } else {
             val leftWidth = w / 2
-            drawTexture(backTexture, backMatrix, backSize, mirror = false, 0, 0, leftWidth, h)
-            drawTexture(frontTexture, frontMatrix, frontSize, mirror = true, leftWidth, 0, w - leftWidth, h)
+            drawTexture(backTexture, backMatrix, backSize, mirror = false, 0, 0, leftWidth, h, fill)
+            drawTexture(frontTexture, frontMatrix, frontSize, mirror = true, leftWidth, 0, w - leftWidth, h, fill)
         }
 
         if (presentationTimeNs != null &&
@@ -1415,8 +1470,10 @@ private class DualCameraGlCompositor(
         y: Int,
         width: Int,
         height: Int,
+        fill: Boolean,
     ) {
-        // Fit the complete camera frame inside its composition cell. The old
+        // Fit the complete camera frame inside its composition cell unless
+        // the user explicitly selects Fill, in which case crop to the cell.
         // center-crop path used the full sensor ratio against a narrow split
         // viewport, cutting off faces/objects near either edge. A centered
         // letterbox is preferable to cropping or distorting the source.
@@ -1426,12 +1483,19 @@ private class DualCameraGlCompositor(
         var fittedHeight = height
         val sourceAspect = sourceSize.width.toFloat() / sourceSize.height.toFloat()
         val targetAspect = width.toFloat() / height.toFloat()
-        if (sourceAspect > targetAspect) {
-            fittedHeight = (width / sourceAspect).toInt().coerceAtLeast(1)
-            fittedY += (height - fittedHeight) / 2
-        } else if (sourceAspect < targetAspect) {
-            fittedWidth = (height * sourceAspect).toInt().coerceAtLeast(1)
-            fittedX += (width - fittedWidth) / 2
+        var cropX = 1f
+        var cropY = 1f
+        if (fill) {
+            if (sourceAspect > targetAspect) cropX = targetAspect / sourceAspect
+            else if (sourceAspect < targetAspect) cropY = sourceAspect / targetAspect
+        } else {
+            if (sourceAspect > targetAspect) {
+                fittedHeight = (width / sourceAspect).toInt().coerceAtLeast(1)
+                fittedY += (height - fittedHeight) / 2
+            } else if (sourceAspect < targetAspect) {
+                fittedWidth = (height * sourceAspect).toInt().coerceAtLeast(1)
+                fittedX += (width - fittedWidth) / 2
+            }
         }
         android.opengl.GLES20.glViewport(fittedX, fittedY, fittedWidth, fittedHeight)
         android.opengl.GLES20.glUseProgram(program)
@@ -1443,7 +1507,7 @@ private class DualCameraGlCompositor(
         android.opengl.GLES20.glVertexAttribPointer(texCoordLocation, 2, android.opengl.GLES20.GL_FLOAT, false, 0, coordinateBuffer)
         android.opengl.GLES20.glUniformMatrix4fv(matrixLocation, 1, false, textureMatrix, 0)
         android.opengl.GLES20.glUniform1f(mirrorLocation, if (mirror) 1f else 0f)
-        android.opengl.GLES20.glUniform2f(cropLocation, 1f, 1f)
+        android.opengl.GLES20.glUniform2f(cropLocation, cropX, cropY)
         android.opengl.GLES20.glActiveTexture(android.opengl.GLES20.GL_TEXTURE0)
         android.opengl.GLES20.glBindTexture(android.opengl.GLES11Ext.GL_TEXTURE_EXTERNAL_OES, texture)
         android.opengl.GLES20.glDrawArrays(android.opengl.GLES20.GL_TRIANGLE_STRIP, 0, 4)

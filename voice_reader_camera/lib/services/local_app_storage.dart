@@ -30,6 +30,13 @@ class LocalAppStorage {
   static const _videoQualityKey = 'camera_video_quality';
   static const _frameRateKey = 'camera_frame_rate';
   static const _stabilizationModeKey = 'camera_stabilization_mode';
+  static const _cameraAspectRatioKey = 'camera_aspect_ratio';
+  static const _cameraCropModeKey = 'camera_crop_mode';
+  static const _dualCameraLayoutKey = 'dual_camera_layout';
+  static const _pipScaleKey = 'dual_camera_pip_scale';
+  static const _pipHorizontalPositionKey = 'dual_camera_pip_x';
+  static const _pipVerticalPositionKey = 'dual_camera_pip_y';
+  static const _maximumRecordingDurationKey = 'maximum_recording_duration_minutes';
 
   final SharedPreferencesAsync _preferences = SharedPreferencesAsync();
 
@@ -87,6 +94,12 @@ class LocalAppStorage {
         .clamp(0, CameraStabilizationMode.values.length - 1).toInt();
     final safeFontWeightIndex =
         fontWeightIndex.clamp(0, ReaderFontWeight.values.length - 1).toInt();
+    final aspectIndex = await _preferences.getInt(_cameraAspectRatioKey) ?? 0;
+    final cropIndex = await _preferences.getInt(_cameraCropModeKey) ?? 0;
+    final dualLayoutIndex = await _preferences.getInt(_dualCameraLayoutKey) ?? 0;
+    final safeAspectIndex = aspectIndex.clamp(0, CameraAspectRatio.values.length - 1).toInt();
+    final safeCropIndex = cropIndex.clamp(0, CameraCropMode.values.length - 1).toInt();
+    final safeDualLayoutIndex = dualLayoutIndex.clamp(0, DualCameraLayoutPreference.values.length - 1).toInt();
 
     return ReaderSettings(
       fontSize: await _preferences.getDouble(_fontSizeKey) ?? 24,
@@ -117,6 +130,13 @@ class LocalAppStorage {
       videoQuality: CameraVideoQuality.values[safeVideoQualityIndex],
       frameRate: CameraFrameRate.values[safeFrameRateIndex],
       stabilizationMode: CameraStabilizationMode.values[safeStabilizationIndex],
+      cameraAspectRatio: CameraAspectRatio.values[safeAspectIndex],
+      cameraCropMode: CameraCropMode.values[safeCropIndex],
+      dualCameraLayout: DualCameraLayoutPreference.values[safeDualLayoutIndex],
+      pipScale: await _preferences.getDouble(_pipScaleKey) ?? 0.34,
+      pipHorizontalPosition: await _preferences.getDouble(_pipHorizontalPositionKey) ?? 0.98,
+      pipVerticalPosition: await _preferences.getDouble(_pipVerticalPositionKey) ?? 0.98,
+      maximumRecordingDurationMinutes: await _preferences.getInt(_maximumRecordingDurationKey) ?? 0,
     ).sanitized();
   }
 
@@ -153,5 +173,12 @@ class LocalAppStorage {
     await _preferences.setInt(_videoQualityKey, settings.videoQuality.index);
     await _preferences.setInt(_frameRateKey, settings.frameRate.index);
     await _preferences.setInt(_stabilizationModeKey, settings.stabilizationMode.index);
+    await _preferences.setInt(_cameraAspectRatioKey, settings.cameraAspectRatio.index);
+    await _preferences.setInt(_cameraCropModeKey, settings.cameraCropMode.index);
+    await _preferences.setInt(_dualCameraLayoutKey, settings.dualCameraLayout.index);
+    await _preferences.setDouble(_pipScaleKey, settings.pipScale);
+    await _preferences.setDouble(_pipHorizontalPositionKey, settings.pipHorizontalPosition);
+    await _preferences.setDouble(_pipVerticalPositionKey, settings.pipVerticalPosition);
+    await _preferences.setInt(_maximumRecordingDurationKey, settings.maximumRecordingDurationMinutes);
   }
 }

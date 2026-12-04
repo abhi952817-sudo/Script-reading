@@ -169,4 +169,45 @@ void main() {
     expect(restored.focusAnchorPosition, 0.68);
   });
 
+  test('camera capture settings default to backwards-compatible values', () {
+    const settings = ReaderSettings();
+    expect(settings.cameraAspectRatio, CameraAspectRatio.source);
+    expect(settings.cameraCropMode, CameraCropMode.fit);
+    expect(settings.dualCameraLayout, DualCameraLayoutPreference.split);
+    expect(settings.maximumRecordingDurationMinutes, 0);
+    expect(settings.pipScale, 0.34);
+  });
+
+  test('camera capture settings sanitize PiP bounds and recording duration', () {
+    const unsafe = ReaderSettings(
+      pipScale: 0.9,
+      pipHorizontalPosition: -2,
+      pipVerticalPosition: 3,
+      maximumRecordingDurationMinutes: 500,
+    );
+    final safe = unsafe.sanitized();
+    expect(safe.pipScale, 0.48);
+    expect(safe.pipHorizontalPosition, 0.02);
+    expect(safe.pipVerticalPosition, 0.98);
+    expect(safe.maximumRecordingDurationMinutes, 180);
+  });
+
+  test('camera capture profile copies without resetting reader preferences', () {
+    const original = ReaderSettings(fontSize: 33, autoScrollSpeed: 51);
+    final updated = original.copyWith(
+      cameraAspectRatio: CameraAspectRatio.portrait9x16,
+      cameraCropMode: CameraCropMode.fill,
+      dualCameraLayout: DualCameraLayoutPreference.pictureInPicture,
+      pipScale: 0.42,
+      maximumRecordingDurationMinutes: 30,
+    );
+    expect(updated.cameraAspectRatio, CameraAspectRatio.portrait9x16);
+    expect(updated.cameraCropMode, CameraCropMode.fill);
+    expect(updated.dualCameraLayout, DualCameraLayoutPreference.pictureInPicture);
+    expect(updated.pipScale, 0.42);
+    expect(updated.maximumRecordingDurationMinutes, 30);
+    expect(updated.fontSize, 33);
+    expect(updated.autoScrollSpeed, 51);
+  });
+
 }
