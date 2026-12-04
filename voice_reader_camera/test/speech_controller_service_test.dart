@@ -134,6 +134,19 @@ void main() {
     });
   });
 
+  test('refuses to start speech recognition with Auto or undetermined locale', () async {
+    final statuses = <String>[];
+    final started = await SpeechControllerService().startListening(
+      localeId: 'auto',
+      allowNetworkRecognition: false,
+      onResult: (text, isFinal) {},
+      onStatus: statuses.add,
+    );
+
+    expect(started, isFalse);
+    expect(statuses.single, contains('language detection must finish'));
+  });
+
   group('Recoverable speech errors', () {
     test('treats no-match and speech timeout as recoverable Android session errors', () {
       expect(
