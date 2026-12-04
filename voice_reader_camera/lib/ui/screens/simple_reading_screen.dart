@@ -232,10 +232,14 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     final operation = _stopVoiceRecordingInternal(
       showSavedMessage: showSavedMessage,
     );
-    _voiceStopFuture = operation;
-    return operation.whenComplete(() {
-      if (identical(_voiceStopFuture, operation)) _voiceStopFuture = null;
+    late final Future<bool> trackedOperation;
+    trackedOperation = operation.whenComplete(() {
+      if (identical(_voiceStopFuture, trackedOperation)) {
+        _voiceStopFuture = null;
+      }
     });
+    _voiceStopFuture = trackedOperation;
+    return trackedOperation;
   }
 
   Future<bool> _stopVoiceRecordingInternal({

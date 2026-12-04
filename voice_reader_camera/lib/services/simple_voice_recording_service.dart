@@ -32,7 +32,9 @@ class SimpleVoiceRecordingService {
       throw UnsupportedError('AAC audio recording is not supported on this device.');
     }
 
-    final path = await _fileStore.createOutputFilePath(
+    // Keep an unfinished take out of the visible gallery. It is promoted
+    // atomically to the recordings root only after stop verifies the file.
+    final path = await _fileStore.createProcessingFilePath(
       prefix: 'simple_voice_recording',
       extension: 'm4a',
     );
@@ -69,18 +71,33 @@ class SimpleVoiceRecordingService {
 
     await _recorder.stop();
     final file = File(path);
-    _activePath = null;
     if (!await file.exists() || await file.length() <= 0) {
+      _activePath = null;
       if (await file.exists()) {
         try {
           await file.delete();
         } on FileSystemException {
-          // A later library refresh will ignore an empty file.
+          // Keep the finalization error if cleanup is unavailable.
         }
       }
       throw FileSystemException('The voice recording is empty or could not be saved.', path);
     }
-    return file;
+
+    final outputPath = await _fileStore.createOutputFilePath(
+      prefix: 'simple_voice_recording',
+      extension: 'm4a',
+    );
+    try {
+      final saved = await file.rename(outputPath);
+      _activePath = null;
+      if (await saved.length() <= 0) {
+        throw FileSystemException('The saved voice recording is empty.', saved.path);
+      }
+      return saved;
+    } catch (_) {
+      _activePath = null;
+      rethrow;
+    }
   }
 
   Future<void> cancel() async {
