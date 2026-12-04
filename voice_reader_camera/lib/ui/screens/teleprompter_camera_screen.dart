@@ -19,6 +19,7 @@ import '../../services/dual_camera_capability_service.dart';
 import '../../services/recording_file_store.dart';
 import '../../services/video_filter_export_service.dart';
 import '../../services/speech_controller_service.dart';
+import '../../utils/speech_locale_resolver.dart';
 import '../../services/script_loader_service.dart';
 import '../widgets/camera_background_view.dart';
 import '../widgets/scrolling_script_view.dart';
@@ -306,7 +307,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     final formatted = await ScriptFormatDialog.show(
       context,
       sourceText: _pasteController.text,
-      localeId: _sessionController.settings.localeId,
+      localeId: SpeechLocaleResolver.preferredLocaleForText(
+        selectedLocaleId: _sessionController.settings.localeId,
+        scriptText: _pasteController.text,
+      ),
     );
     if (formatted == null || !mounted) return;
     _pasteController.text = formatted;
@@ -318,7 +322,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
   Future<bool> _startSpeechListening() async {
     return _speechService.startListening(
-      localeId: _sessionController.settings.localeId,
+      localeId: SpeechLocaleResolver.preferredLocaleForText(
+        selectedLocaleId: _sessionController.settings.localeId,
+        scriptText: _sessionController.lastScriptText,
+      ),
       allowNetworkRecognition:
           _sessionController.settings.allowNetworkRecognition,
       onResult: (text, isFinal) {
@@ -943,7 +950,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       );
       await _liveMatchedRecordingService.start(
         scriptTokens: _sessionController.tokens,
-        localeId: settings.localeId,
+        localeId: SpeechLocaleResolver.preferredLocaleForText(
+          selectedLocaleId: settings.localeId,
+          scriptText: _sessionController.lastScriptText,
+        ),
         audioPath: audioPath,
         estimatedVideoStartElapsedRealtimeNanos:
             capabilities.videoStartElapsedRealtimeNanos,
