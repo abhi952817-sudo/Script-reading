@@ -138,7 +138,7 @@ internal class SpeechRecognitionCapabilityHandler(
                     )
                 }
 
-                mainHandler.postDelayed(timeout, SUPPORT_CHECK_TIMEOUT_MS)
+                timeout?.let { mainHandler.postDelayed(it, SUPPORT_CHECK_TIMEOUT_MS) }
                 recognizer?.checkRecognitionSupport(
                     request,
                     Executor { command -> mainHandler.post(command) },
