@@ -132,3 +132,10 @@ Last updated: 2026-12-04
 - Added unit tests for ten-launch suppression, four-hour App Open cooldown, one-per-session interstitial and 15-minute global cooldown.
 - Code is committed but not yet validated by Flutter CI/build. Pending: exact-head format/analyze/tests, ARM64 release APK, generated merged-manifest and resolved dependency inspection, runtime UMP and banner placement checks, plus network inspection with dummy content. No physical POCO device verification is claimed.
 - Production activation remains pending owner-provided AdMob Android App ID and production Banner/Interstitial/App Open Ad Unit IDs. Keep all demo IDs until supplied. Ad-free purchase/Play Billing and an end-user Ad Feedback delivery destination remain future tasks; no fake upgrade or feedback inbox has been created.
+
+
+### First CI attempt and analyzer correction
+
+- Exact-head CI run `47325685607` on initial ad commit `998947c19ee0247300e6e553c14a3a7b1c00e52b`: Android bootstrap and `flutter pub get` passed; `flutter analyze` failed on one error, `const_with_non_const` at `ConsentRequestParameters()`. Unit tests and APK build were skipped by the workflow.
+- Corrected the non-const constructor call. Added a 20-second fail-closed UMP response timeout so a network/UMP stall cannot hold the app at startup indefinitely; a late valid UMP callback can still enable ads. Splash now catches startup-ad errors and continues to Home.
+- Re-run CI on the correction commit before treating analysis, tests or APK build as passed.

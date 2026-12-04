@@ -104,7 +104,7 @@ class AppAdsService extends ChangeNotifier {
 
     try {
       ConsentInformation.instance.requestConsentInfoUpdate(
-        const ConsentRequestParameters(),
+        ConsentRequestParameters(),
         () async {
           try {
             await ConsentForm.loadAndShowConsentFormIfRequired(
@@ -134,7 +134,15 @@ class AppAdsService extends ChangeNotifier {
       await resolveAfterConsent();
     }
 
-    await completed.future;
+    try {
+      await completed.future.timeout(const Duration(seconds: 20));
+    } on TimeoutException {
+      // Fail closed if UMP cannot reply; a late valid callback can still
+      // refresh consent and enable ads without blocking app navigation.
+      debugPrint('UMP consent update timed out; ad requests remain disabled.');
+      _canRequestAds = false;
+      notifyListeners();
+    }
   }
 
   Future<void> _updateCanRequestAds() async {

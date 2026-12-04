@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -60,8 +61,12 @@ class _SplashScreenState extends State<SplashScreen>
   Future<void> _openHome() async {
     if (!mounted || _openingHome) return;
     _openingHome = true;
-    await AppAdsService.instance.markAppLaunchSuccessful();
-    await AppAdsService.instance.showAppOpenOnStartup();
+    try {
+      await AppAdsService.instance.markAppLaunchSuccessful();
+      await AppAdsService.instance.showAppOpenOnStartup();
+    } catch (error) {
+      debugPrint('Startup ad was skipped safely: $error');
+    }
     if (!mounted) return;
     Navigator.of(context).pushReplacement<void, void>(
       PageRouteBuilder<void>(
