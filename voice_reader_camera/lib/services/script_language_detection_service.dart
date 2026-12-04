@@ -47,13 +47,19 @@ class ScriptLanguageDetectionService {
   Future<String?> detectLocaleId(String scriptText) {
     if (_disposed) return Future<String?>.value(null);
 
+    // Every load supersedes older work, including a short/empty new script.
+    final requestGeneration = ++_requestGeneration;
     final sample = createIdentificationSample(scriptText);
-    if (sample == null) return Future<String?>.value(null);
+    if (sample == null) {
+      _cachedSample = null;
+      _cachedLocaleId = null;
+      return Future<String?>.value(null);
+    }
     if (_cachedSample == sample) {
       return Future<String?>.value(_cachedLocaleId);
     }
 
-    final requestGeneration = ++_requestGeneration;
+
     final completer = Completer<String?>();
 
     _operationQueue = _operationQueue.then((_) async {
