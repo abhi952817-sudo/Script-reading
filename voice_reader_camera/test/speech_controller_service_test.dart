@@ -211,6 +211,27 @@ void main() {
       expect(SpeechControllerService.isSessionCompletedStatus('DONE'), isTrue);
     });
 
+    test('restarts recoverable no-match and speech-timeout windows', () {
+      expect(
+        SpeechControllerService.isRecoverableSessionWarning(
+          'Speech warning: error_no_match',
+        ),
+        isTrue,
+      );
+      expect(
+        SpeechControllerService.isRecoverableSessionWarning(
+          'Speech warning: error_speech_timeout',
+        ),
+        isTrue,
+      );
+      expect(
+        SpeechControllerService.isRecoverableSessionWarning(
+          'Speech warning: error_permission',
+        ),
+        isFalse,
+      );
+    });
+
     test('does not restart on notListening because final results may still be pending', () {
       expect(SpeechControllerService.isSessionCompletedStatus('notListening'), isFalse);
       expect(SpeechControllerService.isSessionCompletedStatus('not_listening'), isFalse);
