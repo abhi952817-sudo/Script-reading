@@ -74,6 +74,12 @@ class SpeechLocaleResolver {
   static String normalize(String localeId) =>
       localeId.trim().replaceAll('-', '_').toLowerCase();
 
+  /// Auto/undetermined sentinels are not valid recognizer locales.
+  static bool isResolvedLocaleId(String localeId) {
+    final value = normalize(localeId);
+    return value.isNotEmpty && !{'auto', 'und', 'mul', 'zxx'}.contains(value);
+  }
+
   /// Convert an ML Kit language tag into a speech-recognizer locale.
   ///
   /// 'und' means the text model could not identify a language. It must never
@@ -170,8 +176,7 @@ class SpeechLocaleResolver {
     bool allowUnlistedPreferredLocale = false,
   }) {
     final preferredValue = preferredLocaleId.trim();
-    if (preferredValue.isEmpty ||
-        preferredValue.toLowerCase() == 'und') return null;
+    if (!isResolvedLocaleId(preferredValue)) return null;
 
     final available = availableLocaleIds
         .map((id) => id.trim())
