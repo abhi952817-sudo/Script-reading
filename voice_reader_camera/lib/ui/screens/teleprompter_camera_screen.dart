@@ -1159,24 +1159,40 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
-  Future<void> _toggleDualCameraPause() async {
-    if (!_dualCameraService.isActive) return;
+  Future<void> _toggleRecordingPause() async {
     try {
-      if (_dualCameraService.isPaused) {
-        await _dualCameraService.resumeRecording();
+      if (_dualCameraService.isActive) {
+        if (_dualCameraService.isPaused) {
+          await _dualCameraService.resumeRecording();
+        } else {
+          await _dualCameraService.pauseRecording();
+        }
+        if (!mounted) return;
+        setState(() => _dualCameraPaused = _dualCameraService.isPaused);
+        _sessionController.setStatusMessage(
+          _dualCameraService.isPaused
+              ? 'Dual Camera paused. Both video streams and microphone capture are paused.'
+              : 'Dual Camera resumed. Audio and video continue on the same MP4 timeline.',
+        );
+        return;
+      }
+
+      if (!_cameraService.isRecordingVideo) return;
+      if (_cameraService.isRecordingPaused) {
+        await _cameraService.resumeVideoRecording();
       } else {
-        await _dualCameraService.pauseRecording();
+        await _cameraService.pauseVideoRecording();
       }
       if (!mounted) return;
-      setState(() => _dualCameraPaused = _dualCameraService.isPaused);
+      setState(() {});
       _sessionController.setStatusMessage(
-        _dualCameraService.isPaused
-            ? 'Dual Camera paused. Both video streams and microphone capture are paused.'
-            : 'Dual Camera resumed. Audio and video continue on the same MP4 timeline.',
+        _cameraService.isRecordingPaused
+            ? 'Recording paused. Press Resume to continue the same video.'
+            : 'Recording resumed. Audio and video continue in the same video.',
       );
     } catch (error) {
       if (mounted) {
-        _sessionController.setStatusMessage('Dual Camera pause/resume failed: $error');
+        _sessionController.setStatusMessage('Recording pause/resume failed: $error');
       }
     }
   }
@@ -2193,9 +2209,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     onOpenSettings: _openSettingsSheet,
                     onOpenQuickControls: _openQuickControls,
                     onOpenRecordings: _openRecordings,
-                    canPause: _dualCameraPreview != null && _dualCameraService.isActive,
-                    isPaused: _dualCameraPaused,
-                    onTogglePause: _toggleDualCameraPause,
+                    canPause: _dualCameraService.isActive ||
+                        _cameraService.isRecordingVideo,
+                    isPaused: _dualCameraService.isActive
+                        ? _dualCameraPaused
+                        : _cameraService.isRecordingPaused,
+                    onTogglePause: _toggleRecordingPause,
                   ),
                 ],
               ),

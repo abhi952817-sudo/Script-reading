@@ -133,6 +133,7 @@ class CameraRecorderService {
       ? null
       : _controller!.description.lensDirection == CameraLensDirection.front;
   bool get isRecordingVideo => _isRecordingVideo;
+  bool get isRecordingPaused => _controller?.value.isRecordingPaused ?? false;
   double get minimumZoomLevel => _minimumZoomLevel;
   double get maximumZoomLevel => _maximumZoomLevel;
   double get zoomLevel => _zoomLevel;
@@ -490,6 +491,31 @@ class CameraRecorderService {
         await _unlockRecordingOrientation(ctrl);
         rethrow;
       }
+    });
+  }
+
+  /// Pauses an active Normal Video CameraX recording without finalizing the MP4.
+  /// Camera plugin support requires Android API 24 or newer.
+  Future<void> pauseVideoRecording() {
+    return _serialize(() async {
+      final ctrl = _controller;
+      if (ctrl == null || !_isRecordingVideo) {
+        throw StateError('No Normal Video recording is active');
+      }
+      if (ctrl.value.isRecordingPaused) return;
+      await ctrl.pauseVideoRecording();
+    });
+  }
+
+  /// Resumes a paused Normal Video CameraX recording on the same output file.
+  Future<void> resumeVideoRecording() {
+    return _serialize(() async {
+      final ctrl = _controller;
+      if (ctrl == null || !_isRecordingVideo) {
+        throw StateError('No Normal Video recording is active');
+      }
+      if (!ctrl.value.isRecordingPaused) return;
+      await ctrl.resumeVideoRecording();
     });
   }
 
