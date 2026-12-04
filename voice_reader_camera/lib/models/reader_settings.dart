@@ -142,7 +142,7 @@ class ReaderSettings {
     this.presenterProfile = PresenterProfile.standard,
     this.fontWeight = ReaderFontWeight.normal,
     this.lookAheadWindow = 8,
-    this.localeId = 'hi_IN',
+    this.localeId = 'auto',
     this.filterPreset = CameraFilterPreset.none,
     this.isFrontCamera = true,
     this.allowNetworkRecognition = false,
@@ -196,9 +196,11 @@ class ReaderSettings {
     double bounded(double value, double fallback, double min, double max) =>
         value.isFinite ? value.clamp(min, max).toDouble() : fallback;
 
-    final safeLocale = const {'hi_IN', 'en_IN', 'en_US'}.contains(localeId)
-        ? localeId
-        : 'hi_IN';
+    final safeLocale = const {
+      'auto', 'hi_IN', 'en_IN', 'en_US', 'bn_IN', 'pa_IN', 'gu_IN',
+      'or_IN', 'ta_IN', 'te_IN', 'kn_IN', 'ml_IN', 'ur_IN', 'ja_JP',
+      'zh_CN', 'ko_KR', 'th_TH',
+    }.contains(localeId) ? localeId : 'auto';
 
     return ReaderSettings(
       fontSize: bounded(fontSize, 24, 16, 42),
