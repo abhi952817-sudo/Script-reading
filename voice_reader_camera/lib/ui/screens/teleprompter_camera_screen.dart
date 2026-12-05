@@ -277,15 +277,15 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               ),
               Column(
                 children: [
+                  Text(
+                    _sessionController.statusMessage,
+                    style: const TextStyle(color: Colors.amberAccent, fontSize: 12),
+                  ),
                   ScriptLoaderToggle(
                     onPickFile: _pickTxtFile,
                     onLoadText: (text) {
                       unawaited(_sessionController.loadScriptFromText(text));
                     },
-                  ),
-                  Text(
-                    _sessionController.statusMessage,
-                    style: const TextStyle(color: Colors.amberAccent, fontSize: 12),
                   ),
                   Expanded(
                     child: ScrollingScriptView(
