@@ -106,6 +106,6 @@ Implement and validate POCO-style camera controls and a responsive, accessible t
 - Added widget tests in `voice_reader_camera/test/script_loader_toggle_test.dart` for default-collapsed state, open/close removal of controls, pasted-text load callback, and upload callback.
 - Verification status: tests have been authored but not executed in this environment. The existing CI workflow only triggers on main pushes, PRs targeting main, or manual dispatch; no CI run or device test is claimed here. Run `flutter analyze` and `flutter test` from `voice_reader_camera`, then build an APK and verify portrait/landscape layout on the target phone.
 - Important UI constraint: the current `teleprompter_camera_screen.dart` has no dedicated red recording timer widget. This implementation positions the arrow below the existing status message; adding or relocating a recording timer is separate work.
-- Latest implementation commit at checkpoint: `067fafcf9b8f3bc7ccb6f5bf7f35dfc526c4d0d9`.
+- Latest code/test commits at checkpoint: `451b2f4208947bfbb8b171b634147d42cf7a6fd7` (screen placement) and `067fafcf9b8f3bc7ccb6f5bf7f35dfc526c4d0d9` (widget tests).
 - Pending: run analysis/tests, inspect actual visual spacing/transparency on device, and adjust arrow position if the recording-timer UI is introduced.
 
