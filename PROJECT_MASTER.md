@@ -109,3 +109,13 @@ Implement and validate POCO-style camera controls and a responsive, accessible t
 - Latest code/test commits at checkpoint: `451b2f4208947bfbb8b171b634147d42cf7a6fd7` (screen placement) and `067fafcf9b8f3bc7ccb6f5bf7f35dfc526c4d0d9` (widget tests).
 - Pending: run analysis/tests, inspect actual visual spacing/transparency on device, and adjust arrow position if the recording-timer UI is introduced.
 
+## Live recording timer — implementation checkpoint (2026-12-05)
+- User approved adding a visible elapsed-time indicator and placing the Script Loader arrow directly below it.
+- Updated `voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart` on `feature/poco-camera-settings`; main remains untouched.
+- Added a red recording dot and elapsed timer in `MM:SS` format (switches to `HH:MM:SS` after one hour). It is rendered only while `ReaderSessionController.isRecording` is true.
+- Timer starts after the camera service confirms that video recording has started. It updates once per second and is cancelled after manual stop, stop failure, app background stop, background stop failure, and screen disposal.
+- Script Loader remains immediately below the timer; when recording is inactive, the timer row is conditionally removed.
+- Verification performed: re-fetched the committed screen file and checked that the timer is conditionally rendered above `ScriptLoaderToggle`, starts after successful recording, and has cancellation paths for manual/background stop. These are source-level checks only.
+- Not yet verified: Flutter formatting/analyzer, widget/unit tests, APK build, and actual timer accuracy/layout on a physical device. Do not report these as passed.
+- Implementation commit: `156d853f32c90dcf01c35b5dc16d62fb08af63d7`.
+- Next: run `dart format`, `flutter analyze`, and `flutter test` from `voice_reader_camera`; fix any failures, then build a test APK and verify recording timer + loader placement in portrait and landscape on the POCO handset.
