@@ -9,6 +9,7 @@ import '../../services/speech_controller_service.dart';
 import '../widgets/camera_background_view.dart';
 import '../widgets/scrolling_script_view.dart';
 import '../widgets/session_control_bar.dart';
+import '../widgets/script_loader_toggle.dart';
 import '../widgets/settings_filter_sheet.dart';
 import 'saved_recordings_screen.dart';
 
@@ -24,7 +25,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   final ReaderSessionController _sessionController = ReaderSessionController();
   final SpeechControllerService _speechService = SpeechControllerService();
   final CameraRecorderService _cameraService = CameraRecorderService();
-  final TextEditingController _pasteController = TextEditingController();
   bool _cameraInitializing = false;
   bool _speechRestarting = false;
   Future<void> _cameraLifecycleQueue = Future<void>.value();
@@ -39,7 +39,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   Future<void> _initializeApp() async {
     await _sessionController.initialize();
     if (!mounted) return;
-    _pasteController.text = _sessionController.lastScriptText;
     _queueCameraLifecycle(_initCamera);
   }
 
@@ -254,7 +253,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     WidgetsBinding.instance.removeObserver(this);
     _speechService.stopListening();
     _cameraService.dispose();
-    _pasteController.dispose();
     _sessionController.dispose();
     super.dispose();
   }
@@ -279,34 +277,11 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               ),
               Column(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _pasteController,
-                            style: const TextStyle(color: Colors.white),
-                            decoration: InputDecoration(
-                              hintText: 'Paste text here...',
-                              hintStyle: const TextStyle(color: Colors.white60),
-                              filled: true,
-                              fillColor: Colors.black54,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        ElevatedButton(
-                          onPressed: () async {
-                            await _sessionController.loadScriptFromText(_pasteController.text);
-                          },
-                          child: const Text('Load'),
-                        ),
-                      ],
-                    ),
+                  ScriptLoaderToggle(
+                    onPickFile: _pickTxtFile,
+                    onLoadText: (text) {
+                      unawaited(_sessionController.loadScriptFromText(text));
+                    },
                   ),
                   Text(
                     _sessionController.statusMessage,
