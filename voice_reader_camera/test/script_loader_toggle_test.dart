@@ -73,4 +73,24 @@ void main() {
 
     expect(loadedText, 'नमस्ते दुनिया');
   });
+  testWidgets('Gallery / Upload calls the file-picker callback', (tester) async {
+    var pickCalled = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ScriptLoaderToggle(
+            onPickFile: () => pickCalled = true,
+            onLoadText: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('script-loader-arrow')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('script-loader-upload')));
+
+    expect(pickCalled, isTrue);
+  });
+
 }
