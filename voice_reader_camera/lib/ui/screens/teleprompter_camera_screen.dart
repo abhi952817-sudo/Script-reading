@@ -27,6 +27,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   final CameraRecorderService _cameraService = CameraRecorderService();
   bool _cameraInitializing = false;
   bool _speechRestarting = false;
+  Timer? _recordingTicker;
+  int _recordingElapsedSeconds = 0;
   Future<void> _cameraLifecycleQueue = Future<void>.value();
 
   @override
@@ -80,6 +82,34 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
+  void _startRecordingTicker() {
+    _recordingTicker?.cancel();
+    _recordingElapsedSeconds = 0;
+    _recordingTicker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted || !_sessionController.isRecording) {
+        _stopRecordingTicker();
+        return;
+      }
+      setState(() => _recordingElapsedSeconds++);
+    });
+  }
+
+  void _stopRecordingTicker() {
+    _recordingTicker?.cancel();
+    _recordingTicker = null;
+  }
+
+  String get _recordingTimeLabel {
+    final hours = _recordingElapsedSeconds ~/ 3600;
+    final minutes = (_recordingElapsedSeconds % 3600) ~/ 60;
+    final seconds = _recordingElapsedSeconds % 60;
+    final mm = minutes.toString().padLeft(2, '0');
+    final ss = seconds.toString().padLeft(2, '0');
+    return hours > 0
+        ? '${hours.toString().padLeft(2, '0')}:$mm:$ss'
+        : '$mm:$ss';
+  }
+
   Future<void> _handleAppBackgrounded() async {
     if (_sessionController.isListening) {
       _sessionController.setListeningState(false, status: 'Voice sync paused while app is in background');
@@ -89,6 +119,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     if (_cameraService.isRecordingVideo) {
       try {
         final savedPath = await _cameraService.stopVideoRecording();
+        _stopRecordingTicker();
         _sessionController.setRecordingState(
           false,
           mediaPath: savedPath,
@@ -97,6 +128,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               : 'Recording saved: $savedPath',
         );
       } catch (error) {
+        _stopRecordingTicker();
         _sessionController.setRecordingState(
           false,
           status: 'Recording stopped on background; save error: $error',
@@ -187,12 +219,14 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     if (_sessionController.isRecording) {
       try {
         final savedPath = await _cameraService.stopVideoRecording();
+        _stopRecordingTicker();
         _sessionController.setRecordingState(
           false,
           mediaPath: savedPath,
           status: savedPath != null ? 'Saved: $savedPath' : 'Recording stopped',
         );
       } catch (error) {
+        _stopRecordingTicker();
         _sessionController.setRecordingState(false, status: 'Could not stop recording: $error');
       }
       return;
@@ -203,6 +237,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       await _cameraService.startVideoRecording();
       if (_cameraService.isRecordingVideo) {
         _sessionController.setRecordingState(true, status: 'Recording video + audio...');
+        _startRecordingTicker();
       } else {
         _sessionController.setStatusMessage('Camera is not ready. Wait for the preview, then try again.');
       }
@@ -251,6 +286,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _stopRecordingTicker();
     _speechService.stopListening();
     _cameraService.dispose();
     _sessionController.dispose();
@@ -281,6 +317,35 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     _sessionController.statusMessage,
                     style: const TextStyle(color: Colors.amberAccent, fontSize: 12),
                   ),
+                  if (_sessionController.isRecording)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 2),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: Colors.redAccent,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          Text(
+                            _recordingTimeLabel,
+                            key: const ValueKey('recording-elapsed-timer'),
+                            style: const TextStyle(
+                              color: Colors.redAccent,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'monospace',
+                              shadows: [Shadow(color: Colors.black87, blurRadius: 5)],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ScriptLoaderToggle(
                     onPickFile: _pickTxtFile,
                     onLoadText: (text) {
