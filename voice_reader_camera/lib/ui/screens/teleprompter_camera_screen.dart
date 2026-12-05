@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' show Offset;
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart' show Clipboard;
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
@@ -69,6 +70,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   int _lastPinnedPendingEndMs = 0;
   Future<void> _liveCameraWindowQueue = Future<void>.value();
   final TextEditingController _pasteController = TextEditingController();
+  bool _isScriptLoaderExpanded = false;
   bool _cameraInitializing = false;
   bool _torchEnabled = false;
   double _zoomLevel = 1.0;
@@ -267,6 +269,46 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
 
+
+  Future<void> _pasteFromClipboard() async {
+    if (_sessionController.isListening || _sessionController.isRecording ||
+        _isStartingRecording || _isFinalizingRecording) {
+      _sessionController.setStatusMessage(
+        'Pause Voice Matching and stop recording before changing the script text.',
+      );
+      return;
+    }
+    final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
+    if (!mounted) return;
+    final text = clipboard?.text;
+    if (text == null || text.trim().isEmpty) {
+      _sessionController.setStatusMessage('No text found in the clipboard.');
+      return;
+    }
+    _pasteController.text = text;
+    setState(() {});
+    _sessionController.setStatusMessage('Text pasted. Tap Load on Screen to display it.');
+  }
+
+  Future<void> _loadScriptOnScreen() async {
+    if (_sessionController.isListening || _sessionController.isRecording ||
+        _isStartingRecording || _isFinalizingRecording) {
+      _sessionController.setStatusMessage(
+        'Pause Voice Matching and stop recording before loading a different script.',
+      );
+      return;
+    }
+    final text = _pasteController.text;
+    if (text.trim().isEmpty) {
+      _sessionController.setStatusMessage('Paste or type a script before loading it.');
+      return;
+    }
+    await _sessionController.loadScriptFromText(text);
+    if (!mounted) return;
+    setState(() => _isScriptLoaderExpanded = false);
+    _sessionController.setStatusMessage('Script loaded on screen');
+    FocusScope.of(context).unfocus();
+  }
 
   Future<void> _pickTxtFile() async {
     if (_sessionController.isListening) {
@@ -2199,64 +2241,162 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                 ),
               Column(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _pasteController,
-                            readOnly: _sessionController.isListening ||
-                                _sessionController.isRecording ||
-                                _isStartingRecording ||
-                                _isFinalizingRecording,
-                            style: const TextStyle(color: Colors.white),
-                            decoration: InputDecoration(
-                              hintText: 'Paste text here...',
-                              hintStyle: const TextStyle(color: Colors.white60),
-                              filled: true,
-                              fillColor: Colors.black54,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AnimatedSize(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeInOut,
+                        alignment: Alignment.topCenter,
+                        child: _isScriptLoaderExpanded
+                            ? Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    TextField(
+                                      controller: _pasteController,
+                                      minLines: 1,
+                                      maxLines: 4,
+                                      readOnly: _sessionController.isListening ||
+                                          _sessionController.isRecording ||
+                                          _isStartingRecording ||
+                                          _isFinalizingRecording,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        shadows: [
+                                          Shadow(color: Colors.black87, blurRadius: 5),
+                                        ],
+                                      ),
+                                      cursorColor: Colors.white,
+                                      decoration: const InputDecoration(
+                                        hintText: 'Paste or type your script…',
+                                        hintStyle: TextStyle(color: Colors.white70),
+                                        border: InputBorder.none,
+                                        enabledBorder: InputBorder.none,
+                                        focusedBorder: InputBorder.none,
+                                        filled: false,
+                                        contentPadding: EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 10,
+                                        ),
+                                      ),
+                                      onChanged: (_) => setState(() {}),
+                                    ),
+                                    Wrap(
+                                      alignment: WrapAlignment.center,
+                                      spacing: 8,
+                                      runSpacing: 2,
+                                      children: [
+                                        TextButton.icon(
+                                          style: TextButton.styleFrom(
+                                            foregroundColor: Colors.white,
+                                            backgroundColor: Colors.transparent,
+                                            overlayColor: Colors.white12,
+                                          ),
+                                          onPressed: _pasteFromClipboard,
+                                          icon: const Icon(Icons.content_paste_rounded),
+                                          label: const Text('Paste'),
+                                        ),
+                                        TextButton.icon(
+                                          style: TextButton.styleFrom(
+                                            foregroundColor: Colors.white,
+                                            backgroundColor: Colors.transparent,
+                                            overlayColor: Colors.white12,
+                                          ),
+                                          onPressed: _pickTxtFile,
+                                          icon: const Icon(Icons.photo_library_outlined),
+                                          label: const Text('Gallery / Upload'),
+                                        ),
+                                        TextButton.icon(
+                                          style: TextButton.styleFrom(
+                                            foregroundColor: Colors.white,
+                                            backgroundColor: Colors.transparent,
+                                            overlayColor: Colors.white12,
+                                          ),
+                                          onPressed: _loadScriptOnScreen,
+                                          icon: const Icon(Icons.subtitles_outlined),
+                                          label: const Text('Load on Screen'),
+                                        ),
+                                      ],
+                                    ),
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        IconButton(
+                                          tooltip: 'Save script',
+                                          color: Colors.white,
+                                          onPressed: (_sessionController.isRecording ||
+                                                  _isStartingRecording ||
+                                                  _isFinalizingRecording)
+                                              ? null
+                                              : _saveCurrentScript,
+                                          icon: const Icon(Icons.save_outlined),
+                                        ),
+                                        IconButton(
+                                          tooltip: 'Format for speaking',
+                                          color: Colors.white,
+                                          onPressed: (_sessionController.isRecording ||
+                                                  _isStartingRecording ||
+                                                  _isFinalizingRecording ||
+                                                  _pasteController.text.trim().isEmpty)
+                                              ? null
+                                              : _formatCurrentScriptForSpeaking,
+                                          icon: const Icon(Icons.auto_fix_high),
+                                        ),
+                                        IconButton(
+                                          tooltip: 'Clear script',
+                                          color: Colors.white,
+                                          onPressed: (_sessionController.isRecording ||
+                                                  _isStartingRecording ||
+                                                  _isFinalizingRecording)
+                                              ? null
+                                              : () {
+                                                  _pasteController.clear();
+                                                  _sessionController.loadScriptFromText('');
+                                                  setState(() {});
+                                                },
+                                          icon: const Icon(Icons.clear_rounded),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                      Center(
+                        child: IconButton(
+                          tooltip: _isScriptLoaderExpanded
+                              ? 'Close Script Loader'
+                              : 'Open Script Loader',
+                          onPressed: () {
+                            FocusScope.of(context).unfocus();
+                            setState(() {
+                              _isScriptLoaderExpanded = !_isScriptLoaderExpanded;
+                            });
+                          },
+                          style: IconButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            backgroundColor: Colors.transparent,
+                            overlayColor: Colors.white12,
+                            padding: const EdgeInsets.all(4),
+                            minimumSize: const Size(40, 36),
+                          ),
+                          icon: AnimatedRotation(
+                            turns: _isScriptLoaderExpanded ? 0.5 : 0,
+                            duration: const Duration(milliseconds: 220),
+                            child: const Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 34,
+                              shadows: [
+                                Shadow(color: Colors.black87, blurRadius: 6),
+                              ],
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        IconButton.filledTonal(
-                          onPressed: (_sessionController.isRecording ||
-                                  _isStartingRecording ||
-                                  _isFinalizingRecording)
-                              ? null
-                              : _saveCurrentScript,
-                          icon: const Icon(Icons.save_outlined),
-                          tooltip: 'Save script',
-                        ),
-                        IconButton.filledTonal(
-                          onPressed: (_sessionController.isRecording ||
-                                  _isStartingRecording ||
-                                  _isFinalizingRecording ||
-                                  _pasteController.text.trim().isEmpty)
-                              ? null
-                              : _formatCurrentScriptForSpeaking,
-                          icon: const Icon(Icons.auto_fix_high),
-                          tooltip: 'Format for speaking',
-                        ),
-                        IconButton(
-                          onPressed: (_sessionController.isRecording ||
-                                  _isStartingRecording ||
-                                  _isFinalizingRecording)
-                              ? null
-                              : () {
-                                  _pasteController.clear();
-                                  _sessionController.loadScriptFromText('');
-                                },
-                          icon: const Icon(Icons.clear_rounded),
-                          color: Colors.white,
-                          tooltip: 'Clear script',
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                   Text(
                     _sessionController.statusMessage,
