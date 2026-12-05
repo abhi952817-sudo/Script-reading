@@ -855,13 +855,14 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     _recordingDurationTimer?.cancel();
     _recordingDurationStopwatch..reset()..start();
     final limitMinutes = _sessionController.settings.maximumRecordingDurationMinutes;
-    if (limitMinutes <= 0) return;
     _recordingDurationTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted || !_sessionController.isRecording) {
         timer.cancel();
         return;
       }
-      if (_recordingDurationStopwatch.elapsed >= Duration(minutes: limitMinutes)) {
+      setState(() {});
+      if (limitMinutes > 0 &&
+          _recordingDurationStopwatch.elapsed >= Duration(minutes: limitMinutes)) {
         timer.cancel();
         _sessionController.setStatusMessage('The configured $limitMinutes-minute recording limit was reached. Saving the recording…');
         unawaited(_stopAndFinalizeRecording(backgrounded: false));
@@ -2085,6 +2086,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         final exposureDivisions = hasExposure
             ? ((maximumExposure - minimumExposure) / exposureStep).round()
             : null;
+        final elapsed = _recordingDurationStopwatch.elapsed;
+        final recordingTimeLabel =
+            '${elapsed.inMinutes.toString().padLeft(2, '0')}:'
+            '${elapsed.inSeconds.remainder(60).toString().padLeft(2, '0')}';
         return Scaffold(
           backgroundColor: Colors.black,
           appBar: AppBar(
@@ -2241,6 +2246,39 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                 ),
               Column(
                 children: [
+                  if (_sessionController.isRecording ||
+                      _isStartingRecording ||
+                      _isFinalizingRecording)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4, bottom: 0),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: Colors.redAccent,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          Text(
+                            _isFinalizingRecording
+                                ? 'Saving…'
+                                : recordingTimeLabel,
+                            style: const TextStyle(
+                              color: Colors.redAccent,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              shadows: [
+                                Shadow(color: Colors.black87, blurRadius: 5),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
