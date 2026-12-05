@@ -96,3 +96,16 @@ Implement and validate POCO-style camera controls and a responsive, accessible t
 - Repository context to preserve: prior audit identified `fix/phase-1-voice-speech` as containing Hindi/English speech matching that needs retry/error limiting, and `feat/universal-reading-modes` as containing three reading modes and local recording. Reuse only after comparing those implementations with the current feature branch; do not duplicate the engine or blindly merge either branch.
 - Implementation order: (1) audit and compare voice-related files across `feature/poco-camera-settings`, `fix/phase-1-voice-speech`, and `feat/universal-reading-modes`; (2) select the best existing implementation and map file ownership; (3) implement VAD + matching integration without motion controls; (4) add unit tests for normalization, token alignment, pause/resume, repeated/missed words, low confidence, and duplicate partial results; (5) test Hindi and English on real devices, including mic permission denial, backgrounding, noise and recording coexistence; (6) run Flutter analysis/build after feature implementation.
 - Status: design decision recorded only. No code, branch merge, sensor integration, or device test was performed in this step.
+
+## Transparent Script Loader UI — implementation checkpoint (2026-12-05)
+- Active work branch: `feature/poco-camera-settings`. Main remains unchanged.
+- Replaced the always-visible paste text field and Load button in `voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart` with the new `ScriptLoaderToggle` widget.
+- Added `voice_reader_camera/lib/ui/widgets/script_loader_toggle.dart`: a transparent chevron toggle; the collapsed state lays out only the arrow, with no panel/card/empty content. Expanded state uses a short size animation and shows a transparent multiline Paste field, Gallery / Upload action, and Load on Screen action.
+- The loader's Gallery / Upload action currently reuses the existing TXT-only `_pickTxtFile` flow. PDF/DOCX support is not included in this UI task.
+- Pasted text is passed to the existing `ReaderSessionController.loadScriptFromText` method. The loader is placed directly below the camera status message in the current screen layout.
+- Added widget tests in `voice_reader_camera/test/script_loader_toggle_test.dart` for default-collapsed state, open/close removal of controls, pasted-text load callback, and upload callback.
+- Verification status: tests have been authored but not executed in this environment. The existing CI workflow only triggers on main pushes, PRs targeting main, or manual dispatch; no CI run or device test is claimed here. Run `flutter analyze` and `flutter test` from `voice_reader_camera`, then build an APK and verify portrait/landscape layout on the target phone.
+- Important UI constraint: the current `teleprompter_camera_screen.dart` has no dedicated red recording timer widget. This implementation positions the arrow below the existing status message; adding or relocating a recording timer is separate work.
+- Latest implementation commit at checkpoint: `067fafcf9b8f3bc7ccb6f5bf7f35dfc526c4d0d9`.
+- Pending: run analysis/tests, inspect actual visual spacing/transparency on device, and adjust arrow position if the recording-timer UI is introduced.
+
