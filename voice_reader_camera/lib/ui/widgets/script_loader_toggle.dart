@@ -18,8 +18,7 @@ class ScriptLoaderToggle extends StatefulWidget {
   State<ScriptLoaderToggle> createState() => _ScriptLoaderToggleState();
 }
 
-class _ScriptLoaderToggleState extends State<ScriptLoaderToggle>
-    with SingleTickerProviderStateMixin {
+class _ScriptLoaderToggleState extends State<ScriptLoaderToggle> {
   final TextEditingController _textController = TextEditingController();
   bool _isExpanded = false;
 
@@ -95,6 +94,7 @@ class _ScriptLoaderToggleState extends State<ScriptLoaderToggle>
                         TextField(
                           key: const ValueKey('script-loader-input'),
                           controller: _textController,
+                          onChanged: (_) => setState(() {}),
                           minLines: 1,
                           maxLines: 3,
                           style: const TextStyle(color: Colors.white),
