@@ -227,3 +227,15 @@ Last updated: 2026-12-04
   - Remaining branches with no workflow run attached to their current HEAD are **UNVERIFIED**, not passed: `docs/audit-report-2026-11-30`, `docs/icon-audit`, `feat/professional-tabler-icons`, `feat/universal-reading-modes`, `feature/poco-camera-settings`, `fix/flutter-analyzer-camera-speech`, `fix/flutter-ci-analysis`, `fix/phase-2-script-rendering`, `fix/poco-hyperos2-speech-controls`, and `test-base/particle-5b4eab9` (its latest run was cancelled).
 - Outcome: no currently failing CI job was found on the latest active code commit. No new source fix was necessary; previously failing intermediate commits are superseded by later passing commits. Do not create cosmetic commits just to erase historical failed runs.
 - Still pending: install the verified APK and complete one user-led physical-device test on POCO M6 5G / Android 15 / HyperOS 2, including microphone permission, voice record/stop/save, app interruption/background, playback/share/delete, and splash animation/performance. CI does not replace this device QA.
+
+## 2026-12-05 — transparent collapsible Camera Script Loader UI
+
+- User-approved UI behavior implemented on `feature/unified-reading-recording-modes`; `main` remains untouched.
+- In `voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart`, the always-visible script editor was moved into an expandable Script Loader controlled by a transparent chevron button.
+- Collapsed state uses `SizedBox.shrink()`: the editor/actions are removed from layout, leaving only the chevron. Expanded state animates in a borderless/transparent text editor and transparent Paste, Gallery / Upload, and Load on Screen actions.
+- Paste reads plain text from the system clipboard. Gallery / Upload reuses the existing FilePicker and its currently supported text extensions; PDF/DOCX parsing is **not** added by this UI change.
+- Load on Screen commits the editor text to the existing ReaderSessionController and closes the panel. Existing save, speaking-format and clear actions remain available inside the expanded panel.
+- Added a red recording indicator and elapsed MM:SS label above the chevron, using the existing recording Stopwatch. The periodic UI refresh also runs when no maximum recording-duration limit is configured; configured auto-stop behavior remains intact.
+- Code commits: initial UI `98518da7d2b20ae50becd3ce38991b229cbbe36c`; recording timer alignment `7fe9dcc9b2f44b59658f39527e0328979b2b4914`.
+- Latest source was fetched back from GitHub and verified to contain the toggle, clipboard paste, Load on Screen action and recording timer. Exact-head CI run `47494250244` was in progress when this checkpoint was prepared; its result is not yet confirmed.
+- Still pending: exact-head Flutter analysis, unit/widget tests, ARM64 release APK, merged-manifest audit, artifact upload and physical POCO M6 5G / Android 15 / HyperOS 2 UI interaction test. Do not mark UI complete until CI and device verification are reviewed.
