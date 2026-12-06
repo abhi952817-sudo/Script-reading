@@ -649,3 +649,28 @@ Current findings:
 - **Current exact-head verification:** run `47655558575` on `d717d587e1f2ec92d201048c8bb21557ef6e32ec` has passed Flutter Analyze and the full Unit Test Suite, including the new S-04 tests. ARM64 release build is still in progress; merged permission audit and artifact upload are not yet verified for this head.
 - **S-06 language sampling:** URL filtering and punctuation/URL/quoted-foreign/three-section tests are included in this source history; the above latest-head CI will also verify them.
 - **No UI, route layout, labels, manifest or `main` changes.** Physical POCO M6 5G route/background/recognizer-provider verification remains pending. Current `main` SHA is `773cd175b8aa70dd055c72556808c5de3c894eb7`; no merge or PR action was performed.
+
+
+## 2026-12-06 — Route race coverage and full integration CI verified
+
+- **AI-ROLE:** Coordinator/Auditor + Test Reviewer
+- **Task ID:** `CI-ROUTE-REVALIDATION-2026-12-06-02`
+- **Reviewed integration source HEAD:** `99615e0a1a2ff134de93be48deb78c7786a665b8`
+- **Audit documentation commit:** `0daf86a70d3f85ff80f737bdded486a6bd161fd5`
+- **Current protected main:** `773cd175b8aa70dd055c72556808c5de3c894eb7`.
+
+### Verified
+- Exact source-head GitHub Actions run `47656521056` completed **success** on `99615e0`.
+- Passed steps: Flutter setup, clean Android project generation, dependency install, Flutter Analyze, complete unit tests, ARM64 release APK build, merged APK permission audit and APK artifact upload.
+- Artifact: `voice-reader-camera-arm64-apk`, ID `15990618605`, size 14,785,536 bytes, SHA-256 `0a24ec12ad2fe5f5ec382b074812e5c8d63916a63edf03f9631255fb3dd2e8ea`; expires 2026-12-20. Workflow: https://github.com/abhi952817-sudo/Script-reading/actions/runs/47656521056.
+- Route-race tests were implemented by the other integration developer in commit `d717d587e1f2ec92d201048c8bb21557ef6e32ec`, file `voice_reader_camera/test/speech_session_lifecycle_race_test.dart`. They cover stop during pending native listen and a new screen superseding an old pending Android capability inspection. Run `47656521056` includes the tests and is green.
+- S-05 cursor composition and S-06 URL/script-sampling edge tests are also included in the same successful exact-source CI.
+- Refreshed all 19 branch comparisons at `99615e0`: 8 feature branches still contain unique commits; 9 history-only branches contain zero unique commits relative to integration. Complete ahead/behind table is in `DEVELOPER_IMPLEMENTATION_AUDIT.md` under **Final route-race, CI and branch inventory revalidation at integration HEAD 99615e0**.
+
+### Still not verified
+- S-04 physical Camera → Voice Reading → Camera route and background/foreground behavior on POCO M6 5G.
+- S-07 actual native capability method-channel response and speech provider's Hindi/English installed/pending/unsupported locale matrix on POCO; ensure offline mode does not fall back to network.
+- Real-device frame pacing, recording stability and low-memory behavior on the 4GB-RAM handset.
+- Latest documentation-only audit commit `0daf86a` is newer than the exact source CI head `99615e0`; the source changes themselves are verified by run `47656521056`. Do not confuse doc-only verification trigger status with source test status.
+
+**No UI, runtime source, test, manifest, dependency or workflow code was changed by this task.** Only audit documentation changed. PRs #3, #6 and #7 remain open for separate review. Do not merge them or merge integration into main without explicit approval. No historical branch deletion authorized.
