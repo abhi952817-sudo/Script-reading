@@ -63,12 +63,12 @@ void main() {
 
     test('collapses hard-wrapped lines but preserves paragraph breaks and commas', () {
       final formatted = ScriptLoaderService.normalizeForDisplay(
-        '  पहला,   वाक्य\\nदूसरी पंक्ति.\\n\\n  दूसरा   पैराग्राफ,\\nतीसरी पंक्ति!  ',
+        '  पहला,   वाक्य\nदूसरी पंक्ति.\n\n  दूसरा   पैराग्राफ,\nतीसरी पंक्ति!  ',
       );
 
       expect(
         formatted,
-        'पहला, वाक्य दूसरी पंक्ति.\\n\\nदूसरा पैराग्राफ, तीसरी पंक्ति!',
+        'पहला, वाक्य दूसरी पंक्ति.\n\nदूसरा पैराग्राफ, तीसरी पंक्ति!',
       );
       expect(formatted.contains(','), isTrue);
       final tokens = loader.parseFromString(formatted);
