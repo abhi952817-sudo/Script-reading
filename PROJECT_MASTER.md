@@ -382,3 +382,14 @@ Last updated: 2026-12-06
 - Candidate HEAD had no GitHub Actions run; the candidate workflow does not trigger on its feature-branch pushes. Integration run `47647698653` for the previous `7528aac` commit was still in progress at last check. Recheck latest exact-head CI after this documentation commit. Physical POCO validation remains pending.
 - Next: audit the icon implementation branches, starting with `feat/professional-tabler-icons` and `feat/complete-app-icons-launcher`; refresh both branch heads before comparing.
 
+
+
+## UI scope clarification — 2026-12-06
+
+- **No UI changes are authorized during the current audit.** Do not edit screens, widgets, layout, styling, icons, controls, copy, navigation or visual assets; do not port candidate UI.
+- UI information exists but is incomplete. `UI_UX_BLUEPRINT.md` is a partial working brief, not a complete final approved visual specification.
+- `design/camera-ui/full-camera-ui-design.svg` is a partial camera concept; its review is incomplete and it does not specify every camera state/control.
+- The assigned developer must receive and reconcile the existing blueprint, approved decisions in this master, `DEVELOPER_IMPLEMENTATION_AUDIT.md` and camera concept. Clearly separate confirmed requirements, proposals, missing decisions and hardware-dependent behavior.
+- If UI implementation is separately authorized later, the developer may propose compatibility-led solutions for missing details based on actual Android/device capabilities, POCO M6 5G / 4 GB RAM constraints, screen size/orientation, accessibility and existing architecture. Present the proposal and rationale for review before changing UI.
+- Camera capability/source review is allowed now; changing the camera UI to match a mockup is not.
+
