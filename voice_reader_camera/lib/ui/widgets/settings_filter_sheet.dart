@@ -195,7 +195,7 @@ class SettingsFilterSheet extends StatelessWidget {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 secondary: const Icon(Icons.center_focus_strong),
-                title: const Text('Focus Line mode'),
+                title: const Text('Fixed Highlight Scroll'),
                 value: settings.focusLineMode,
                 onChanged: (value) => onChanged(settings.copyWith(focusLineMode: value)),
               ),
