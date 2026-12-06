@@ -1319,3 +1319,68 @@ Compatibility review:
 - Do not merge or cherry-pick candidate camera screen.
 - Candidate branch retained; no source, test, workflow or UI changes made during this audit.
 - Current integration remains the implementation baseline; main is unchanged at 773cd175b8aa70dd055c72556808c5de3c894eb7.
+
+
+## Professional Tabler Icons branch — detailed UI-safe audit (2026-12-06)
+
+### 1. Branch / PR status
+
+- Integration baseline: 58575a213561d5a721588d6ad5dc390959daa6cc.
+- Candidate feat/professional-tabler-icons: efa209d9603a6b86136dd99269ede9e6c76805da.
+- Compare: 28 unique candidate commits ahead / 733 behind; 9 changed paths.
+- PR #6 is open and draft, from feat/professional-tabler-icons to integration/merge-readiness-fixes. Do not merge or close it as part of this audit. The candidate branch is substantially behind the current integration and its PR head is the older snapshot listed above.
+- No push CI run was returned for the candidate head. Do not claim this candidate passed CI.
+- Main remains unchanged at 773cd175b8aa70dd055c72556808c5de3c894eb7.
+
+### 2. User constraint: no visual/UI changes
+
+This branch is primarily a visual icon and control-bar redesign. The user has not authorized a UI redesign. Do not replace Material glyphs, labels, control layout, action order, spacing, colors or screen structure in this task. The developer should understand the icon component and accessibility intent, but preserve the existing UI until an explicit UI task is approved.
+
+### 3. Candidate icon system — reusable engineering idea, not a UI mandate
+
+New file lib/ui/widgets/app_icon.dart defines:
+- AppIcon: shared glyph wrapper, default 22 logical-pixel size, color inherited from IconTheme/ColorScheme.
+- AppIconButton: tooltip label, 22px glyph and minimum 48×48 logical-pixel hit target.
+- AppIcons: centralized Tabler aliases for navigation, mic, record/stop/pause/play, video, settings, share/delete, camera, edit/import, book, info/error, text size, visibility, language, filters and status.
+- Candidate adds tabler_icons_plus ^3.53.0 to pubspec.yaml.
+
+The consistent hit target and semantic tooltip are useful accessibility principles. However, adopting Tabler glyphs changes the visible UI, and the candidate wrappers currently require IconData from the added package. Do not add the dependency or replace existing icons without approval. If later approved, add a focused icon component test for inherited theme color, explicit color override, tooltip/semantics, 48×48 hit target, and icon rendering in release builds; do not import old screens with it.
+
+### 4. Path-by-path disposition
+
+| Candidate path | Current integration | Finding / decision |
+|---|---|---|
+| lib/main.dart | Current app starts through AppStartupGate(child: SplashScreen()) and registers appRouteObserver. Candidate directly opens TeleprompterCameraScreen and adds a custom purple icon theme. | Reject full replacement. It bypasses startup/consent/splash and route observation. No theme/UI change. |
+| lib/ui/widgets/app_icon.dart | File does not exist in current integration. | Keep as a design/reference artifact only for now. Shared 22px glyph, theme color and 48px action target can inform a future approved accessibility task. |
+| lib/ui/screens/teleprompter_camera_screen.dart | Current 2,789 lines; candidate 426 lines. | Reject. Candidate is a legacy screen and lacks current Strict Live, Dual Camera, current permissions, camera lifecycle queue, finalization/recovery, script-loader guards, timing, and hardware-aware controls. |
+| lib/ui/screens/saved_recordings_screen.dart | Current 564 lines; candidate 388 lines. Current owns video recordings plus clean audio and Simple Reading voice recordings, separate audio/video players, lifecycle listeners and share/export paths. Candidate only has the older single recordings list and video playback. | Reject. It would remove audio-library visibility and current player/lifecycle behavior. |
+| lib/ui/widgets/camera_background_view.dart | Current 137 lines; candidate 108 lines. Current preview is integrated with current camera capability/focus/filter pipeline. | Do not replace. Review only individual icon glyph references if a UI change is later authorized. |
+| lib/ui/widgets/scrolling_script_view.dart | Current 645 lines; candidate 140 lines. Current has fixed-focus blocks, 1/2/3 line grouping, word-level active styling, text-scale/layout cache and anchor re-positioning. | Reject. Candidate widget would discard current reading behavior. |
+| lib/ui/widgets/session_control_bar.dart | Current 132 lines; candidate 114 lines. Current exposes file add, timing start/pause, Voice Matching, pause/resume, record/stop, recordings, Quick and Settings. Candidate replaces this with a five-action row (Import, Voice, Record, Videos, Settings). | Reject control-bar replacement; it removes timing and pause/quick actions and changes layout. |
+| lib/ui/widgets/settings_filter_sheet.dart | Current 723 lines; candidate 160 lines. Current includes reader, focus/timing, speech policy and capability-aware camera settings. | Reject. Candidate settings screen is an older subset and removes current controls and explanations. |
+| pubspec.yaml | Current includes ML Kit language detection, Ads/consent, local recording, shared-preferences test interface and logo asset. Candidate adds Tabler but omits several current dependencies and asset declarations. | Do not replace. If Tabler is approved later, add the package as a minimal dependency-only change on top of current pubspec and run pub get/analyze/tests/ARM64 build. |
+
+### 5. Existing UI contract to communicate to the icon/UI developer
+
+- Camera screen: preserve current teleprompter preview, expandable script editor, status/permission recovery, conditional zoom/exposure/focus/torch, ScrollingScriptView, and SessionControlBar actions.
+- SessionControlBar current actions are not interchangeable with the candidate's five icons. Timing control is separate from Voice Matching; pause is shown only when the current recording mode supports it; Quick controls are conditional. Keep all callbacks and visibility rules.
+- Saved Recordings is not video-only. Preserve video, clean audio export and Simple Reading voice recordings, their distinct playback screens, lifecycle handling, sharing and deletion behavior.
+- SettingsFilterSheet is not a simple camera settings page. It combines reader presentation, fixed highlight, timing, speech/network policy and camera capability settings. Do not replace the full settings screen with the candidate's 160-line subset.
+- Use semantic tooltips for icon-only controls and at least 48×48 logical-pixel tap targets if the user later approves icon-only controls. A glyph must not be the only discoverable label for assistive technology.
+- Do not change Hindi/English visible labels or action meaning as a side effect of icon replacement.
+
+### 6. Safe future adoption sequence (only after UI approval)
+
+1. Create a mapping from each existing current Material Icon to a semantically equivalent Tabler glyph; do not change action, label, order or state color.
+2. Introduce AppIcon/AppIconButton as a small isolated widget while keeping current screen and control layouts intact.
+3. Add Tabler dependency to the current pubspec without dropping ML Kit, Ads/consent, record, logo asset or test dependencies.
+4. Migrate one small widget at a time (for example, a static non-critical action), preserving callbacks and adding semantics/hit-target tests.
+5. Verify contrast and icon meaning in light/dark themes if both are supported; verify Hindi labels remain visible and touch targets do not overlap on narrow screens.
+6. Only after the icon layer is stable, consider other visual work as a separate user-approved task. Never copy candidate screen files wholesale.
+
+### 7. Branch disposition
+
+- Candidate icon component: useful reference, not imported.
+- Candidate main, camera screen, saved recordings, scrolling widget, session bar, settings sheet and pubspec: do not port/replace.
+- PR #6 remains draft/open; no merge or retarget action taken.
+- No source, test, dependency or UI changes made during this audit. Main remains unchanged.
