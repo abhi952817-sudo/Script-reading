@@ -719,3 +719,16 @@ The repository already contains a screen-by-screen UI specification; the develop
 - Build and test one approved UI scope at a time. Run relevant widget tests, full CI and responsive checks; physical POCO checks remain separate from CI.
 - This audit-only restriction overrides any earlier backlog item that appears to suggest immediate UI implementation. No UI work is authorized by the existence of a design document or an implementation backlog.
 
+
+
+### Clarification: UI design information is partial, not a complete approved specification
+
+The UI references are useful handoff material, but they are **not a complete, final, user-approved visual specification**. The earlier wording that described `UI_UX_BLUEPRINT.md` as a complete screen-by-screen specification must not be read as approval to implement every listed proposal.
+
+- `UI_UX_BLUEPRINT.md` contains the current known navigation, layout intentions, component responsibilities and acceptance ideas. Some screen details, states, responsive behavior and final visual decisions remain incomplete or need compatibility review.
+- `design/camera-ui/full-camera-ui-design.svg` is only a partial camera-screen concept. It is not a complete camera UI design, and its review is itself incomplete. Do not infer missing camera panels, controls, visual states or interactions from it.
+- The UI developer must be given the existing blueprint, approved decisions in `PROJECT_MASTER.md`, this audit and the partial camera mockup together. Explicitly label what is confirmed, proposed, missing and device-dependent.
+- During the current audit, **do not change any UI source or visual asset**. Do not implement a redesign, alter existing layouts or port candidate-branch UI.
+- If the user later authorizes UI work, the developer may propose a compatibility-led UI solution for the missing parts, taking account of Android version/API, actual camera hardware capabilities, 4 GB RAM, screen dimensions/orientation, accessibility and existing app architecture. The developer must present the missing decisions and compatibility rationale for review before implementation; do not silently treat the proposal as approved.
+- Preserve the current UI while conducting source audits and compatibility checks. Camera hardware capability review may inspect code/API behavior and report unsupported controls, but must not change their presentation in this audit phase.
+
