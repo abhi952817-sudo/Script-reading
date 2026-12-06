@@ -695,3 +695,27 @@ Required regression tests:
 - `main` remains `773cd175b8aa70dd055c72556808c5de3c894eb7`. No production source, candidate branch, PR state or `main` was changed in this audit.
 - Physical validation remains pending on POCO M6 5G / HyperOS 2, including loader layout, keyboard/IME, recording timer, camera controls, portrait/landscape, recording and exported-media output.
 
+
+
+## 2026-12-06 — Audit-only boundary and UI developer handoff
+
+**STRICT CURRENT TASK BOUNDARY: DO NOT CHANGE UI.** During the ongoing branch audit/consolidation review, do not edit, replace, redesign, restyle, rearrange, add or remove any UI widget, screen, layout, typography, color, icon, control, copy or navigation. This includes camera screen, Script Loader, Simple Reading, Voice Reading, Home, Saved Library and settings UI. Do not cherry-pick or port UI changes from candidate branches during this audit. Documentation-only handoff updates are allowed.
+
+### What the UI developer must use as the design specification
+
+The repository already contains a screen-by-screen UI specification; the developer is not expected to invent the intended design from branch code:
+
+1. **`UI_UX_BLUEPRINT.md` is the primary UI/UX implementation brief.** It includes navigation and screen inventory; responsibilities of existing files; P0/P1/P2/P3 feature priority; Camera screen top row, edge controls, preview/Script Loader, quick settings and bottom actions; shared Reading Workspace, Simple Reading and Voice Reading structure; Home and Saved Library; card/font/touch-target rules; expandable arrow behavior; proposed component tree; implementation phases; and acceptance checklist. Its checklist explicitly covers 3 reading destinations, common Script Loader behavior, removing duplicate file actions, recording controls/timer, hardware-backed camera values, 1/2/3 focus lines, Hindi/English and font scaling, accessibility, responsive layout, error/permission states and device verification.
+2. **`PROJECT_MASTER.md` is the decision/status record.** Use it for decisions the user has already approved, current feature priorities, constraints, and pending verification. It must not be replaced by a branch-local/stale master file.
+3. **`DEVELOPER_IMPLEMENTATION_AUDIT.md` is the engineering handoff.** It identifies actual source paths/classes/methods, current-versus-required behavior, confirmed gaps, conflict risks, implementation order and acceptance tests. Follow this when touching existing code after approval.
+4. **`design/camera-ui/full-camera-ui-design.svg` is a visual proposal for the camera screen set only.** It is reference material, not proof of implemented functionality and not a replacement for the written blueprint.
+
+### UI implementation rules after separate explicit approval
+
+- Until the user explicitly authorizes a UI implementation task, remain in audit/documentation/review mode and leave all UI source files untouched.
+- When UI implementation is later authorized, give the assigned developer the three documents above and exact relevant file/method sections. Require a screen-by-screen plan and file ownership before editing; avoid concurrent edits to the same file.
+- Treat existing branch screenshots/mockups as proposals only. Do not restore older UI over newer integration behavior.
+- Never invent missing visual requirements. If the blueprint, master decisions and requested task do not define an essential behavior, record the specific unanswered point in the handoff rather than guessing.
+- Build and test one approved UI scope at a time. Run relevant widget tests, full CI and responsive checks; physical POCO checks remain separate from CI.
+- This audit-only restriction overrides any earlier backlog item that appears to suggest immediate UI implementation. No UI work is authorized by the existence of a design document or an implementation backlog.
+
