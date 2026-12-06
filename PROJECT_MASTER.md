@@ -532,3 +532,13 @@ Last updated: 2026-12-06
 - Candidate workflow does not trigger for integration; keep current integration workflow. Candidate SettingsFilterSheet is an older subset that omits current focus/timing/camera/Strict Live capabilities; do not replace it.
 - Full findings are in `DEVELOPER_IMPLEMENTATION_AUDIT.md` under **Complete app icons / launcher branch — current integration comparison (2026-12-06)**.
 - No source, workflow, settings or UI changes. PR #3 left open; no merge. Main unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
+
+
+## 2026-12-06 — Logo particle-animation branch audit
+
+- Integration head at audit time advanced to `48d528025c3177699afc603718cfbc61f7a0f807` (workflow concurrency changed to `cancel-in-progress: false`; preserve this concurrent update).
+- Candidate fix/logo-particle-animation-performance at `ce338812b35ef5132eb770cd40c7150849aea9ba`: 6 unique commits ahead / 235 behind. PR #7 remains open/draft and its live base is integration despite stale PR body text mentioning test-base. Candidate CI run `47307739489` passed for exact candidate head.
+- Current integration script_reader_logo.dart already has 36 deterministic particles, static shared star Path, reused Paint objects and no per-particle blur. Only candidate difference is removing explicit `.toDouble()` conversions; no performance gain to port. Keep integration source and workflow.
+- Exact device frame-time/jank measurement on POCO M6 5G is still pending; CI success does not prove GPU smoothness.
+- Full comparison and device verification checklist are in `DEVELOPER_IMPLEMENTATION_AUDIT.md` under **Logo particle-animation performance branch — current integration disposition (2026-12-06)**.
+- No source, workflow, splash UI or tests changed. PR #7 remains open/draft; main unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
