@@ -6,7 +6,7 @@ import 'package:voice_reader_camera/services/script_language_detection_service.d
 import 'package:voice_reader_camera/services/speech_controller_service.dart';
 import 'package:voice_reader_camera/services/speech_recognition_capability_service.dart';
 
-class _MemoryStorage extends LocalAppStorage {
+class _MemoryStorage implements LocalAppStorage {
   String? script;
   ReaderSettings settings = const ReaderSettings();
 
