@@ -451,3 +451,13 @@ Last updated: 2026-12-06
 - Full 23-path disposition, exact current-vs-legacy sizes, test comparisons and developer rules are in `DEVELOPER_IMPLEMENTATION_AUDIT.md` under **Legacy Flutter analyzer / camera / speech branch audit — 2026-12-06**.
 - No runtime source, manifest, dependency, workflow, test or UI was changed during this audit. Candidate branch retained; no merge/deletion. `main` remains unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
 - The source commit `3d03d061` fixes failed-start cleanup and cancellation tests; its previous CI run must be checked separately against the latest exact HEAD. Documentation update CI will be independently verified.
+
+
+## 2026-12-06 — Universal speech-recognition compatibility branch audit
+
+- Integration baseline reviewed: `88717a5f9c4576c4be41bfd4b0f2adc38d7e191c`; compatibility audit committed as `5e811ca2f042fe4f61d268e38edb2648f38d4868`.
+- Candidate `feature/universal-speech-recognition-compat` at `42e24120518a24cb5f45720aed063ebbddd1b665`: 16 unique commits ahead / 163 behind. Candidate CI run `47330578111` passed for its own branch head, not current integration. No open PR was found.
+- Keep integration's newer SpeechRecognizerAdapter/SessionCoordinator, memory-aware capability service and native Kotlin handler, Simple Reading voice-recording lifecycle, and expanded capability tests. Do not port the older branch service/screen/bootstrap/test files.
+- Retain its API policy in the developer audit: API <31 fails closed for offline-only; API 31–32 checks on-device service then validates language at runtime; API 33+ accepts only matching installed local models; API 34+ Strict Live also requires real provider segmented results and word timing. Never download language models automatically or silently use the network. Low-RAM classification is advisory; actual memory pressure is checked separately.
+- Corrected the stale README statement claiming Hindi/English locale choices are exposed in Settings. README now correctly says script language is detected automatically, there is no manual language picker, and network recognition is explicit opt-in. Documentation-only commit: `c090bc833f4b6036856fd8c556dc79c942c7d2b1`.
+- Full source, policy, test and device-verification findings are in `DEVELOPER_IMPLEMENTATION_AUDIT.md` under **Universal Android speech-recognition compatibility branch audit — 2026-12-06**. No UI was changed and no candidate code was merged. `main` remains unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
