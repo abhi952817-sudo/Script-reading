@@ -78,10 +78,20 @@ class LiveMatchedAudioCaptureResult {
 /// Bridges native single-microphone AudioRecord capture to the incremental
 /// strict line matcher. Only finalized RecognitionPart word timings count.
 class LiveMatchedRecordingService {
-  static const MethodChannel _methodChannel =
+  static const MethodChannel _defaultMethodChannel =
       MethodChannel('com.voicereader/live_matched_audio');
-  static const EventChannel _eventChannel =
+  static const EventChannel _defaultEventChannel =
       EventChannel('com.voicereader/live_matched_audio_events');
+
+  LiveMatchedRecordingService({
+    MethodChannel? methodChannel,
+    Stream<dynamic> Function()? eventStreamFactory,
+  })  : _methodChannel = methodChannel ?? _defaultMethodChannel,
+        _eventStreamFactory = eventStreamFactory ??
+            (() => _defaultEventChannel.receiveBroadcastStream());
+
+  final MethodChannel _methodChannel;
+  final Stream<dynamic> Function() _eventStreamFactory;
 
   final MatchedLineAlignmentService _alignmentService =
       const MatchedLineAlignmentService();
@@ -109,6 +119,35 @@ class LiveMatchedRecordingService {
   int get acceptedLineCount => _alignment?.acceptedLineCount ?? 0;
   int get rejectedAttemptCount => _alignment?.rejectedAttemptCount ?? 0;
   int get pendingWordCount => _alignment?.pendingWordCount ?? 0;
+
+  Future<void> _cancelEventSubscription() async {
+    final subscription = _eventSubscription;
+    _eventSubscription = null;
+    if (subscription == null) return;
+    try {
+      await subscription.cancel();
+    } catch (_) {
+      // Native capture shutdown remains the source of truth.
+    }
+  }
+
+  /// A native PlatformException is returned only after Android has handled
+  /// stopCapture. In particular, the OOM/finalization failure path clears its
+  /// native active-session slot before reporting the error. Mirror that state
+  /// locally so this service can be started again on the same screen.
+  Future<void> _releaseLocalSessionAfterNativeStopFailure(Object error) async {
+    _active = false;
+    _timestampOffsetReady = false;
+    _earlyWordParts.clear();
+    _failed = true;
+
+    final nativeMessage =
+        error is PlatformException ? error.message?.trim() : null;
+    _failureMessage ??= nativeMessage == null || nativeMessage.isEmpty
+        ? error.toString()
+        : nativeMessage;
+    await _cancelEventSubscription();
+  }
 
   Future<int> getMonotonicTimeNanos() async {
     final value = await _methodChannel.invokeMethod<num>('getElapsedRealtimeNanos');
@@ -151,8 +190,8 @@ class LiveMatchedRecordingService {
     _onError = onError;
     _alignment = _alignmentService.startLiveSession(scriptTokens: scriptTokens);
 
-    await _eventSubscription?.cancel();
-    _eventSubscription = _eventChannel.receiveBroadcastStream().listen(
+    await _cancelEventSubscription();
+    _eventSubscription = _eventStreamFactory().listen(
       _handleNativeEvent,
       onError: (Object error) => _fail('Live recognition event stream failed: $error'),
       onDone: () {
@@ -326,9 +365,25 @@ class LiveMatchedRecordingService {
 
   Future<LiveMatchedAudioCaptureResult> stop() async {
     if (!_active) throw StateError('Live matched audio capture is not active.');
-    final result = await _methodChannel.invokeMapMethod<String, dynamic>('stopCapture');
+
+    Map<String, dynamic>? result;
+    try {
+      result = await _methodChannel.invokeMapMethod<String, dynamic>(
+        'stopCapture',
+      );
+    } on PlatformException catch (error) {
+      await _releaseLocalSessionAfterNativeStopFailure(error);
+      rethrow;
+    } on MissingPluginException catch (error) {
+      await _releaseLocalSessionAfterNativeStopFailure(error);
+      rethrow;
+    }
+
     if (result == null) {
-      throw StateError('Android did not return the finalized audio capture.');
+      final error =
+          StateError('Android did not return the finalized audio capture.');
+      await _releaseLocalSessionAfterNativeStopFailure(error);
+      throw error;
     }
     _active = false;
 
@@ -344,8 +399,7 @@ class LiveMatchedRecordingService {
       _fail(captureError);
     }
 
-    await _eventSubscription?.cancel();
-    _eventSubscription = null;
+    await _cancelEventSubscription();
 
     final audioPath = result['audioPath']?.toString();
     final durationMs = (result['durationMs'] as num?)?.toInt();
@@ -397,10 +451,12 @@ class LiveMatchedRecordingService {
         await stop();
       } catch (_) {}
     }
-    await _eventSubscription?.cancel();
-    _eventSubscription = null;
+    await _cancelEventSubscription();
     _earlyWordParts.clear();
     _timestampOffsetReady = false;
     _alignment = null;
+    _onUpdate = null;
+    _onStatus = null;
+    _onError = null;
   }
 }
