@@ -6,7 +6,7 @@ void main() {
   group('ScriptLoaderService.parseFromString', () {
     final loader = ScriptLoaderService();
 
-    test('preserves words and paragraph breaks without changing token order', () {
+    test('joins hard-wrapped lines while preserving blank paragraph breaks', () {
       final tokens = loader.parseFromString(
         '  First paragraph\ncontinues here\n\nSecond paragraph  ',
       );
@@ -23,14 +23,14 @@ void main() {
       expect(tokens.map((token) => token.lineBreaksBefore).toList(), [
         0,
         0,
-        1,
+        0,
         0,
         2,
         0,
       ]);
     });
 
-    test('treats Windows CRLF as one newline and preserves blank lines', () {
+    test('normalizes Windows CRLF and preserves blank paragraphs', () {
       final tokens = loader.parseFromString('one\r\ntwo\r\n\r\nthree');
 
       expect(tokens.map((token) => token.rawText).toList(), [
@@ -38,7 +38,7 @@ void main() {
         'two',
         'three',
       ]);
-      expect(tokens.map((token) => token.lineBreaksBefore).toList(), [0, 1, 2]);
+      expect(tokens.map((token) => token.lineBreaksBefore).toList(), [0, 0, 2]);
     });
 
     test('does not turn spaces or tabs into line breaks', () {
