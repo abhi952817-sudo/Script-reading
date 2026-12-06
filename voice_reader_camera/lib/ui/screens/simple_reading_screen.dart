@@ -136,8 +136,13 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   }
 
   void _start() {
-    if (_session.tokens.isEmpty || _running ||
-        _session.settings.progressionMode != ReaderProgressionMode.speedAutoScroll) return;
+    if (_session.tokens.isEmpty || _running) return;
+    if (_session.settings.progressionMode != ReaderProgressionMode.speedAutoScroll) {
+      _session.setStatusMessage(
+        'Simple Reading uses timing-based auto-scroll. Voice Matching is available in Camera / Voice Reading.',
+      );
+      return;
+    }
     if (!_session.settings.focusLineMode && !_scroll.hasClients) return;
     setState(() {
       _running = true;
