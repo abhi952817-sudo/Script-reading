@@ -6,7 +6,7 @@ void main() {
   group('ScriptLoaderService.parseFromString', () {
     final loader = ScriptLoaderService();
 
-    test('joins hard-wrapped lines while preserving blank paragraph breaks', () {
+    test('preserves explicit single-line and blank-paragraph breaks by default', () {
       final tokens = loader.parseFromString(
         '  First paragraph\ncontinues here\n\nSecond paragraph  ',
       );
@@ -23,7 +23,7 @@ void main() {
       expect(tokens.map((token) => token.lineBreaksBefore).toList(), [
         0,
         0,
-        0,
+        1,
         0,
         2,
         0,
@@ -38,7 +38,7 @@ void main() {
         'two',
         'three',
       ]);
-      expect(tokens.map((token) => token.lineBreaksBefore).toList(), [0, 0, 2]);
+      expect(tokens.map((token) => token.lineBreaksBefore).toList(), [0, 1, 2]);
     });
 
     test('does not turn spaces or tabs into line breaks', () {
@@ -61,9 +61,10 @@ void main() {
     });
 
 
-    test('collapses hard-wrapped lines but preserves paragraph breaks and commas', () {
+    test('reflows hard-wrapped lines only when fixed highlight mode requests it', () {
       final formatted = ScriptLoaderService.normalizeForDisplay(
         '  पहला,   वाक्य\nदूसरी पंक्ति.\n\n  दूसरा   पैराग्राफ,\nतीसरी पंक्ति!  ',
+        reflowHardWrappedLines: true,
       );
 
       expect(
