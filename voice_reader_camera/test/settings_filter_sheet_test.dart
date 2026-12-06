@@ -67,6 +67,29 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('manual pace remains adjustable when auto-scroll by default is off',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SettingsFilterSheet(
+            settings: const ReaderSettings(
+              focusLineMode: true,
+              autoScrollEnabled: false,
+              timingProfileId: 'none',
+            ),
+            onChanged: (_) {},
+            showCameraSettings: false,
+            showVoiceSettings: false,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Manual pace · ~64 WPM'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('analyzed timing profile hides the unrelated manual pace slider',
       (tester) async {
     await tester.pumpWidget(
