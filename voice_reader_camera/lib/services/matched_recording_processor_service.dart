@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 
 import '../models/reader_settings.dart';
 import 'matched_clip_planner.dart';
-import 'matched_line_alignment_service.dart';
 import 'live_matched_recording_service.dart';
 import 'live_camera2_recording_service.dart';
 import 'recording_file_store.dart';
