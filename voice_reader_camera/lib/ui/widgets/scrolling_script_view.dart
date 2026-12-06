@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/reader_settings.dart';
 import '../../models/script_token.dart';
+import '../../services/speech_timing_profile_service.dart';
 import '../../utils/focus_lane_layout.dart';
 
 class ScrollingScriptView extends StatefulWidget {
@@ -163,14 +164,20 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
         .clamp(position.minScrollExtent, position.maxScrollExtent)
         .toDouble();
 
-    // Respect Android/iOS reduced-motion accessibility settings.
+    // Keep line transitions short relative to the active word's reading time.
+    // Fast reference profiles therefore do not spend most of a word moving.
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final wordDuration = SpeechTimingProfileService.durationForWord(
+      tokens: widget.tokens,
+      index: widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt(),
+      profileId: widget.settings.timingProfileId,
+      fallbackSpeed: widget.settings.autoScrollSpeed,
+    );
     final durationMs = reduceMotion
         ? 0
-        : widget.settings.progressionMode ==
-                ReaderProgressionMode.voiceMatching
-            ? 360
-            : 260;
+        : widget.settings.progressionMode == ReaderProgressionMode.voiceMatching
+            ? 150
+            : (wordDuration.inMilliseconds * 0.25).round().clamp(60, 160).toInt();
 
     if (durationMs == 0) {
       _focusScrollController.jumpTo(targetOffset);
@@ -271,34 +278,20 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   }
 
   List<_FocusBlock> _createFocusBlocks() {
-    final targetLineCount = widget.settings.focusLineCount.clamp(1, 3);
-    final blocks = <_FocusBlock>[];
-    var groupLines = <_FocusLine>[];
-
-    void finishGroup() {
-      if (groupLines.isEmpty) return;
-      blocks.add(_FocusBlock(lines: List.unmodifiable(groupLines)));
-      groupLines = [];
-    }
-
-    // Keep each naturally wrapped screen line intact. Words are highlighted
-    // individually inside the line; the line moves only after it is complete.
-    for (var lineIndex = 0; lineIndex < _lineStarts.length; lineIndex++) {
-      final lineStart = _lineStarts[lineIndex];
-      final lineEnd = _lineEnds[lineIndex];
-      final blankRowsBefore = _lineBlankRowsBefore[lineIndex];
-      if (blankRowsBefore > 0 && groupLines.isNotEmpty) finishGroup();
-
-      groupLines.add(_FocusLine(
-        start: lineStart,
-        end: lineEnd,
-        blankRowsBefore: groupLines.isEmpty ? blankRowsBefore : 0,
-      ));
-      if (groupLines.length >= targetLineCount) finishGroup();
-    }
-
-    finishGroup();
-    return blocks;
+    // Fixed Highlight Scroll always presents exactly one visual line in the
+    // reading lane. Legacy 2/3-line preferences are intentionally ignored.
+    return List<_FocusBlock>.generate(
+      _lineStarts.length,
+      (lineIndex) => _FocusBlock(
+        lines: [
+          _FocusLine(
+            start: _lineStarts[lineIndex],
+            end: _lineEnds[lineIndex],
+            blankRowsBefore: _lineBlankRowsBefore[lineIndex],
+          ),
+        ],
+      ),
+    );
   }
 
   int _findActiveFocusBlock(int tokenIndex) {
@@ -388,7 +381,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: maxWidth),
             child: AnimatedDefaultTextStyle(
-              duration: Duration(milliseconds: focusStyle ? 110 : 520),
+              duration: const Duration(milliseconds: 110),
               curve: Curves.linear,
               style: TextStyle(
                 fontFamily: 'sans-serif',
@@ -508,17 +501,10 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   ) {
     final block = _focusBlocks[blockIndex];
     final baseSize = widget.settings.fontSize;
-    final effectiveBaseSize = MediaQuery.textScalerOf(context).scale(baseSize);
 
+    // Keep the keyed anchor symmetric; paragraph spacing is rendered outside it.
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        12,
-        10 + (block.blankRowsBefore *
-            effectiveBaseSize *
-            widget.settings.lineHeight),
-        12,
-        10,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -558,6 +544,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     }
 
     final textScaler = MediaQuery.textScalerOf(context);
+    final scaledFontSize = textScaler.scale(widget.settings.fontSize);
     final textDirection = Directionality.of(context);
     final availableWidth =
         (constraints.maxWidth - 24).clamp(1.0, double.infinity).toDouble();
@@ -612,9 +599,16 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
           key: _focusChunkKeys[chunkIndex],
           children: [
             for (var blockIndex = start; blockIndex < end; blockIndex++)
-              KeyedSubtree(
-                key: _focusBlockKeys[blockIndex],
-                child: _buildFocusBlock(blockIndex, maxWordWidth),
+              Padding(
+                padding: EdgeInsets.only(
+                  top: _focusBlocks[blockIndex].blankRowsBefore *
+                      scaledFontSize *
+                      widget.settings.lineHeight,
+                ),
+                child: KeyedSubtree(
+                  key: _focusBlockKeys[blockIndex],
+                  child: _buildFocusBlock(blockIndex, maxWordWidth),
+                ),
               ),
           ],
         );
