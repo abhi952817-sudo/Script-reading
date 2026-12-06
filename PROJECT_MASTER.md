@@ -427,3 +427,15 @@ Last updated: 2026-12-06
 - Existing `test/splash_screen_test.dart` checks the splash-to-home route and particle-flight presence, not frame pacing or allocations. Physical POCO M6 5G / 4 GB RAM frame-time, jank, memory and thermal checks remain pending.
 - No animation, logo asset, source UI, workflow or PR was changed. Candidate branch was not merged. `main` remains unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
 - Latest current integration CI must be rechecked against the exact latest HEAD; no device result is inferred from candidate CI.
+
+
+## 2026-12-06 — HyperOS speech-controls branch compatibility audit
+
+- Integration source HEAD reviewed: `1d6d653030635e1ed10e43cd7be02745d91d8048`; documentation audit commit: `db15d953ec2435446ad1a3fca5403df7d72924a1`.
+- Candidate `fix/poco-hyperos2-speech-controls` at `7aa161ba0e70860c78a8be5b4dac6bcb51b31682`: 3 unique commits ahead / 708 behind, with only `settings_filter_sheet.dart` and `bootstrap_android.sh` changed. No candidate CI run or new test file was returned for its head.
+- Do not port its old Settings sheet: it is much smaller than current integration, omits newer reading/focus/timing/camera settings and reintroduces a manual locale dropdown that has no `auto` option, conflicting with `ReaderSettings.localeId: auto` and automatic script-language detection.
+- Do not replace current `bootstrap_android.sh` (936 lines) with the candidate's 116-line script. The candidate's newline escaping correction is already present in current resource generation; current bootstrap also owns current permission, launcher/splash, ads consent, Media3, Camera2/Dual Camera and SpeechRecognitionCapabilityHandler wiring.
+- The candidate does not prove HyperOS-specific speech compatibility. Device claims require POCO M6 5G / Android / HyperOS / provider evidence.
+- Detailed source comparison, regressions and future tests are recorded in `DEVELOPER_IMPLEMENTATION_AUDIT.md` under **POCO HyperOS 2 speech-controls branch compatibility audit — 2026-12-06**.
+- No Settings UI, bootstrap, native channel or locale behavior was changed; candidate branch was not merged. `main` remains unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
+- Source commit `1d6d653` added duplicate/cancelled speech-start guards and tests; its CI run [47649625976](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47649625976) was queued at audit time. Check exact latest integration CI separately.
