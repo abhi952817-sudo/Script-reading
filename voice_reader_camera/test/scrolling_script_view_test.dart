@@ -124,6 +124,49 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+  testWidgets('fixed highlight remains one line despite a legacy three-line preference',
+      (tester) async {
+    await tester.pumpWidget(
+      buildHarness(
+        fontSize: 24,
+        systemScale: 1,
+        mode: FocusContentMode.automatic,
+        width: 360,
+        currentIndex: 0,
+        focusLineCount: 3,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final viewport = tester.getRect(find.byType(Viewport).first);
+    final lineCenter = tester.getCenter(find.text('पहला')).dy;
+    final expectedCenter = viewport.top + viewport.height * 0.5;
+    expect((lineCenter - expectedCenter).abs(), lessThan(30));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('paragraph gap keeps the next paragraph line in the fixed focus lane',
+      (tester) async {
+    await tester.pumpWidget(
+      buildHarness(
+        fontSize: 24,
+        systemScale: 1,
+        mode: FocusContentMode.automatic,
+        width: 360,
+        currentIndex: 4,
+        focusWordCount: 1,
+        focusLineCount: 3,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final viewport = tester.getRect(find.byType(Viewport).first);
+    final lineCenter = tester.getCenter(find.text('दूसरा')).dy;
+    final expectedCenter = viewport.top + viewport.height * 0.5;
+    expect((lineCenter - expectedCenter).abs(), lessThan(30));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('fixed focus changes color on the current word only without changing line typography', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
