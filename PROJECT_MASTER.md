@@ -472,3 +472,35 @@ Last updated: 2026-12-06
 - Candidate frame-aligned Ticker and duration-aware focus transition may be tested as isolated optimizations only. No source change yet. Current integration remains the baseline.
 - Full function map, UI contract, source path-by-path disposition, developer steps and acceptance tests are in `DEVELOPER_IMPLEMENTATION_AUDIT.md` under **Fixed Highlight Scroll UX branch — detailed compatibility and developer handoff (2026-12-06)**.
 - Documentation-only update; no production source, test, workflow or UI changed. Candidate branch not merged; `main` remains unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
+
+
+## 2026-12-06 — Speech Recognition RAM / Strict Live OOM implementation pass
+
+- **AI-ROLE:** Implementation Developer + Tester
+- **Task ID:** `SR-RAM-OOM-2026-12-06-01`
+- **Branch:** `integration/merge-readiness-fixes`
+- **Integration HEAD when this handoff was prepared:** `534612ceb6661de40025aaccd947de1c0d5ef78d`
+- **main:** unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`; no merge or PR merge was performed.
+
+### Existing memory policy confirmed
+
+- The current Android capability bridge reports `lowRamDevice`, current `ActivityManager.MemoryInfo.lowMemory`, memory-info availability and memory values.
+- Low-RAM device classification remains advisory; it does not block a phone based only on a RAM category. A current Android low-memory signal blocks a new recognition start. Missing memory information is not treated as proof of insufficient memory.
+- Normal Voice Matching rechecks current memory after memory-related provider errors. A critical-memory block cannot be bypassed by opting into network recognition.
+- The camera screen renders `ReaderSessionController.statusMessage`; the existing memory/error status is visible. No UI/screen/layout copy was changed in this pass.
+
+### Confirmed defect and implementation
+
+- **Confirmed:** after native Strict Live capture finalization returned a `PlatformException` following an OOM/capture failure, `LiveMatchedRecordingService.stop()` propagated the exception without resetting its local `_active` flag or cancelling the event subscription. The Android native slot had already been cleared, but the Dart service could remain logically active and prevent the next Strict Live recording on the same screen.
+- Commit `87dcd53cca07579844f99d0711e6527e1786e8b6`: injectible native channel/event stream for deterministic tests; on native stop/missing-plugin/null-result failure, reset local active/timing state, cancel the event subscription, preserve the first failure message and allow a fresh session.
+- Commit `ab33517f00cb8d9e65c96f33fd75c28a5e719878`: regression test simulates native OOM finalization failure, verifies the service becomes inactive and starts/stops successfully again using the same instance.
+- Commit `a3128668d33769220bbc8eee85e8c76c2810c15b`: native Strict Live recognizer errors recheck current Android low-memory status and low-RAM classification. The recognition PCM pipe catches `OutOfMemoryError` separately, stops recognition without discarding a still-valid source capture, signals completion rather than waiting for an absent provider callback, and preserves the first actionable OOM/error message instead of replacing it with a generic timeout. Strict Live remains on-device; no network fallback was added.
+- Another developer's duplicate pending-start Future change `caf1c0f21f2908aeeef19a77108bcfba9825030c` initially introduced a test that waited on a deliberately unresolved Future; this was reported, and the test was corrected in `bdc1697b280b202f5455f3d95d3bf0a8ee7ee2f9`. No concurrent edit was made by this implementer to that developer-owned test file.
+
+### Verification status
+
+- Workflow run `47651384583` on `ab33517`: Flutter Analyze passed; the new Strict Live recovery test passed. The whole suite failed only because of the duplicate-start test timeout described above; ARM64 build was skipped.
+- Workflow run `47652142851` on `534612ceb6661de40025aaccd947de1c0d5ef78d`: Flutter Analyze passed and all 289 Dart unit tests passed, including the Strict Live recovery test and duplicate-start regression test. ARM64 release build failed while resolving Kotlin dependencies because Maven Central returned HTTP 429 (Too Many Requests); it was retried and failed with the same external rate limit. This was not a source compile error. Permission audit and APK upload were skipped.
+- Native Kotlin compile and ARM64 APK are therefore **not yet verified**. Rerun exact-head CI after the Maven rate limit clears; complete merged-APK permission audit and artifact upload.
+- POCO M6 5G physical-device verification remains pending: test low-memory preflight, actual provider error, Strict Live recognition-only failure, capture OOM recovery, retry on the same screen, camera/audio stop and saved-recording recovery.
+- **Reviewer handoff:** coordinator/auditor to review the three implementation commits and confirm native event/error state handling. Do not merge to `main` until the user explicitly authorizes it.
