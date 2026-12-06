@@ -141,9 +141,11 @@ class ReaderSessionController extends ChangeNotifier {
           : storedSettings.copyWith(localeId: 'auto');
       final savedScript = await _localStorage.loadLastScript();
       if (_disposed) return;
-      if (savedScript != null) _lastScriptText = savedScript;
+      if (savedScript != null) {
+        _lastScriptText = ScriptLoaderService.normalizeForDisplay(savedScript);
+      }
       if (savedScript != null && savedScript.trim().isNotEmpty) {
-        _tokens = _scriptLoader.parseFromString(savedScript);
+        _tokens = _scriptLoader.parseFromString(_lastScriptText);
         _beginSpeechLocaleDetection(statusPrefix: 'Last script restored');
       }
       _notifyIfAlive();
@@ -156,15 +158,16 @@ class ReaderSessionController extends ChangeNotifier {
 
   Future<void> loadScriptFromText(String text) async {
     if (_disposed) return;
-    _lastScriptText = text;
-    _tokens = _scriptLoader.parseFromString(text);
+    final normalizedText = ScriptLoaderService.normalizeForDisplay(text);
+    _lastScriptText = normalizedText;
+    _tokens = _scriptLoader.parseFromString(normalizedText);
     _currentIndex = 0;
     _displayIndex = 0;
     _isLiveMatchPreview = false;
     _liveTranscript = '';
     _beginSpeechLocaleDetection(statusPrefix: 'Script loaded');
     try {
-      await _localStorage.saveLastScript(text);
+      await _localStorage.saveLastScript(normalizedText);
     } catch (error) {
       if (_disposed) return;
       _statusMessage = 'Script loaded but could not be saved locally: $error';
@@ -207,10 +210,12 @@ class ReaderSessionController extends ChangeNotifier {
       return;
     }
     if (_disposed) return;
-    final normalizedContent =
+    final decodedContent =
         content.startsWith(String.fromCharCode(0xFEFF))
             ? content.substring(1)
             : content;
+    final normalizedContent =
+        ScriptLoaderService.normalizeForDisplay(decodedContent);
     _lastScriptText = normalizedContent;
     _tokens = _scriptLoader.parseFromString(normalizedContent);
     _currentIndex = 0;
