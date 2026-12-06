@@ -120,12 +120,43 @@ class SpeechTimingProfileService {
     var milliseconds = 60000 / wordsPerMinute;
 
     // Preserve punctuation and give natural extra time at its end.
-    final word = tokens[index].rawText;
-    if (RegExp(r'[,،]$').hasMatch(word)) {
+    final word = tokens[index].rawText.replaceFirst(
+      RegExp(r'''[)"'”’»\]}]+
+
+    return Duration(
+      milliseconds: milliseconds.round().clamp(120, 2500).toInt(),
+    );
+  }
+}
+''),
+      '',
+    );
+    if (RegExp(r'[,،]
+
+    return Duration(
+      milliseconds: milliseconds.round().clamp(120, 2500).toInt(),
+    );
+  }
+}
+).hasMatch(word)) {
       milliseconds *= 1.20;
-    } else if (RegExp(r'[;:؛]$').hasMatch(word)) {
+    } else if (RegExp(r'[;:؛]
+
+    return Duration(
+      milliseconds: milliseconds.round().clamp(120, 2500).toInt(),
+    );
+  }
+}
+).hasMatch(word)) {
       milliseconds *= 1.32;
-    } else if (RegExp(r'[.!?؟।…]$').hasMatch(word)) {
+    } else if (RegExp(r'[.!?؟।…]
+
+    return Duration(
+      milliseconds: milliseconds.round().clamp(120, 2500).toInt(),
+    );
+  }
+}
+).hasMatch(word)) {
       milliseconds *= 1.55;
     }
 
