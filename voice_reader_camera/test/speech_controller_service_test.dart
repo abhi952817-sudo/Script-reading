@@ -701,8 +701,14 @@ void main() {
       );
       expect(identical(firstStart, duplicateStart), isTrue);
       expect(reader.calls, 1);
-      expect(firstStart, isNot(completes));
-      expect(duplicateStart, isNot(completes));
+
+      var firstSettled = false;
+      var duplicateSettled = false;
+      unawaited(firstStart.then((_) => firstSettled = true));
+      unawaited(duplicateStart.then((_) => duplicateSettled = true));
+      await Future<void>.delayed(Duration.zero);
+      expect(firstSettled, isFalse);
+      expect(duplicateSettled, isFalse);
 
       reader.pendingResponse = null;
       pending.complete(fakeCapabilities());
