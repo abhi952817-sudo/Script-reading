@@ -178,7 +178,7 @@ void main() {
           ScriptLanguageDetectionService.maxSampleCharacters + 2,
         ),
       );
-      final windows = sample.split('\\n');
+      final windows = sample.split('\n');
       expect(windows, hasLength(3));
       expect(windows[0], contains('EnglishStart'));
       expect(windows[1], contains('हिन्दी मध्य'));
