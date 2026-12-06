@@ -920,3 +920,47 @@ Do not choose a new icon library during this audit. The safe order is:
 - Keep functional callbacks unchanged; an icon-only task must not alter speech locale, script state, camera state, recording, playback or storage behavior.
 
 **Status:** branches compared and implementation risks documented. No icon package, launcher resource, theme, screen/widget or visual asset was changed. Neither PR was merged.
+
+
+## Logo particle-animation performance branch audit — 2026-12-06
+
+### Branch comparison
+
+- Integration baseline: `809fb930c68f1caed4b66052ecb3f389040ee112`.
+- Candidate: `fix/logo-particle-animation-performance` at `ce338812b35ef5132eb770cd40c7150849aea9ba`.
+- Current comparison: 6 unique candidate commits ahead, 209 behind; 3 changed paths: `.github/workflows/dart.yml`, `PROJECT_MASTER.md`, and `voice_reader_camera/lib/ui/widgets/script_reader_logo.dart`.
+- PR #7 remains open and unmerged; GitHub reports it as not mergeable. Candidate CI run `47307739489` completed successfully for the candidate branch.
+- Integration's current workflow already includes `integration/merge-readiness-fixes` in its push branches. The candidate workflow's only relevant change adds the isolated candidate branch name; do not replace the integration workflow with it.
+
+### Code comparison — optimization is already present
+
+The integration and candidate versions of `lib/ui/widgets/script_reader_logo.dart` are 198 lines each and share 193 lines. Their only five differing lines are explicit `.toDouble()` conversions on the clamped opacity/curve values in integration; the candidate removes those conversions. Keep the integration version's explicit conversions for type clarity and do not copy the candidate file over it.
+
+The important performance techniques described by the candidate are already present in integration:
+
+- 36 deterministic particles are generated once in the static particle list.
+- One shared unit-star `Path` is constructed once and reused with canvas translate/scale transforms.
+- `Paint` objects are created once per particle and reused; colors/alpha are updated while painting.
+- Per-particle blur filters are avoided; the code uses low-alpha circle halos instead.
+- Particle motion uses seeded `Random` values and stable burst/target positions, so the transition is repeatable.
+- `shouldRepaint` repaints only when progress changes.
+- The original logo WebP is revealed after the particle gather; the current source's reveal/animation timing is retained.
+
+This means the branch's meaningful runtime optimization is already represented in the current integration source. Re-merging it would add no performance benefit and risks replacing the safer typed integration version.
+
+### Existing tests and remaining proof
+
+- Integration already has `test/splash_screen_test.dart`. It checks the splash-to-home sequence, that the particle-flight layer appears, that Home/logo and the three destination cards appear, and that no widget exception is thrown.
+- No dedicated particle painter unit test, allocation benchmark, frame-time test or performance regression test was found in the candidate's changed-file set.
+- CI success on the candidate proves its pipeline passed for that candidate commit; it does not prove frame pacing on the POCO M6 5G.
+- No physical-device frame-time, jank, memory or thermal evidence was supplied in this audit.
+
+### Developer direction
+
+1. Keep the current integration `script_reader_logo.dart`; do not port or re-merge the candidate source.
+2. Preserve the user-approved visual transition: particle burst, travel/gather and original logo reveal. Do not change colors, density, timing, size, route, splash duration or Home layout as part of a performance-only pass.
+3. Only consider further optimization after profiling shows an actual bottleneck. Any proposed optimization must demonstrate equivalent rendered appearance and improve measured frame pacing/allocation behavior.
+4. Build the current integration ARM64 APK and test the complete splash-to-home transition on the POCO M6 5G / 4 GB RAM device. Record device/API/build SHA, observed jank, memory/thermal behavior and visual alignment.
+5. Keep the candidate branch and PR as historical evidence until its disposition is explicitly reviewed; do not merge it wholesale.
+
+**Status:** performance source comparison complete; core optimization already exists in integration. No logo source, visual asset, animation, workflow, PR or branch was changed in this audit.
