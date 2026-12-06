@@ -35,6 +35,7 @@ class ReaderSessionController extends ChangeNotifier {
   String _liveTranscript = '';
   String _statusMessage = 'Ready';
   String _lastScriptText = '';
+  String _sourceScriptText = '';
   ReaderSettings _settings = const ReaderSettings();
   RecordingSession? _activeSession;
   bool _disposed = false;
@@ -130,6 +131,10 @@ class ReaderSessionController extends ChangeNotifier {
   bool get isSpeechLocaleDetectionPending => _speechLocaleDetectionPending;
   RecordingSession? get activeSession => _activeSession;
 
+  bool get _shouldReflowHardWrappedLines =>
+      _settings.focusLineMode &&
+      _settings.progressionMode == ReaderProgressionMode.speedAutoScroll;
+
   Future<void> initialize() async {
     if (_disposed) return;
     try {
@@ -142,7 +147,11 @@ class ReaderSessionController extends ChangeNotifier {
       final savedScript = await _localStorage.loadLastScript();
       if (_disposed) return;
       if (savedScript != null) {
-        _lastScriptText = ScriptLoaderService.normalizeForDisplay(savedScript);
+        _sourceScriptText = savedScript;
+        _lastScriptText = ScriptLoaderService.normalizeForDisplay(
+          _sourceScriptText,
+          reflowHardWrappedLines: _shouldReflowHardWrappedLines,
+        );
       }
       if (savedScript != null && savedScript.trim().isNotEmpty) {
         _tokens = _scriptLoader.parseFromString(_lastScriptText);
@@ -156,9 +165,17 @@ class ReaderSessionController extends ChangeNotifier {
     }
   }
 
-  Future<void> loadScriptFromText(String text) async {
+  Future<void> loadScriptFromText(
+    String text, {
+    bool? reflowHardWrappedLines,
+  }) async {
     if (_disposed) return;
-    final normalizedText = ScriptLoaderService.normalizeForDisplay(text);
+    _sourceScriptText = text;
+    final normalizedText = ScriptLoaderService.normalizeForDisplay(
+      _sourceScriptText,
+      reflowHardWrappedLines:
+          reflowHardWrappedLines ?? _shouldReflowHardWrappedLines,
+    );
     _lastScriptText = normalizedText;
     _tokens = _scriptLoader.parseFromString(normalizedText);
     _currentIndex = 0;
@@ -167,7 +184,7 @@ class ReaderSessionController extends ChangeNotifier {
     _liveTranscript = '';
     _beginSpeechLocaleDetection(statusPrefix: 'Script loaded');
     try {
-      await _localStorage.saveLastScript(normalizedText);
+      await _localStorage.saveLastScript(_sourceScriptText);
     } catch (error) {
       if (_disposed) return;
       _statusMessage = 'Script loaded but could not be saved locally: $error';
@@ -177,6 +194,7 @@ class ReaderSessionController extends ChangeNotifier {
 
   /// Persist editor text without notifying listeners; safe during screen disposal.
   Future<void> persistScriptText(String text) async {
+    _sourceScriptText = text;
     try {
       await _localStorage.saveLastScript(text);
     } catch (error) {
@@ -214,8 +232,11 @@ class ReaderSessionController extends ChangeNotifier {
         content.startsWith(String.fromCharCode(0xFEFF))
             ? content.substring(1)
             : content;
-    final normalizedContent =
-        ScriptLoaderService.normalizeForDisplay(decodedContent);
+    _sourceScriptText = decodedContent;
+    final normalizedContent = ScriptLoaderService.normalizeForDisplay(
+      _sourceScriptText,
+      reflowHardWrappedLines: _shouldReflowHardWrappedLines,
+    );
     _lastScriptText = normalizedContent;
     _tokens = _scriptLoader.parseFromString(normalizedContent);
     _currentIndex = 0;
@@ -224,7 +245,7 @@ class ReaderSessionController extends ChangeNotifier {
     _liveTranscript = '';
     _beginSpeechLocaleDetection(statusPrefix: 'File loaded');
     try {
-      await _localStorage.saveLastScript(normalizedContent);
+      await _localStorage.saveLastScript(_sourceScriptText);
     } catch (error) {
       if (_disposed) return;
       _statusMessage = 'File loaded but could not be saved locally: $error';
@@ -261,7 +282,21 @@ class ReaderSessionController extends ChangeNotifier {
     // Keep the setting for backwards-compatible storage, but do not expose a
     // manual language override: the script's detected language is authoritative.
     _settings = newSettings.copyWith(localeId: 'auto');
-    _notifyIfAlive();
+    final formattedText = ScriptLoaderService.normalizeForDisplay(
+      _sourceScriptText,
+      reflowHardWrappedLines: _shouldReflowHardWrappedLines,
+    );
+    if (formattedText != _lastScriptText) {
+      _lastScriptText = formattedText;
+      _tokens = _scriptLoader.parseFromString(formattedText);
+      _currentIndex = _currentIndex.clamp(0, _tokens.length).toInt();
+      _displayIndex = _currentIndex;
+      _isLiveMatchPreview = false;
+      _liveTranscript = '';
+      _beginSpeechLocaleDetection(statusPrefix: 'Script layout updated');
+    } else {
+      _notifyIfAlive();
+    }
     try {
       await _localStorage.saveSettings(_settings);
     } catch (error) {
