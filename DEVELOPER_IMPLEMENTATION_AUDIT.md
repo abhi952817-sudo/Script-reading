@@ -1633,3 +1633,83 @@ Revalidated after concurrent commits from the other integration developer. Curre
 - S-06 still uses one dominant script-level locale; no per-paragraph language switching. Do not infer a language from mixed/low-confidence text.
 - S-07 still needs device verification of the registered Android method channel and recognizer provider behavior. CI can validate compilation and bootstrap logic but cannot replace handset testing.
 - Exact integration head at entry: `590f6b1eb5883cca57bacf72502ba7538f42f8a6`; main remains `773cd175b8aa70dd055c72556808c5de3c894eb7`. No PR merge or branch deletion was performed.
+
+
+## 2026-12-06 — Final route-race, CI and branch inventory revalidation at integration HEAD 99615e0
+
+This section supersedes earlier pending CI and route-race status notes. The reviewed branch head is `99615e0a1a2ff134de93be48deb78c7786a665b8`; main remains `773cd175b8aa70dd055c72556808c5de3c894eb7`.
+
+### S-04 — speech session lifecycle race tests
+
+The other integration developer added `voice_reader_camera/test/speech_session_lifecycle_race_test.dart` at blob `2b828225c6b626f29de502aa7f36deaad28d5d0b` (implementation/test commit `d717d587e1f2ec92d201048c8bb21557ef6e32ec`). It composes the real shared `SpeechRecognitionSessionCoordinator` with a fake recognizer and controlled pending futures.
+
+- Test 1 stops a screen while native `listen()` is still pending. The owner token is revoked immediately; the start future resolves false; native stop is serialized after the pending listen completes; late transcript callbacks are ignored.
+- Test 2 starts a second screen while the first screen's Android capability query is pending. The old start resolves false; only the new owner opens the mic; the late capability response and late old-screen stop cannot stop or affect the new owner's session.
+- These close the deterministic coordinator race-test gap. They do **not** emulate full Navigator route/widget transitions or HyperOS process/background behavior. Real Camera → Voice Reading → Camera navigation, permission-dialog, background/foreground and provider behavior remain POCO-device verification items.
+
+Existing `app_foreground_state_test.dart` tests unknown/resumed/inactive/hidden/paused/detached foreground classification. Current Voice Reading lifecycle callback stops speech when the app becomes inactive/paused/hidden; Camera serializes lifecycle work and finalizes active capture. Treat S-04 as **source + deterministic race tests covered; real-device route/lifecycle validation pending**.
+
+### S-05 / S-06 / S-07 status
+
+- **S-05 resolved at test-source level:** `speech_to_cursor_integration_test.dart` composes fake recognizer → real speech coordinator/service → real reader controller and proves interim preview, correction/retreat, final-only confirmation, duplicate-final suppression and stale callback rejection after script replacement/new session.
+- **S-06 resolved for audited deterministic cases:** URL removal from language samples, punctuation-only and URL-only rejection, URL exclusion from natural-language content, ambiguous quoted foreign phrase fail-closed behavior, and distinct beginning/middle/end sample windows (English/Hindi/French markers) are covered. This remains one dominant locale per script; paragraph-level switching is not implemented.
+- **S-07 source/build verified, provider/device behavior pending:** native capability handler is installed by bootstrap and exact-one-registration guard is present. CI generated the Android project and built the release APK. This proves build/bootstrap path, not on-handset method-channel responses or offline model state. Verify actual POCO Android API/provider, Hindi/English installed/pending/downloadable/unsupported states and no network fallback.
+
+### Exact-head CI verification
+
+GitHub Actions run **47656521056** targets exact integration HEAD `99615e0a1a2ff134de93be48deb78c7786a665b8` and concluded **success** on 2026-12-06. All steps passed:
+
+1. Set up Flutter
+2. Generate clean Android platform project
+3. Install dependencies
+4. Analyze project source
+5. Run unit tests
+6. Build lightweight ARM64 release APK
+7. Audit merged APK permissions
+8. Upload APK artifact
+
+Uploaded artifact:
+- Name: `voice-reader-camera-arm64-apk`
+- Artifact ID: `15990618605`
+- Size: 14,785,536 bytes
+- SHA-256: `0a24ec12ad2fe5f5ec382b074812e5c8d63916a63edf03f9631255fb3dd2e8ea`
+- Expires: 2026-12-20T13:50:31Z
+
+CI success does not equal POCO physical-device validation. See [workflow run](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47656521056).
+
+### Refreshed branch graph at 99615e0
+
+All 19 repository branches were compared with `integration/merge-readiness-fixes` at `99615e0`. Branch counts remain graph counts, not merge approval:
+
+| Branch | Unique commits ahead | Behind integration | Changed paths | Disposition |
+|---|---:|---:|---:|---|
+| `docs/audit-report-2026-11-30` | 0 | 748 | 0 | Historical only; retain. |
+| `docs/icon-audit` | 0 | 758 | 0 | Historical only; retain. |
+| `feat/complete-app-icons-launcher` | 2 | 752 | 2 | Audited; stale settings/workflow only. PR #3 open; no merge. |
+| `feat/professional-tabler-icons` | 28 | 763 | 9 | Audited; UI glyph replacement not authorized. PR #6 draft/open; no merge. |
+| `feat/universal-reading-modes` | 0 | 619 | 0 | No unique commits; retain history. |
+| `feature/matched-audio-video-recording` | 0 | 564 | 0 | No unique commits; retain history. |
+| `feature/poco-camera-settings` | 18 | 763 | 5 | Audited; partial SVG/loader only, obsolete camera screen. |
+| `feature/unified-reading-recording-modes` | 0 | 141 | 0 | No unique commits; retain history. |
+| `feature/universal-speech-recognition-compat` | 16 | 206 | 10 | Audited; current integration speech layer supersedes candidate. |
+| `fix/fixed-highlight-scroll-ux` | 14 | 158 | 10 | Audited; one-line/scroll coupling conflicts with current settings contract. |
+| `fix/flutter-analyzer-camera-speech` | 96 | 764 | 23 | Audited legacy snapshot; do not merge wholesale. |
+| `fix/flutter-ci-analysis` | 0 | 764 | 0 | No unique commits; retain history. |
+| `fix/logo-particle-animation-performance` | 6 | 260 | 3 | Optimization already present; POCO frame pacing pending. PR #7 draft/open. |
+| `fix/phase-1-voice-speech` | 0 | 583 | 0 | No unique commits; retain history. |
+| `fix/phase-2-script-rendering` | 0 | 577 | 0 | No unique commits; retain history. |
+| `fix/poco-hyperos2-speech-controls` | 3 | 756 | 2 | Audited obsolete settings/bootstrap; PR #2 closed/unmerged. |
+| `integration/merge-readiness-fixes` | 0 | 0 | 0 | Current integration branch. |
+| `main` | 0 | 743 | 0 | Protected baseline; no merge without explicit approval. |
+| `test-base/particle-5b4eab9` | 0 | 260 | 0 | Historical baseline; retain. |
+
+Exactly 8 non-integration feature branches retain unique commits; the other 9 historical branches have no unique commits relative to integration. No feature branch merge, historical branch deletion, UI change or main merge was made during this revalidation.
+
+### Remaining work
+
+1. POCO M6 5G: verify actual OS/API and speech provider; Hindi/English installed and unsupported offline locale responses; confirm no network fallback.
+2. POCO M6 5G: verify Camera → Voice Reading → Camera, background/foreground, microphone permission dialog and session recovery in real app navigation.
+3. POCO M6 5G: measure logo/scroll smoothness and recording behavior on the 4GB-RAM device; CI is not a substitute.
+4. Keep PRs #3, #6 and #7 open for separate review; PR state is not approval to merge. No merge to main is authorized.
+
+No UI/source behavior was changed by this audit-document refresh. The integration branch remains the working branch; main remains unchanged.
