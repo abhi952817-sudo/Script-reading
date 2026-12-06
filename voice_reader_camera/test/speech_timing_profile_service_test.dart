@@ -92,6 +92,35 @@ void main() {
     expect(words[1].rawText, 'hello,');
   });
 
+  test('punctuation pauses are detected before closing quotation marks', () {
+    final words = <ScriptToken>[
+      const ScriptToken(index: 0, rawText: 'hello', normalized: 'hello'),
+      const ScriptToken(index: 1, rawText: 'hello,', normalized: 'hello'),
+      const ScriptToken(index: 2, rawText: 'hello.”', normalized: 'hello'),
+    ];
+    final plain = SpeechTimingProfileService.durationForWord(
+      tokens: words,
+      index: 0,
+      profileId: 'fnjan_phase_3',
+      fallbackSpeed: 32,
+    );
+    final comma = SpeechTimingProfileService.durationForWord(
+      tokens: words,
+      index: 1,
+      profileId: 'fnjan_phase_3',
+      fallbackSpeed: 32,
+    );
+    final sentenceEnd = SpeechTimingProfileService.durationForWord(
+      tokens: words,
+      index: 2,
+      profileId: 'fnjan_phase_3',
+      fallbackSpeed: 32,
+    );
+
+    expect(comma, greaterThan(plain));
+    expect(sentenceEnd, greaterThan(comma));
+  });
+
   test('falls back to legacy speed when no reference profile is selected', () {
     final tokens = <ScriptToken>[
       const ScriptToken(index: 0, rawText: 'word', normalized: 'word'),
