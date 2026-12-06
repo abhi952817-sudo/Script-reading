@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../../controllers/reader_session_controller.dart';
 import '../../services/app_ads_service.dart';
@@ -61,11 +62,15 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _appIsActive = state == AppLifecycleState.resumed;
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       _resumeAfterBackground = _running;
       _pause();
+      if (_voiceRecording) {
+        unawaited(_stopVoiceRecording(showSavedMessage: false));
+      }
     } else if (state == AppLifecycleState.resumed && _resumeAfterBackground) {
       _resumeAfterBackground = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -246,12 +251,45 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     }
   }
 
+  Future<void> _openMicrophoneSettings() async {
+    final opened = await openAppSettings();
+    if (!mounted) return;
+    _session.setStatusMessage(
+      opened
+          ? 'Allow microphone access in Android Settings, then return here.'
+          : 'Could not open Android Settings. Enable microphone access for Voice Reader manually.',
+    );
+  }
+
   Future<void> _startVoiceRecording() async {
     if (_voiceRecording || _voiceStarting || _session.tokens.isEmpty) return;
     setState(() => _voiceStarting = true);
     final startCompleter = Completer<void>();
     _voiceStartCompleter = startCompleter;
     try {
+      final permission = await Permission.microphone.request();
+      if (!mounted) return;
+      if (!permission.isGranted) {
+        final permanentlyBlocked =
+            permission.isPermanentlyDenied || permission.isRestricted;
+        _session.setStatusMessage(
+          permanentlyBlocked
+              ? 'Microphone access is blocked. Open Android Settings to allow it.'
+              : 'Microphone permission is needed to record your voice. Allow access to continue.',
+        );
+        if (permanentlyBlocked) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Enable microphone access in Android Settings.'),
+              action: SnackBarAction(
+                label: 'Open Settings',
+                onPressed: () => unawaited(_openMicrophoneSettings()),
+              ),
+            ),
+          );
+        }
+        return;
+      }
       await _voiceRecorder.start();
       if (!mounted) return;
       _voiceStopwatch = Stopwatch()..start();
