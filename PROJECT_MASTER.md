@@ -560,3 +560,15 @@ Last updated: 2026-12-06
 - No unique commits relative to integration on matched-audio-video-recording, unified-reading-recording-modes, flutter-ci-analysis, phase-1-voice-speech, phase-2-script-rendering, universal-reading-modes, docs/audit-report-2026-11-30, docs/icon-audit or test-base/particle-5b4eab9. Keep historical branches; no deletion authorized.
 - Exact-head CI run `47653495591` was pending when checked. Do not report latest integration as green until the exact current HEAD has a successful run.
 - Main remains unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`. This update is documentation only.
+
+
+## 2026-12-06 — CI active-run cancellation fix
+
+- **AI-ROLE:** Implementation Developer + Tester
+- **Task ID:** `CI-CONCURRENCY-2026-12-06-01`
+- **Commit:** `48d528025c3177699afc603718cfbc61f7a0f807`
+- **File:** `.github/workflows/dart.yml`
+- **Confirmed cause:** `concurrency.cancel-in-progress: true` caused an active Android APK build to be cancelled whenever another audit/documentation push arrived on the same branch.
+- **Fix:** set `cancel-in-progress: false`. One active run is allowed to finish; newer pending runs can replace older pending runs. This prevents documentation-only audit commits from interrupting an active source verification.
+- **Current verification at handoff:** workflow run `47653035287` on `9bc8ec77e432f3c18b02df464887ce5b8c9c0ec2` has passed Flutter Analyze and the full unit-test suite; ARM64 build remains in progress and permission audit/APK upload remain pending. The source code in that run includes `a312866` and the preceding Strict Live/RAM fixes. The later branch commit `48d5280` changes workflow concurrency only.
+- **Next:** allow the active build to finish, then verify the current workflow definition through its pending/latest run. Do not claim APK or permission-audit success until the corresponding steps pass.
