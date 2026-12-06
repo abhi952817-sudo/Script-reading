@@ -950,9 +950,13 @@ registration = """        SpeechRecognitionCapabilityHandler.register(
         )
 """
 if "SpeechRecognitionCapabilityHandler.register(" not in content:
-    anchor = "        super.configureFlutterEngine(flutterEngine)\\n"
-    if anchor not in content:
-        raise SystemExit("Speech capability bootstrap could not find configureFlutterEngine anchor.")
-    content = content.replace(anchor, anchor + registration, 1)
+    anchor = "super.configureFlutterEngine(flutterEngine)"
+    anchor_start = content.find(anchor)
+    if anchor_start < 0:
+        raise SystemExit("Speech capability bootstrap could not find configureFlutterEngine.")
+    line_end = content.find("\n", anchor_start)
+    if line_end < 0:
+        raise SystemExit("Speech capability bootstrap found a truncated configureFlutterEngine line.")
+    content = content[:line_end + 1] + registration + content[line_end + 1:]
     main_activity.write_text(content)
 PY
