@@ -78,7 +78,7 @@ extension PresenterProfileLabels on PresenterProfile {
         PresenterProfile.youtubeLong => 'Measured pacing, clear sentence blocks and room for explanations',
         PresenterProfile.instagramReels => 'Short focus blocks and a quicker delivery pace',
         PresenterProfile.vlog => 'Conversational pacing with compact focus blocks',
-        PresenterProfile.videoPodcast => 'Slower pacing for longer conversations, with one line highlighted at a time',
+        PresenterProfile.videoPodcast => 'Larger focus blocks and slower pacing for longer conversations',
       };
 
   String get deliveryGuidance => switch (this) {
@@ -168,7 +168,7 @@ class ReaderSettings {
           fontSize: 24.0, lineHeight: 1.6, speed: 32.0, words: 3, lines: 1,
         ),
       PresenterProfile.youtubeLong => (
-          fontSize: 27.0, lineHeight: 1.55, speed: 30.0, words: 3, lines: 1,
+          fontSize: 27.0, lineHeight: 1.55, speed: 30.0, words: 3, lines: 2,
         ),
       PresenterProfile.instagramReels => (
           fontSize: 25.0, lineHeight: 1.4, speed: 42.0, words: 2, lines: 1,
@@ -177,7 +177,7 @@ class ReaderSettings {
           fontSize: 25.0, lineHeight: 1.55, speed: 36.0, words: 3, lines: 1,
         ),
       PresenterProfile.videoPodcast => (
-          fontSize: 28.0, lineHeight: 1.65, speed: 26.0, words: 4, lines: 1,
+          fontSize: 28.0, lineHeight: 1.65, speed: 26.0, words: 4, lines: 2,
         ),
     };
     return copyWith(
@@ -215,7 +215,7 @@ class ReaderSettings {
       focusLineMode: focusLineMode,
       focusContentMode: focusContentMode,
       focusWordCount: focusWordCount.clamp(1, 10),
-      focusLineCount: focusLineMode ? 1 : focusLineCount.clamp(1, 3),
+      focusLineCount: focusLineCount.clamp(1, 3),
       preRollSeconds: preRollSeconds.clamp(0, 5),
       postRollSeconds: postRollSeconds.clamp(0, 5),
       retainOriginalRecording: retainOriginalRecording,
