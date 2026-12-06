@@ -124,7 +124,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
-  testWidgets('focus count highlights the selected word group without a background', (tester) async {
+  testWidgets('fixed focus changes color on the current word only without changing line typography', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: MediaQuery(
@@ -173,9 +173,16 @@ void main() {
       reason: 'the active word must receive the text-only highlight color',
     );
     expect(
-      groupedStyles.any((style) => style.style.color == Colors.lightBlueAccent),
+      groupedStyles.any((style) => style.style.color == Colors.white),
       isTrue,
-      reason: 'the grouped focus word must receive the text-only highlight color',
+      reason: 'non-current words keep the normal text color',
+    );
+    expect(
+      activeStyles.any((active) => groupedStyles.any((other) =>
+        active.style.fontSize == other.style.fontSize &&
+        active.style.fontWeight == other.style.fontWeight)),
+      isTrue,
+      reason: 'every word uses the same font size and weight',
     );
     expect(
       activeStyles.any((style) => style.style.fontWeight == FontWeight.w700),
