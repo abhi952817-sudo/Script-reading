@@ -53,7 +53,9 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
   Future<void> _restore() async {
     await _session.initialize();
     if (!mounted) return;
-    _editor.text = _session.lastScriptText;
+    if (_editor.text.trim().isEmpty) {
+      _editor.text = _session.lastScriptText;
+    }
     setState(() {});
   }
 
