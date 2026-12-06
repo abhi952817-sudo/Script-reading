@@ -1413,3 +1413,47 @@ The PR description claims adaptive launcher icon generation, legacy launcher fal
 - Preserve current SettingsFilterSheet as source of truth. Do not bring back manual locale controls or drop current fixed-highlight, camera capability and Strict Live settings.
 - If the user later authorizes icon work, treat glyph replacement as a separate visual change and preserve current callbacks, labels, action order, startup gate and screen behavior.
 - No source, workflow, settings or UI changes were made during this audit. Candidate PR #3 remains open; no merge. Main unchanged.
+
+
+## Logo particle-animation performance branch — current integration disposition (2026-12-06)
+
+### 1. Branch / PR / CI state
+
+- Integration advanced during this audit to 48d528025c3177699afc603718cfbc61f7a0f807. That commit changes workflow concurrency to cancel-in-progress false so active verification runs survive later documentation commits; preserve this concurrent change.
+- Candidate fix/logo-particle-animation-performance: ce338812b35ef5132eb770cd40c7150849aea9ba. Current compare: 6 unique commits ahead / 235 behind; changed paths are workflow, PROJECT_MASTER.md and script_reader_logo.dart.
+- PR #7 is open/draft with head ce338812 and base integration/merge-readiness-fixes. Its body still describes an isolated base at test-base/particle-5b4eab9, but the live PR base now points to integration (base SHA f514d400...). Do not treat the stale PR body as current base metadata and do not merge automatically.
+- Candidate push CI run 47307739489 completed successfully for exact candidate head ce338812. Integration run 47653098554 was pending for the concurrent workflow commit at the time of audit; recheck exact latest integration SHA.
+- Main remains unchanged at 773cd175b8aa70dd055c72556808c5de3c894eb7.
+
+### 2. Particle optimization is already present in integration
+
+Current and candidate script_reader_logo.dart both use the same core performance design:
+- 36 deterministic particles rather than the original 54-particle implementation;
+- one static unit-star Path shared by all particles, drawn with Canvas translate/scale;
+- static/reused Paint instances stored with each particle;
+- no per-particle blur ImageFilter; a lightweight translucent circle is used as halo;
+- deterministic random seed and evenly distributed target angles;
+- particle burst/gather and final logo reveal remain in the same Hero flight;
+- CustomPainter.shouldRepaint compares progress.
+
+Current source blob 69d4ffd2de092625bb2cc4f28a8ef372de1dee7b already contains these optimizations. The only source-level differences from candidate are explicit .toDouble() conversions after clamp() before Curve.transform/alpha calculations. Those conversions are present in current integration and should be preserved for clear double-typed curve inputs. Candidate has no new particle-count, Path/Paint reuse or blur-removal improvement left to port.
+
+### 3. Workflow disposition
+
+Candidate workflow swaps the integration push trigger out and replaces it with fix/logo-particle-animation-performance, and retains cancel-in-progress true. Current integration workflow includes integration/merge-readiness-fixes and the latest 48d528 change sets cancel-in-progress false. Do not port candidate workflow; it would stop CI on the active integration branch and could cancel an in-flight verification run.
+
+### 4. Developer verification requirements
+
+- Keep particle geometry and Paint objects allocated once, outside paint(); never recreate a Path or Paint per particle per frame.
+- Keep particle count bounded and deterministic; do not increase count or add blur filters without profiling on POCO M6 5G / 4GB RAM.
+- Verify no allocations are introduced in the per-particle loop beyond unavoidable frame geometry; preserve the early return for empty size/completed progress.
+- Measure frame pacing during splash and Hero flight on physical POCO device; record average and worst frame time/jank, not just subjective smoothness.
+- Test splash route transition and reduced-motion/accessibility expectations; ensure Hero flight ends and Home logo renders with no duplicate layers or missing asset.
+- Candidate CI success is automated build/test evidence only; it is not physical GPU performance evidence.
+
+### 5. Disposition
+
+- No source optimization needs to be cherry-picked; current integration already contains the 36-particle/Path/Paint/no-blur implementation.
+- Keep current .toDouble() conversions and current integration workflow/concurrency policy.
+- PR #7 remains open/draft; no merge/close action. Candidate branch retained.
+- This audit changed documentation only; no logo source, splash UI, workflow or tests were modified. Main remains unchanged.
