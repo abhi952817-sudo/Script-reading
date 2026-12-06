@@ -500,7 +500,6 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
 
   Widget _buildFocusBlock(
     int blockIndex,
-    int activeBlockIndex,
     double maxWordWidth,
   ) {
     final block = _focusBlocks[blockIndex];
@@ -611,7 +610,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
             for (var blockIndex = start; blockIndex < end; blockIndex++)
               KeyedSubtree(
                 key: _focusBlockKeys[blockIndex],
-                child: _buildFocusBlock(blockIndex, activeBlockIndex, maxWordWidth),
+                child: _buildFocusBlock(blockIndex, maxWordWidth),
               ),
           ],
         );
