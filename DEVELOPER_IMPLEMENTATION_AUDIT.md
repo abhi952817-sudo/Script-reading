@@ -1508,3 +1508,30 @@ Use the current SpeechRecognitionCapabilityService and generated Android SpeechR
 ### 6. Final disposition
 
 Candidate branch retained for historical reference. Current integration settings and bootstrap are authoritative. No source, UI, manifest, dependency or workflow changes were made during this audit. Main remains unchanged at 773cd175b8aa70dd055c72556808c5de3c894eb7.
+
+
+## Refreshed branch inventory — 2026-12-06 at integration 5d3abbe
+
+All comparisons below use integration/merge-readiness-fixes at 5d3abbe0f824ade933dd336a9182fd94b136dfd7 as base. These are branch-graph counts, not approval to merge.
+
+| Branch | Unique commits ahead | Behind integration | Changed paths in compare | Audit disposition |
+|---|---:|---:|---:|---|
+| feat/complete-app-icons-launcher | 2 | 731 | 2 | Audited; only stale SettingsFilterSheet/workflow remain unique. PR #3 open; no merge. |
+| feat/professional-tabler-icons | 28 | 742 | 9 | Audited; AppIcon is reference only; old screen/settings files rejected. PR #6 draft/open. |
+| feature/poco-camera-settings | 18 | 742 | 5 | Audited; SVG and ScriptLoaderToggle are partial references; old camera screen rejected. |
+| fix/fixed-highlight-scroll-ux | 14 | 137 | 10 | Audited; forced one-line behavior/UI replacement rejected; ticker/animation ideas only isolated experiments. |
+| fix/logo-particle-animation-performance | 6 | 239 | 3 | Audited; 36-particle Path/Paint/no-blur optimization already present. PR #7 draft/open. |
+| fix/poco-hyperos2-speech-controls | 3 | 735 | 2 | Audited; obsolete SettingsFilterSheet/bootstrap replacement rejected; PR #2 closed/unmerged. |
+| feature/universal-speech-recognition-compat | 16 | 185 | 10 | Audited; current integration speech/capability layer supersedes candidate source; no source port. |
+| fix/flutter-analyzer-camera-speech | 96 | 743 | 23 | Audited; legacy snapshot superseded; no wholesale merge. PR #1 historical merge was an older head only. |
+| feature/matched-audio-video-recording | 0 | 543 | 0 | No unique work relative to integration. |
+| feature/unified-reading-recording-modes | 0 | 120 | 0 | No unique work relative to integration. |
+| fix/flutter-ci-analysis | 0 | 743 | 0 | No unique work relative to integration. |
+| fix/phase-1-voice-speech | 0 | 562 | 0 | No unique work relative to integration. |
+| fix/phase-2-script-rendering | 0 | 556 | 0 | No unique work relative to integration. |
+| feat/universal-reading-modes | 0 | 598 | 0 | No unique work relative to integration; superseded. |
+| docs/audit-report-2026-11-30 | 0 | 727 | 0 | No unique work relative to integration. |
+| docs/icon-audit | 0 | 737 | 0 | No unique work relative to integration. |
+| test-base/particle-5b4eab9 | 0 | 239 | 0 | No unique work relative to integration; retained as original particle baseline. |
+
+Integration HEAD at inventory refresh: 5d3abbe0f824ade933dd336a9182fd94b136dfd7. Main remains 773cd175b8aa70dd055c72556808c5de3c894eb7. Exact-head CI run 47653495591 was pending; no green result is claimed. This inventory refresh changed documentation only.
