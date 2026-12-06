@@ -1228,3 +1228,94 @@ Do not start by replacing any of the five production files. Work in this order:
 ### 8. Overall disposition
 
 **Do not merge the candidate branch.** Keep its frame-aligned ticker and word-duration-aware animation only as isolated experiments for later implementation and tests. Reject the forced one-line model, Settings UI replacement, progression-mode gate, changed Simple Reading progression, permission/lifecycle removals and draft overwrite. The current integration implementation is the baseline. This audit changed documentation only; no production source, tests, workflow, settings, or UI were modified.
+
+
+## POCO camera settings and partial camera UI branch — detailed integration audit (2026-12-06)
+
+### 1. Branch state
+
+- Integration baseline: 534612ceb6661de40025aaccd947de1c0d5ef78d.
+- Candidate: feature/poco-camera-settings at 70398d6ddde893dfdb9788298b31ae41e35a52ed.
+- Compare: 18 unique candidate commits ahead, 730 behind; five changed paths: PROJECT_MASTER.md, design/camera-ui/full-camera-ui-design.svg, lib/ui/screens/teleprompter_camera_screen.dart, new lib/ui/widgets/script_loader_toggle.dart, and new test/script_loader_toggle_test.dart.
+- No PR was returned for this candidate branch. Current integration CI run 47652142851 was in progress after the preceding documentation commit; recheck exact HEAD before claiming success.
+- Main remains unchanged at 773cd175b8aa70dd055c72556808c5de3c894eb7.
+
+### 2. Critical instruction: no camera UI redesign or source replacement
+
+The candidate branch has a partial camera UI mockup and a small Script Loader widget. It is not a complete current camera implementation. Do not redesign the camera screen, replace the current camera screen, or alter existing UI layout/control order in this audit. The implementing developer must understand both UI sources, preserve current working controls, and implement only behavior compatible with current architecture when separately authorized.
+
+The SVG is a design proposal, not a specification that every illustrated feature must be implemented. It depicts Photo/Video/Portrait/More modes, HDR, flash, ratio, grid, timer, filter tabs and thumbnails, color adjustment, advanced camera settings, recording controls, gallery/playback and landscape layout. Current integration does not establish support for every item. Do not add photo capture, portrait mode, HDR, snapshot, anti-banding, hardware encoder selection or any other control merely because it appears in the mockup. Every camera capability must be exposed only if the active device/API/recording path reports support.
+
+### 3. Current integration camera screen — authoritative UI and behavior map
+
+The current TeleprompterCameraScreen is 2,789 lines and owns a much newer camera/reader workflow than the candidate's 381-line screen.
+
+| Current UI area | Source owner / callbacks | Existing behavior and compatibility notes |
+|---|---|---|
+| Camera preview/background | CameraBackgroundView, CameraRecorderService, filter preset and preview controller | Current CameraX preview and filter state; preserve capability checks and separate export behavior. |
+| Script Loader (expand/collapse) | _isScriptLoaderExpanded, _pasteController, _pasteFromClipboard(), _pickTxtFile(), _loadScriptOnScreen() | Existing transparent chevron expands/collapses an inline script editor. Expanded content includes Paste, Open text file, Load on Screen, Save script, Format for speaking and Clear script. Keep all actions and guards. |
+| Status and permission recovery | _sessionController.statusMessage, camera/microphone permission flags and _openPermissionSettings() | Shows status and contextual Grant/Open Settings actions after permission denial. Do not hide or bypass permission recovery. |
+| Live camera controls | _zoomLevel, _applyZoomLevel(), _exposureOffset, _applyExposureOffset(), torch/focus callbacks | Zoom/exposure controls are conditional on actual camera capability ranges; focus/metering and torch are hardware-aware. |
+| Script/focus display | ScrollingScriptView | Uses current ReaderSettings contract and fixed-highlight/1–3-line behavior. |
+| Recording/listening/timing controls | SessionControlBar | Owns add file, timing start/pause, Voice Matching, record/stop, saved recordings, Quick controls and Settings actions. Do not duplicate a second control bar. |
+| Recording lifecycle | _toggleRecord(), _startRecordingSession(), _stopAndFinalizeRecording(), _handleAppBackgrounded() | Serializes start/stop/finalization, normal video and Strict Live flows, background stop and recovery. |
+| Settings sheet | SettingsFilterSheet, _openSettingsSheet() | CameraX quality target, supported frame rates, reported stabilization modes, output aspect/crop, duration limit, Dual Camera layout/PiP and current camera effects. Unsupported options are not promised. |
+| Saved media | SavedRecordingsScreen | Existing video/audio library and playback/export/share lifecycle. |
+| Advanced recording paths | LiveMatchedRecordingService, LiveCamera2RecordingService, DualCameraRecordingService, MatchedRecordingProcessorService | Strict Live Matched Clips and Dual Camera are distinct from Normal Video. Never remove them when updating the screen. |
+
+Current script-loading restrictions:
+- Do not replace script text while Voice Matching is listening, recording is active, recording is starting/finalizing, or timing scroll is running.
+- _loadScriptOnScreen() pauses timing, loads text through ReaderSessionController.loadScriptFromText, synchronizes the editor with the saved script, closes the loader and removes keyboard focus.
+- _pasteFromClipboard() rejects empty clipboard content and rejects edits while listening/recording/finalizing.
+- Current ScriptLoaderService.supportedTextExtensions is an allowlist of plain-text formats (TXT, Markdown, HTML, CSV, JSON, XML, YAML, subtitles and source/text formats). PDF and DOCX are explicitly excluded until a local parser is added.
+- The current camera screen includes Save, Format and Clear operations. The candidate widget does not expose these operations.
+
+### 4. Candidate ScriptLoaderToggle — what is reusable and what is missing
+
+New candidate file: lib/ui/widgets/script_loader_toggle.dart (160 lines). It provides a transparent compact chevron with expanded/collapsed rotation; the collapsed state removes the text editor and actions from layout; the expanded state uses AnimatedSize and exposes a multiline paste field, Gallery / Upload and Load on Screen. Widget tests verify initial collapsed state, open/close removal, paste callback and file-picker callback.
+
+However, this widget is not present in current integration, and it is not a drop-in replacement for the current loader:
+- It owns a separate TextEditingController and does not initialize it from the current persisted script/editor draft.
+- Its onLoadText callback has no return/error result, and the candidate screen directly calls loadScriptFromText without current guards for listening, timing, recording, starting or finalization.
+- It does not pause timing scroll, synchronize the screen's paste controller after load, close the expanded loader after success, or explicitly unfocus the keyboard.
+- It exposes only Gallery / Upload and Load; it omits Paste from Clipboard, Save, Format for speaking and Clear.
+- Candidate picker is TXT-only (allowedExtensions: ['txt']); current service supports a broader plain-text allowlist.
+- Its four tests test isolated widget callbacks only. They do not test integration lifecycle, script replacement guards, recording safety, persistence, keyboard behavior, or file-type policy.
+
+Disposition: keep the current inline loader and all its behavior. The candidate's collapsed chevron/AnimatedSize is a partial design reference only; do not copy or mount this widget in current integration without an approved UI task and an adapter to the current controller methods. If a future developer is authorized to refactor it, all current actions and guards must be preserved and widget/screen integration tests added. This audit does not authorize that refactor.
+
+### 5. Candidate camera screen is an obsolete snapshot
+
+Candidate teleprompter_camera_screen.dart is 381 lines compared with current integration's 2,789-line screen. It only has the older CameraX + basic speech + normal video path. It does not carry the current screen's foreground/permission state coordinator and post-Settings permission recheck; serialized camera lifecycle and start/stop/finalization guards; Strict Live native AudioRecord + Camera2 + segmented word-timing pipeline; Dual Camera capability inspection, preview and recording; camera-switch segment recovery and retained source segments; hardware-bounded zoom/exposure/focus/torch behavior; timing scroll pause/resume and foreground restoration; current Script Loader guards and full actions; recording duration policy, file-store and export/recovery integration.
+
+Do not copy the candidate screen over current integration. The candidate screen's visible recording timer and ScriptLoaderToggle do not compensate for the omitted lifecycle and recording architecture. Current integration already has recording-duration timing and a current timer/control flow; compare exact current UI before assuming a candidate UI element is missing.
+
+### 6. SVG mockup — design review for the developer, not an implementation checklist
+
+File: design/camera-ui/full-camera-ui-design.svg (1600×1200, seven illustrated panels). It provides a visual direction and rough screen inventory: main camera preview with top quick controls and capture-mode strip; quick settings for flash/ratio/grid/timer; color filter selection and intensity; advanced camera settings; recording state and controls; gallery/playback; landscape responsive layout.
+
+Compatibility review:
+- Current camera screen is a teleprompter-first video workflow, not a generic photo camera. The script and active reading lane must remain readable and must not be covered by drawers/sheets or camera controls.
+- Existing filter presets are none/vivid/warm/cool/mono; the saved video path uses a separate post-recording export. Do not claim a filter is baked into output unless export succeeds; preserve the original on export failure.
+- Current camera settings already include capability-aware video quality targets, FPS, stabilization, aspect ratio/crop, duration, dual-camera composition/PiP and effect selection. Preserve those controls and explanatory capability warnings.
+- Flash/torch, zoom, exposure and focus are device-dependent. The UI must use current service reported ranges/support and must not hardcode POCO-specific values as universal.
+- Photo capture, portrait/beauty, HDR, snapshot, timer and anti-banding are not established by current camera implementation in this audit. Treat them as unsupported/not in scope until a separate capability and architecture audit proves otherwise.
+- Landscape layout must preserve safe areas, script legibility, camera preview and reachable controls. The SVG alone does not establish responsive breakpoints or test coverage.
+
+### 7. Safe implementation guidance
+
+1. Map each existing UI element in TeleprompterCameraScreen.build() to its callback and state owner. Keep the current screen as source of truth.
+2. Map candidate SVG panels to current controls. Mark each as existing, partial, unsupported, or future-only; do not add duplicate controls.
+3. If only Script Loader behavior is under discussion, compare the existing inline loader to ScriptLoaderToggle. Keep clipboard, save, format, clear, supported text extensions, active-session guards and timing pause/resume. Do not alter UI in this task.
+4. For camera settings, keep current SettingsFilterSheet and capability inputs. Only show frame-rate/stabilization/zoom/exposure/torch values reported by the active camera. Quality is a target, not a guarantee of encoded dimensions.
+5. Keep Normal Video, Strict Live Matched Clips and Dual Camera paths separate. Do not route all recording through the old CameraX-only candidate screen.
+6. Add tests at both widget and screen/controller level for permission denial/recovery, loader guards, script replacement during active sessions, camera lifecycle, recording timer, export failure retaining original, and unsupported hardware.
+7. Run Flutter analyze, full tests, Android ARM64 build and merged-manifest audit; then inspect portrait/landscape on POCO M6 5G. Source review and SVG review are not device verification.
+
+### 8. Branch disposition
+
+- Keep candidate SVG as design reference only; it is not an approved mandate to add all pictured camera modes.
+- Keep candidate ScriptLoaderToggle as a partial UI reference; do not import it into current integration now.
+- Do not merge or cherry-pick candidate camera screen.
+- Candidate branch retained; no source, test, workflow or UI changes made during this audit.
+- Current integration remains the implementation baseline; main is unchanged at 773cd175b8aa70dd055c72556808c5de3c894eb7.
