@@ -319,6 +319,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
     await _sessionController.loadScriptFromText(text);
     if (!mounted) return;
+    _pasteController.text = _sessionController.lastScriptText;
     setState(() => _isScriptLoaderExpanded = false);
     _sessionController.setStatusMessage('Script loaded on screen');
     FocusScope.of(context).unfocus();
@@ -2460,12 +2461,22 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                       minLines: 1,
                                       maxLines: 4,
                                       readOnly: _sessionController.isListening ||
+                                          _timingScrollRunning ||
                                           _sessionController.isRecording ||
                                           _isStartingRecording ||
                                           _isFinalizingRecording,
-                                      style: const TextStyle(
+                                      style: TextStyle(
+                                        fontFamily: 'sans-serif',
+                                        fontSize: _sessionController.settings.fontSize,
+                                        height: _sessionController.settings.lineHeight,
+                                        fontWeight: switch (_sessionController.settings.fontWeight) {
+                                          ReaderFontWeight.light => FontWeight.w300,
+                                          ReaderFontWeight.normal => FontWeight.w400,
+                                          ReaderFontWeight.medium => FontWeight.w500,
+                                          ReaderFontWeight.bold => FontWeight.w700,
+                                        },
                                         color: Colors.white,
-                                        shadows: [
+                                        shadows: const [
                                           Shadow(color: Colors.black87, blurRadius: 5),
                                         ],
                                       ),
@@ -2553,6 +2564,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                                   _isFinalizingRecording)
                                               ? null
                                               : () {
+                                                  _pauseTimingScroll(clearRemaining: true);
                                                   _pasteController.clear();
                                                   _sessionController.loadScriptFromText('');
                                                   setState(() {});
