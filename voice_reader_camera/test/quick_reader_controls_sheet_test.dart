@@ -41,11 +41,6 @@ void main() {
     expect(settings.presenterProfile, PresenterProfile.instagramReels);
     expect(settings.focusAnchorAuto, isTrue);
 
-    expect(find.text('Highlight words · 3'), findsNothing);
-    expect(find.text('1 line'), findsNothing);
-    await tester.tap(find.text('Focus Line mode'));
-    await tester.pump();
-    expect(find.text('Highlight words · 3'), findsOneWidget);
     await tester.ensureVisible(find.text('3 lines'));
     await tester.tap(find.text('3 lines'));
     await tester.pump();
@@ -76,5 +71,32 @@ void main() {
     expect(find.text('Speech language · Automatic'), findsOneWidget);
     expect(find.text('Speech language'), findsNothing);
     expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('focus-only quick controls stay hidden until Focus Line mode is enabled', (tester) async {
+    var settings = const ReaderSettings(focusLineMode: false);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: QuickReaderControlsSheet(
+              settings: settings,
+              onChanged: (next) => setState(() => settings = next),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Highlight words · 3'), findsNothing);
+    expect(find.text('Top'), findsNothing);
+    expect(find.text('1 line'), findsNothing);
+
+    await tester.tap(find.text('Focus Line mode'));
+    await tester.pump();
+    expect(find.text('Highlight words · 3'), findsOneWidget);
+    expect(find.text('Top'), findsOneWidget);
+    expect(find.text('1 line'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
