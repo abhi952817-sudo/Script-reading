@@ -135,6 +135,17 @@ void main() {
         .progressionMode, ReaderProgressionMode.speedAutoScroll);
   });
 
+
+  test('selected reference timing pattern survives sanitizing and copying', () {
+    const initial = ReaderSettings(timingProfileId: 'fnjan_phase_2');
+    expect(initial.sanitized().timingProfileId, 'fnjan_phase_2');
+    expect(initial.copyWith(fontSize: 30).timingProfileId, 'fnjan_phase_2');
+    expect(
+      const ReaderSettings(timingProfileId: 'unknown').sanitized().timingProfileId,
+      'none',
+    );
+  });
+
   test('normal video remains the backwards-compatible default', () {
     const settings = ReaderSettings();
     expect(settings.matchedRecordingMode, MatchedRecordingMode.normalVideo);
