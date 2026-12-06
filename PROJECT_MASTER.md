@@ -572,3 +572,21 @@ Last updated: 2026-12-06
 - **Fix:** set `cancel-in-progress: false`. One active run is allowed to finish; newer pending runs can replace older pending runs. This prevents documentation-only audit commits from interrupting an active source verification.
 - **Current verification at handoff:** workflow run `47653035287` on `9bc8ec77e432f3c18b02df464887ce5b8c9c0ec2` has passed Flutter Analyze and the full unit-test suite; ARM64 build remains in progress and permission audit/APK upload remain pending. The source code in that run includes `a312866` and the preceding Strict Live/RAM fixes. The later branch commit `48d5280` changes workflow concurrency only.
 - **Next:** allow the active build to finish, then verify the current workflow definition through its pending/latest run. Do not claim APK or permission-audit success until the corresponding steps pass.
+
+
+## 2026-12-06 — Branch audit revalidated
+
+- **AI-ROLE:** Coordinator/Auditor + Documentation Maintainer
+- **Task ID:** `BRANCH-REVALIDATION-2026-12-06-01`
+- **Branch:** `integration/merge-readiness-fixes`
+- **Audit base:** `3419ad53748690b2f6fab5478b752de899e08b78`
+- **Documentation commit:** `d8708606a96544f18b11f7e89453b0a6f024ea6f`
+- **Protected main:** `773cd175b8aa70dd055c72556808c5de3c894eb7` (unchanged; no merge).
+
+All 19 repository branches were enumerated and compared again against integration. Exactly 8 non-integration feature branches retain unique commits; their current ahead/behind counts, changed-path counts and disposition are recorded in `DEVELOPER_IMPLEMENTATION_AUDIT.md` under **Branch inventory and legacy-source revalidation at integration HEAD 3419ad5**. The other historical branches have zero unique commits relative to integration and are retained without deletion.
+
+The 96-commit `fix/flutter-analyzer-camera-speech` branch was revalidated at head `7f3b0192de0454d90d05b366bad3987bbc4dc5e1`: 96 ahead / 746 behind / 23 changed paths. Its camera, speech, reader controller, recording library, saved recordings, local storage, manifest, pubspec, workflow and Android bootstrap are older snapshots. No unique behavior justified a source cherry-pick or whole-file replacement. Keep its branch history; do not merge it wholesale.
+
+**No UI, runtime source, tests, manifest, dependencies or workflow code changed in this task.** Only `DEVELOPER_IMPLEMENTATION_AUDIT.md` was refreshed. Current PR state: #3 open, #6 draft/open, #7 draft/open; #2 closed/unmerged. No PR merge or branch deletion was performed.
+
+**Verification:** exact integration-head CI run `47653701156` completed Flutter Analyze and full unit tests successfully; ARM64 APK build was still running and permission audit/APK upload were pending at last check. This documentation commit is newer than that CI head, so final green status must be established against the latest integration HEAD. POCO M6 5G device verification remains pending.
