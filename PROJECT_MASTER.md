@@ -439,3 +439,15 @@ Last updated: 2026-12-06
 - Detailed source comparison, regressions and future tests are recorded in `DEVELOPER_IMPLEMENTATION_AUDIT.md` under **POCO HyperOS 2 speech-controls branch compatibility audit — 2026-12-06**.
 - No Settings UI, bootstrap, native channel or locale behavior was changed; candidate branch was not merged. `main` remains unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
 - Source commit `1d6d653` added duplicate/cancelled speech-start guards and tests; its CI run [47649625976](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47649625976) was queued at audit time. Check exact latest integration CI separately.
+
+
+## 2026-12-06 — Legacy analyzer/camera/speech branch audit
+
+- Integration source baseline reviewed: `3d03d061544244c3d254c2eee169249f125e6eae`; audit documentation commit: `9f3e66a8d064692128df05bade1a1e3d5bd7517a`.
+- Candidate `fix/flutter-analyzer-camera-speech` at `7f3b0192de0454d90d05b366bad3987bbc4dc5e1`: 96 unique commits ahead / 719 behind, 23 changed paths. Current integration versions of the screens, controllers, services, storage, tests, workflow, manifest and bootstrap are materially more complete.
+- The legacy branch's PR #1 was merged historically at old head `e2f6a341850815c65b933cac66549680aa92e270` using merge commit `0dd564c05c4c4f35a706bcde12edc6577c1200ff`. That does not include or approve the present 96 unique commits at current branch head. No push CI run was found for current candidate head `7f3b019`.
+- Do not replace current ReaderSessionController, SpeechControllerService, VoiceMatcherService, CameraRecorderService, storage/library, Camera/Saved Recording screens, settings, manifest, pubspec, workflow or Android bootstrap. The current test files at the candidate-added paths are already present and substantially expanded.
+- Specific regressions to avoid: legacy single confirmed cursor instead of interim-preview/confirmed cursor separation; symmetric prefix voice matching; missing optional Arabic-mark normalization; older storage/library path checks; deleting manifest `allowBackup=false` and optional camera/mic declarations; direct camera home bypassing AppStartupGate/Splash; and stale Redmi/API31/preview-only-filter README claims.
+- Full 23-path disposition, exact current-vs-legacy sizes, test comparisons and developer rules are in `DEVELOPER_IMPLEMENTATION_AUDIT.md` under **Legacy Flutter analyzer / camera / speech branch audit — 2026-12-06**.
+- No runtime source, manifest, dependency, workflow, test or UI was changed during this audit. Candidate branch retained; no merge/deletion. `main` remains unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
+- The source commit `3d03d061` fixes failed-start cleanup and cancellation tests; its previous CI run must be checked separately against the latest exact HEAD. Documentation update CI will be independently verified.
