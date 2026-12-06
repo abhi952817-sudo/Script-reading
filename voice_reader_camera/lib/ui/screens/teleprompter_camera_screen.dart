@@ -111,7 +111,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   Future<void> _initializeApp() async {
     await _sessionController.initialize();
     if (!mounted) return;
-    _pasteController.text = _sessionController.lastScriptText;
+    if (_pasteController.text.trim().isEmpty) {
+      _pasteController.text = _sessionController.lastScriptText;
+    }
     final capability = await _dualCameraCapabilityFuture;
     if (!mounted) return;
     setState(() => _dualCameraCapability = capability);
