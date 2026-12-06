@@ -999,3 +999,76 @@ This means the branch's meaningful runtime optimization is already represented i
 5. If bootstrap maintenance is needed, add an idempotence test that runs the script twice and validates generated XML, registered MethodChannels, permissions and launcher resources; do not test only the old launcher snippet.
 
 **Status:** branch reviewed; both candidate file replacements are rejected as incompatible with current integration. No Settings UI, bootstrap, native channel, locale behavior or device configuration was changed. Candidate branch remains unmerged; `main` remains unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
+
+
+## Legacy Flutter analyzer / camera / speech branch audit — 2026-12-06
+
+### 1. Branch and PR status
+
+- Integration baseline reviewed: `3d03d061544244c3d254c2eee169249f125e6eae`.
+- Candidate `fix/flutter-analyzer-camera-speech`: `7f3b0192de0454d90d05b366bad3987bbc4dc5e1`.
+- Current compare: **96 unique commits ahead, 719 behind**; 23 changed paths. The branches are heavily divergent.
+- PR #1 is closed and merged to `main`, but its merged head was the older `e2f6a341850815c65b933cac66549680aa92e270` and its merge commit was `0dd564c05c4c4f35a706bcde12edc6577c1200ff`. That historical PR merge does not mean the current candidate head `7f3b019` or its 96 unique commits are merged.
+- No push CI run was returned for the current candidate head. PR #1's historical CI success (10 tests and an ARM64 APK at that earlier snapshot) is not evidence for the current branch head.
+- Latest integration source commit reviewed during this audit: `3d03d061`, which adds cleanup for partially failed speech starts and corrects cancellation/retry tests. Preserve it; it is not part of the legacy branch and must not be overwritten.
+
+### 2. High-level disposition
+
+This branch is an early-generation app snapshot. Its screen, controller, storage, speech and Android bootstrap files are substantially smaller/older than integration. Most candidate-added files and tests already exist in integration with more complete behavior and broader regression coverage. **Do not merge this branch wholesale and do not copy its full files over integration.**
+
+### 3. File-by-file disposition
+
+| Candidate path | Current integration evidence | Decision |
+|---|---|---|
+| `.github/workflows/dart.yml` | Current workflow runs pushes on the active integration branch, includes analyze/tests/ARM64 build and additional manifest/security checks. Candidate only triggers push on `main`. | Keep current workflow; do not replace it. |
+| `voice_reader_camera/README.md` | Current README is about 350 lines / 43 KB and documents three reading modes, Strict Live A/V and offline recognition, local storage, permissions and current test coverage. Candidate is 57 lines / 3.7 KB, refers to a Redmi target, assumes Android 12/API 31 for offline speech and says filters are preview-only. | Keep current README. Candidate device/architecture claims are stale; target handset is POCO M6 5G. |
+| `voice_reader_camera/android/app/src/main/AndroidManifest.xml` | Current manifest preserves `android:allowBackup="false"`, app label `Voice Reader`, and optional camera/microphone hardware declarations. Candidate removes the backup restriction and optional hardware declarations, and changes label to `Voice Reader Camera`. | Do not port. Removing backup restriction changes private-data backup behavior; removing optional camera/mic declarations can unnecessarily exclude devices where Simple Reading should remain installable. Keep current generated-manifest contract. |
+| `voice_reader_camera/lib/controllers/reader_session_controller.dart` | Current is 462 lines and owns automatic script-locale detection, locale generation protection, editor persistence, auto-scroll, display-vs-confirmed cursor, interim preview and final-only confirmed progress. Candidate is 168 lines and lacks these newer contracts. | Keep integration controller. Do not port candidate controller. |
+| `voice_reader_camera/lib/main.dart` | Current starts through `AppStartupGate(child: SplashScreen())` and registers the current route observer. Candidate routes directly to `TeleprompterCameraScreen`. | Do not port; it bypasses current startup/splash/navigation lifecycle. |
+| `voice_reader_camera/lib/services/camera_recorder_service.dart` | Current is 684 lines and contains the newer CameraX lifecycle, lens/zoom/EV capability handling, orientation and recording state integration. Candidate is 95 lines. | Keep current camera service. No unique candidate implementation was shown to be compatible with current CameraX/Camera2/Dual Camera separation. |
+| `voice_reader_camera/lib/services/local_app_storage.dart` | Current is 188 lines and includes the expanded local preferences/settings/script storage contract; candidate is 45 lines. Current storage also coexists with the canonical file store and privacy/atomic-save rules. | Keep current storage abstraction; no file replacement. |
+| `voice_reader_camera/lib/services/recording_library_service.dart` | Current is 139 lines; candidate is 56. Current handles video and clean audio exports separately, separate Simple Reading voice recordings, export-swap recovery and private-directory/path-traversal/symlink checks. | Keep current implementation. Candidate tests do not cover the current security/recovery contract. |
+| `voice_reader_camera/lib/services/speech_controller_service.dart` | Current is 782 lines with injectable recognizer adapter, process-wide session owner, operation serialization, request generations, locale/capability checks, low-RAM and memory-error handling, retry classification and session health tracking. Candidate is 57 lines and directly calls the plugin. | Do not port candidate speech service. It would remove the current lifecycle and offline-only safety boundaries. |
+| `voice_reader_camera/lib/services/voice_matcher_service.dart` | Current is 67 lines; exposes exact matched token indices and preview-only one-way prefix matching. Candidate is 46 lines and allows symmetric prefix matching. | Keep current matcher. Candidate can match a longer spoken word to a shorter script token; current tests explicitly block this false-positive path. |
+| `voice_reader_camera/lib/ui/screens/saved_recordings_screen.dart` | Current is 564 lines and includes video/audio listing, player screens, lifecycle handling, clean audio export and sharing. Candidate is 296 lines. | Keep current saved library/player; do not replace it with the early screen. |
+| `voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart` | Current is 2,789 lines and contains current CameraX/Camera2/Strict Live lifecycle, permissions, Script Loader, lens/zoom/EV, dual camera and finalization guards. Candidate is 346 lines. | Do not port. Candidate is an older Normal Video-only camera screen. |
+| `voice_reader_camera/lib/ui/widgets/camera_background_view.dart` | Current preview participates in capability-aware focus/metering and the separate filter/export pipeline. Candidate is from the older preview-only filter generation. | Keep current preview and filter/export separation. |
+| `voice_reader_camera/lib/ui/widgets/scrolling_script_view.dart` | Current integrates Focus Line, 1/2/3 line setting and current script rendering behavior. Candidate only changes a small part of the older rendering widget. | Do not replace; preserve current fixed-highlight/scroll contract. |
+| `voice_reader_camera/lib/ui/widgets/session_control_bar.dart` | Current is 132 lines and exposes the current recording, pause/resume, voice matching, timing, library and quick-reader actions. Candidate is 65 lines. | Keep current callbacks and action ownership. |
+| `voice_reader_camera/lib/ui/widgets/settings_filter_sheet.dart` | Current is 723 lines and includes Presenter Profile, reading modes, focus-line controls, timing profiles, locale/network policy and full camera capability settings. Candidate is 94 lines. | Keep current settings. Candidate would remove current settings and earlier manual language assumptions must not return. |
+| `voice_reader_camera/lib/utils/text_normalizer.dart` | Current preserves Unicode letters/matras/nukta and removes optional Arabic tashkeel/tatweel before matching. Candidate lacks optional Arabic mark handling. | Keep current normalizer. |
+| `voice_reader_camera/pubspec.yaml` | Current includes ML Kit language ID, ads/consent dependencies, recording support, bundled Material Icons and logo asset declaration. Candidate lacks several of these current dependencies/assets and Material font declaration. | Keep current dependency contract; do not replace pubspec. |
+| `voice_reader_camera/tool/bootstrap_android.sh` | Current is the 936-line native project generator/bootstrap with current permissions, launcher/splash, consent gate, Media3, Camera2/Dual Camera and speech-capability MethodChannel setup. Candidate adds only an early 115-line bootstrap snapshot. | Keep current bootstrap; do not replace it. |
+
+### 4. Test comparison — legacy tests are already superseded
+
+The four candidate-added test paths exist in integration, with substantially broader coverage:
+
+| Test file | Legacy candidate | Current integration | Additional current coverage |
+|---|---:|---:|---|
+| `reader_session_controller_test.dart` | 68 lines / 3 tests | 439 lines / 19+ tests | Auto language detection after restore/import/paste, stale locale generation protection, interim vs final cursor, duplicate/empty final results, strict line boundaries, speed mode and editor flush/dispose. |
+| `recording_library_service_test.dart` | 60 lines / 3 tests | 174 lines / 11 tests | Clean audio separation, Simple Reading recordings, interrupted export recovery, stale backup cleanup, path traversal and symlink protection. |
+| `text_normalizer_test.dart` | 32 lines / 5 tests | 40 lines / 7 tests | Arabic pronunciation marks and Hindi matra/nukta preservation. |
+| `voice_matcher_service_test.dart` | 93 lines / 7 tests | 145 lines / 12 tests | Longer spoken word vs shorter script token, one-character preview guard, exact-by-default behavior, matched token positions and final-result partial-match rejection. |
+
+Do not port duplicate/older test files over the current tests. The newer current tests encode behavior that the legacy branch does not know about.
+
+### 5. Confirmed semantic differences that matter
+
+- **Speech cursor:** integration distinguishes live preview index from confirmed index; legacy moves a single cursor directly from a transcript. Do not restore single-cursor behavior.
+- **Language selection:** integration detects the loaded script language and resolves an on-device-supported locale. Legacy documentation assumes a manual Hindi offline pack; it is not the current selection model.
+- **Matching:** current final results are exact-only; partial prefix is an explicitly allowed preview behavior. Legacy uses symmetric prefix matching and can advance on a false positive.
+- **Storage:** integration stores scripts/settings locally and manages recordings through verified private-file copy/rename and a canonical recording store. Legacy is not proof that current files can be handled with a simple list/delete service.
+- **Filters:** current filters also have a separate saved-video processing/export path. Legacy README's preview-only statement is obsolete.
+- **Permissions/backup:** current manifest deliberately disables backup and marks camera/mic hardware optional. Do not regress privacy or installability.
+
+### 6. Developer conclusion
+
+1. Treat this as a historical foundation branch, not a current implementation source.
+2. Keep the current integration versions of all 23 files. Do not cherry-pick full UI, controller, service, manifest, pubspec, workflow or bootstrap files from this branch.
+3. The legacy tests provide historical evidence only; integration already contains the same test paths with stronger assertions.
+4. If a new defect appears, reproduce it against current integration, identify the single responsible method, add a focused regression test and patch only the current owner file.
+5. Do not use the candidate README's Redmi reference, Android 12/API 31 assumption or preview-only filter description in new documentation.
+6. Retain the legacy branch/merged PR history until branch cleanup is explicitly approved. No branch deletion or main merge is authorized.
+
+**Status:** all 23 changed paths classified; current integration is materially more complete and safer. No runtime source, manifest, dependency, workflow, test or UI was changed during this audit. Candidate branch was not merged; `main` remains unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
