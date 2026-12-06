@@ -732,3 +732,125 @@ The UI references are useful handoff material, but they are **not a complete, fi
 - If the user later authorizes UI work, the developer may propose a compatibility-led UI solution for the missing parts, taking account of Android version/API, actual camera hardware capabilities, 4 GB RAM, screen dimensions/orientation, accessibility and existing app architecture. The developer must present the missing decisions and compatibility rationale for review before implementation; do not silently treat the proposal as approved.
 - Preserve the current UI while conducting source audits and compatibility checks. Camera hardware capability review may inspect code/API behavior and report unsupported controls, but must not change their presentation in this audit phase.
 
+
+
+## Camera UI compatibility handoff — 2026-12-06
+
+### 1. Scope and safety boundary
+
+This section reconciles the existing UI blueprint, the partial camera concept on `feature/poco-camera-settings`, the current integration UI and the camera services. It is a developer handoff, **not authorization to change the UI**.
+
+- During this audit, do not change any screen, widget, layout, style, icon, navigation, user-facing copy or visual asset.
+- Do not port the candidate `ScriptLoaderToggle` or replace the current `TeleprompterCameraScreen`.
+- `UI_UX_BLUEPRINT.md` is the current UX baseline, but it is not a complete final design. The candidate SVG and its branch-local `PROJECT_MASTER.md` are additional references, not a replacement specification.
+- Before a later UI pass, the assigned UI developer must create one coherent camera-screen specification from all these sources, label each item **confirmed / proposed / missing decision / hardware-dependent**, and present unresolved design decisions for review before writing UI code.
+
+### 2. Branch and source snapshot
+
+- Integration branch: `integration/merge-readiness-fixes`, reviewed HEAD `ab365b561134965102de6b6c6a9f1d05e92adc48`.
+- Candidate branch: `feature/poco-camera-settings`, HEAD `70398d6ddde893dfdb9788298b31ae41e35a52ed`.
+- Git comparison: candidate has 18 unique commits and integration has 707 commits not in the candidate. The branches are divergent; do not merge the candidate wholesale.
+- Candidate-only changed paths in the compare result: `PROJECT_MASTER.md`, `design/camera-ui/full-camera-ui-design.svg`, `voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart`, `voice_reader_camera/lib/ui/widgets/script_loader_toggle.dart`, and `voice_reader_camera/test/script_loader_toggle_test.dart`.
+- Integration has since advanced with commit `ab365b5` for low-memory speech-recognition error handling. Preserve that source change; this UI audit must not overwrite it.
+- Latest workflow observed during review: run [47648632935](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47648632935), for exact integration source HEAD `ab365b5`, was still in progress. Do not report it as passed. The candidate feature branch has no qualifying CI/device evidence in this audit. POCO M6 5G physical verification remains pending.
+
+### 3. Four reference layers — what each contributes
+
+1. `UI_UX_BLUEPRINT.md`: overall app navigation, P0/P1/P2/P3 priority, camera top row, reading/text overlays, current Script Loader requirements, action bar responsibilities, touch-target and responsive-layout expectations. It is the best current product-level baseline, but it still has unresolved camera panel topology and screen-state details.
+2. Candidate `PROJECT_MASTER.md`: additional POCO-camera usability ideas: low icon count, one collapsible quick-settings affordance, grouped settings, portrait/landscape review, color-grading-led effects and capability-safe defaults. Its Photo/Video/Portrait, Grid, countdown Timer, H.265 and anti-banding references are not proof those features exist.
+3. Candidate `design/camera-ui/full-camera-ui-design.svg`: seven illustrative states (main camera, quick tray, filter view, advanced settings, recording, gallery/playback and landscape). It is a partial concept board only. Its illustrated Photo/Portrait/More modes, Snapshot, Beauty, Grid, Timer and H.265/anti-banding controls must not be copied into the app without implementation and device/API proof.
+4. Current integration code and `voice_reader_camera/docs/CAMERA_FEATURES.md`: the source of truth for what the app can actually do. UI must call these existing controllers/services and reflect their real capability results; do not invent controls to match a mockup.
+
+### 4. Current implementation map — preserve these contracts
+
+| File / owner | Current responsibility and relevant API | UI integration rule |
+|---|---|---|
+| `lib/ui/screens/teleprompter_camera_screen.dart` | Camera workspace; `_pasteFromClipboard()`, `_loadScriptOnScreen()`, `_pickTxtFile()`, `_formatCurrentScriptForSpeaking()`, `_toggleTorch()`, `_toggleCameraLens()`, `_toggleRecord()`, `_startRecordingSession()`, `_applyQuickReaderSettings()`, `_openQuickControls()`, `_openSettingsSheet()`, `build()` | Keep camera lifecycle, permission and recording ownership here; do not replace with the 381-line older candidate screen. |
+| `lib/ui/widgets/session_control_bar.dart` | Record/stop, pause/resume, voice matching, timing, recordings, Quick Controls, file import and Settings actions | Keep action callbacks wired to the current screen; remove duplicate entry points only during a separately approved UI pass. |
+| `lib/ui/widgets/settings_filter_sheet.dart` | Reading settings plus an expandable `Camera & Effects` group: camera selection, quality target, supported FPS, supported stabilization, encoded-video aspect ratio, Fit/Fill, duration, Dual Camera/PiP and five filter presets | It is functionally wired but visually dense. A later design may group it more clearly; do not change it in this audit. |
+| `lib/models/reader_settings.dart` | `CameraVideoQuality`, `CameraFrameRate`, `CameraStabilizationMode`, `CameraAspectRatio`, `CameraCropMode`, `DualCameraLayoutPreference`, filter preset, PiP and duration preferences | Reuse these stored settings. Do not add UI options that have no settings/service contract. |
+| `lib/services/camera_recorder_service.dart` | CameraX camera lifecycle; active-lens zoom limits; EV range/step; supported FPS and stabilization; capture/recording operations | Read live values; never hard-code zoom/FPS/resolution claims. |
+| `lib/services/dual_camera_capability_service.dart`, `dual_camera_recording_service.dart` | Concurrent-camera capability and native Split/PiP composition | Show Dual Camera only when capability checks allow it; preserve Normal Video fallback. |
+| `lib/ui/widgets/camera_background_view.dart` | CameraX preview, five lightweight ColorFilter presets, normalized tap-to-metering and focus indicator | Keep preview separate from exported-video aspect ratio; no per-frame CPU image-copy pipeline. |
+| `lib/services/video_filter_export_service.dart` | Applies selected effect/output framing to saved video after capture | Label preview/export behavior accurately; preserve original output if processing fails. |
+| `lib/services/script_loader_service.dart` | Supported text extensions and script parsing/normalization | Current supported picker flow is text formats, not PDF/DOCX. Do not label it as a general document importer. |
+
+The current `TeleprompterCameraScreen` already has a red recording indicator and a `Stopwatch`-based elapsed timer, front/rear switch, rear-only torch, optional capability-gated Dual Camera, visible zoom/EV sliders, camera preview focus and a script overlay. The UI concept's timer must not be mistaken for a photo countdown timer.
+
+### 5. Compatibility matrix — real capability versus concept-only item
+
+| Capability | Integration evidence | UI rule for a future approved pass |
+|---|---|---|
+| Front/rear camera | CameraX `availableCameras()` and active lens selection | Show one switch action; disable/fail clearly if the alternate lens is absent. |
+| Zoom | Active lens minimum/maximum from CameraX | Show the actual range and current value; never hard-code 20x. |
+| Tap focus / metering | Normalized tap point and focus indicator | Keep tap-to-focus feedback within the preview bounds. |
+| Exposure | Active lens EV minimum, maximum and step | Show only when the range is adjustable. |
+| Rear torch | CameraX torch; current screen hides it for front lens | Rear camera only and capability-gated. |
+| Video quality | CameraX resolution target (480p/720p/1080p/2160p/maximum) | Treat as a requested target, not a guaranteed encoded dimension. Provide Auto/fallback explanation. |
+| Frame rate | Capability query returns supported 24/30/60 FPS; Auto remains available | Offer only rates reported by the active camera. |
+| Stabilization | Active camera/plugin reported modes | Offer only returned modes. |
+| Output ratio / Fit / Fill | Media3 post-processing supports Original, 16:9, 9:16, 1:1 and Fit/Fill | Explain that this changes saved-video framing after capture; it does not stretch the live camera sensor preview. |
+| Dual Camera / PiP | Native concurrent-camera capability and EGL pipeline; 720p-class output is used to limit load | Show only when the device check passes; preserve Normal Video fallback. |
+| Recording pause / duration | CameraX and native dual-camera pause paths; elapsed/max-duration stopwatch | Render controls only in modes that support them; paused time is excluded from the configured duration. |
+| Filters | `none`, `vivid`, `warm`, `cool`, `mono`; preview and post-stop video export | These five presets are grounded. A filter intensity slider, LUT library, Before/After tool or photo effects are not present in the current model and must be deferred. |
+| Photo / Portrait / Snapshot | No `ImageCapture` or `takePicture` path was found in the active integration camera source | Do not show a functional Photo/Portrait/Snapshot mode or photo gallery action. |
+| H.265, anti-banding, HDR, 10-bit, low-light boost, screen flash, beauty/face retouch, gridlines and photo countdown | No corresponding working integration setting/capture contract was found; several are explicitly excluded in `CAMERA_FEATURES.md` | Concept-only/deferred. Hide them; never present mock controls as working features. |
+
+The current POCO M6 5G hardware-specific values (maximum zoom, supported output size/FPS/stabilization, rear torch, concurrent-camera support and sustained memory/thermal stability) are **Device Pending** until measured on the actual handset. API enums alone do not prove the device exposes each value.
+
+### 6. Reconcile the visual conflicts before any UI code
+
+The current documents suggest different panel patterns:
+
+- `UI_UX_BLUEPRINT.md` proposes left/right edge panels: Effects on one side and Teleprompter/Reading controls on the other; one edge panel should be open at a time.
+- The candidate SVG uses a top chevron for Quick Settings and shows a separate filter screen.
+- The candidate branch's later research note proposes a bottom Filter drawer with another chevron.
+- The current app already has a top AppBar, an inline Script Loader chevron, visible zoom/EV sliders and a bottom `SessionControlBar`.
+
+Do **not** combine all of these literally. That would create multiple competing arrows, overlapping drawers and reduced preview space. Recommended proposal for the UI developer to validate (not yet approved): use one clearly owned camera Quick Controls surface with a single expand/collapse affordance; group Camera controls and Teleprompter controls inside that surface (tabs or labelled sections); put filter presets in the same surface/section rather than adding a second bottom drawer; keep the record/pause/stop control area visible and unobstructed. The developer must compare this against portrait/landscape safe areas and present one selected interaction model before implementation.
+
+Other required reconciliations:
+- The blueprint places frequently used actions in P0/P1 and technical choices in P2. Keep record/stop, pause/resume (only where supported), camera switch, rear torch and current zoom immediately reachable; keep quality/FPS/stabilization, max duration and PiP geometry in grouped advanced settings. Decide whether output ratio/Fit/Fill belongs in Quick Controls or Advanced based on actual user frequency and the fact it changes exported video, not preview.
+- The candidate mockup uses Photo/Video modes and a shutter-style layout; the active product is a teleprompter video recorder. Retain the existing Record / Stop / Pause workflow; do not redesign it into a photo camera.
+- The current AppBar exposes Share Script and Settings, while the expanded Script Loader has Paste/Open text file/Load/Save/Format/Clear; the bottom `SessionControlBar` also exposes `फ़ाइल जोड़ें` and Settings. The future design should have one obvious place for each action. The blueprint's proposed destination is Share Script and Open text file inside Script Loader, with no duplicate file/settings buttons in the bottom bar.
+- The current `SessionControlBar` Quick action opens `QuickReaderControlsSheet`, which is reader-focused. Do not describe it as a complete camera Quick Settings tray.
+- Use a small, consistent icon vocabulary and keep text labels for important actions. The candidate's icon look is not an approved icon library; icon-font rendering and final icon family require their own audit and device check.
+- Keep portrait and landscape layouts distinct enough to avoid collisions, with scrollable settings, safe areas, readable labels and 48dp minimum targets. Test a narrow 240dp layout and large system text as well as typical portrait and landscape sizes.
+
+### 7. Script Loader — exact developer tasks (no visual edits now)
+
+Current integration's inline Script Loader is functionally richer than the candidate widget. It already supports clipboard paste, supported text file open, Load on Screen, Save, Format for Speaking, Clear and collapsed/expanded state. The candidate `ScriptLoaderToggle` is a useful collapsed-arrow concept only; it has a local controller, a synchronous `ValueChanged<String>` load callback and only four basic widget tests. It does not represent the full app contract and must not be copied over current code.
+
+Confirmed code-level gaps to fix in a later non-visual source pass:
+1. In `TeleprompterCameraScreen._pickTxtFile()`, add the same start/finalization guard used by `_pasteFromClipboard()` and `_loadScriptOnScreen()`, including `_isStartingRecording`.
+2. After awaiting `FilePicker.platform.pickFiles()`, re-check `mounted`, Voice Matching state, recording state, `_isStartingRecording` and `_isFinalizingRecording` before loading the selected path. A recording may start while the picker is open.
+3. On successful `loadScriptFromPath()`, synchronize the editor draft with `lastScriptText`, then use the same successful-load close/unfocus behavior as `_loadScriptOnScreen()`. Do not close on cancel/failure.
+4. Preserve the current text-extension allowlist; show a clear error for inaccessible paths. Do not claim PDF/DOCX support.
+5. Keep the collapsed arrow easy to reach: current screen uses `minimumSize: Size(40, 36)`, while the candidate widget uses a 48×44 constraint. The later approved design should meet a 48×48dp touch target and a semantic label without adding visible bulk.
+6. Add asynchronous widget/controller tests for picker cancellation, a picker returning after recording starts, active Voice Matching, successful file load, inaccessible path, draft synchronization, failed load and disposal while the picker is open.
+
+Separately, the current bottom bar's `फ़ाइल जोड़ें` invokes the same `_pickTxtFile()` as the Script Loader's `Open text file`. The AppBar's Share Script and Settings actions also overlap with the blueprint's future preferred hierarchy. These are design-consolidation notes only; do not remove or move them until the user authorizes a UI pass.
+
+### 8. UI test and device acceptance plan for a later approved pass
+
+Existing test coverage includes `settings_filter_sheet_test.dart` (including compact viewport/large-text checks, but its compact test disables camera settings), `camera_recording_settings_test.dart`, `camera_exposure_range_test.dart`, `camera_lens_selection_test.dart`, `camera_metering_point_test.dart`, `dual_camera_capability_service_test.dart` and other camera-service tests. The candidate's `script_loader_toggle_test.dart` is branch-only and not evidence for integration. No dedicated `TeleprompterCameraScreen` widget-test file was found in the integration test tree at this checkpoint.
+
+Before any visual implementation is called complete, add/verify:
+- Camera Settings sheet tests with `showCameraSettings: true` at 240×420, 360×800, landscape and large text; assert no overflow and that unsupported controls are absent or disabled with reasons.
+- Camera workspace widget tests for collapsed/expanded Script Loader, duplicate-action removal, status/timer visibility, button enabled states, and no overlap with teleprompter content or record controls.
+- Portrait/landscape tests for quick surface open/close, keyboard-visible loader, Dual Camera available/unavailable, camera permission denied, microphone permission denied and recording finalization.
+- Capability-driven tests for zoom bounds, exposure range, supported FPS/stabilization and output ratio labels/fallback.
+- POCO M6 5G device checks: camera lens availability, actual zoom/EV range, torch, supported output quality/FPS/stabilization, camera-switch merge, 16:9/9:16/1:1 output metadata, Fit/Fill, Dual Camera if capability reports support, timer/pause/resume, low-memory behavior, orientation, touch targets, icon glyphs, memory/thermal stability.
+
+Do not confuse automated test/CI success with physical-device verification.
+
+### 9. Developer execution order
+
+1. Preserve existing integration source and the partial SVG as reference; do not merge candidate branch wholesale.
+2. Produce a single compatibility-reviewed Camera UI specification using Sections 3–8 above and `UI_UX_BLUEPRINT.md`; explicitly mark missing design choices.
+3. Confirm the proposed single Quick Controls surface and filter/Teleprompter organization before UI implementation.
+4. Fix the Script Loader async guard/state issue as a separate non-visual task, with tests.
+5. Only after a distinct user approval, implement the approved visual changes in small file-owned batches; review the diff against this handoff.
+6. Run formatting, Flutter analyze, all tests, exact-head CI and ARM64 APK/permission audit. Verify portrait/landscape and all hardware-dependent behavior on the POCO handset before marking the UI complete.
+
+**Status:** source compatibility reviewed and developer handoff documented; UI design is still partial and not approved for implementation. No UI source or visual asset was changed in this audit.
