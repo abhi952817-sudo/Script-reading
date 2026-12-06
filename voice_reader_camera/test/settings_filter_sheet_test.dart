@@ -101,7 +101,7 @@ void main() {
 
     await tester.ensureVisible(find.text('Fixed Highlight Scroll'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Focus Line mode'));
+    await tester.tap(find.text('Fixed Highlight Scroll'));
     await tester.pump();
 
     expect(settings.focusLineMode, isTrue);
