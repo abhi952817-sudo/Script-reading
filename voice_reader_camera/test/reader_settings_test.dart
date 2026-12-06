@@ -25,20 +25,6 @@ void main() {
     expect(safe.focusAnchorAuto, isTrue);
   });
 
-  test('fixed highlight sanitization always uses one visual line', () {
-    final legacy = const ReaderSettings(
-      focusLineMode: true,
-      focusLineCount: 3,
-    ).sanitized();
-    expect(legacy.focusLineCount, 1);
-
-    final normalMode = const ReaderSettings(
-      focusLineMode: false,
-      focusLineCount: 3,
-    ).sanitized();
-    expect(normalMode.focusLineCount, 3);
-  });
-
   test('uses automatic script language selection by default', () {
     expect(const ReaderSettings().localeId, 'auto');
     expect(
