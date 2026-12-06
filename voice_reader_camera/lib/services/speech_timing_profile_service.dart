@@ -96,7 +96,7 @@ class SpeechTimingProfileService {
       final safeSpeed = fallbackSpeed.isFinite
           ? fallbackSpeed.clamp(5.0, 100.0).toDouble()
           : 32.0;
-      final milliseconds = (30000 / safeSpeed).round().clamp(300, 6000);
+      final milliseconds = (30000 / safeSpeed).round().clamp(300, 6000).toInt();
       return Duration(milliseconds: milliseconds);
     }
 
@@ -130,7 +130,7 @@ class SpeechTimingProfileService {
     }
 
     return Duration(
-      milliseconds: milliseconds.round().clamp(120, 2500),
+      milliseconds: milliseconds.round().clamp(120, 2500).toInt(),
     );
   }
 }
