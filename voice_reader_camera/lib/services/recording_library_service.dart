@@ -1,24 +1,22 @@
 import 'dart:io';
 
-import 'package:path_provider/path_provider.dart';
+import 'recording_file_store.dart';
 
 /// Lists and removes media files saved in the app-private recordings directory.
 class RecordingLibraryService {
   RecordingLibraryService({
     Future<Directory> Function()? documentsDirectoryProvider,
-  }) : _documentsDirectoryProvider =
-            documentsDirectoryProvider ?? getApplicationDocumentsDirectory;
+    RecordingFileStore? fileStore,
+  }) : _fileStore = fileStore ??
+            RecordingFileStore(
+              documentsDirectoryProvider: documentsDirectoryProvider,
+            );
 
-  final Future<Directory> Function() _documentsDirectoryProvider;
+  final RecordingFileStore _fileStore;
 
-  Future<Directory> getRecordingsDirectory() async {
-    final documents = await _documentsDirectoryProvider();
-    final directory = Directory('${documents.path}/recordings');
-    if (!await directory.exists()) {
-      await directory.create(recursive: true);
-    }
-    return directory;
-  }
+  /// Uses the same canonical private recordings root as all save/export paths.
+  Future<Directory> getRecordingsDirectory() =>
+      _fileStore.getRecordingsDirectory();
 
   Future<List<File>> listRecordings() async {
     final directory = await getRecordingsDirectory();
