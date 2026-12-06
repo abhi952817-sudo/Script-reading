@@ -364,7 +364,10 @@ class SpeechRecognitionSessionCoordinator {
     _hasListeningStatus = false;
 
     void reportStatus(String status) {
-      if (_owns(ownerId, generation)) onStatus?.call(status);
+      if (requestGeneration == _startRequestGeneration &&
+          _owns(ownerId, generation)) {
+        onStatus?.call(status);
+      }
     }
 
     if (!SpeechLocaleResolver.isResolvedLocaleId(localeId)) {
@@ -481,7 +484,11 @@ class SpeechRecognitionSessionCoordinator {
         return true;
       });
 
-      if (!started || !_owns(ownerId, generation)) return false;
+      if (requestGeneration != _startRequestGeneration ||
+          !started ||
+          !_owns(ownerId, generation)) {
+        return false;
+      }
       final localStatus = verifiedOfflineCapabilities != null &&
               verifiedOfflineCapabilities.apiLevel < 33
           ? 'Voice recognition started (on-device service available; language support will be confirmed by the provider)'
@@ -497,7 +504,22 @@ class SpeechRecognitionSessionCoordinator {
       );
       return true;
     } catch (error) {
-      if (_owns(ownerId, generation)) {
+      if (requestGeneration == _startRequestGeneration &&
+          _owns(ownerId, generation)) {
+        // listen() may fail after a provider has partially opened the mic.
+        // Clear the active-window flags and release that partial session
+        // before allowing a user retry.
+        _listenAttemptInFlight = false;
+        _hasListeningStatus = false;
+        try {
+          await _serialize(() async {
+            if (_owns(ownerId, generation) && _recognizer.isListening) {
+              await _recognizer.stop();
+            }
+          });
+        } catch (_) {
+          // Keep the original startup error for the user-facing status.
+        }
         reportStatus(
           allowNetworkRecognition
               ? 'Speech recognition could not start: $error'

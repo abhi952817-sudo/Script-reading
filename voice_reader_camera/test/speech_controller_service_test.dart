@@ -730,11 +730,12 @@ void main() {
       expect(reader.calls, 1);
 
       await service.stopListening();
-      expect(await start, isFalse);
 
+      // Resolve the fake platform response after Stop has invalidated the
+      // request token; the continuation must not open the microphone.
       reader.pendingResponse = null;
       pending.complete(fakeCapabilities());
-      await Future<void>.delayed(Duration.zero);
+      expect(await start, isFalse);
 
       expect(adapter.resultHandlers, isEmpty);
       expect(adapter.listening, isFalse);
@@ -805,8 +806,11 @@ void main() {
         isFalse,
       );
       expect(statuses.join(' '), contains('fake listen failure'));
+      expect(adapter.listening, isFalse);
+      expect(adapter.resultHandlers, isEmpty);
 
-      // The serialized queue remains usable after a thrown listen operation.
+      // The serialized queue remains usable after a thrown listen operation,
+      // and the failure must not leave a stale "listening" guard behind.
       expect(
         await service.startListening(
           localeId: 'hi_IN',
@@ -816,6 +820,8 @@ void main() {
         ),
         isTrue,
       );
+      expect(adapter.listening, isTrue);
+      expect(adapter.resultHandlers.length, 1);
       await service.stopListening();
     });
   });
