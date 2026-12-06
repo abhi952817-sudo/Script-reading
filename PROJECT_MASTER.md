@@ -542,3 +542,12 @@ Last updated: 2026-12-06
 - Exact device frame-time/jank measurement on POCO M6 5G is still pending; CI success does not prove GPU smoothness.
 - Full comparison and device verification checklist are in `DEVELOPER_IMPLEMENTATION_AUDIT.md` under **Logo particle-animation performance branch — current integration disposition (2026-12-06)**.
 - No source, workflow, splash UI or tests changed. PR #7 remains open/draft; main unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
+
+
+## 2026-12-06 — POCO HyperOS 2 speech-controls branch audit
+
+- Candidate fix/poco-hyperos2-speech-controls at `7aa161ba0e70860c78a8be5b4dac6bcb51b31682`: 3 unique commits ahead / 733 behind. PR #2 is closed/unmerged and explicitly superseded by PR #3. No push CI run found for current candidate head.
+- Candidate SettingsFilterSheet (107 lines) is an obsolete subset; current integration's 723-line settings includes focus/timing/progression, camera capability, Dual Camera/PiP and Strict Matched Clips. Do not replace it.
+- Candidate 116-line bootstrap is critically stale and removes broad-storage permission removal, ads startup-provider removal/consent gating, allowBackup=false, optional camera/mic declarations, selected WebP launcher asset, Media3 filter export and current speech/Strict Live/Dual Camera native source/MethodChannel wiring. Do not port or run as a replacement.
+- Current integration capability service/native bridge is the source of truth for Android/POCO speech policy. Physical POCO M6 5G/provider test remains pending.
+- Full findings are in `DEVELOPER_IMPLEMENTATION_AUDIT.md` under **POCO HyperOS 2 speech-controls branch — legacy bootstrap risk audit (2026-12-06)**. No source/UI/manifest/dependency changes. Main unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
