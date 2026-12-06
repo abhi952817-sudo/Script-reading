@@ -10,6 +10,7 @@ enum OfflineSpeechLocaleStatus {
   unavailable,
   notVerifiable,
   languageCheckUnavailable,
+  notChecked,
   checkFailed,
   unknown,
 }
@@ -28,6 +29,11 @@ class SpeechRecognitionCapabilities {
     this.wordTimingApiAvailable = false,
     this.segmentedProviderSupport = 'runtime_only',
     this.wordTimingProviderSupport = 'runtime_only',
+    this.lowRamDevice = false,
+    this.isLowMemory = false,
+    this.memoryInfoAvailable = false,
+    this.availableMemoryBytes = 0,
+    this.memoryThresholdBytes = 0,
   });
 
   final int apiLevel;
@@ -42,6 +48,23 @@ class SpeechRecognitionCapabilities {
   final bool wordTimingApiAvailable;
   final String segmentedProviderSupport;
   final String wordTimingProviderSupport;
+  final bool lowRamDevice;
+  final bool isLowMemory;
+  final bool memoryInfoAvailable;
+  final int availableMemoryBytes;
+  final int memoryThresholdBytes;
+
+  /// Current Android memory pressure is a temporary stop condition.
+  String? get resourceBlockReason {
+    if (!memoryInfoAvailable || !isLowMemory) return null;
+    return 'Android reports critically low available memory right now. Close other apps and try again. Recognition was not started; this does not mean your phone is permanently unsupported.';
+  }
+
+  /// Low-RAM classification alone is advisory, not a feature blocker.
+  String? get resourceWarning {
+    if (!lowRamDevice || isLowMemory) return null;
+    return 'Android classifies this phone as a low-RAM device. Speech recognition may be slower; close background apps for better stability.';
+  }
 
   factory SpeechRecognitionCapabilities.fromPlatformMap(
     Map<String, dynamic> values,
@@ -56,6 +79,7 @@ class SpeechRecognitionCapabilities {
       'not_verifiable' => OfflineSpeechLocaleStatus.notVerifiable,
       'language_check_unavailable' =>
         OfflineSpeechLocaleStatus.languageCheckUnavailable,
+      'not_checked' => OfflineSpeechLocaleStatus.notChecked,
       'check_failed' => OfflineSpeechLocaleStatus.checkFailed,
       _ => OfflineSpeechLocaleStatus.unknown,
     };
@@ -77,6 +101,13 @@ class SpeechRecognitionCapabilities {
           values['segmentedProviderSupport']?.toString() ?? 'runtime_only',
       wordTimingProviderSupport:
           values['wordTimingProviderSupport']?.toString() ?? 'runtime_only',
+      lowRamDevice: values['lowRamDevice'] == true,
+      isLowMemory: values['isLowMemory'] == true,
+      memoryInfoAvailable: values['memoryInfoAvailable'] == true,
+      availableMemoryBytes:
+          (values['availableMemoryBytes'] as num?)?.toInt() ?? 0,
+      memoryThresholdBytes:
+          (values['memoryThresholdBytes'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -85,6 +116,8 @@ class SpeechRecognitionCapabilities {
   /// provide the newer per-language preflight API; unsupported locales still
   /// fail closed at recognition time without switching to a network service.
   String? offlineBlockReason(String localeId) {
+    final memoryBlock = resourceBlockReason;
+    if (memoryBlock != null) return memoryBlock;
     if (apiLevel < 31) {
       return 'This Android version cannot verify a dedicated on-device speech recognizer. Network recognition remains disabled. Use Simple Reading or explicitly allow network recognition.';
     }
@@ -95,6 +128,17 @@ class SpeechRecognitionCapabilities {
 
     switch (offlineLocaleStatus) {
       case OfflineSpeechLocaleStatus.installed:
+        final matched = matchedOfflineLocale?.trim() ?? '';
+        if (matched.isEmpty) {
+          return 'Android reported an installed offline model but did not confirm its locale. Recognition was not started to avoid using the wrong language.';
+        }
+        final requestedLanguage =
+            localeId.replaceAll('-', '_').split('_').first.toLowerCase();
+        final matchedLanguage =
+            matched.replaceAll('-', '_').split('_').first.toLowerCase();
+        if (requestedLanguage != matchedLanguage) {
+          return 'The installed speech model does not match the script language ($localeId). The app will not switch to another language.';
+        }
         return null;
       case OfflineSpeechLocaleStatus.downloadable:
         return 'The offline language model for $localeId is supported but is not installed. The app will not download it automatically; install it through the device speech settings.';
@@ -106,6 +150,7 @@ class SpeechRecognitionCapabilities {
         return 'On-device speech recognition is unavailable on this device.';
       case OfflineSpeechLocaleStatus.notVerifiable:
       case OfflineSpeechLocaleStatus.languageCheckUnavailable:
+      case OfflineSpeechLocaleStatus.notChecked:
       case OfflineSpeechLocaleStatus.checkFailed:
       case OfflineSpeechLocaleStatus.unknown:
         return 'Offline support for $localeId could not be verified. Network recognition remains disabled.';
@@ -120,6 +165,7 @@ abstract interface class SpeechRecognitionCapabilityReader {
 
   Future<SpeechRecognitionCapabilities?> inspect({
     required String localeId,
+    bool checkOfflineLanguage = true,
   });
 }
 
@@ -146,12 +192,16 @@ class SpeechRecognitionCapabilityService
   @override
   Future<SpeechRecognitionCapabilities?> inspect({
     required String localeId,
+    bool checkOfflineLanguage = true,
   }) async {
     if (!isAndroid) return null;
     try {
       final values = await _channel.invokeMapMethod<String, dynamic>(
         'inspect',
-        <String, Object?>{'localeId': localeId},
+        <String, Object?>{
+          'localeId': localeId,
+          'checkOfflineLanguage': checkOfflineLanguage,
+        },
       );
       if (values == null) return null;
       return SpeechRecognitionCapabilities.fromPlatformMap(values);

@@ -1,5 +1,6 @@
 package com.voicereader.voice_reader_camera
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -43,6 +44,11 @@ internal class SpeechRecognitionCapabilityHandler(
         }
 
         val response = baseCapabilities(localeId)
+        if (call.argument<Boolean>("checkOfflineLanguage") == false) {
+            response["offlineLanguageStatus"] = "not_checked"
+            result.success(response)
+            return
+        }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             response["offlineLanguageStatus"] = "not_verifiable"
             result.success(response)
@@ -77,6 +83,15 @@ internal class SpeechRecognitionCapabilityHandler(
                 SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
             }.getOrDefault(false)
 
+        val activityManager =
+            context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        val memoryInfo = ActivityManager.MemoryInfo()
+        val memoryInfoAvailable = activityManager != null &&
+            runCatching { activityManager.getMemoryInfo(memoryInfo) }.isSuccess
+        val lowRamDevice = runCatching {
+            activityManager?.isLowRamDevice == true
+        }.getOrDefault(false)
+
         return mutableMapOf(
             "apiLevel" to Build.VERSION.SDK_INT,
             "requestedLocale" to localeId,
@@ -87,8 +102,11 @@ internal class SpeechRecognitionCapabilityHandler(
             "supportedOnDeviceLanguages" to emptyList<String>(),
             "pendingOnDeviceLanguages" to emptyList<String>(),
             "onlineLanguages" to emptyList<String>(),
-            // These indicate that the Android API exists, not that the
-            // installed provider implements the corresponding feature.
+            "lowRamDevice" to lowRamDevice,
+            "isLowMemory" to (memoryInfoAvailable && memoryInfo.lowMemory),
+            "memoryInfoAvailable" to memoryInfoAvailable,
+            "availableMemoryBytes" to if (memoryInfoAvailable) memoryInfo.availMem else 0L,
+            "memoryThresholdBytes" to if (memoryInfoAvailable) memoryInfo.threshold else 0L,
             "segmentedApiAvailable" to (Build.VERSION.SDK_INT >= 33),
             "wordTimingApiAvailable" to (Build.VERSION.SDK_INT >= 34),
             "segmentedProviderSupport" to "runtime_only",

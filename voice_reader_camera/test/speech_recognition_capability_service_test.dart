@@ -56,6 +56,61 @@ void main() {
       expect(downloadable.offlineBlockReason('hi_IN'), isNotNull);
     });
 
+    test('does not accept installed status without a confirmed locale', () {
+      final capabilities = SpeechRecognitionCapabilities(
+        apiLevel: 34,
+        defaultRecognizerAvailable: true,
+        onDeviceRecognizerAvailable: true,
+        offlineLocaleStatus: OfflineSpeechLocaleStatus.installed,
+      );
+      expect(capabilities.offlineBlockReason('hi_IN'), contains('did not confirm its locale'));
+    });
+
+    test('blocks current Android low-memory pressure, not total RAM size', () {
+      final capabilities = SpeechRecognitionCapabilities(
+        apiLevel: 34,
+        defaultRecognizerAvailable: true,
+        onDeviceRecognizerAvailable: true,
+        offlineLocaleStatus: OfflineSpeechLocaleStatus.installed,
+        matchedOfflineLocale: 'hi-IN',
+        memoryInfoAvailable: true,
+        isLowMemory: true,
+        availableMemoryBytes: 80 * 1024 * 1024,
+      );
+      expect(capabilities.resourceBlockReason, contains('critically low'));
+      expect(capabilities.offlineBlockReason('hi_IN'), contains('Close other apps'));
+    });
+
+    test('low-RAM classification is advisory and does not block by itself', () {
+      final capabilities = SpeechRecognitionCapabilities(
+        apiLevel: 34,
+        defaultRecognizerAvailable: true,
+        onDeviceRecognizerAvailable: true,
+        offlineLocaleStatus: OfflineSpeechLocaleStatus.installed,
+        matchedOfflineLocale: 'hi-IN',
+        lowRamDevice: true,
+        memoryInfoAvailable: true,
+        isLowMemory: false,
+      );
+      expect(capabilities.resourceBlockReason, isNull);
+      expect(capabilities.resourceWarning, contains('low-RAM'));
+      expect(capabilities.offlineBlockReason('hi_IN'), isNull);
+    });
+
+    test('does not infer memory pressure when Android memory data is unavailable', () {
+      final capabilities = SpeechRecognitionCapabilities.fromPlatformMap(const {
+        'apiLevel': 34,
+        'defaultRecognizerAvailable': true,
+        'onDeviceRecognizerAvailable': true,
+        'offlineLanguageStatus': 'installed',
+        'matchedOfflineLocale': 'hi-IN',
+        'lowRamDevice': true,
+        'isLowMemory': true,
+      });
+      expect(capabilities.memoryInfoAvailable, isFalse);
+      expect(capabilities.resourceBlockReason, isNull);
+    });
+
     test('does not treat pending, unsupported or failed checks as installed', () {
       for (final status in [
         OfflineSpeechLocaleStatus.pending,
@@ -84,6 +139,7 @@ void main() {
         defaultRecognizerAvailable: true,
         onDeviceRecognizerAvailable: true,
         offlineLocaleStatus: OfflineSpeechLocaleStatus.installed,
+        matchedOfflineLocale: 'en-IN',
         segmentedApiAvailable: true,
         wordTimingApiAvailable: true,
       );
@@ -104,6 +160,11 @@ void main() {
         'matchedOfflineLocale': 'hi-IN',
         'segmentedApiAvailable': true,
         'wordTimingApiAvailable': false,
+        'lowRamDevice': true,
+        'isLowMemory': false,
+        'memoryInfoAvailable': true,
+        'availableMemoryBytes': 512 * 1024 * 1024,
+        'memoryThresholdBytes': 256 * 1024 * 1024,
       });
 
       expect(capabilities.apiLevel, 33);
@@ -111,6 +172,9 @@ void main() {
           OfflineSpeechLocaleStatus.installed);
       expect(capabilities.matchedOfflineLocale, 'hi-IN');
       expect(capabilities.segmentedProviderSupport, 'runtime_only');
+      expect(capabilities.lowRamDevice, isTrue);
+      expect(capabilities.memoryInfoAvailable, isTrue);
+      expect(capabilities.availableMemoryBytes, 512 * 1024 * 1024);
     });
 
     test('missing native fields never default to on-device support', () {
