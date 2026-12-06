@@ -1,0 +1,4202 @@
+{
+  "schemaVersion": 1,
+  "id": "fnjan_yasser_47m56_1h47m56",
+  "name": "Fnjan Podcast · Reference hour",
+  "language": "ar",
+  "source": {
+    "title": "كيف تنجح العلاقات مع ياسر الحزيمي | بودكاست فنجان",
+    "url": "https://www.youtube.com/watch?v=pJ0auP7dbcY",
+    "transcriptUrl": "https://baheth.ieasybooks.com/ar/media/%D9%83%D9%8A%D9%81-%D8%AA%D9%86%D8%AC%D8%AD-%D8%A7%D9%84%D8%B9%D9%84%D8%A7%D9%82%D8%A7%D8%AA-%D9%85%D8%B9-%D9%8A%D8%A7%D8%B3%D8%B1-%D8%A7%D9%84%D8%AD%D8%B2%D9%8A%D9%85%D9%8A-%D8%A8%D9%88%D8%AF%D9%83%D8%A7%D8%B3%D8%AA-%D9%81%D9%86%D8%AC%D8%A7%D9%86/download_transcription_in_srt",
+    "sourceOffsetMs": 2876000,
+    "sourceDurationMs": 3600000,
+    "captionSource": "Baheth SRT transcript",
+    "timingPrecision": "caption_interval",
+    "wordTimingNote": "SRT contains caption start/end timestamps, not word-onset timestamps. Word counts come from transcript whitespace tokens; phase WPM is estimated from caption intervals. Do not label individual word timestamps as verified."
+  },
+  "analysis": {
+    "captionCount": 216,
+    "pauseBoundaryMs": 300,
+    "groupCount": 68,
+    "totalTranscriptWords": 8202,
+    "phaseMethod": "Each pause-delimited caption group is divided into start/middle/end thirds by caption midpoint. Captions are retained individually with their original relative start/end timestamps and phase. Missing phase samples are filled from that group's caption-average WPM and flagged at phase level."
+  },
+  "patterns": [
+    {
+      "id": "fnjan_phase_1",
+      "label": "Steady conversational",
+      "phaseWpm": {
+        "start": 108,
+        "middle": 111,
+        "end": 114
+      },
+      "sampleCount": 12,
+      "paragraphIndexes": [
+        4,
+        10,
+        15,
+        16,
+        22,
+        33,
+        36,
+        48,
+        51,
+        59,
+        61,
+        63
+      ]
+    },
+    {
+      "id": "fnjan_phase_2",
+      "label": "Fast opening · easing finish",
+      "phaseWpm": {
+        "start": 150,
+        "middle": 129,
+        "end": 106
+      },
+      "sampleCount": 11,
+      "paragraphIndexes": [
+        1,
+        9,
+        20,
+        23,
+        37,
+        41,
+        44,
+        54,
+        55,
+        60,
+        62
+      ]
+    },
+    {
+      "id": "fnjan_phase_3",
+      "label": "Variable conversational pace",
+      "phaseWpm": {
+        "start": 142,
+        "middle": 133,
+        "end": 145
+      },
+      "sampleCount": 18,
+      "paragraphIndexes": [
+        8,
+        11,
+        13,
+        14,
+        26,
+        30,
+        31,
+        32,
+        38,
+        39,
+        42,
+        43,
+        45,
+        47,
+        53,
+        56,
+        64,
+        67
+      ]
+    },
+    {
+      "id": "fnjan_phase_4",
+      "label": "Steady conversational",
+      "phaseWpm": {
+        "start": 157,
+        "middle": 161,
+        "end": 150
+      },
+      "sampleCount": 19,
+      "paragraphIndexes": [
+        2,
+        3,
+        5,
+        6,
+        7,
+        17,
+        18,
+        19,
+        21,
+        24,
+        27,
+        29,
+        34,
+        46,
+        49,
+        50,
+        52,
+        57,
+        58
+      ]
+    },
+    {
+      "id": "fnjan_phase_5",
+      "label": "Steady conversational",
+      "phaseWpm": {
+        "start": 179,
+        "middle": 184,
+        "end": 189
+      },
+      "sampleCount": 8,
+      "paragraphIndexes": [
+        12,
+        25,
+        28,
+        35,
+        40,
+        65,
+        66,
+        68
+      ]
+    }
+  ],
+  "paragraphs": [
+    {
+      "index": 1,
+      "startMs": 0,
+      "endMs": 56000,
+      "wordCount": 125,
+      "patternId": "fnjan_phase_2",
+      "phases": [
+        {
+          "wordCount": 58,
+          "durationMs": 20400,
+          "estimatedWpm": 171,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            162
+          ]
+        },
+        {
+          "wordCount": 36,
+          "durationMs": 17000,
+          "estimatedWpm": 127,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            163
+          ]
+        },
+        {
+          "wordCount": 31,
+          "durationMs": 18500,
+          "estimatedWpm": 101,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            164
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 162,
+          "startMs": 0,
+          "endMs": 20400,
+          "wordCount": 58,
+          "phase": "start"
+        },
+        {
+          "captionId": 163,
+          "startMs": 20400,
+          "endMs": 37400,
+          "wordCount": 36,
+          "phase": "middle"
+        },
+        {
+          "captionId": 164,
+          "startMs": 37500,
+          "endMs": 56000,
+          "wordCount": 31,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "startMs": 56350,
+      "endMs": 124950,
+      "wordCount": 182,
+      "patternId": "fnjan_phase_4",
+      "phases": [
+        {
+          "wordCount": 83,
+          "durationMs": 32100,
+          "estimatedWpm": 155,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            165,
+            166
+          ]
+        },
+        {
+          "wordCount": 32,
+          "durationMs": 10000,
+          "estimatedWpm": 192,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            167
+          ]
+        },
+        {
+          "wordCount": 67,
+          "durationMs": 26350,
+          "estimatedWpm": 153,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            168,
+            169
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 165,
+          "startMs": 56350,
+          "endMs": 68900,
+          "wordCount": 31,
+          "phase": "start"
+        },
+        {
+          "captionId": 166,
+          "startMs": 69050,
+          "endMs": 88600,
+          "wordCount": 52,
+          "phase": "start"
+        },
+        {
+          "captionId": 167,
+          "startMs": 88600,
+          "endMs": 98600,
+          "wordCount": 32,
+          "phase": "middle"
+        },
+        {
+          "captionId": 168,
+          "startMs": 98600,
+          "endMs": 111800,
+          "wordCount": 35,
+          "phase": "end"
+        },
+        {
+          "captionId": 169,
+          "startMs": 111800,
+          "endMs": 124950,
+          "wordCount": 32,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "startMs": 125300,
+      "endMs": 177650,
+      "wordCount": 138,
+      "patternId": "fnjan_phase_4",
+      "phases": [
+        {
+          "wordCount": 46,
+          "durationMs": 18550,
+          "estimatedWpm": 149,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            170
+          ]
+        },
+        {
+          "wordCount": 61,
+          "durationMs": 21950,
+          "estimatedWpm": 167,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            171,
+            172
+          ]
+        },
+        {
+          "wordCount": 31,
+          "durationMs": 11800,
+          "estimatedWpm": 158,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            173
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 170,
+          "startMs": 125300,
+          "endMs": 143850,
+          "wordCount": 46,
+          "phase": "start"
+        },
+        {
+          "captionId": 171,
+          "startMs": 143850,
+          "endMs": 153850,
+          "wordCount": 31,
+          "phase": "middle"
+        },
+        {
+          "captionId": 172,
+          "startMs": 153850,
+          "endMs": 165800,
+          "wordCount": 30,
+          "phase": "middle"
+        },
+        {
+          "captionId": 173,
+          "startMs": 165850,
+          "endMs": 177650,
+          "wordCount": 31,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "startMs": 178200,
+      "endMs": 193950,
+      "wordCount": 31,
+      "patternId": "fnjan_phase_1",
+      "phases": [
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 118,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 31,
+          "durationMs": 15750,
+          "estimatedWpm": 118,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            174
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 118,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 174,
+          "startMs": 178200,
+          "endMs": 193950,
+          "wordCount": 31,
+          "phase": "middle"
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "startMs": 194500,
+      "endMs": 207200,
+      "wordCount": 33,
+      "patternId": "fnjan_phase_4",
+      "phases": [
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 156,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 33,
+          "durationMs": 12700,
+          "estimatedWpm": 156,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            175
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 156,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 175,
+          "startMs": 194500,
+          "endMs": 207200,
+          "wordCount": 33,
+          "phase": "middle"
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "startMs": 207850,
+      "endMs": 240950,
+      "wordCount": 89,
+      "patternId": "fnjan_phase_4",
+      "phases": [
+        {
+          "wordCount": 30,
+          "durationMs": 12250,
+          "estimatedWpm": 147,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            176
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 162,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 59,
+          "durationMs": 20800,
+          "estimatedWpm": 170,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            177
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 176,
+          "startMs": 207850,
+          "endMs": 220100,
+          "wordCount": 30,
+          "phase": "start"
+        },
+        {
+          "captionId": 177,
+          "startMs": 220150,
+          "endMs": 240950,
+          "wordCount": 59,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "startMs": 241650,
+      "endMs": 275000,
+      "wordCount": 84,
+      "patternId": "fnjan_phase_4",
+      "phases": [
+        {
+          "wordCount": 41,
+          "durationMs": 15550,
+          "estimatedWpm": 158,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            178
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 151,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 43,
+          "durationMs": 17750,
+          "estimatedWpm": 145,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            179
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 178,
+          "startMs": 241650,
+          "endMs": 257200,
+          "wordCount": 41,
+          "phase": "start"
+        },
+        {
+          "captionId": 179,
+          "startMs": 257250,
+          "endMs": 275000,
+          "wordCount": 43,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "startMs": 275350,
+      "endMs": 305000,
+      "wordCount": 71,
+      "patternId": "fnjan_phase_3",
+      "phases": [
+        {
+          "wordCount": 39,
+          "durationMs": 17000,
+          "estimatedWpm": 138,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            180
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 144,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 32,
+          "durationMs": 12500,
+          "estimatedWpm": 154,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            181
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 180,
+          "startMs": 275350,
+          "endMs": 292350,
+          "wordCount": 39,
+          "phase": "start"
+        },
+        {
+          "captionId": 181,
+          "startMs": 292500,
+          "endMs": 305000,
+          "wordCount": 32,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "startMs": 305400,
+      "endMs": 570350,
+      "wordCount": 571,
+      "patternId": "fnjan_phase_2",
+      "phases": [
+        {
+          "wordCount": 222,
+          "durationMs": 91350,
+          "estimatedWpm": 146,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            182,
+            183,
+            184,
+            185,
+            186,
+            187
+          ]
+        },
+        {
+          "wordCount": 192,
+          "durationMs": 91050,
+          "estimatedWpm": 127,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            188,
+            189,
+            190,
+            191,
+            192
+          ]
+        },
+        {
+          "wordCount": 157,
+          "durationMs": 80950,
+          "estimatedWpm": 116,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            193,
+            194,
+            195,
+            196
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 182,
+          "startMs": 305400,
+          "endMs": 315950,
+          "wordCount": 33,
+          "phase": "start"
+        },
+        {
+          "captionId": 183,
+          "startMs": 316100,
+          "endMs": 335700,
+          "wordCount": 46,
+          "phase": "start"
+        },
+        {
+          "captionId": 184,
+          "startMs": 335700,
+          "endMs": 350700,
+          "wordCount": 30,
+          "phase": "start"
+        },
+        {
+          "captionId": 185,
+          "startMs": 350900,
+          "endMs": 360900,
+          "wordCount": 34,
+          "phase": "start"
+        },
+        {
+          "captionId": 186,
+          "startMs": 360900,
+          "endMs": 374200,
+          "wordCount": 37,
+          "phase": "start"
+        },
+        {
+          "captionId": 187,
+          "startMs": 374200,
+          "endMs": 397100,
+          "wordCount": 42,
+          "phase": "start"
+        },
+        {
+          "captionId": 188,
+          "startMs": 397300,
+          "endMs": 413850,
+          "wordCount": 34,
+          "phase": "middle"
+        },
+        {
+          "captionId": 189,
+          "startMs": 414050,
+          "endMs": 432600,
+          "wordCount": 33,
+          "phase": "middle"
+        },
+        {
+          "captionId": 190,
+          "startMs": 432800,
+          "endMs": 455700,
+          "wordCount": 52,
+          "phase": "middle"
+        },
+        {
+          "captionId": 191,
+          "startMs": 456000,
+          "endMs": 471200,
+          "wordCount": 31,
+          "phase": "middle"
+        },
+        {
+          "captionId": 192,
+          "startMs": 471450,
+          "endMs": 489300,
+          "wordCount": 42,
+          "phase": "middle"
+        },
+        {
+          "captionId": 193,
+          "startMs": 489350,
+          "endMs": 517550,
+          "wordCount": 48,
+          "phase": "end"
+        },
+        {
+          "captionId": 194,
+          "startMs": 517550,
+          "endMs": 536000,
+          "wordCount": 37,
+          "phase": "end"
+        },
+        {
+          "captionId": 195,
+          "startMs": 536050,
+          "endMs": 551700,
+          "wordCount": 36,
+          "phase": "end"
+        },
+        {
+          "captionId": 196,
+          "startMs": 551700,
+          "endMs": 570350,
+          "wordCount": 36,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "startMs": 571200,
+      "endMs": 665350,
+      "wordCount": 191,
+      "patternId": "fnjan_phase_1",
+      "phases": [
+        {
+          "wordCount": 30,
+          "durationMs": 20550,
+          "estimatedWpm": 88,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            197
+          ]
+        },
+        {
+          "wordCount": 77,
+          "durationMs": 39100,
+          "estimatedWpm": 118,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            198,
+            199
+          ]
+        },
+        {
+          "wordCount": 84,
+          "durationMs": 34200,
+          "estimatedWpm": 147,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            200,
+            201
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 197,
+          "startMs": 571200,
+          "endMs": 591750,
+          "wordCount": 30,
+          "phase": "start"
+        },
+        {
+          "captionId": 198,
+          "startMs": 591750,
+          "endMs": 614250,
+          "wordCount": 43,
+          "phase": "middle"
+        },
+        {
+          "captionId": 199,
+          "startMs": 614250,
+          "endMs": 630850,
+          "wordCount": 34,
+          "phase": "middle"
+        },
+        {
+          "captionId": 200,
+          "startMs": 630900,
+          "endMs": 644650,
+          "wordCount": 35,
+          "phase": "end"
+        },
+        {
+          "captionId": 201,
+          "startMs": 644900,
+          "endMs": 665350,
+          "wordCount": 49,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "startMs": 665750,
+      "endMs": 741900,
+      "wordCount": 168,
+      "patternId": "fnjan_phase_3",
+      "phases": [
+        {
+          "wordCount": 65,
+          "durationMs": 26400,
+          "estimatedWpm": 148,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            202,
+            203
+          ]
+        },
+        {
+          "wordCount": 33,
+          "durationMs": 19400,
+          "estimatedWpm": 102,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            204
+          ]
+        },
+        {
+          "wordCount": 70,
+          "durationMs": 29950,
+          "estimatedWpm": 140,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            205,
+            206
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 202,
+          "startMs": 665750,
+          "endMs": 680050,
+          "wordCount": 32,
+          "phase": "start"
+        },
+        {
+          "captionId": 203,
+          "startMs": 680100,
+          "endMs": 692200,
+          "wordCount": 33,
+          "phase": "start"
+        },
+        {
+          "captionId": 204,
+          "startMs": 692300,
+          "endMs": 711700,
+          "wordCount": 33,
+          "phase": "middle"
+        },
+        {
+          "captionId": 205,
+          "startMs": 711850,
+          "endMs": 727300,
+          "wordCount": 36,
+          "phase": "end"
+        },
+        {
+          "captionId": 206,
+          "startMs": 727400,
+          "endMs": 741900,
+          "wordCount": 34,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "startMs": 742750,
+      "endMs": 758600,
+      "wordCount": 47,
+      "patternId": "fnjan_phase_5",
+      "phases": [
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 178,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 47,
+          "durationMs": 15850,
+          "estimatedWpm": 178,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            207
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 178,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 207,
+          "startMs": 742750,
+          "endMs": 758600,
+          "wordCount": 47,
+          "phase": "middle"
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "startMs": 758950,
+      "endMs": 788850,
+      "wordCount": 67,
+      "patternId": "fnjan_phase_3",
+      "phases": [
+        {
+          "wordCount": 31,
+          "durationMs": 15600,
+          "estimatedWpm": 119,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            208
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 135,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 36,
+          "durationMs": 14250,
+          "estimatedWpm": 152,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            209
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 208,
+          "startMs": 758950,
+          "endMs": 774550,
+          "wordCount": 31,
+          "phase": "start"
+        },
+        {
+          "captionId": 209,
+          "startMs": 774600,
+          "endMs": 788850,
+          "wordCount": 36,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "startMs": 789300,
+      "endMs": 882050,
+      "wordCount": 223,
+      "patternId": "fnjan_phase_3",
+      "phases": [
+        {
+          "wordCount": 81,
+          "durationMs": 32900,
+          "estimatedWpm": 148,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            210,
+            211
+          ]
+        },
+        {
+          "wordCount": 67,
+          "durationMs": 28350,
+          "estimatedWpm": 142,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            212,
+            213
+          ]
+        },
+        {
+          "wordCount": 75,
+          "durationMs": 31100,
+          "estimatedWpm": 145,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            214,
+            215
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 210,
+          "startMs": 789300,
+          "endMs": 807700,
+          "wordCount": 48,
+          "phase": "start"
+        },
+        {
+          "captionId": 211,
+          "startMs": 807850,
+          "endMs": 822350,
+          "wordCount": 33,
+          "phase": "start"
+        },
+        {
+          "captionId": 212,
+          "startMs": 822400,
+          "endMs": 835650,
+          "wordCount": 31,
+          "phase": "middle"
+        },
+        {
+          "captionId": 213,
+          "startMs": 835700,
+          "endMs": 850800,
+          "wordCount": 36,
+          "phase": "middle"
+        },
+        {
+          "captionId": 214,
+          "startMs": 850800,
+          "endMs": 866400,
+          "wordCount": 35,
+          "phase": "end"
+        },
+        {
+          "captionId": 215,
+          "startMs": 866550,
+          "endMs": 882050,
+          "wordCount": 40,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "startMs": 882700,
+      "endMs": 912650,
+      "wordCount": 61,
+      "patternId": "fnjan_phase_1",
+      "phases": [
+        {
+          "wordCount": 31,
+          "durationMs": 15450,
+          "estimatedWpm": 120,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            216
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 123,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 30,
+          "durationMs": 14250,
+          "estimatedWpm": 126,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            217
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 216,
+          "startMs": 882700,
+          "endMs": 898150,
+          "wordCount": 31,
+          "phase": "start"
+        },
+        {
+          "captionId": 217,
+          "startMs": 898400,
+          "endMs": 912650,
+          "wordCount": 30,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "startMs": 913000,
+      "endMs": 1001350,
+      "wordCount": 167,
+      "patternId": "fnjan_phase_1",
+      "phases": [
+        {
+          "wordCount": 39,
+          "durationMs": 21600,
+          "estimatedWpm": 108,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            218
+          ]
+        },
+        {
+          "wordCount": 76,
+          "durationMs": 40400,
+          "estimatedWpm": 113,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            219,
+            220
+          ]
+        },
+        {
+          "wordCount": 52,
+          "durationMs": 26000,
+          "estimatedWpm": 120,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            221
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 218,
+          "startMs": 913000,
+          "endMs": 934600,
+          "wordCount": 39,
+          "phase": "start"
+        },
+        {
+          "captionId": 219,
+          "startMs": 934650,
+          "endMs": 952350,
+          "wordCount": 40,
+          "phase": "middle"
+        },
+        {
+          "captionId": 220,
+          "startMs": 952500,
+          "endMs": 975200,
+          "wordCount": 36,
+          "phase": "middle"
+        },
+        {
+          "captionId": 221,
+          "startMs": 975350,
+          "endMs": 1001350,
+          "wordCount": 52,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "startMs": 1001850,
+      "endMs": 1013000,
+      "wordCount": 30,
+      "patternId": "fnjan_phase_4",
+      "phases": [
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 161,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 30,
+          "durationMs": 11150,
+          "estimatedWpm": 161,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            222
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 161,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 222,
+          "startMs": 1001850,
+          "endMs": 1013000,
+          "wordCount": 30,
+          "phase": "middle"
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "startMs": 1013800,
+      "endMs": 1039200,
+      "wordCount": 71,
+      "patternId": "fnjan_phase_4",
+      "phases": [
+        {
+          "wordCount": 38,
+          "durationMs": 12700,
+          "estimatedWpm": 180,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            223
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 169,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 33,
+          "durationMs": 12500,
+          "estimatedWpm": 158,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            224
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 223,
+          "startMs": 1013800,
+          "endMs": 1026500,
+          "wordCount": 38,
+          "phase": "start"
+        },
+        {
+          "captionId": 224,
+          "startMs": 1026700,
+          "endMs": 1039200,
+          "wordCount": 33,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "startMs": 1039800,
+      "endMs": 1055850,
+      "wordCount": 40,
+      "patternId": "fnjan_phase_4",
+      "phases": [
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 150,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 40,
+          "durationMs": 16050,
+          "estimatedWpm": 150,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            225
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 150,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 225,
+          "startMs": 1039800,
+          "endMs": 1055850,
+          "wordCount": 40,
+          "phase": "middle"
+        }
+      ]
+    },
+    {
+      "index": 20,
+      "startMs": 1056450,
+      "endMs": 1098500,
+      "wordCount": 92,
+      "patternId": "fnjan_phase_2",
+      "phases": [
+        {
+          "wordCount": 41,
+          "durationMs": 17050,
+          "estimatedWpm": 144,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            226
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 131,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 51,
+          "durationMs": 24950,
+          "estimatedWpm": 123,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            227
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 226,
+          "startMs": 1056450,
+          "endMs": 1073500,
+          "wordCount": 41,
+          "phase": "start"
+        },
+        {
+          "captionId": 227,
+          "startMs": 1073550,
+          "endMs": 1098500,
+          "wordCount": 51,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 21,
+      "startMs": 1099050,
+      "endMs": 1128900,
+      "wordCount": 73,
+      "patternId": "fnjan_phase_4",
+      "phases": [
+        {
+          "wordCount": 39,
+          "durationMs": 14050,
+          "estimatedWpm": 167,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            228
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 147,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 34,
+          "durationMs": 15800,
+          "estimatedWpm": 129,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            229
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 228,
+          "startMs": 1099050,
+          "endMs": 1113100,
+          "wordCount": 39,
+          "phase": "start"
+        },
+        {
+          "captionId": 229,
+          "startMs": 1113100,
+          "endMs": 1128900,
+          "wordCount": 34,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 22,
+      "startMs": 1129650,
+      "endMs": 1168900,
+      "wordCount": 76,
+      "patternId": "fnjan_phase_1",
+      "phases": [
+        {
+          "wordCount": 44,
+          "durationMs": 21300,
+          "estimatedWpm": 124,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            230
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 117,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 32,
+          "durationMs": 17650,
+          "estimatedWpm": 109,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            231
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 230,
+          "startMs": 1129650,
+          "endMs": 1150950,
+          "wordCount": 44,
+          "phase": "start"
+        },
+        {
+          "captionId": 231,
+          "startMs": 1151250,
+          "endMs": 1168900,
+          "wordCount": 32,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 23,
+      "startMs": 1169250,
+      "endMs": 1200600,
+      "wordCount": 72,
+      "patternId": "fnjan_phase_2",
+      "phases": [
+        {
+          "wordCount": 42,
+          "durationMs": 15550,
+          "estimatedWpm": 162,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            232
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 138,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 30,
+          "durationMs": 15800,
+          "estimatedWpm": 114,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            233
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 232,
+          "startMs": 1169250,
+          "endMs": 1184800,
+          "wordCount": 42,
+          "phase": "start"
+        },
+        {
+          "captionId": 233,
+          "startMs": 1184800,
+          "endMs": 1200600,
+          "wordCount": 30,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 24,
+      "startMs": 1201000,
+      "endMs": 1213450,
+      "wordCount": 32,
+      "patternId": "fnjan_phase_4",
+      "phases": [
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 154,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 32,
+          "durationMs": 12450,
+          "estimatedWpm": 154,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            234
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 154,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 234,
+          "startMs": 1201000,
+          "endMs": 1213450,
+          "wordCount": 32,
+          "phase": "middle"
+        }
+      ]
+    },
+    {
+      "index": 25,
+      "startMs": 1213900,
+      "endMs": 1238600,
+      "wordCount": 75,
+      "patternId": "fnjan_phase_5",
+      "phases": [
+        {
+          "wordCount": 32,
+          "durationMs": 10000,
+          "estimatedWpm": 192,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            235
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 182,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 43,
+          "durationMs": 14700,
+          "estimatedWpm": 176,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            236
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 235,
+          "startMs": 1213900,
+          "endMs": 1223900,
+          "wordCount": 32,
+          "phase": "start"
+        },
+        {
+          "captionId": 236,
+          "startMs": 1223900,
+          "endMs": 1238600,
+          "wordCount": 43,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 26,
+      "startMs": 1239200,
+      "endMs": 1280350,
+      "wordCount": 93,
+      "patternId": "fnjan_phase_3",
+      "phases": [
+        {
+          "wordCount": 42,
+          "durationMs": 18000,
+          "estimatedWpm": 140,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            237
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 136,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 51,
+          "durationMs": 23100,
+          "estimatedWpm": 132,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            238
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 237,
+          "startMs": 1239200,
+          "endMs": 1257200,
+          "wordCount": 42,
+          "phase": "start"
+        },
+        {
+          "captionId": 238,
+          "startMs": 1257250,
+          "endMs": 1280350,
+          "wordCount": 51,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 27,
+      "startMs": 1280850,
+      "endMs": 1427950,
+      "wordCount": 365,
+      "patternId": "fnjan_phase_4",
+      "phases": [
+        {
+          "wordCount": 116,
+          "durationMs": 52450,
+          "estimatedWpm": 133,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            239,
+            240,
+            241
+          ]
+        },
+        {
+          "wordCount": 107,
+          "durationMs": 39850,
+          "estimatedWpm": 161,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            242,
+            243
+          ]
+        },
+        {
+          "wordCount": 142,
+          "durationMs": 54050,
+          "estimatedWpm": 158,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            244,
+            245,
+            246,
+            247
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 239,
+          "startMs": 1280850,
+          "endMs": 1297250,
+          "wordCount": 35,
+          "phase": "start"
+        },
+        {
+          "captionId": 240,
+          "startMs": 1297450,
+          "endMs": 1318850,
+          "wordCount": 49,
+          "phase": "start"
+        },
+        {
+          "captionId": 241,
+          "startMs": 1318850,
+          "endMs": 1333500,
+          "wordCount": 32,
+          "phase": "start"
+        },
+        {
+          "captionId": 242,
+          "startMs": 1333750,
+          "endMs": 1354500,
+          "wordCount": 59,
+          "phase": "middle"
+        },
+        {
+          "captionId": 243,
+          "startMs": 1354500,
+          "endMs": 1373600,
+          "wordCount": 48,
+          "phase": "middle"
+        },
+        {
+          "captionId": 244,
+          "startMs": 1373800,
+          "endMs": 1389850,
+          "wordCount": 44,
+          "phase": "end"
+        },
+        {
+          "captionId": 245,
+          "startMs": 1389900,
+          "endMs": 1404800,
+          "wordCount": 31,
+          "phase": "end"
+        },
+        {
+          "captionId": 246,
+          "startMs": 1404850,
+          "endMs": 1414850,
+          "wordCount": 36,
+          "phase": "end"
+        },
+        {
+          "captionId": 247,
+          "startMs": 1414850,
+          "endMs": 1427950,
+          "wordCount": 31,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 28,
+      "startMs": 1428400,
+      "endMs": 1438350,
+      "wordCount": 30,
+      "patternId": "fnjan_phase_5",
+      "phases": [
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 181,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 30,
+          "durationMs": 9950,
+          "estimatedWpm": 181,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            248
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 181,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 248,
+          "startMs": 1428400,
+          "endMs": 1438350,
+          "wordCount": 30,
+          "phase": "middle"
+        }
+      ]
+    },
+    {
+      "index": 29,
+      "startMs": 1439100,
+      "endMs": 1461600,
+      "wordCount": 64,
+      "patternId": "fnjan_phase_4",
+      "phases": [
+        {
+          "wordCount": 34,
+          "durationMs": 9950,
+          "estimatedWpm": 205,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            249
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 173,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 30,
+          "durationMs": 12300,
+          "estimatedWpm": 146,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            250
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 249,
+          "startMs": 1439100,
+          "endMs": 1449050,
+          "wordCount": 34,
+          "phase": "start"
+        },
+        {
+          "captionId": 250,
+          "startMs": 1449300,
+          "endMs": 1461600,
+          "wordCount": 30,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 30,
+      "startMs": 1461950,
+      "endMs": 1507000,
+      "wordCount": 105,
+      "patternId": "fnjan_phase_3",
+      "phases": [
+        {
+          "wordCount": 41,
+          "durationMs": 19100,
+          "estimatedWpm": 129,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            251
+          ]
+        },
+        {
+          "wordCount": 34,
+          "durationMs": 16250,
+          "estimatedWpm": 126,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            252
+          ]
+        },
+        {
+          "wordCount": 30,
+          "durationMs": 9250,
+          "estimatedWpm": 195,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            253
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 251,
+          "startMs": 1461950,
+          "endMs": 1481050,
+          "wordCount": 41,
+          "phase": "start"
+        },
+        {
+          "captionId": 252,
+          "startMs": 1481350,
+          "endMs": 1497600,
+          "wordCount": 34,
+          "phase": "middle"
+        },
+        {
+          "captionId": 253,
+          "startMs": 1497750,
+          "endMs": 1507000,
+          "wordCount": 30,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 31,
+      "startMs": 1507350,
+      "endMs": 1604000,
+      "wordCount": 213,
+      "patternId": "fnjan_phase_3",
+      "phases": [
+        {
+          "wordCount": 78,
+          "durationMs": 36200,
+          "estimatedWpm": 129,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            254,
+            255
+          ]
+        },
+        {
+          "wordCount": 62,
+          "durationMs": 28800,
+          "estimatedWpm": 129,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            256,
+            257
+          ]
+        },
+        {
+          "wordCount": 73,
+          "durationMs": 30800,
+          "estimatedWpm": 142,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            258,
+            259
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 254,
+          "startMs": 1507350,
+          "endMs": 1520750,
+          "wordCount": 30,
+          "phase": "start"
+        },
+        {
+          "captionId": 255,
+          "startMs": 1520950,
+          "endMs": 1543750,
+          "wordCount": 48,
+          "phase": "start"
+        },
+        {
+          "captionId": 256,
+          "startMs": 1543900,
+          "endMs": 1557250,
+          "wordCount": 30,
+          "phase": "middle"
+        },
+        {
+          "captionId": 257,
+          "startMs": 1557400,
+          "endMs": 1572850,
+          "wordCount": 32,
+          "phase": "middle"
+        },
+        {
+          "captionId": 258,
+          "startMs": 1572900,
+          "endMs": 1586400,
+          "wordCount": 34,
+          "phase": "end"
+        },
+        {
+          "captionId": 259,
+          "startMs": 1586700,
+          "endMs": 1604000,
+          "wordCount": 39,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 32,
+      "startMs": 1604350,
+      "endMs": 1687350,
+      "wordCount": 199,
+      "patternId": "fnjan_phase_3",
+      "phases": [
+        {
+          "wordCount": 74,
+          "durationMs": 32150,
+          "estimatedWpm": 138,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            260,
+            261
+          ]
+        },
+        {
+          "wordCount": 44,
+          "durationMs": 22400,
+          "estimatedWpm": 118,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            262
+          ]
+        },
+        {
+          "wordCount": 81,
+          "durationMs": 28200,
+          "estimatedWpm": 172,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            263,
+            264
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 260,
+          "startMs": 1604350,
+          "endMs": 1619100,
+          "wordCount": 32,
+          "phase": "start"
+        },
+        {
+          "captionId": 261,
+          "startMs": 1619150,
+          "endMs": 1636550,
+          "wordCount": 42,
+          "phase": "start"
+        },
+        {
+          "captionId": 262,
+          "startMs": 1636650,
+          "endMs": 1659050,
+          "wordCount": 44,
+          "phase": "middle"
+        },
+        {
+          "captionId": 263,
+          "startMs": 1659050,
+          "endMs": 1676050,
+          "wordCount": 41,
+          "phase": "end"
+        },
+        {
+          "captionId": 264,
+          "startMs": 1676150,
+          "endMs": 1687350,
+          "wordCount": 40,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 33,
+      "startMs": 1688200,
+      "endMs": 1707350,
+      "wordCount": 31,
+      "patternId": "fnjan_phase_1",
+      "phases": [
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 97,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 31,
+          "durationMs": 19150,
+          "estimatedWpm": 97,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            265
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 97,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 265,
+          "startMs": 1688200,
+          "endMs": 1707350,
+          "wordCount": 31,
+          "phase": "middle"
+        }
+      ]
+    },
+    {
+      "index": 34,
+      "startMs": 1707800,
+      "endMs": 1782450,
+      "wordCount": 205,
+      "patternId": "fnjan_phase_4",
+      "phases": [
+        {
+          "wordCount": 53,
+          "durationMs": 21550,
+          "estimatedWpm": 148,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            266
+          ]
+        },
+        {
+          "wordCount": 78,
+          "durationMs": 24650,
+          "estimatedWpm": 190,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            267,
+            268
+          ]
+        },
+        {
+          "wordCount": 74,
+          "durationMs": 28450,
+          "estimatedWpm": 156,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            269,
+            270
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 266,
+          "startMs": 1707800,
+          "endMs": 1729350,
+          "wordCount": 53,
+          "phase": "start"
+        },
+        {
+          "captionId": 267,
+          "startMs": 1729350,
+          "endMs": 1739350,
+          "wordCount": 33,
+          "phase": "middle"
+        },
+        {
+          "captionId": 268,
+          "startMs": 1739350,
+          "endMs": 1754000,
+          "wordCount": 45,
+          "phase": "middle"
+        },
+        {
+          "captionId": 269,
+          "startMs": 1754000,
+          "endMs": 1769450,
+          "wordCount": 38,
+          "phase": "end"
+        },
+        {
+          "captionId": 270,
+          "startMs": 1769450,
+          "endMs": 1782450,
+          "wordCount": 36,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 35,
+      "startMs": 1783000,
+      "endMs": 1794600,
+      "wordCount": 36,
+      "patternId": "fnjan_phase_5",
+      "phases": [
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 186,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 36,
+          "durationMs": 11600,
+          "estimatedWpm": 186,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            271
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 186,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 271,
+          "startMs": 1783000,
+          "endMs": 1794600,
+          "wordCount": 36,
+          "phase": "middle"
+        }
+      ]
+    },
+    {
+      "index": 36,
+      "startMs": 1795050,
+      "endMs": 1820500,
+      "wordCount": 46,
+      "patternId": "fnjan_phase_1",
+      "phases": [
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 108,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 46,
+          "durationMs": 25450,
+          "estimatedWpm": 108,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            272
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 108,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 272,
+          "startMs": 1795050,
+          "endMs": 1820500,
+          "wordCount": 46,
+          "phase": "middle"
+        }
+      ]
+    },
+    {
+      "index": 37,
+      "startMs": 1820950,
+      "endMs": 1882200,
+      "wordCount": 132,
+      "patternId": "fnjan_phase_2",
+      "phases": [
+        {
+          "wordCount": 68,
+          "durationMs": 28650,
+          "estimatedWpm": 142,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            273,
+            274
+          ]
+        },
+        {
+          "wordCount": 34,
+          "durationMs": 14300,
+          "estimatedWpm": 143,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            275
+          ]
+        },
+        {
+          "wordCount": 30,
+          "durationMs": 18100,
+          "estimatedWpm": 99,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            276
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 273,
+          "startMs": 1820950,
+          "endMs": 1830950,
+          "wordCount": 30,
+          "phase": "start"
+        },
+        {
+          "captionId": 274,
+          "startMs": 1830950,
+          "endMs": 1849600,
+          "wordCount": 38,
+          "phase": "start"
+        },
+        {
+          "captionId": 275,
+          "startMs": 1849700,
+          "endMs": 1864000,
+          "wordCount": 34,
+          "phase": "middle"
+        },
+        {
+          "captionId": 276,
+          "startMs": 1864100,
+          "endMs": 1882200,
+          "wordCount": 30,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 38,
+      "startMs": 1882850,
+      "endMs": 1932800,
+      "wordCount": 114,
+      "patternId": "fnjan_phase_3",
+      "phases": [
+        {
+          "wordCount": 34,
+          "durationMs": 17050,
+          "estimatedWpm": 120,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            277
+          ]
+        },
+        {
+          "wordCount": 38,
+          "durationMs": 14850,
+          "estimatedWpm": 154,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            278
+          ]
+        },
+        {
+          "wordCount": 42,
+          "durationMs": 17900,
+          "estimatedWpm": 141,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            279
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 277,
+          "startMs": 1882850,
+          "endMs": 1899900,
+          "wordCount": 34,
+          "phase": "start"
+        },
+        {
+          "captionId": 278,
+          "startMs": 1900050,
+          "endMs": 1914900,
+          "wordCount": 38,
+          "phase": "middle"
+        },
+        {
+          "captionId": 279,
+          "startMs": 1914900,
+          "endMs": 1932800,
+          "wordCount": 42,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 39,
+      "startMs": 1933350,
+      "endMs": 1946500,
+      "wordCount": 32,
+      "patternId": "fnjan_phase_3",
+      "phases": [
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 146,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 32,
+          "durationMs": 13150,
+          "estimatedWpm": 146,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            280
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 146,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 280,
+          "startMs": 1933350,
+          "endMs": 1946500,
+          "wordCount": 32,
+          "phase": "middle"
+        }
+      ]
+    },
+    {
+      "index": 40,
+      "startMs": 1947100,
+      "endMs": 1960000,
+      "wordCount": 40,
+      "patternId": "fnjan_phase_5",
+      "phases": [
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 186,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 40,
+          "durationMs": 12900,
+          "estimatedWpm": 186,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            281
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 186,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 281,
+          "startMs": 1947100,
+          "endMs": 1960000,
+          "wordCount": 40,
+          "phase": "middle"
+        }
+      ]
+    },
+    {
+      "index": 41,
+      "startMs": 1960750,
+      "endMs": 2024750,
+      "wordCount": 156,
+      "patternId": "fnjan_phase_2",
+      "phases": [
+        {
+          "wordCount": 64,
+          "durationMs": 22100,
+          "estimatedWpm": 174,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            282,
+            283
+          ]
+        },
+        {
+          "wordCount": 62,
+          "durationMs": 25050,
+          "estimatedWpm": 149,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            284,
+            285
+          ]
+        },
+        {
+          "wordCount": 30,
+          "durationMs": 16350,
+          "estimatedWpm": 110,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            286
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 282,
+          "startMs": 1960750,
+          "endMs": 1972850,
+          "wordCount": 30,
+          "phase": "start"
+        },
+        {
+          "captionId": 283,
+          "startMs": 1973100,
+          "endMs": 1983100,
+          "wordCount": 34,
+          "phase": "start"
+        },
+        {
+          "captionId": 284,
+          "startMs": 1983100,
+          "endMs": 1995100,
+          "wordCount": 31,
+          "phase": "middle"
+        },
+        {
+          "captionId": 285,
+          "startMs": 1995150,
+          "endMs": 2008200,
+          "wordCount": 31,
+          "phase": "middle"
+        },
+        {
+          "captionId": 286,
+          "startMs": 2008400,
+          "endMs": 2024750,
+          "wordCount": 30,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 42,
+      "startMs": 2025200,
+      "endMs": 2167350,
+      "wordCount": 327,
+      "patternId": "fnjan_phase_3",
+      "phases": [
+        {
+          "wordCount": 123,
+          "durationMs": 47550,
+          "estimatedWpm": 155,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            287,
+            288
+          ]
+        },
+        {
+          "wordCount": 85,
+          "durationMs": 38950,
+          "estimatedWpm": 131,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            289,
+            290
+          ]
+        },
+        {
+          "wordCount": 119,
+          "durationMs": 55600,
+          "estimatedWpm": 128,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            291,
+            292,
+            293
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 287,
+          "startMs": 2025200,
+          "endMs": 2050550,
+          "wordCount": 61,
+          "phase": "start"
+        },
+        {
+          "captionId": 288,
+          "startMs": 2050550,
+          "endMs": 2072750,
+          "wordCount": 62,
+          "phase": "start"
+        },
+        {
+          "captionId": 289,
+          "startMs": 2072750,
+          "endMs": 2095300,
+          "wordCount": 45,
+          "phase": "middle"
+        },
+        {
+          "captionId": 290,
+          "startMs": 2095300,
+          "endMs": 2111700,
+          "wordCount": 40,
+          "phase": "middle"
+        },
+        {
+          "captionId": 291,
+          "startMs": 2111700,
+          "endMs": 2133800,
+          "wordCount": 56,
+          "phase": "end"
+        },
+        {
+          "captionId": 292,
+          "startMs": 2133800,
+          "endMs": 2148550,
+          "wordCount": 31,
+          "phase": "end"
+        },
+        {
+          "captionId": 293,
+          "startMs": 2148600,
+          "endMs": 2167350,
+          "wordCount": 32,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 43,
+      "startMs": 2167800,
+      "endMs": 2214300,
+      "wordCount": 101,
+      "patternId": "fnjan_phase_3",
+      "phases": [
+        {
+          "wordCount": 31,
+          "durationMs": 13050,
+          "estimatedWpm": 143,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            294
+          ]
+        },
+        {
+          "wordCount": 35,
+          "durationMs": 17850,
+          "estimatedWpm": 118,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            295
+          ]
+        },
+        {
+          "wordCount": 35,
+          "durationMs": 15400,
+          "estimatedWpm": 136,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            296
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 294,
+          "startMs": 2167800,
+          "endMs": 2180850,
+          "wordCount": 31,
+          "phase": "start"
+        },
+        {
+          "captionId": 295,
+          "startMs": 2180900,
+          "endMs": 2198750,
+          "wordCount": 35,
+          "phase": "middle"
+        },
+        {
+          "captionId": 296,
+          "startMs": 2198900,
+          "endMs": 2214300,
+          "wordCount": 35,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 44,
+      "startMs": 2215200,
+      "endMs": 2290000,
+      "wordCount": 136,
+      "patternId": "fnjan_phase_2",
+      "phases": [
+        {
+          "wordCount": 39,
+          "durationMs": 17950,
+          "estimatedWpm": 130,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            297
+          ]
+        },
+        {
+          "wordCount": 67,
+          "durationMs": 36700,
+          "estimatedWpm": 110,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            298,
+            299
+          ]
+        },
+        {
+          "wordCount": 30,
+          "durationMs": 19800,
+          "estimatedWpm": 91,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            300
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 297,
+          "startMs": 2215200,
+          "endMs": 2233150,
+          "wordCount": 39,
+          "phase": "start"
+        },
+        {
+          "captionId": 298,
+          "startMs": 2233150,
+          "endMs": 2254300,
+          "wordCount": 30,
+          "phase": "middle"
+        },
+        {
+          "captionId": 299,
+          "startMs": 2254500,
+          "endMs": 2270050,
+          "wordCount": 37,
+          "phase": "middle"
+        },
+        {
+          "captionId": 300,
+          "startMs": 2270200,
+          "endMs": 2290000,
+          "wordCount": 30,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 45,
+      "startMs": 2290650,
+      "endMs": 2489850,
+      "wordCount": 455,
+      "patternId": "fnjan_phase_3",
+      "phases": [
+        {
+          "wordCount": 166,
+          "durationMs": 66050,
+          "estimatedWpm": 151,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            301,
+            302,
+            303,
+            304
+          ]
+        },
+        {
+          "wordCount": 140,
+          "durationMs": 64000,
+          "estimatedWpm": 131,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            305,
+            306,
+            307,
+            308
+          ]
+        },
+        {
+          "wordCount": 149,
+          "durationMs": 68000,
+          "estimatedWpm": 131,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            309,
+            310,
+            311,
+            312
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 301,
+          "startMs": 2290650,
+          "endMs": 2307250,
+          "wordCount": 41,
+          "phase": "start"
+        },
+        {
+          "captionId": 302,
+          "startMs": 2307500,
+          "endMs": 2321750,
+          "wordCount": 45,
+          "phase": "start"
+        },
+        {
+          "captionId": 303,
+          "startMs": 2321750,
+          "endMs": 2345750,
+          "wordCount": 49,
+          "phase": "start"
+        },
+        {
+          "captionId": 304,
+          "startMs": 2345750,
+          "endMs": 2356950,
+          "wordCount": 31,
+          "phase": "start"
+        },
+        {
+          "captionId": 305,
+          "startMs": 2357000,
+          "endMs": 2382250,
+          "wordCount": 41,
+          "phase": "middle"
+        },
+        {
+          "captionId": 306,
+          "startMs": 2382250,
+          "endMs": 2396650,
+          "wordCount": 32,
+          "phase": "middle"
+        },
+        {
+          "captionId": 307,
+          "startMs": 2396950,
+          "endMs": 2411300,
+          "wordCount": 36,
+          "phase": "middle"
+        },
+        {
+          "captionId": 308,
+          "startMs": 2411400,
+          "endMs": 2421400,
+          "wordCount": 31,
+          "phase": "middle"
+        },
+        {
+          "captionId": 309,
+          "startMs": 2421400,
+          "endMs": 2436250,
+          "wordCount": 30,
+          "phase": "end"
+        },
+        {
+          "captionId": 310,
+          "startMs": 2436250,
+          "endMs": 2452450,
+          "wordCount": 30,
+          "phase": "end"
+        },
+        {
+          "captionId": 311,
+          "startMs": 2452600,
+          "endMs": 2475250,
+          "wordCount": 58,
+          "phase": "end"
+        },
+        {
+          "captionId": 312,
+          "startMs": 2475550,
+          "endMs": 2489850,
+          "wordCount": 31,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 46,
+      "startMs": 2490600,
+      "endMs": 2560150,
+      "wordCount": 173,
+      "patternId": "fnjan_phase_4",
+      "phases": [
+        {
+          "wordCount": 44,
+          "durationMs": 15000,
+          "estimatedWpm": 176,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            313
+          ]
+        },
+        {
+          "wordCount": 87,
+          "durationMs": 33450,
+          "estimatedWpm": 156,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            314,
+            315
+          ]
+        },
+        {
+          "wordCount": 42,
+          "durationMs": 20850,
+          "estimatedWpm": 121,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            316
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 313,
+          "startMs": 2490600,
+          "endMs": 2505600,
+          "wordCount": 44,
+          "phase": "start"
+        },
+        {
+          "captionId": 314,
+          "startMs": 2505750,
+          "endMs": 2523000,
+          "wordCount": 47,
+          "phase": "middle"
+        },
+        {
+          "captionId": 315,
+          "startMs": 2523100,
+          "endMs": 2539300,
+          "wordCount": 40,
+          "phase": "middle"
+        },
+        {
+          "captionId": 316,
+          "startMs": 2539300,
+          "endMs": 2560150,
+          "wordCount": 42,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 47,
+      "startMs": 2561650,
+      "endMs": 2708600,
+      "wordCount": 347,
+      "patternId": "fnjan_phase_3",
+      "phases": [
+        {
+          "wordCount": 114,
+          "durationMs": 42850,
+          "estimatedWpm": 160,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            317,
+            318,
+            319
+          ]
+        },
+        {
+          "wordCount": 121,
+          "durationMs": 54550,
+          "estimatedWpm": 133,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            320,
+            321,
+            322
+          ]
+        },
+        {
+          "wordCount": 112,
+          "durationMs": 48850,
+          "estimatedWpm": 138,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            323,
+            324,
+            325
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 317,
+          "startMs": 2561650,
+          "endMs": 2579300,
+          "wordCount": 47,
+          "phase": "start"
+        },
+        {
+          "captionId": 318,
+          "startMs": 2579300,
+          "endMs": 2589300,
+          "wordCount": 31,
+          "phase": "start"
+        },
+        {
+          "captionId": 319,
+          "startMs": 2589300,
+          "endMs": 2604500,
+          "wordCount": 36,
+          "phase": "start"
+        },
+        {
+          "captionId": 320,
+          "startMs": 2604750,
+          "endMs": 2622000,
+          "wordCount": 45,
+          "phase": "middle"
+        },
+        {
+          "captionId": 321,
+          "startMs": 2622000,
+          "endMs": 2642200,
+          "wordCount": 44,
+          "phase": "middle"
+        },
+        {
+          "captionId": 322,
+          "startMs": 2642250,
+          "endMs": 2659350,
+          "wordCount": 32,
+          "phase": "middle"
+        },
+        {
+          "captionId": 323,
+          "startMs": 2659550,
+          "endMs": 2677150,
+          "wordCount": 41,
+          "phase": "end"
+        },
+        {
+          "captionId": 324,
+          "startMs": 2677300,
+          "endMs": 2694100,
+          "wordCount": 39,
+          "phase": "end"
+        },
+        {
+          "captionId": 325,
+          "startMs": 2694150,
+          "endMs": 2708600,
+          "wordCount": 32,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 48,
+      "startMs": 2709200,
+      "endMs": 2731000,
+      "wordCount": 41,
+      "patternId": "fnjan_phase_1",
+      "phases": [
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 113,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 41,
+          "durationMs": 21800,
+          "estimatedWpm": 113,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            326
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 113,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 326,
+          "startMs": 2709200,
+          "endMs": 2731000,
+          "wordCount": 41,
+          "phase": "middle"
+        }
+      ]
+    },
+    {
+      "index": 49,
+      "startMs": 2731350,
+      "endMs": 2769100,
+      "wordCount": 94,
+      "patternId": "fnjan_phase_4",
+      "phases": [
+        {
+          "wordCount": 34,
+          "durationMs": 13700,
+          "estimatedWpm": 149,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            327
+          ]
+        },
+        {
+          "wordCount": 30,
+          "durationMs": 11100,
+          "estimatedWpm": 162,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            328
+          ]
+        },
+        {
+          "wordCount": 30,
+          "durationMs": 12650,
+          "estimatedWpm": 142,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            329
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 327,
+          "startMs": 2731350,
+          "endMs": 2745050,
+          "wordCount": 34,
+          "phase": "start"
+        },
+        {
+          "captionId": 328,
+          "startMs": 2745350,
+          "endMs": 2756450,
+          "wordCount": 30,
+          "phase": "middle"
+        },
+        {
+          "captionId": 329,
+          "startMs": 2756450,
+          "endMs": 2769100,
+          "wordCount": 30,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 50,
+      "startMs": 2769450,
+      "endMs": 2814150,
+      "wordCount": 111,
+      "patternId": "fnjan_phase_4",
+      "phases": [
+        {
+          "wordCount": 32,
+          "durationMs": 12450,
+          "estimatedWpm": 154,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            330
+          ]
+        },
+        {
+          "wordCount": 45,
+          "durationMs": 17250,
+          "estimatedWpm": 157,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            331
+          ]
+        },
+        {
+          "wordCount": 34,
+          "durationMs": 14800,
+          "estimatedWpm": 138,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            332
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 330,
+          "startMs": 2769450,
+          "endMs": 2781900,
+          "wordCount": 32,
+          "phase": "start"
+        },
+        {
+          "captionId": 331,
+          "startMs": 2781950,
+          "endMs": 2799200,
+          "wordCount": 45,
+          "phase": "middle"
+        },
+        {
+          "captionId": 332,
+          "startMs": 2799350,
+          "endMs": 2814150,
+          "wordCount": 34,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 51,
+      "startMs": 2814550,
+      "endMs": 2840150,
+      "wordCount": 43,
+      "patternId": "fnjan_phase_1",
+      "phases": [
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 101,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 43,
+          "durationMs": 25600,
+          "estimatedWpm": 101,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            333
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 101,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 333,
+          "startMs": 2814550,
+          "endMs": 2840150,
+          "wordCount": 43,
+          "phase": "middle"
+        }
+      ]
+    },
+    {
+      "index": 52,
+      "startMs": 2840800,
+      "endMs": 2859150,
+      "wordCount": 46,
+      "patternId": "fnjan_phase_4",
+      "phases": [
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 150,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 46,
+          "durationMs": 18350,
+          "estimatedWpm": 150,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            334
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 150,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 334,
+          "startMs": 2840800,
+          "endMs": 2859150,
+          "wordCount": 46,
+          "phase": "middle"
+        }
+      ]
+    },
+    {
+      "index": 53,
+      "startMs": 2860200,
+      "endMs": 2981650,
+      "wordCount": 302,
+      "patternId": "fnjan_phase_3",
+      "phases": [
+        {
+          "wordCount": 84,
+          "durationMs": 30800,
+          "estimatedWpm": 164,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            335,
+            336
+          ]
+        },
+        {
+          "wordCount": 112,
+          "durationMs": 51800,
+          "estimatedWpm": 130,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            337,
+            338,
+            339
+          ]
+        },
+        {
+          "wordCount": 106,
+          "durationMs": 38050,
+          "estimatedWpm": 167,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            340,
+            341,
+            342
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 335,
+          "startMs": 2860200,
+          "endMs": 2875500,
+          "wordCount": 52,
+          "phase": "start"
+        },
+        {
+          "captionId": 336,
+          "startMs": 2875500,
+          "endMs": 2891000,
+          "wordCount": 32,
+          "phase": "start"
+        },
+        {
+          "captionId": 337,
+          "startMs": 2891150,
+          "endMs": 2915150,
+          "wordCount": 50,
+          "phase": "middle"
+        },
+        {
+          "captionId": 338,
+          "startMs": 2915150,
+          "endMs": 2932950,
+          "wordCount": 31,
+          "phase": "middle"
+        },
+        {
+          "captionId": 339,
+          "startMs": 2933000,
+          "endMs": 2943000,
+          "wordCount": 31,
+          "phase": "middle"
+        },
+        {
+          "captionId": 340,
+          "startMs": 2943000,
+          "endMs": 2957100,
+          "wordCount": 38,
+          "phase": "end"
+        },
+        {
+          "captionId": 341,
+          "startMs": 2957400,
+          "endMs": 2970150,
+          "wordCount": 32,
+          "phase": "end"
+        },
+        {
+          "captionId": 342,
+          "startMs": 2970450,
+          "endMs": 2981650,
+          "wordCount": 36,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 54,
+      "startMs": 2982350,
+      "endMs": 3020300,
+      "wordCount": 84,
+      "patternId": "fnjan_phase_2",
+      "phases": [
+        {
+          "wordCount": 42,
+          "durationMs": 16500,
+          "estimatedWpm": 153,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            343
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 133,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 42,
+          "durationMs": 21450,
+          "estimatedWpm": 117,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            344
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 343,
+          "startMs": 2982350,
+          "endMs": 2998850,
+          "wordCount": 42,
+          "phase": "start"
+        },
+        {
+          "captionId": 344,
+          "startMs": 2998850,
+          "endMs": 3020300,
+          "wordCount": 42,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 55,
+      "startMs": 3020900,
+      "endMs": 3065100,
+      "wordCount": 93,
+      "patternId": "fnjan_phase_2",
+      "phases": [
+        {
+          "wordCount": 59,
+          "durationMs": 26000,
+          "estimatedWpm": 136,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            345
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 126,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 34,
+          "durationMs": 18200,
+          "estimatedWpm": 112,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            346
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 345,
+          "startMs": 3020900,
+          "endMs": 3046900,
+          "wordCount": 59,
+          "phase": "start"
+        },
+        {
+          "captionId": 346,
+          "startMs": 3046900,
+          "endMs": 3065100,
+          "wordCount": 34,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 56,
+      "startMs": 3065450,
+      "endMs": 3171200,
+      "wordCount": 247,
+      "patternId": "fnjan_phase_3",
+      "phases": [
+        {
+          "wordCount": 101,
+          "durationMs": 39450,
+          "estimatedWpm": 154,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            347,
+            348,
+            349
+          ]
+        },
+        {
+          "wordCount": 70,
+          "durationMs": 30000,
+          "estimatedWpm": 140,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            350,
+            351
+          ]
+        },
+        {
+          "wordCount": 76,
+          "durationMs": 35500,
+          "estimatedWpm": 128,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            352,
+            353
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 347,
+          "startMs": 3065450,
+          "endMs": 3081600,
+          "wordCount": 34,
+          "phase": "start"
+        },
+        {
+          "captionId": 348,
+          "startMs": 3081650,
+          "endMs": 3091900,
+          "wordCount": 30,
+          "phase": "start"
+        },
+        {
+          "captionId": 349,
+          "startMs": 3092150,
+          "endMs": 3105200,
+          "wordCount": 37,
+          "phase": "start"
+        },
+        {
+          "captionId": 350,
+          "startMs": 3105200,
+          "endMs": 3122050,
+          "wordCount": 40,
+          "phase": "middle"
+        },
+        {
+          "captionId": 351,
+          "startMs": 3122150,
+          "endMs": 3135300,
+          "wordCount": 30,
+          "phase": "middle"
+        },
+        {
+          "captionId": 352,
+          "startMs": 3135450,
+          "endMs": 3151650,
+          "wordCount": 31,
+          "phase": "end"
+        },
+        {
+          "captionId": 353,
+          "startMs": 3151900,
+          "endMs": 3171200,
+          "wordCount": 45,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 57,
+      "startMs": 3171650,
+      "endMs": 3186950,
+      "wordCount": 40,
+      "patternId": "fnjan_phase_4",
+      "phases": [
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 157,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 40,
+          "durationMs": 15300,
+          "estimatedWpm": 157,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            354
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 157,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 354,
+          "startMs": 3171650,
+          "endMs": 3186950,
+          "wordCount": 40,
+          "phase": "middle"
+        }
+      ]
+    },
+    {
+      "index": 58,
+      "startMs": 3187300,
+      "endMs": 3199700,
+      "wordCount": 32,
+      "patternId": "fnjan_phase_4",
+      "phases": [
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 155,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 32,
+          "durationMs": 12400,
+          "estimatedWpm": 155,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            355
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 155,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 355,
+          "startMs": 3187300,
+          "endMs": 3199700,
+          "wordCount": 32,
+          "phase": "middle"
+        }
+      ]
+    },
+    {
+      "index": 59,
+      "startMs": 3200450,
+      "endMs": 3218750,
+      "wordCount": 31,
+      "patternId": "fnjan_phase_1",
+      "phases": [
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 102,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 31,
+          "durationMs": 18300,
+          "estimatedWpm": 102,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            356
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 102,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 356,
+          "startMs": 3200450,
+          "endMs": 3218750,
+          "wordCount": 31,
+          "phase": "middle"
+        }
+      ]
+    },
+    {
+      "index": 60,
+      "startMs": 3219500,
+      "endMs": 3301750,
+      "wordCount": 174,
+      "patternId": "fnjan_phase_2",
+      "phases": [
+        {
+          "wordCount": 55,
+          "durationMs": 21700,
+          "estimatedWpm": 152,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            357
+          ]
+        },
+        {
+          "wordCount": 84,
+          "durationMs": 39400,
+          "estimatedWpm": 128,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            358,
+            359
+          ]
+        },
+        {
+          "wordCount": 35,
+          "durationMs": 20950,
+          "estimatedWpm": 100,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            360
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 357,
+          "startMs": 3219500,
+          "endMs": 3241200,
+          "wordCount": 55,
+          "phase": "start"
+        },
+        {
+          "captionId": 358,
+          "startMs": 3241200,
+          "endMs": 3259600,
+          "wordCount": 42,
+          "phase": "middle"
+        },
+        {
+          "captionId": 359,
+          "startMs": 3259600,
+          "endMs": 3280600,
+          "wordCount": 42,
+          "phase": "middle"
+        },
+        {
+          "captionId": 360,
+          "startMs": 3280800,
+          "endMs": 3301750,
+          "wordCount": 35,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 61,
+      "startMs": 3302200,
+      "endMs": 3413850,
+      "wordCount": 218,
+      "patternId": "fnjan_phase_1",
+      "phases": [
+        {
+          "wordCount": 97,
+          "durationMs": 48150,
+          "estimatedWpm": 121,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            361,
+            362
+          ]
+        },
+        {
+          "wordCount": 32,
+          "durationMs": 16800,
+          "estimatedWpm": 114,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            363
+          ]
+        },
+        {
+          "wordCount": 89,
+          "durationMs": 46200,
+          "estimatedWpm": 116,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            364,
+            365
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 361,
+          "startMs": 3302200,
+          "endMs": 3325650,
+          "wordCount": 53,
+          "phase": "start"
+        },
+        {
+          "captionId": 362,
+          "startMs": 3325650,
+          "endMs": 3350350,
+          "wordCount": 44,
+          "phase": "start"
+        },
+        {
+          "captionId": 363,
+          "startMs": 3350650,
+          "endMs": 3367450,
+          "wordCount": 32,
+          "phase": "middle"
+        },
+        {
+          "captionId": 364,
+          "startMs": 3367650,
+          "endMs": 3389800,
+          "wordCount": 54,
+          "phase": "end"
+        },
+        {
+          "captionId": 365,
+          "startMs": 3389800,
+          "endMs": 3413850,
+          "wordCount": 35,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 62,
+      "startMs": 3414200,
+      "endMs": 3456750,
+      "wordCount": 81,
+      "patternId": "fnjan_phase_2",
+      "phases": [
+        {
+          "wordCount": 47,
+          "durationMs": 20000,
+          "estimatedWpm": 141,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            366
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 114,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 34,
+          "durationMs": 22550,
+          "estimatedWpm": 90,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            367
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 366,
+          "startMs": 3414200,
+          "endMs": 3434200,
+          "wordCount": 47,
+          "phase": "start"
+        },
+        {
+          "captionId": 367,
+          "startMs": 3434200,
+          "endMs": 3456750,
+          "wordCount": 34,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 63,
+      "startMs": 3457300,
+      "endMs": 3493300,
+      "wordCount": 68,
+      "patternId": "fnjan_phase_1",
+      "phases": [
+        {
+          "wordCount": 36,
+          "durationMs": 20000,
+          "estimatedWpm": 108,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            368
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 113,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 32,
+          "durationMs": 16000,
+          "estimatedWpm": 120,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            369
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 368,
+          "startMs": 3457300,
+          "endMs": 3477300,
+          "wordCount": 36,
+          "phase": "start"
+        },
+        {
+          "captionId": 369,
+          "startMs": 3477300,
+          "endMs": 3493300,
+          "wordCount": 32,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 64,
+      "startMs": 3493800,
+      "endMs": 3523800,
+      "wordCount": 71,
+      "patternId": "fnjan_phase_3",
+      "phases": [
+        {
+          "wordCount": 32,
+          "durationMs": 13800,
+          "estimatedWpm": 139,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            370
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 143,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 39,
+          "durationMs": 15950,
+          "estimatedWpm": 147,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            371
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 370,
+          "startMs": 3493800,
+          "endMs": 3507600,
+          "wordCount": 32,
+          "phase": "start"
+        },
+        {
+          "captionId": 371,
+          "startMs": 3507850,
+          "endMs": 3523800,
+          "wordCount": 39,
+          "phase": "end"
+        }
+      ]
+    },
+    {
+      "index": 65,
+      "startMs": 3524300,
+      "endMs": 3533750,
+      "wordCount": 31,
+      "patternId": "fnjan_phase_5",
+      "phases": [
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 197,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 31,
+          "durationMs": 9450,
+          "estimatedWpm": 197,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            372
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 197,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 372,
+          "startMs": 3524300,
+          "endMs": 3533750,
+          "wordCount": 31,
+          "phase": "middle"
+        }
+      ]
+    },
+    {
+      "index": 66,
+      "startMs": 3534250,
+      "endMs": 3547000,
+      "wordCount": 37,
+      "patternId": "fnjan_phase_5",
+      "phases": [
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 174,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 37,
+          "durationMs": 12750,
+          "estimatedWpm": 174,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            373
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 174,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 373,
+          "startMs": 3534250,
+          "endMs": 3547000,
+          "wordCount": 37,
+          "phase": "middle"
+        }
+      ]
+    },
+    {
+      "index": 67,
+      "startMs": 3547600,
+      "endMs": 3563750,
+      "wordCount": 37,
+      "patternId": "fnjan_phase_3",
+      "phases": [
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 137,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 37,
+          "durationMs": 16150,
+          "estimatedWpm": 137,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            374
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 137,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 374,
+          "startMs": 3547600,
+          "endMs": 3563750,
+          "wordCount": 37,
+          "phase": "middle"
+        }
+      ]
+    },
+    {
+      "index": 68,
+      "startMs": 3564100,
+      "endMs": 3600000,
+      "wordCount": 112,
+      "patternId": "fnjan_phase_5",
+      "phases": [
+        {
+          "wordCount": 47,
+          "durationMs": 20050,
+          "estimatedWpm": 141,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            375
+          ]
+        },
+        {
+          "wordCount": 0,
+          "durationMs": 0,
+          "estimatedWpm": 188,
+          "measuredFromCaptionIntervals": false,
+          "captionIds": []
+        },
+        {
+          "wordCount": 65,
+          "durationMs": 15700,
+          "estimatedWpm": 240,
+          "measuredFromCaptionIntervals": true,
+          "captionIds": [
+            376,
+            377
+          ]
+        }
+      ],
+      "captions": [
+        {
+          "captionId": 375,
+          "startMs": 3564100,
+          "endMs": 3584150,
+          "wordCount": 47,
+          "phase": "start"
+        },
+        {
+          "captionId": 376,
+          "startMs": 3584150,
+          "endMs": 3599100,
+          "wordCount": 34,
+          "phase": "end"
+        },
+        {
+          "captionId": 377,
+          "startMs": 3599250,
+          "endMs": 3600000,
+          "wordCount": 31,
+          "phase": "end"
+        }
+      ]
+    }
+  ]
+}
