@@ -44,38 +44,49 @@ void main() {
   });
 
 
-  testWidgets('one and two line highlight chips update the selected setting', (tester) async {
-    var settings = const ReaderSettings(focusLineMode: true);
+  testWidgets('fixed highlight settings expose one line only', (tester) async {
+    const settings = ReaderSettings(focusLineMode: true, focusLineCount: 3);
     await tester.pumpWidget(
       MaterialApp(
-        home: StatefulBuilder(
-          builder: (context, setState) => Scaffold(
-            body: SettingsFilterSheet(
-              settings: settings,
-              onChanged: (next) => setState(() => settings = next),
-              showCameraSettings: false,
-              showVoiceSettings: false,
-            ),
+        home: Scaffold(
+          body: SettingsFilterSheet(
+            settings: settings,
+            onChanged: (_) {},
+            showCameraSettings: false,
+            showVoiceSettings: false,
           ),
         ),
       ),
     );
 
-    expect(settings.focusLineCount, 1);
-    await tester.ensureVisible(find.text('2 lines'));
-    await tester.tap(find.text('2 lines'));
-    await tester.pump();
-    expect(settings.focusLineCount, 2);
+    expect(find.text('One line at a time · only the current word changes color'),
+        findsOneWidget);
+    expect(find.text('2 lines'), findsNothing);
+    expect(find.text('3 lines'), findsNothing);
+    expect(find.text('Reading progression mode'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
-    await tester.ensureVisible(find.text('3 lines'));
-    await tester.tap(find.text('3 lines'));
-    await tester.pump();
-    expect(settings.focusLineCount, 3);
+  testWidgets('analyzed timing profile hides the unrelated manual pace slider',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SettingsFilterSheet(
+            settings: const ReaderSettings(
+              focusLineMode: true,
+              timingProfileId: 'fnjan_phase_2',
+            ),
+            onChanged: (_) {},
+            showCameraSettings: false,
+            showVoiceSettings: false,
+          ),
+        ),
+      ),
+    );
 
-    await tester.ensureVisible(find.text('1 line'));
-    await tester.tap(find.text('1 line'));
-    await tester.pump();
-    expect(settings.focusLineCount, 1);
+    expect(find.text('Manual pace · ~64 WPM'), findsNothing);
+    expect(find.textContaining('Fast start · easing down'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
@@ -106,7 +117,7 @@ void main() {
 
     expect(settings.focusLineMode, isTrue);
     expect(find.text('Position · Auto'), findsOneWidget);
-    expect(find.text('1 line'), findsOneWidget);
+    expect(find.text('One line at a time · only the current word changes color'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
