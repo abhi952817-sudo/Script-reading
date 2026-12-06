@@ -148,7 +148,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-}
 
   testWidgets('Simple Reading settings hide Voice Matching and keep auto-scroll speed available', (tester) async {
     await tester.pumpWidget(
@@ -172,3 +171,4 @@ void main() {
     expect(find.text('Auto-scroll speed: 32'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
