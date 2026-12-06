@@ -9,7 +9,10 @@ on:
 
 concurrency:
   group: android-apk-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep an active verification run alive when the same branch receives
+  # later audit/documentation commits. Newer pending runs replace older
+  # pending runs, while the running APK build is allowed to finish.
+  cancel-in-progress: false
 
 permissions:
   contents: read
