@@ -82,9 +82,12 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   Future<void> _restore() async {
     await _session.initialize();
     if (!mounted) return;
-    _editor.text = _session.lastScriptText;
+    final userDraftExists = _editor.text.trim().isNotEmpty;
+    if (!userDraftExists) _editor.text = _session.lastScriptText;
     setState(() {});
-    if (_session.settings.autoScrollEnabled && _session.tokens.isNotEmpty) {
+    if (!userDraftExists &&
+        _session.settings.autoScrollEnabled &&
+        _session.tokens.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _start());
     }
   }
