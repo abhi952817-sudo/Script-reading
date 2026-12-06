@@ -1132,3 +1132,99 @@ Current `voice_reader_camera/README.md` contains a stale bullet saying Hindi/Eng
 - CI success for candidate run `47330578111` is historical. Physical-device verification is still pending.
 
 **Status:** current integration contains a more complete version of the candidate compatibility layer. Do not merge or port these candidate source files. The only immediate follow-up is correcting the stale README sentence; no UI change is authorized. Candidate branch remains unmerged; `main` remains unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
+
+
+## Fixed Highlight Scroll UX branch — detailed compatibility and developer handoff (2026-12-06)
+
+### 1. Refs and branch state
+
+- Integration baseline audited: `bdc1697b280b202f5455f3d95d3bf0a8ee7ee2f9`.
+- Candidate branch: `fix/fixed-highlight-scroll-ux` at `63325a763022fa757c44c05300288b8097fbe874`.
+- Compare: 14 unique candidate commits ahead, 122 behind; 9 source/test paths plus workflow changed (10 paths total).
+- No PR was returned for the candidate branch.
+- Candidate branch push CI run `47603172411` passed at its own head. It does not validate the current integration head or a future compatible implementation.
+- Current integration CI run `47651643830` was still in progress when this audit section was prepared. Recheck the exact latest HEAD before claiming green.
+- `main` remains `773cd175b8aa70dd055c72556808c5de3c894eb7`; no merge to main.
+
+### 2. Non-negotiable UI ownership and compatibility contract
+
+**Do not change the current UI layout, labels, controls, control order, styling, or navigation as part of this task.** The existing Settings UI is partly implemented. The UI developer owns its visual design; this audit supplies the behavior contract and integration constraints so the implementation can be completed without replacing or duplicating the existing controls.
+
+Current Settings controls to preserve:
+1. Fixed Highlight Scroll toggle.
+2. Automatic focus-lane placement and manual anchor slider/reset.
+3. Highlight line count: 1, 2 or 3 lines.
+4. Analyzed timing profile selector.
+5. Manual speed control when the selected mode/profile calls for it.
+6. Existing independent font size, line height, font weight and focus-word count controls.
+
+The model deliberately keeps these as separate concepts:
+- `focusLineMode`: enables fixed-focus presentation.
+- `focusAnchorAuto` / `focusAnchorPosition`: selects automatic or manual vertical lane.
+- `focusLineCount`: 1–3 visual lines grouped in the focus block.
+- `focusWordCount`: 1–10 words in the focus content/chunk; it is not the line count.
+- `focusContentMode`: semantic content grouping (automatic/one word/two words/one line/three lines/paragraph); do not conflate it with `focusLineCount`.
+- `timingProfileId` / `autoScrollSpeed`: word cadence and fallback pace.
+- `progressionMode`: Voice Matching or speed-based progression in screens that use that mode.
+
+The user-facing reading behavior remains: the active focus lane stays visually anchored (center by default); only the current word receives the active highlight; surrounding text remains visible and moves smoothly as reading advances. Do not introduce a moving highlight strip, a rotating indicator, or a full-line yellow band. Preserve the selected 1/2/3 line preference. When the user says “fixed center word”, interpret it as the active word's stable reading lane, not as permission to remove the other visible context lines.
+
+### 3. Current integration implementation map
+
+| File / owner | Current responsibilities | Required developer approach |
+|---|---|---|
+| `lib/models/reader_settings.dart` — `ReaderSettings`, `sanitized()`, `copyWith()`, `applyPresenterProfile()` | Persists the separate focus, line-count, word-count, anchor, progression, pace and presenter-profile settings. Current sanitizer clamps `focusLineCount` to 1–3 independently. | Preserve the independent fields and backward-compatible persisted values. Do not force line count to 1 when `focusLineMode` is true. Check presenter-profile defaults do not silently overwrite a user's explicit later selection except when the user deliberately selects a profile. |
+| `lib/ui/widgets/settings_filter_sheet.dart` — fixed-highlight settings section | Owns the current toggle, anchor controls, 1/2/3 chips, timing-profile selector, speed control and conditional Voice Matching controls. | Keep the current UI intact. Wire any missing behavior to the existing `ReaderSettings.copyWith` fields. Do not replace chips with a static “one line at a time” label. Do not weaken the explanation of the network-recognition opt-in. |
+| `lib/ui/widgets/scrolling_script_view.dart` — `_ensureFocusLines()`, `_createFocusBlocks()`, `_findActiveFocusBlock()`, `_revealFocusBlock()`, `_buildFocusBlock()` | Measures natural wrapped lines at the current width/text scale; groups lines according to `focusLineCount`; identifies the active block; anchors that block at the configured lane; styles the active word separately. | Keep the geometry and cache invalidation consistent with font size, system text scaling, width, line height, focus-word count, font weight, line count and anchor changes. Keep only the current word highlighted. Keep 1/2/3 line grouping functional. |
+| `lib/ui/screens/simple_reading_screen.dart` — `_start()`, `_scheduleFocusWord()`, `_pause()`, `_jumpToWord()`, `_finishReadingNaturally()` | Owns camera-free reading, script editing/loading, timing-driven focus progression, normal continuous scroll, and a separate optional local voice recorder. | Simple Reading must remain speed/timing-driven and must not require speech recognition or camera. Do not let a Voice Matching preference belonging to another screen prevent Simple Reading progression. Preserve script drafts and recorder permission/lifecycle cleanup. |
+| `lib/services/speech_timing_profile_service.dart` — `durationForWord()`, `patternFor()` | Supplies the timing-profile duration used by the focus-word timer and fallback pace. | Reuse the service; do not duplicate WPM/punctuation math in widgets. The candidate changed only a comment here; its executable timing logic is not a new implementation. |
+
+### 4. Candidate changes reviewed — disposition
+
+| Path | Candidate change | Finding / decision |
+|---|---|---|
+| `reader_settings.dart` | Changes YouTube/video-podcast profile line defaults from 2 to 1 and sanitizes all Focus Line settings to one line. | Reject. It overrides the existing 1/2/3 preference and changes profile behavior without user approval. |
+| `settings_filter_sheet.dart` | Removes the 1/2/3 ChoiceChips and replaces them with a static one-line label; changes pace labels/visibility and shortens the network-recognition explanation. | Reject as a UI change. Preserve the current UI and controls. Keep network opt-in wording explicit about possible remote processing. |
+| `scrolling_script_view.dart` | Replaces grouped 1–3-line focus blocks with one visual line per block; changes scroll animation to 150 ms for Voice Matching or 25% of the current word duration (bounded 60–160 ms) for speed mode; adjusts paragraph gap placement and text scaling. | Split disposition. Reject forced one-line grouping. The duration-aware transition is a candidate for a narrowly scoped behavior experiment, subject to tests and POCO frame-pacing validation. Review paragraph-gap and text-scaling changes independently; do not copy the entire widget. |
+| `simple_reading_screen.dart` | Adds a frame-aligned `Ticker` for normal continuous scroll using elapsed frame time and px/s; gates start on `progressionMode == speedAutoScroll`; calls `advanceByAutoScroll()` for focus-word progression; removes explicit microphone permission request and background recorder stop; overwrites editor text during restore. | Mixed. Ticker is a possible smoothness improvement, not approved yet. Reject progression gate and `advanceByAutoScroll()` use in Simple Reading; reject removal of permission/lifecycle cleanup and draft-preservation behavior. |
+| `speech_timing_profile_service.dart` | Removes a provenance comment only. | No executable behavior to port. |
+| `reader_settings_test.dart` | Adds test expecting forced one-line sanitization. | Reject; it codifies the incompatible one-line override. |
+| `settings_filter_sheet_test.dart` | Replaces line-chip interaction test with static one-line-label expectations. | Reject; preserve tests that verify the 1/2/3 controls update settings. |
+| `scrolling_script_view_test.dart` | Identical blob to integration; no candidate test additions for the new animation timing. | No new coverage for the animation change. Existing integration tests already cover 1/2/3 line settings, scaling, anchor, reduced motion and active-word styling. |
+| `speech_timing_profile_service_test.dart` | Identical blob to integration. | No new timing-service test coverage. |
+| `.github/workflows/dart.yml` | Candidate workflow triggers push on selected feature branches but not `integration/merge-readiness-fixes`; PR trigger is only for main. | Keep current integration workflow, which is wired to the integration branch. Do not replace it with the candidate workflow. |
+
+### 5. Confirmed Simple Reading regression in candidate
+
+Current `ReaderSessionController.advanceByAutoScroll()` explicitly returns false unless `progressionMode == speedAutoScroll`. The candidate calls this method from `SimpleReadingScreen._scheduleFocusWord()`. Therefore, when the persisted/shared setting is `voiceMatching`, the candidate finishes Simple Reading instead of advancing to the next word. Current Simple Reading correctly uses `jumpToIndex(currentIndex + 1)` because this screen is always timing-driven and is separate from Voice Matching.
+
+Additional candidate regressions:
+- Removes `Permission.microphone.request()` from `_startVoiceRecording()`, so the explicit permission request and denied/permanently-denied handling disappear.
+- Removes automatic stop of an active local voice recording when the app becomes inactive/paused/hidden.
+- Replaces the guarded restore (`only restore session text when editor draft is empty`) with unconditional assignment, which can overwrite a draft already present in the editor.
+- Removes the candidate's own guard only? No: the current integration is the source of truth; keep the existing draft-preservation and recorder safety behavior.
+
+### 6. Safe implementation plan for the next developer
+
+Do not start by replacing any of the five production files. Work in this order:
+
+1. **Settings contract first:** add/keep tests proving `focusLineMode` does not change `focusLineCount`; verify all 1/2/3 choices persist after save/reload; verify focusWordCount remains independent. No visual/UI edits.
+2. **Focus layout:** preserve current natural line measurement and `focusLineCount` grouping. Verify the active focus block is anchored to `focusAnchorPosition`, including font/system-scale/width/line-height changes. Ensure the active word alone receives the active color/style and line typography does not jump.
+3. **Scroll transition:** prototype the candidate duration-aware transition in the smallest method possible. Keep `MediaQuery.disableAnimationsOf(context)`. Test no overlap/stale animation when cursor advances rapidly, script changes, anchor changes, pause/resume, or widget disposes. Confirm transition duration is shorter than the word interval and never delays word progression.
+4. **Simple Reading timer:** preserve the current focus-mode word timer and `jumpToIndex` progression. For normal non-focus scrolling, only consider the candidate Ticker as an isolated optimization: use elapsed frame delta (px/s), stop/reset on pause/end/dispose/background, clamp at max extent, and avoid a progression-mode gate. Add fake-time/widget tests for 25/30/60 Hz, dropped frames, pause/resume, end-of-script and no duplicate ticker.
+5. **Recorder safety:** keep explicit microphone permission request, permanently-denied recovery, recorder stop on background/inactive, idempotent stop and save-failure recovery. Keep editor draft preservation on restore.
+6. **Device verification:** run on POCO M6 5G / 4 GB RAM. Verify fixed anchor visually while reading advances; 1/2/3 line choices; Hindi matras and mixed Hindi/English wrapping; font/system scaling; long paragraph transitions; pause/resume; background/foreground; normal scroll speed consistency and recorder permission lifecycle. Record exact Android/API/build SHA and result.
+
+### 7. Required regression tests / acceptance
+
+- Model: focusLineCount remains 1, 2, 3 after sanitization when Focus Line is enabled; focusWordCount 1–10 remains independent.
+- Settings: 1/2/3 chips remain present and update the corresponding setting; timing-profile selection does not reset line count, focus word count, anchor or font settings.
+- Scrolling: 1/2/3 line grouping changes the visible focus block; only current word changes active color; active block stays at selected lane; reduced-motion preference is respected; paragraph gaps and first/last word remain reachable.
+- Timing: same token/profile yields deterministic duration; punctuation pauses preserved; duration-aware transition never outlasts the word slot.
+- Simple Reading: advances in timing mode regardless of Voice Matching setting used elsewhere; no microphone needed to scroll; local recording requests permission; pause/background stops the recorder safely; unsaved editor draft survives restore; no ticker/timer continues after pause/dispose.
+- CI: analyze, full Flutter test suite, Android ARM64 release APK, merged manifest permission audit. Candidate branch CI success is not a substitute for integration CI.
+- Physical device: UI screenshot/video review is verification only; do not redesign UI based on the test unless user separately authorizes it.
+
+### 8. Overall disposition
+
+**Do not merge the candidate branch.** Keep its frame-aligned ticker and word-duration-aware animation only as isolated experiments for later implementation and tests. Reject the forced one-line model, Settings UI replacement, progression-mode gate, changed Simple Reading progression, permission/lifecycle removals and draft overwrite. The current integration implementation is the baseline. This audit changed documentation only; no production source, tests, workflow, settings, or UI were modified.
