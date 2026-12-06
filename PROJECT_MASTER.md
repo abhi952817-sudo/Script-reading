@@ -357,3 +357,15 @@ Last updated: 2026-12-06
 - Confirmed the speech controller source blob is identical between `feature/universal-speech-recognition-compat` and integration (`80e33b24646bb35cd39719fca1ec26249f1e3430`); do not port it again.
 - Latest exact-head workflow for the audit commit: [47646056771](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47646056771), status in progress at documentation checkpoint. No CI success is claimed until completed.
 - This task changed documentation only. No runtime source code, PR state, branch refs, or `main` were changed. Device verification remains pending.
+
+
+## 2026-12-06 — Fixed Highlight / Scroll detailed implementation audit
+
+- Added the method-level `fix/fixed-highlight-scroll-ux` dossier to `DEVELOPER_IMPLEMENTATION_AUDIT.md` (audit document commit `e1133b1d032426c7e50ced314d9a82deb31384a8`).
+- Compared candidate HEAD `63325a763022fa757c44c05300288b8097fbe874` with integration HEAD `2b75eae4d6adefcbb6e97ad7a45e1c6ba93634dd`: 14 unique commits ahead, 94 behind. Do not merge the candidate branch wholesale.
+- Confirmed and documented implementation tasks: keep the active line (not the whole 2/3-line group) at the focus lane; render paragraph spacing; add text-only current-word size emphasis and progressive read-word fade; derive line transition duration from the selected word timing profile; consider frame-elapsed Ticker movement for normal scrolling; prove or complete focus-unit setting behavior end-to-end.
+- Keep integration's 1/2/3-line settings, mode-independent Simple Reading progression, microphone permission recovery, background recording finalization and draft-preservation behavior. The candidate branch is an archive/source of isolated ideas only.
+- No runtime source was changed, no feature branch or PR was merged, and `main` remains unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
+- At this audit checkpoint, candidate CI run `47603172411` passed; the latest integration exact-head run `47647532859` was still in progress at last check. Recheck CI after the audit-document update. POCO physical verification remains pending.
+- Next branch dossier: `feature/poco-camera-settings`; refresh its branch HEAD and changed-file list before review.
+
