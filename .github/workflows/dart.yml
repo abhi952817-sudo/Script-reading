@@ -4,7 +4,9 @@ on:
   push:
     branches: ["main", "fix/phase-1-voice-speech", "feature/matched-audio-video-recording", "feature/unified-reading-recording-modes", "integration/merge-readiness-fixes"]
   pull_request:
-    branches: ["main"]
+    # Feature-branch consolidation PRs target integration first; keep main
+    # validation enabled for the eventual explicitly approved release PR.
+    branches: ["main", "integration/merge-readiness-fixes"]
   workflow_dispatch:
 
 concurrency:
