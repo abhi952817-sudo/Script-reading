@@ -34,3 +34,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/script_reader_logo.webp
+    - assets/timing_profiles/fnjan_yasser_reference_hour.json
