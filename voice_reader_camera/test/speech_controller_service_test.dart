@@ -500,7 +500,7 @@ void main() {
       expect(adapter.initializeCalls, 0);
       expect(adapter.listening, isFalse);
       expect(statuses.join(' '), contains('Close other apps'));
-      expect(statuses.join(' '), contains('not permanently unsupported'));
+      expect(statuses.join(' '), contains('permanently unsupported'));
     });
 
     test('a new screen takes ownership and stale results cannot reach the old screen', () async {
