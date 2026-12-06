@@ -1713,3 +1713,40 @@ Exactly 8 non-integration feature branches retain unique commits; the other 9 hi
 4. Keep PRs #3, #6 and #7 open for separate review; PR state is not approval to merge. No merge to main is authorized.
 
 No UI/source behavior was changed by this audit-document refresh. The integration branch remains the working branch; main remains unchanged.
+
+
+## POCO M6 5G — physical acceptance matrix (not yet executed)
+
+**Device under test:** POCO M6 5G, 4GB RAM. HyperOS 2 has been reported; exact Android version/API and build number must be read from the handset at test time. Do not infer API level from the HyperOS version string.
+
+**Build under test:** artifact `voice-reader-camera-arm64-apk` from CI run `47656521056` (exact source HEAD `99615e0`). This matrix is a manual acceptance plan, not a claim that handset tests were run.
+
+Before testing, record:
+- Android version and API level from Settings → About phone / Android version.
+- HyperOS version and full build number.
+- Free/available memory indication and whether Android identifies the device as low-RAM.
+- Default speech recognition provider and version.
+- Whether Hindi (hi-IN/hi_IN) and English (en-IN/en_IN) on-device language models are installed.
+- APK version/build and artifact SHA-256 from the CI artifact record.
+
+| Test ID | Action | Expected result | Result |
+|---|---|---|---|
+| DEV-SPEECH-01 | Load a sufficiently long Hindi script; keep network recognition disabled; start Voice Matching with the Hindi offline model installed. | Locale resolves to Hindi; recognizer request stays on-device; interim words preview only; final matched words advance confirmed cursor once. | NOT RUN |
+| DEV-SPEECH-02 | Repeat with an English script and installed English offline model. | Locale resolves to English; on-device request; same interim/final cursor contract. | NOT RUN |
+| DEV-SPEECH-03 | On API 33+, select a test language whose model is downloadable/pending but not installed. | Capability check does not treat pending/downloadable as installed; Voice Matching does not start and does not silently switch language or network mode. | NOT RUN |
+| DEV-SPEECH-04 | On API 33+, select a locale reported unsupported/not present by the provider. | Recognition fails closed with an actionable status; no microphone session and no network fallback. | NOT RUN |
+| DEV-SPEECH-05 | Repeat an offline Hindi/English start while the device has no network connectivity. | Installed offline model still works; unsupported/missing model fails closed. No automatic online fallback. | NOT RUN |
+| DEV-SPEECH-06 | If API 31–32 is the actual OS, test the documented limitation separately. | App verifies on-device recognizer availability but cannot preflight installed language support; a provider runtime rejection must stop safely without online fallback. | NOT RUN / N-A BY API |
+| DEV-SPEECH-07 | Observe memory handling during ordinary use; do not create artificial memory pressure. | A low-RAM device classification alone is advisory; only current Android low-memory/resource pressure blocks start. Simple Reading remains usable without speech recognition. | NOT RUN |
+| DEV-ROUTE-01 | Start Voice Matching in Camera, stop/leave through normal navigation, open Voice Reading and start it, then return to Camera and start again. | Only one screen owns the microphone; old-screen callbacks cannot move the new screen cursor; late stop from old owner cannot stop the new session. | NOT RUN |
+| DEV-ROUTE-02 | While Voice Matching is active, send app to background and return. | Speech stops on inactive/paused/hidden; no phantom listening state; foreground does not auto-open microphone without a user start action. | NOT RUN |
+| DEV-ROUTE-03 | While camera capture is active, background the app using the supported app flow. | Camera lifecycle queue finalizes/stops the active capture safely; no dangling recording/session ownership on return. | NOT RUN |
+| DEV-ROUTE-04 | Deny microphone permission, then revisit Android permission settings and return to the app. | Recognition stays stopped while permission is denied; retry only after explicit user action; no stale callback advances the cursor. | NOT RUN |
+| DEV-STRICT-01 | Run Strict Live only where the device/provider exposes supported word timing and segmented recognition. | Unsupported capability fails closed; only complete accepted lines produce matched clips; timestamps are chronological and within source duration. | NOT RUN |
+| DEV-DEVICE-01 | Run a normal reading and camera recording session on the 4GB device; observe jank, heat, memory warnings and saved file playback. | No crash or stuck session; record actual observations rather than assuming CI performance predicts handset frame pacing. | NOT RUN |
+
+**Acceptance record format:** for each Test ID write PASS / FAIL / BLOCKED / NOT APPLICABLE, date/time, Android API, provider, locale/model state, observed status text and relevant non-sensitive log excerpt. Do not attach scripts, transcripts, account data or other private content to logs/issues.
+
+**Stop conditions:** any network fallback when offline mode is selected; stale callbacks changing a replaced script; one screen stopping another screen's active recognizer; recording not finalized after a supported background transition; Strict Live producing clips without complete validated lines. Record the exact reproduction and do not merge toward main until resolved/retested.
+
+**Current physical status:** all DEV-* tests above are **NOT RUN**. The green GitHub CI run validates build, source analysis, unit tests, APK permission scan and artifact upload only; it does not validate this handset matrix.
