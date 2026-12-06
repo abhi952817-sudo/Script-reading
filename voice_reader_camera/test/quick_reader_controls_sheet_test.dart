@@ -41,6 +41,11 @@ void main() {
     expect(settings.presenterProfile, PresenterProfile.instagramReels);
     expect(settings.focusAnchorAuto, isTrue);
 
+    expect(find.text('Highlight words · 3'), findsNothing);
+    expect(find.text('1 line'), findsNothing);
+    await tester.tap(find.text('Focus Line mode'));
+    await tester.pump();
+    expect(find.text('Highlight words · 3'), findsOneWidget);
     await tester.ensureVisible(find.text('3 lines'));
     await tester.tap(find.text('3 lines'));
     await tester.pump();
@@ -49,18 +54,25 @@ void main() {
   });
 }
 
-  testWidgets('quick controls explain automatic language detection without a nonfunctional selector', (tester) async {
+  testWidgets('voice controls show automatic language detection only in Voice Matching mode', (tester) async {
+    var settings = const ReaderSettings();
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
-          body: QuickReaderControlsSheet(
-            settings: const ReaderSettings(),
-            onChanged: (_) {},
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: QuickReaderControlsSheet(
+              settings: settings,
+              onChanged: (next) => setState(() => settings = next),
+            ),
           ),
         ),
       ),
     );
 
+    expect(find.text('Voice recognition'), findsNothing);
+    await tester.tap(find.text('Voice match'));
+    await tester.pump();
+    expect(settings.progressionMode, ReaderProgressionMode.voiceMatching);
     expect(find.text('Speech language · Automatic'), findsOneWidget);
     expect(find.text('Speech language'), findsNothing);
     expect(find.byType(DropdownButtonFormField<String>), findsNothing);
