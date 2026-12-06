@@ -144,15 +144,19 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     // Calculate the reveal offset every time so the active block is anchored
     // to the same configurable reading lane (center by default).
     final viewport = RenderAbstractViewport.of(targetObject);
-    final viewportHeight = _focusScrollController.position.viewportDimension;
+    if (viewport is! RenderBox || targetObject is! RenderBox) return;
+    final position = _focusScrollController.position;
+    final viewportHeight = position.viewportDimension;
     final alignment = _resolveFocusAnchorPosition(viewportHeight);
-    final targetOffset = viewport
-        .getOffsetToReveal(targetObject, alignment)
-        .offset
-        .clamp(
-          _focusScrollController.position.minScrollExtent,
-          _focusScrollController.position.maxScrollExtent,
-        )
+    // Align the rendered block center to the selected lane. This corrects
+    // re-anchoring after font/line-height changes, even when already visible.
+    final viewportTop = viewport.localToGlobal(Offset.zero).dy;
+    final blockCenter = targetObject.localToGlobal(
+      Offset(0, targetObject.size.height / 2),
+    ).dy;
+    final desiredCenter = viewportTop + (viewportHeight * alignment);
+    final targetOffset = (position.pixels + blockCenter - desiredCenter)
+        .clamp(position.minScrollExtent, position.maxScrollExtent)
         .toDouble();
 
     // Respect Android/iOS reduced-motion accessibility settings.
@@ -161,13 +165,8 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
         ? 0
         : widget.settings.progressionMode ==
                 ReaderProgressionMode.voiceMatching
-            ? 420
-            : ((30000 / widget.settings.autoScrollSpeed) *
-                    widget.settings.focusWordCount *
-                    widget.settings.focusLineCount)
-                .round()
-                .clamp(300, 5000)
-                .toInt();
+            ? 360
+            : 260;
 
     if (durationMs == 0) {
       _focusScrollController.jumpTo(targetOffset);
@@ -205,6 +204,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     var candidateWords = <String>[];
 
     final style = TextStyle(
+      fontFamily: 'sans-serif',
       fontSize: widget.settings.fontSize,
       fontWeight: _fontWeightForSettings(widget.settings.fontWeight),
     );
@@ -267,7 +267,6 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   }
 
   List<_FocusBlock> _createFocusBlocks() {
-    final wordsPerLine = widget.settings.focusWordCount.clamp(1, 10);
     final targetLineCount = widget.settings.focusLineCount.clamp(1, 3);
     final blocks = <_FocusBlock>[];
     var groupLines = <_FocusLine>[];
@@ -278,29 +277,20 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
       groupLines = [];
     }
 
-    // Word count applies to each highlighted row; line count controls how
-    // many rows are grouped into the active highlight block.
+    // Keep each naturally wrapped screen line intact. Words are highlighted
+    // individually inside the line; the line moves only after it is complete.
     for (var lineIndex = 0; lineIndex < _lineStarts.length; lineIndex++) {
       final lineStart = _lineStarts[lineIndex];
       final lineEnd = _lineEnds[lineIndex];
       final blankRowsBefore = _lineBlankRowsBefore[lineIndex];
       if (blankRowsBefore > 0 && groupLines.isNotEmpty) finishGroup();
 
-      var cursor = lineStart;
-      while (cursor < lineEnd) {
-        final segmentEnd = (cursor + wordsPerLine < lineEnd)
-            ? cursor + wordsPerLine
-            : lineEnd;
-        groupLines.add(_FocusLine(
-          start: cursor,
-          end: segmentEnd,
-          blankRowsBefore: cursor == lineStart && groupLines.isEmpty
-              ? blankRowsBefore
-              : 0,
-        ));
-        cursor = segmentEnd;
-        if (groupLines.length >= targetLineCount) finishGroup();
-      }
+      groupLines.add(_FocusLine(
+        start: lineStart,
+        end: lineEnd,
+        blankRowsBefore: groupLines.isEmpty ? blankRowsBefore : 0,
+      ));
+      if (groupLines.length >= targetLineCount) finishGroup();
     }
 
     finishGroup();
@@ -394,9 +384,10 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: maxWidth),
             child: AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 520),
+              duration: Duration(milliseconds: focusStyle ? 110 : 520),
               curve: Curves.linear,
               style: TextStyle(
+                fontFamily: 'sans-serif',
                 fontSize: fontSize,
                 height: widget.settings.lineHeight,
                 color: isHighlighted ? Colors.lightBlueAccent : Colors.white,
@@ -513,28 +504,18 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     double maxWordWidth,
   ) {
     final block = _focusBlocks[blockIndex];
-    final primary = blockIndex == activeBlockIndex;
-    final distance = (blockIndex - activeBlockIndex).abs();
-    final adjacent = distance == 1;
     final baseSize = widget.settings.fontSize;
     final effectiveBaseSize = MediaQuery.textScalerOf(context).scale(baseSize);
-    final blockFontSize = primary
-        ? baseSize
-        : baseSize * (adjacent ? 0.58 : 0.42);
 
-    return AnimatedOpacity(
-      duration: const Duration(milliseconds: 220),
-      opacity: primary ? 1 : (adjacent ? 0.62 : 0.20),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          12,
-          (primary ? 14 : 8) +
-              (block.blankRowsBefore *
-                  effectiveBaseSize *
-                  widget.settings.lineHeight),
-          12,
-          primary ? 14 : 8,
-        ),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        12,
+        10 + (block.blankRowsBefore *
+            effectiveBaseSize *
+            widget.settings.lineHeight),
+        12,
+        10,
+      ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -547,16 +528,15 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
                   for (var i = line.start; i < line.end; i++)
                     _wordWidget(
                       widget.tokens[i],
-                      fontSize: blockFontSize,
+                      fontSize: baseSize,
                       maxWidth: maxWordWidth,
                       focusStyle: true,
-                      highlightGroup: primary,
+                      highlightGroup: false,
                     ),
                 ],
               ),
           ],
         ),
-      ),
     );
   }
 
