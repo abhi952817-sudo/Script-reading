@@ -461,3 +461,14 @@ Last updated: 2026-12-06
 - Retain its API policy in the developer audit: API <31 fails closed for offline-only; API 31–32 checks on-device service then validates language at runtime; API 33+ accepts only matching installed local models; API 34+ Strict Live also requires real provider segmented results and word timing. Never download language models automatically or silently use the network. Low-RAM classification is advisory; actual memory pressure is checked separately.
 - Corrected the stale README statement claiming Hindi/English locale choices are exposed in Settings. README now correctly says script language is detected automatically, there is no manual language picker, and network recognition is explicit opt-in. Documentation-only commit: `c090bc833f4b6036856fd8c556dc79c942c7d2b1`.
 - Full source, policy, test and device-verification findings are in `DEVELOPER_IMPLEMENTATION_AUDIT.md` under **Universal Android speech-recognition compatibility branch audit — 2026-12-06**. No UI was changed and no candidate code was merged. `main` remains unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
+
+
+## 2026-12-06 — Fixed Highlight Scroll compatibility audit
+
+- Current integration baseline audited: `bdc1697b280b202f5455f3d95d3bf0a8ee7ee2f9`; candidate `fix/fixed-highlight-scroll-ux` at `63325a763022fa757c44c05300288b8097fbe874` has 14 unique commits ahead / 122 behind. No PR found. Candidate CI run `47603172411` passed on candidate head; latest integration CI was still running at the time of this audit.
+- **No UI changes authorized.** Preserve existing Settings UI, control layout, labels and navigation. Developer handoff must explain current UI controls and wire their existing settings without replacing them.
+- Preserve independent `focusLineMode`, `focusAnchorAuto/focusAnchorPosition`, `focusLineCount` (1–3), `focusWordCount` (1–10), `focusContentMode`, timing profile/manual speed and progression mode. Candidate's forced single-line sanitizer and replacement of 1/2/3 chips are rejected.
+- Candidate Simple Reading calls `advanceByAutoScroll()`, which returns false outside speedAutoScroll; this can end reading when Voice Matching is the shared setting. Candidate also removes microphone permission handling, background recorder stop and editor-draft preservation. Reject these changes.
+- Candidate frame-aligned Ticker and duration-aware focus transition may be tested as isolated optimizations only. No source change yet. Current integration remains the baseline.
+- Full function map, UI contract, source path-by-path disposition, developer steps and acceptance tests are in `DEVELOPER_IMPLEMENTATION_AUDIT.md` under **Fixed Highlight Scroll UX branch — detailed compatibility and developer handoff (2026-12-06)**.
+- Documentation-only update; no production source, test, workflow or UI changed. Candidate branch not merged; `main` remains unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
