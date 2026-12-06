@@ -120,7 +120,11 @@ class SpeechTimingProfileService {
     var milliseconds = 60000 / wordsPerMinute;
 
     // Preserve punctuation and give natural extra time at its end.
-    final word = tokens[index].rawText;
+    // Ignore closing quotes/brackets so punctuation before them still pauses.
+    final word = tokens[index].rawText.replaceFirst(
+      RegExp(r'[\u0022\u0027\u201d\u2019\u00bb\)\]\}]+$'),
+      '',
+    );
     if (RegExp(r'[,،]$').hasMatch(word)) {
       milliseconds *= 1.20;
     } else if (RegExp(r'[;:؛]$').hasMatch(word)) {
