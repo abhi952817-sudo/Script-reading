@@ -1,6 +1,115 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_reader_camera/services/speech_controller_service.dart';
+import 'package:voice_reader_camera/services/speech_recognition_capability_service.dart';
 import 'package:voice_reader_camera/utils/speech_locale_resolver.dart';
+
+
+class FakeSpeechRecognizerAdapter implements SpeechRecognizerAdapter {
+  bool listening = false;
+  bool failInitialize = false;
+  bool failListen = false;
+  int initializeCalls = 0;
+  int stopCalls = 0;
+  bool? lastOnDevice;
+  String? lastLocaleId;
+  SpeechRecognizerErrorCallback? errorHandler;
+  void Function(String)? statusHandler;
+  final List<SpeechRecognizerResultCallback> resultHandlers = [];
+
+  @override
+  bool get isListening => listening;
+
+  @override
+  Future<bool> initialize({
+    required SpeechRecognizerErrorCallback onError,
+    required void Function(String status) onStatus,
+  }) async {
+    initializeCalls++;
+    errorHandler = onError;
+    statusHandler = onStatus;
+    if (failInitialize) throw StateError('fake initialize failure');
+    return true;
+  }
+
+  @override
+  Future<List<String>> locales() async => ['hi_IN', 'en_IN'];
+
+  @override
+  Future<String?> systemLocale() async => 'hi_IN';
+
+  @override
+  Future<void> listen({
+    required String localeId,
+    required bool onDevice,
+    required SpeechRecognizerResultCallback onResult,
+  }) async {
+    if (failListen) {
+      failListen = false;
+      throw StateError('fake listen failure');
+    }
+    lastLocaleId = localeId;
+    lastOnDevice = onDevice;
+    listening = true;
+    resultHandlers.add(onResult);
+    statusHandler?.call('listening');
+  }
+
+  @override
+  Future<void> stop() async {
+    stopCalls++;
+    listening = false;
+    statusHandler?.call('notListening');
+  }
+
+  void emitResult(int handlerIndex, String text, bool isFinal) {
+    resultHandlers[handlerIndex](text, isFinal);
+  }
+}
+
+class FakeSpeechCapabilityReader implements SpeechRecognitionCapabilityReader {
+  FakeSpeechCapabilityReader({
+    required this.isAndroid,
+    required this.capabilities,
+  });
+
+  @override
+  final bool isAndroid;
+  final SpeechRecognitionCapabilities? capabilities;
+  bool? lastCheckOfflineLanguage;
+  int calls = 0;
+
+  @override
+  Future<SpeechRecognitionCapabilities?> inspect({
+    required String localeId,
+    bool checkOfflineLanguage = true,
+  }) async {
+    calls++;
+    lastCheckOfflineLanguage = checkOfflineLanguage;
+    return capabilities;
+  }
+}
+
+SpeechRecognitionCapabilities fakeCapabilities({
+  bool isLowMemory = false,
+  bool lowRamDevice = false,
+  String offlineLanguageStatus = 'installed',
+  String? matchedOfflineLocale = 'hi-IN',
+  bool defaultRecognizerAvailable = true,
+  bool onDeviceRecognizerAvailable = true,
+}) {
+  return SpeechRecognitionCapabilities.fromPlatformMap({
+    'apiLevel': 34,
+    'defaultRecognizerAvailable': defaultRecognizerAvailable,
+    'onDeviceRecognizerAvailable': onDeviceRecognizerAvailable,
+    'offlineLanguageStatus': offlineLanguageStatus,
+    'matchedOfflineLocale': matchedOfflineLocale,
+    'lowRamDevice': lowRamDevice,
+    'isLowMemory': isLowMemory,
+    'memoryInfoAvailable': true,
+    'availableMemoryBytes': isLowMemory ? 64 * 1024 * 1024 : 1024 * 1024 * 1024,
+    'memoryThresholdBytes': 256 * 1024 * 1024,
+  });
+}
 
 void main() {
   group('SpeechLocaleResolver', () {
@@ -226,13 +335,13 @@ void main() {
           errorMessage: 'error_server_disconnected',
           permanent: true,
         ),
-        isFalse,
+        isTrue,
       );
       expect(
         SpeechControllerService.isProviderFailure(
-          'Speech error: error_server_disconnected',
+          'Speech warning: error_server_disconnected',
         ),
-        isFalse,
+        isTrue,
       );
     });
 
@@ -253,14 +362,260 @@ void main() {
       );
     });
 
-    test('honors a platform-marked transient error', () {
+    test('does not retry unknown errors only because Android marks them non-permanent', () {
       expect(
         SpeechControllerService.isRecoverableError(
           errorMessage: 'error_retry',
           permanent: false,
         ),
+        isFalse,
+      );
+    });
+  });
+
+  group('Injectable recognizer session coordinator', () {
+    test('requests on-device recognition for the default offline setting', () async {
+      final adapter = FakeSpeechRecognizerAdapter();
+      final service = SpeechControllerService(
+        coordinator: SpeechRecognitionSessionCoordinator(adapter),
+        capabilityReader: FakeSpeechCapabilityReader(
+          isAndroid: false,
+          capabilities: null,
+        ),
+      );
+
+      final started = await service.startListening(
+        localeId: 'hi_IN',
+        allowNetworkRecognition: false,
+        onResult: (text, isFinal) {},
+      );
+
+      expect(started, isTrue);
+      expect(adapter.lastOnDevice, isTrue);
+      expect(adapter.lastLocaleId, 'hi_IN');
+      await service.stopListening();
+      expect(adapter.listening, isFalse);
+    });
+
+    test('uses a non-local request only after explicit network opt-in', () async {
+      final adapter = FakeSpeechRecognizerAdapter();
+      final capabilities = FakeSpeechCapabilityReader(
+        isAndroid: true,
+        capabilities: fakeCapabilities(offlineLanguageStatus: 'not_checked'),
+      );
+      final service = SpeechControllerService(
+        coordinator: SpeechRecognitionSessionCoordinator(adapter),
+        capabilityReader: capabilities,
+      );
+
+      final started = await service.startListening(
+        localeId: 'hi_IN',
+        allowNetworkRecognition: true,
+        onResult: (text, isFinal) {},
+      );
+
+      expect(started, isTrue);
+      expect(capabilities.lastCheckOfflineLanguage, isFalse);
+      expect(adapter.lastOnDevice, isFalse);
+      await service.stopListening();
+    });
+
+    test('blocks current low-memory pressure before initializing the recognizer', () async {
+      final adapter = FakeSpeechRecognizerAdapter();
+      final capabilities = FakeSpeechCapabilityReader(
+        isAndroid: true,
+        capabilities: fakeCapabilities(isLowMemory: true),
+      );
+      final statuses = <String>[];
+      final service = SpeechControllerService(
+        coordinator: SpeechRecognitionSessionCoordinator(adapter),
+        capabilityReader: capabilities,
+      );
+
+      final started = await service.startListening(
+        localeId: 'hi_IN',
+        allowNetworkRecognition: false,
+        onResult: (text, isFinal) {},
+        onStatus: statuses.add,
+      );
+
+      expect(started, isFalse);
+      expect(capabilities.lastCheckOfflineLanguage, isTrue);
+      expect(adapter.initializeCalls, 0);
+      expect(adapter.listening, isFalse);
+      expect(statuses.join(' '), contains('Close other apps'));
+      expect(statuses.join(' '), contains('not permanently unsupported'));
+    });
+
+    test('a new screen takes ownership and stale results cannot reach the old screen', () async {
+      final adapter = FakeSpeechRecognizerAdapter();
+      final coordinator = SpeechRecognitionSessionCoordinator(adapter);
+      final capabilities = FakeSpeechCapabilityReader(
+        isAndroid: false,
+        capabilities: null,
+      );
+      final first = SpeechControllerService(
+        coordinator: coordinator,
+        capabilityReader: capabilities,
+      );
+      final second = SpeechControllerService(
+        coordinator: coordinator,
+        capabilityReader: capabilities,
+      );
+      final firstResults = <String>[];
+      final secondResults = <String>[];
+      final firstStatuses = <String>[];
+
+      expect(
+        await first.startListening(
+          localeId: 'hi_IN',
+          allowNetworkRecognition: false,
+          onResult: (text, isFinal) => firstResults.add(text),
+          onStatus: firstStatuses.add,
+        ),
         isTrue,
       );
+      expect(
+        await second.startListening(
+          localeId: 'hi_IN',
+          allowNetworkRecognition: false,
+          onResult: (text, isFinal) => secondResults.add(text),
+        ),
+        isTrue,
+      );
+
+      expect(firstStatuses.join(' '), contains('another screen'));
+      expect(adapter.stopCalls, 1);
+      adapter.emitResult(0, 'पुराना परिणाम', true);
+      adapter.emitResult(1, 'नया परिणाम', true);
+      expect(firstResults, isEmpty);
+      expect(secondResults, ['नया परिणाम']);
+
+      // An old screen cannot stop the microphone after the second screen owns it.
+      await first.stopListening();
+      expect(adapter.listening, isTrue);
+      expect(adapter.stopCalls, 1);
+      await second.stopListening();
+      expect(adapter.listening, isFalse);
+      expect(adapter.stopCalls, 2);
+    });
+
+    test('initialization and listen failures are returned as actionable statuses', () async {
+      final adapter = FakeSpeechRecognizerAdapter()..failInitialize = true;
+      final service = SpeechControllerService(
+        coordinator: SpeechRecognitionSessionCoordinator(adapter),
+        capabilityReader: FakeSpeechCapabilityReader(
+          isAndroid: false,
+          capabilities: null,
+        ),
+      );
+      final statuses = <String>[];
+
+      expect(
+        await service.startListening(
+          localeId: 'hi_IN',
+          allowNetworkRecognition: false,
+          onResult: (text, isFinal) {},
+          onStatus: statuses.add,
+        ),
+        isFalse,
+      );
+      expect(statuses.join(' '), contains('initialization failed'));
+
+      adapter.failInitialize = false;
+      adapter.failListen = true;
+      expect(
+        await service.startListening(
+          localeId: 'hi_IN',
+          allowNetworkRecognition: false,
+          onResult: (text, isFinal) {},
+          onStatus: statuses.add,
+        ),
+        isFalse,
+      );
+      expect(statuses.join(' '), contains('fake listen failure'));
+
+      // The serialized queue remains usable after a thrown listen operation.
+      expect(
+        await service.startListening(
+          localeId: 'hi_IN',
+          allowNetworkRecognition: false,
+          onResult: (text, isFinal) {},
+          onStatus: statuses.add,
+        ),
+        isTrue,
+      );
+      await service.stopListening();
+    });
+  });
+
+  group('Shared bounded speech recovery policy', () {
+    test('deduplicates no-match plus a following done status', () {
+      final tracker = SpeechSessionRecoveryTracker()..beginWindow();
+
+      expect(
+        tracker.handleStatus('Speech warning: error_no_match'),
+        SpeechRecoveryAction.restart,
+      );
+      expect(
+        tracker.handleStatus('done'),
+        SpeechRecoveryAction.ignore,
+      );
+      expect(tracker.consecutiveEmptyWindows, 1);
+    });
+
+    test('only a non-empty final result resets empty windows and provider retries', () {
+      final tracker = SpeechSessionRecoveryTracker();
+      tracker.beginWindow();
+      tracker.handleStatus('done');
+      tracker.beginWindow();
+      tracker.recordResult('interim transcript', isFinal: false);
+      tracker.handleStatus('done');
+      expect(tracker.consecutiveEmptyWindows, 2);
+
+      tracker.beginWindow();
+      tracker.recordResult('नमस्ते दुनिया', isFinal: true);
+      expect(tracker.handleStatus('done'), SpeechRecoveryAction.restart);
+      expect(tracker.consecutiveEmptyWindows, 0);
+      expect(tracker.consecutiveProviderFailures, 0);
+    });
+
+    test('pauses after eight consecutive windows without final speech', () {
+      final tracker = SpeechSessionRecoveryTracker();
+      for (var index = 0;
+          index < SpeechSessionRecoveryTracker.maxConsecutiveEmptyWindows;
+          index++) {
+        tracker.beginWindow();
+        final decision = tracker.handleStatus('done');
+        if (index < 7) {
+          expect(decision, SpeechRecoveryAction.restart);
+        } else {
+          expect(decision, SpeechRecoveryAction.pause);
+        }
+      }
+      expect(tracker.pauseMessage, contains('8 listening windows'));
+    });
+
+    test('provider failures are separately bounded and deduplicated', () {
+      final tracker = SpeechSessionRecoveryTracker();
+      tracker.beginWindow();
+      expect(
+        tracker.handleStatus('Speech warning: error_server'),
+        SpeechRecoveryAction.restart,
+      );
+      expect(tracker.handleStatus('done'), SpeechRecoveryAction.ignore);
+
+      tracker.beginWindow();
+      expect(
+        tracker.handleStatus('Speech warning: error_network_timeout'),
+        SpeechRecoveryAction.restart,
+      );
+      tracker.beginWindow();
+      expect(
+        tracker.handleStatus('Speech warning: error_server_disconnected'),
+        SpeechRecoveryAction.pause,
+      );
+      expect(tracker.consecutiveProviderFailures, 3);
     });
   });
 
