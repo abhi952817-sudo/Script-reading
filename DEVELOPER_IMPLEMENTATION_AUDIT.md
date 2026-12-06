@@ -1601,3 +1601,35 @@ This status review supersedes the earlier open/confirmed labels for S-01 through
 4. **ROUTE-HANDOFF-2026-12-06-01:** validate Camera → Voice Reading → Camera ownership transfer and background/foreground cleanup. A deterministic widget/navigation test is preferred before relying on device-only observations.
 
 No runtime code or UI was modified during this revalidation. Keep the earlier S-01..S-07 findings as audit history; this status table is the current disposition.
+
+
+## 2026-12-06 — Speech integration and language-sampling test follow-through
+
+Revalidated after concurrent commits from the other integration developer. Current source branch at time of this entry: `integration/merge-readiness-fixes` HEAD `590f6b1eb5883cca57bacf72502ba7538f42f8a6`. No UI file was changed.
+
+### S-05 — recognizer-to-cursor composition test now present
+
+- Existing `test/speech_to_cursor_integration_test.dart` (blob `0686a06051fd8fc778f3ff49d4061e9c8fdfe0d2`) composes the fake `SpeechRecognizerAdapter`, real `SpeechControllerService`/session coordinator and real `ReaderSessionController` callback path.
+- Coverage includes cumulative interim preview, corrected interim hypothesis retreat, final-only confirmation, duplicate final suppression, stopped-generation callback rejection after script replacement, and stale callback rejection after a new listen session starts.
+- This closes the earlier S-05 composition-test gap at the test-source level. The exact-source CI run `47655027651` on `42700ac` has completed Flutter Analyze and Unit Tests successfully; its ARM64 build was still in progress at last poll. A later language-sampling test commit at `590f6b1` has its exact-head run `47655206533` pending.
+- A parallel additional test file `speech_reader_integration_test.dart` was briefly added by this audit role but removed at commit `42700ac99dec5f1e9e400e0648e9bb96f531bae4` after reviewing the stronger existing `speech_to_cursor_integration_test.dart`; do not reintroduce duplicate test coverage.
+
+### S-06 — URL and sample-window edge handling
+
+- Other integration developer's implementation commit: `1b83847207ddd64c6a844e2139da36abed0f46b1`; `ScriptLanguageDetectionService.createIdentificationSample` now removes explicit HTTP/HTTPS, www and bare-domain URL strings before counting letters and extracting windows. Current service blob: `236743a1ca9b37195a245e4f62042f19c188b8c1`.
+- Test additions at `502fadecc03a0631a5a949a3fcd041fda3d91d62` cover punctuation-only/URL-only input, URL exclusion from natural-language sample and fail-closed ambiguous quoted foreign phrase. Additional distinct beginning/middle/end script sections were added at `5e8d73421afe58bbfb5509b006ed97df5796e75c`.
+- The first version of the sample-window assertion split on a literal backslash-n; commit `590f6b1eb5883cca57bacf72502ba7538f42f8a6` fixes it to split on the actual newline delimiter. The corrected test checks English, Hindi and French marker text in the three sample windows and their 800-rune lengths.
+- These cases are present in source, but exact-head CI run `47655206533` is pending; do not label the new cases CI-verified until that run completes.
+
+### S-07 — native bridge bootstrap guard
+
+- Concurrent developer commit `ad251e7b6fed094c1feba2dceca90e289162596d` adds a post-generation assertion to `tool/bootstrap_android.sh`: the generated MainActivity must contain exactly one `SpeechRecognitionCapabilityHandler.register(` call.
+- Current bootstrap blob: `8e3c4f756ce81c880270f118bd715170b4b8cb25`. This is a static/idempotency guard, not proof of actual device channel execution.
+- Physical POCO M6 5G OS/API/provider and Hindi/English installed/pending/unsupported model matrix remains pending. Preserve offline-only default and no automatic network fallback.
+
+### Remaining speech work
+
+- S-04 remains source-mitigated but physical Camera → Voice Reading → Camera, background/foreground and permission-dialog transitions are not yet proven on POCO.
+- S-06 still uses one dominant script-level locale; no per-paragraph language switching. Do not infer a language from mixed/low-confidence text.
+- S-07 still needs device verification of the registered Android method channel and recognizer provider behavior. CI can validate compilation and bootstrap logic but cannot replace handset testing.
+- Exact integration head at entry: `590f6b1eb5883cca57bacf72502ba7538f42f8a6`; main remains `773cd175b8aa70dd055c72556808c5de3c894eb7`. No PR merge or branch deletion was performed.
