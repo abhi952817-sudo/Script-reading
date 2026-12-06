@@ -708,3 +708,16 @@ The latest changes since that CI source checkpoint are documentation-only accept
 - **Device acceptance:** POCO M6 5G `DEV-SPEECH-01..07`, `DEV-ROUTE-01..04`, `DEV-STRICT-01`, `DEV-DEVICE-01` remain NOT RUN.
 - **UI constraint:** no UI source or UI behavior was changed as part of this PR-creation/audit task. The existing integration diff does contain UI screen/widget files; opening this PR does not approve those accumulated changes. Review them separately and preserve the current UI unless the coordinator explicitly authorizes a change.
 - **Next gates:** verify exact-head CI; continue source-area review; execute physical POCO acceptance; resolve findings in isolated tested commits; obtain explicit coordinator approval before any merge to `main`.
+
+
+## 2026-12-06 — PR #17 source-diff audit: UI scope blocker
+
+- **AI-ROLE:** Coordinator / Auditor
+- **Task ID:** `PR-UI-SCOPE-BLOCKER-2026-12-06-01`
+- **PR:** [#17 — Draft integration audit](https://github.com/abhi952817-sudo/Script-reading/pull/17)
+- **Finding:** comparing `integration/merge-readiness-fixes` with `main` shows existing UI source changes, including `simple_reading_screen.dart`, `teleprompter_camera_screen.dart`, `scrolling_script_view.dart`, and `settings_filter_sheet.dart`. The settings sheet patch changes the visible settings layout/controls; this is not a documentation-only or internal refactor.
+- **Coordinator constraint:** no UI changes are authorized. Therefore these accumulated UI changes are a **merge blocker** for PR #17. Do not merge the PR as-is. The UI paths must be restored to the authorized baseline or explicitly approved by the coordinator, with no unilateral UI redesign.
+- **Other reviewed source areas:** speech service introduces adapter/coordinator ownership and generation guards; reader controller introduces script-locale detection and separate preview/confirmed cursor state; Android bootstrap modifies permissions/provider behavior and generates native Android source. These require continued focused review and exact-head CI; green CI alone does not authorize merge.
+- **No runtime source, test, manifest, UI or workflow code was changed by this audit task.** Only this project decision record and PR description were updated.
+- **Latest head before this note:** `efbd27f59796831100229ddba29d20c69c84d23c`. The documentation update creates a new integration head; verify the new exact-head CI before claiming it green.
+- **Pending:** inspect remaining camera/recording/storage/native bridge diffs; verify exact-head CI; execute POCO physical acceptance matrix; keep PR #17 draft and unmerged until all gates and coordinator approval.
