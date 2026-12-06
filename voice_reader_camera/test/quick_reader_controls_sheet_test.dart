@@ -47,7 +47,6 @@ void main() {
     expect(settings.focusLineCount, 3);
     expect(tester.takeException(), isNull);
   });
-}
 
   testWidgets('voice controls show automatic language detection only in Voice Matching mode', (tester) async {
     var settings = const ReaderSettings();
@@ -100,3 +99,4 @@ void main() {
     expect(find.text('1 line'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
