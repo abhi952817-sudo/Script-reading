@@ -504,3 +504,13 @@ Last updated: 2026-12-06
 - Native Kotlin compile and ARM64 APK are therefore **not yet verified**. Rerun exact-head CI after the Maven rate limit clears; complete merged-APK permission audit and artifact upload.
 - POCO M6 5G physical-device verification remains pending: test low-memory preflight, actual provider error, Strict Live recognition-only failure, capture OOM recovery, retry on the same screen, camera/audio stop and saved-recording recovery.
 - **Reviewer handoff:** coordinator/auditor to review the three implementation commits and confirm native event/error state handling. Do not merge to `main` until the user explicitly authorizes it.
+
+
+## 2026-12-06 — POCO camera settings / partial camera UI branch audit
+
+- Candidate feature/poco-camera-settings at `70398d6ddde893dfdb9788298b31ae41e35a52ed`: 18 unique commits ahead / 730 behind; 5 changed paths; no PR found. Integration baseline at audit start: `534612ceb6661de40025aaccd947de1c0d5ef78d`.
+- No camera UI redesign is authorized. Current 2,789-line TeleprompterCameraScreen and its SettingsFilterSheet/SessionControlBar are the source of truth; candidate's 381-line camera screen is an obsolete CameraX/basic-speech snapshot and must not replace it.
+- Current inline Script Loader already provides Paste, Open text file, Load on Screen, Save, Format for speaking and Clear with active-session guards. Candidate ScriptLoaderToggle provides only a collapsed chevron, paste, TXT upload and load; its callback bypasses current guards and does not pause timing, synchronize editor state or close/focus-cleanup after load. Keep it as partial reference only; no source import now.
+- SVG full-camera-ui-design.svg is a proposal, not a mandate. It illustrates Photo/Video/Portrait, HDR, flash/grid/timer, filters, advanced settings, gallery and landscape. Photo capture, portrait/beauty, HDR, snapshot, timer and anti-banding are not established current capabilities; do not add them without separate API/capability audit and approval.
+- Current camera feature ownership, Script Loader behavior, settings capability gates, unsupported SVG features, candidate test gaps and safe developer handoff are documented in `DEVELOPER_IMPLEMENTATION_AUDIT.md` under **POCO camera settings and partial camera UI branch — detailed integration audit (2026-12-06)**.
+- No source, test, workflow or UI changes made during audit. Candidate branch retained, not merged. Main unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
