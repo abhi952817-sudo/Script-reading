@@ -270,13 +270,21 @@ class LiveMatchedAudioEngine(
                 override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
 
                 override fun onError(error: Int) {
-                    session.recognitionFailed.set(true)
-                    session.recognitionError = "On-device recognizer returned error code " + error + "."
-                    emit(mapOf(
-                        "type" to "recognitionError",
-                        "message" to session.recognitionError,
-                        "errorCode" to error,
-                    ))
+                    val message = describeRecognizerFailure(
+                        errorCode = error,
+                        activityManager = activityManager,
+                        lowRamDevice = lowRamDevice,
+                    )
+                    if (session.recognitionFailed.compareAndSet(false, true) ||
+                        session.recognitionError == null
+                    ) {
+                        session.recognitionError = message
+                        emit(mapOf(
+                            "type" to "recognitionError",
+                            "message" to message,
+                            "errorCode" to error,
+                        ))
+                    }
                     session.recognitionEnded.countDown()
                 }
 
@@ -552,7 +560,12 @@ class LiveMatchedAudioEngine(
                 val recognizerEnded = session.recognitionEnded.await(RECOGNITION_END_TIMEOUT_MS, TimeUnit.MILLISECONDS)
                 if (!recognizerEnded) {
                     session.recognitionFailed.set(true)
-                    session.recognitionError = "The recognizer did not finalize its segmented session after the PCM pipe closed."
+                    // Preserve the first actionable provider/OOM message rather
+                    // than replacing it with a generic finalization timeout.
+                    if (session.recognitionError == null) {
+                        session.recognitionError =
+                            "The recognizer did not finalize its segmented session after the PCM pipe closed."
+                    }
                 }
                 val fileReady = session.audioPath.isFile && session.audioPath.length() > 0L
                 val durationMs = session.capturedFrames * 1000L / CAPTURE_RATE
@@ -688,6 +701,10 @@ class LiveMatchedAudioEngine(
             session.speechQueue.offer(session.speechEnd)
             try { session.recognizer.cancel() } catch (_: Exception) {}
             try { session.writePipe.close() } catch (_: Exception) {}
+            // The recognizer is being cancelled because the audio capture has
+            // failed. Do not make stop() wait for a provider callback that may
+            // never arrive after an OOM.
+            session.recognitionEnded.countDown()
             emit(mapOf("type" to "captureError", "message" to session.captureError))
         } catch (failure: Exception) {
             session.captureFailed.set(true)
@@ -764,6 +781,30 @@ class LiveMatchedAudioEngine(
         }
     }
 
+    private fun describeRecognizerFailure(
+        errorCode: Int,
+        activityManager: ActivityManager?,
+        lowRamDevice: Boolean,
+    ): String {
+        val memoryInfo = ActivityManager.MemoryInfo()
+        val memoryInfoAvailable = activityManager != null &&
+            runCatching { activityManager.getMemoryInfo(memoryInfo) }.isSuccess
+
+        if (memoryInfoAvailable && memoryInfo.lowMemory) {
+            return "Android reports critically low available memory while the on-device recognizer returned error code " +
+                errorCode +
+                ". Strict Live matching stopped safely. Close other apps and retry. If this repeats, this phone may not have enough available memory for Strict Live. Normal Video or Simple Reading remains available; no network fallback was used."
+        }
+        if (errorCode == SpeechRecognizer.ERROR_CLIENT && lowRamDevice) {
+            return "The on-device recognizer stopped unexpectedly on a phone classified as low-RAM (error code " +
+                errorCode +
+                "). Available memory may be insufficient for Strict Live. Close other apps and retry. If this repeats, Strict Live may not run reliably on this phone. Normal Video or Simple Reading remains available; no network fallback was used."
+        }
+        return "The on-device recognizer returned error code " +
+            errorCode +
+            ". Strict Live matching stopped safely; no network fallback was used. Normal Video or Simple Reading remains available."
+    }
+
     private fun writeSpeechPipe(session: Session) {
         val output = ParcelFileDescriptor.AutoCloseOutputStream(session.writePipe)
         try {
@@ -773,6 +814,22 @@ class LiveMatchedAudioEngine(
                 output.write(chunk)
             }
             output.flush()
+        } catch (failure: OutOfMemoryError) {
+            if (session.recognitionFailed.compareAndSet(false, true) ||
+                session.recognitionError == null
+            ) {
+                session.recognitionError =
+                    "Android ran out of memory while streaming audio to the on-device recognizer. Strict Live matching stopped safely; camera/audio capture can continue. Close other apps and retry. If this repeats, Strict Live may not run reliably on this phone. Normal Video or Simple Reading remains available; no network fallback was used."
+                emit(mapOf(
+                    "type" to "recognitionError",
+                    "message" to session.recognitionError,
+                ))
+            }
+            // Stop only recognition. Keep the AAC source capture alive so
+            // already-accepted lines and the original recording can be saved.
+            session.speechQueue.clear()
+            try { session.recognizer.cancel() } catch (_: Exception) {}
+            session.recognitionEnded.countDown()
         } catch (failure: IOException) {
             if (!session.recognitionFailed.get()) {
                 session.recognitionFailed.set(true)
