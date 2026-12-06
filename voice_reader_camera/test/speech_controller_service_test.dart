@@ -699,12 +699,15 @@ void main() {
         allowNetworkRecognition: false,
         onResult: (text, isFinal) {},
       );
-      expect(await duplicateStart, isTrue);
+      expect(identical(firstStart, duplicateStart), isTrue);
       expect(reader.calls, 1);
+      expect(firstStart, isNot(completes));
+      expect(duplicateStart, isNot(completes));
 
       reader.pendingResponse = null;
       pending.complete(fakeCapabilities());
       expect(await firstStart, isTrue);
+      expect(await duplicateStart, isTrue);
       expect(adapter.resultHandlers.length, 1);
       await service.stopListening();
     });

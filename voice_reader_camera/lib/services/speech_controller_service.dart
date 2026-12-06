@@ -112,6 +112,7 @@ class SpeechRecognitionSessionCoordinator {
   bool _startRequestInFlight = false;
   int _startRequestGeneration = 0;
   int? _startRequestOwnerId;
+  Completer<bool>? _pendingStartCompleter;
   SpeechRecognitionCapabilityReader? _activeCapabilityReader;
   String? _activeLocaleId;
   bool _hasListeningStatus = false;
@@ -323,35 +324,75 @@ class SpeechRecognitionSessionCoordinator {
     required bool allowNetworkRecognition,
     required SpeechRecognizerResultCallback onResult,
     void Function(String status)? onStatus,
-  }) async {
-    // A retry callback can arrive after the user has already started a new
-    // session on this same screen. Coalesce it instead of resetting the mic.
-    if (_startRequestInFlight && _startRequestOwnerId == ownerId) return true;
+  }) {
+    if (_startRequestInFlight && _startRequestOwnerId == ownerId) {
+      final pending = _pendingStartCompleter;
+      if (pending != null) return pending.future;
+    }
     if (_activeOwnerId == ownerId &&
         (_listenAttemptInFlight || _recognizer.isListening)) {
-      return true;
+      return Future<bool>.value(true);
     }
 
-    // A newer screen request supersedes a still-pending start from an older
-    // route. Its generation check prevents the older preflight from opening
-    // the microphone after the handoff.
+    // A new screen or changed session supersedes the old pending request.
+    // Its Future resolves false immediately; its stale token cannot open mic.
     if (_startRequestInFlight) {
       _startRequestGeneration++;
       _startRequestInFlight = false;
       _startRequestOwnerId = null;
+      final previous = _pendingStartCompleter;
+      _pendingStartCompleter = null;
+      if (previous != null && !previous.isCompleted) {
+        previous.complete(false);
+      }
     }
+
     final requestGeneration = ++_startRequestGeneration;
+    final completer = Completer<bool>();
     _startRequestInFlight = true;
     _startRequestOwnerId = ownerId;
+    _pendingStartCompleter = completer;
 
+    final operation = _startListeningInternal(
+      ownerId: ownerId,
+      capabilityReader: capabilityReader,
+      localeId: localeId,
+      allowNetworkRecognition: allowNetworkRecognition,
+      onResult: onResult,
+      onStatus: onStatus,
+      requestGeneration: requestGeneration,
+    );
+    unawaited(operation.then(
+      (started) {
+        if (!completer.isCompleted) completer.complete(started);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (!completer.isCompleted) {
+          completer.completeError(error, stackTrace);
+        }
+      },
+    ));
+    return completer.future;
+  }
+
+  Future<bool> _startListeningInternal({
+    required int ownerId,
+    required SpeechRecognitionCapabilityReader capabilityReader,
+    required String localeId,
+    required bool allowNetworkRecognition,
+    required SpeechRecognizerResultCallback onResult,
+    void Function(String status)? onStatus,
+    required int requestGeneration,
+  }) async {
     try {
-      if (!await _claimOwner(ownerId)) {
+      final claimed = await _claimOwner(ownerId);
+      if (requestGeneration != _startRequestGeneration) return false;
+      if (!claimed) {
         onStatus?.call(
           'Speech recognition could not safely stop the previous session. Close the other reading screen and try again.',
         );
         return false;
       }
-      if (requestGeneration != _startRequestGeneration) return false;
 
       final generation = ++_generation;
     _activeOwnerId = ownerId;
@@ -534,6 +575,7 @@ class SpeechRecognitionSessionCoordinator {
       if (requestGeneration == _startRequestGeneration) {
         _startRequestInFlight = false;
         _startRequestOwnerId = null;
+        _pendingStartCompleter = null;
       }
     }
   }
@@ -547,6 +589,11 @@ class SpeechRecognitionSessionCoordinator {
       _startRequestGeneration++;
       _startRequestInFlight = false;
       _startRequestOwnerId = null;
+      final pending = _pendingStartCompleter;
+      _pendingStartCompleter = null;
+      if (pending != null && !pending.isCompleted) {
+        pending.complete(false);
+      }
     }
     if (_activeOwnerId != ownerId) return;
 
