@@ -79,7 +79,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('focus controls stay hidden until Focus Line mode is enabled', (tester) async {
+  testWidgets('fixed highlight controls stay hidden until Fixed Highlight Scroll is enabled', (tester) async {
     var settings = const ReaderSettings();
     await tester.pumpWidget(
       MaterialApp(
@@ -99,7 +99,7 @@ void main() {
     expect(find.text('Position · Auto'), findsNothing);
     expect(find.text('1 line'), findsNothing);
 
-    await tester.ensureVisible(find.text('Focus Line mode'));
+    await tester.ensureVisible(find.text('Fixed Highlight Scroll'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Focus Line mode'));
     await tester.pump();
