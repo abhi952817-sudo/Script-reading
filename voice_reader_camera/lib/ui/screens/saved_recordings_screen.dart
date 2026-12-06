@@ -46,7 +46,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load recordings: $error';
+        _error = 'Could not load saved recordings. Check device storage and try again.';
         _loading = false;
       });
     }
@@ -85,7 +85,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not delete recording: $error')),
+          const SnackBar(content: Text('Could not delete this recording. Check available storage and try again.')),
         );
       }
     }
@@ -98,7 +98,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not share recording: $error')),
+          const SnackBar(content: Text('Could not share this recording. Try again or check the sharing app.')),
         );
       }
     }
@@ -191,7 +191,20 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
-                    child: Text(_error!, textAlign: TextAlign.center),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.folder_off_outlined, size: 36),
+                        const SizedBox(height: 12),
+                        Text(_error!, textAlign: TextAlign.center),
+                        const SizedBox(height: 16),
+                        FilledButton.icon(
+                          onPressed: _loadRecordings,
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Try again'),
+                        ),
+                      ],
+                    ),
                   ),
                 )
               : _recordings.isEmpty &&
@@ -287,7 +300,7 @@ class _AudioPlaybackScreenState extends State<AudioPlaybackScreen> with WidgetsB
     _controller.initialize().then((_) {
       if (mounted) setState(() {});
     }).catchError((Object error) {
-      if (mounted) setState(() => _error = 'Audio could not be opened: $error');
+      if (mounted) setState(() => _error = 'Audio could not be opened. The file may be unavailable or unsupported.');
     });
   }
 
@@ -435,7 +448,7 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> with 
     _controller.initialize().then((_) {
       if (mounted) setState(() {});
     }).catchError((Object error) {
-      if (mounted) setState(() => _error = 'Video could not be opened: $error');
+      if (mounted) setState(() => _error = 'Video could not be opened. The file may be unavailable or unsupported.');
     });
   }
 
