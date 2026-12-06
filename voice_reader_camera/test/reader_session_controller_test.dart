@@ -294,6 +294,27 @@ void main() {
     controller.dispose();
   });
 
+  test('duplicate final results and empty final results cannot advance the cursor twice', () async {
+    final controller = ReaderSessionController(localStorage: FakeLocalAppStorage());
+    await controller.updateSettings(
+      const ReaderSettings(progressionMode: ReaderProgressionMode.voiceMatching),
+    );
+    await controller.loadScriptFromText('alpha beta gamma delta');
+    controller.setRecordingState(true);
+
+    controller.onSpeechTranscript('alpha beta', isFinal: true);
+    final confirmedAfterFirstResult = controller.confirmedIndex;
+    final logCountAfterFirstResult = controller.activeSession!.logs.length;
+
+    controller.onSpeechTranscript('alpha beta', isFinal: true);
+    controller.onSpeechTranscript('   ', isFinal: true);
+
+    expect(confirmedAfterFirstResult, 2);
+    expect(controller.confirmedIndex, confirmedAfterFirstResult);
+    expect(controller.activeSession!.logs.length, logCountAfterFirstResult);
+    controller.dispose();
+  });
+
   test('interim English corrections preview without double-advancing the confirmed cursor', () async {
     final controller = ReaderSessionController(localStorage: FakeLocalAppStorage());
     await controller.updateSettings(

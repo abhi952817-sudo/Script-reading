@@ -71,6 +71,7 @@ This is an optional recording path, not a recognizer that should be started for 
 7. **Failure behavior:** missing native capability bridge, support-query errors, unavailable services, or missing local models fail closed for local-only mode. The app does not silently switch to another language or network processing. Android's current low-memory signal blocks normal recognition startup temporarily; the low-RAM device class alone does not block the feature.
 8. **Strict Live resource guard:** before allocating AudioRecord, MediaCodec and the on-device SpeechRecognizer together, the native engine checks Android's current low-memory signal. If the system reports low memory, Strict Live does not start; Normal Video and ordinary Voice Matching remain separate options where their own capability checks pass.
 9. **Resource transparency:** when Android reports a low-RAM device but not current low-memory pressure, the feature is allowed with a visible advisory. If memory information cannot be obtained, the app does not invent a low-memory verdict; runtime initialization errors remain visible and do not trigger network fallback.
+10. **Language policy:** the script is assigned one dominant locale using on-device language identification. There is no automatic language switching by paragraph or sentence. Ambiguous/mixed scripts that do not reach the confidence threshold stop with a clear message instead of guessing another language.
 
 ## Files changed for this compatibility layer
 

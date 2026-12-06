@@ -15,7 +15,12 @@ abstract interface class LanguageIdentificationClient {
 typedef LanguageIdentificationClientFactory =
     LanguageIdentificationClient Function();
 
-/// Detects the dominant language of the loaded script on the device.
+/// Detects one dominant language for the loaded script on the device.
+///
+/// This is deliberately a per-script decision, not per-paragraph language
+/// switching. Mixed-language text may resolve to its dominant language or to
+/// null when confidence is insufficient; callers must never guess or silently
+/// change languages during a reading session.
 ///
 /// The ML Kit model is created lazily and reused for this controller's
 /// lifetime. Calls are serialized, and newer script requests supersede older

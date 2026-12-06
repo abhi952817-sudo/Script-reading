@@ -71,6 +71,22 @@ void main() {
       await service.dispose();
     });
 
+    test('does not guess a single language for an ambiguous mixed-language script', () async {
+      final client = FakeLanguageIdentificationClient('und');
+      final service = ScriptLanguageDetectionService(
+        clientFactory: () => client,
+      );
+
+      expect(
+        await service.detectLocaleId(
+          'नमस्ते friends आज हम voice recognition के बारे में बात करेंगे',
+        ),
+        isNull,
+      );
+      expect(client.calls, 1);
+      await service.dispose();
+    });
+
     test('does not call the model for empty, numeric or too-short text', () async {
       final client = FakeLanguageIdentificationClient('en');
       final service = ScriptLanguageDetectionService(
