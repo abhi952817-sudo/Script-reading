@@ -590,3 +590,30 @@ The 96-commit `fix/flutter-analyzer-camera-speech` branch was revalidated at hea
 **No UI, runtime source, tests, manifest, dependencies or workflow code changed in this task.** Only `DEVELOPER_IMPLEMENTATION_AUDIT.md` was refreshed. Current PR state: #3 open, #6 draft/open, #7 draft/open; #2 closed/unmerged. No PR merge or branch deletion was performed.
 
 **Verification:** exact integration-head CI run `47653701156` completed Flutter Analyze and full unit tests successfully; ARM64 APK build was still running and permission audit/APK upload were pending at last check. This documentation commit is newer than that CI head, so final green status must be established against the latest integration HEAD. POCO M6 5G device verification remains pending.
+
+
+## 2026-12-06 — Speech recognition audit status refresh
+
+- **AI-ROLE:** Coordinator/Auditor + Test Reviewer
+- **Task ID:** `SPEECH-STATUS-REVALIDATION-2026-12-06-01`
+- **Audit source HEAD:** `c76e82f57060a563d6eb9659cc31d78e75e3b567`
+- **Audit documentation commit:** `980df852afb1c52b4d7631c4af705574ec1abb4f`
+- **Current pending work remains on:** `integration/merge-readiness-fixes`; no UI/source change.
+
+The original S-01..S-07 gap labels were stale in places. Current source and test revalidation is recorded in `DEVELOPER_IMPLEMENTATION_AUDIT.md` under **Speech recognition S-01..S-07 revalidation at integration HEAD c76e82f**:
+
+- S-01 injectable recognizer adapter: resolved in source and unit tests.
+- S-02 process-wide owner/session generation: resolved in source and unit tests.
+- S-03 shared retry classification/recovery policy: implemented and used by both Voice Reading and Camera screens.
+- S-04 cross-route/lifecycle overlap: mitigated in source; route/device proof pending.
+- S-05 interim/final cursor, duplicate/empty results and Strict Live timestamp/alignment invariants: core unit coverage exists; composition-level fake-recognizer-to-controller test still pending.
+- S-06 language detection: core mixed/short/long-script cases covered; punctuation-only, URL-heavy and quoted foreign-word edge tests remain.
+- S-07 Android capability bridge: source and Dart policy tests exist; POCO provider/API matrix and actual native channel/device verification remain pending.
+
+Next focused tasks:
+1. `SPEECH-E2E-2026-12-06-01` — test recognizer adapter → reader callback wiring end-to-end without UI changes.
+2. `LANG-DETECT-EDGE-2026-12-06-01` — add focused language-detection edge tests.
+3. `ROUTE-HANDOFF-2026-12-06-01` — exercise serialized Camera/Voice Reading handoff and background/dispose behavior.
+4. `POCO-SPEECH-DEVICE-2026-12-06-01` — record actual POCO M6 5G OS/API/provider/locale results; cannot be completed by source review alone.
+
+CI at this handoff: run `47653701156` on source HEAD `3419ad5` has Analyze and Unit Tests successful, while ARM64 build is still in progress and permission audit/artifact upload have not passed. Documentation commit `980df85` has its own workflow run `47654639371` pending. Do not claim latest-head CI green until the exact latest integration commit passes all jobs. Main remains untouched at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
