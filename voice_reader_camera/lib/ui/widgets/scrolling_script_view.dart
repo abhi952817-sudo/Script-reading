@@ -150,7 +150,11 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     final alignment = _resolveFocusAnchorPosition(viewportHeight);
     // Align the rendered block center to the selected lane. This corrects
     // re-anchoring after font/line-height changes, even when already visible.
-    final viewportTop = viewport.localToGlobal(Offset.zero).dy;
+    final viewportRenderObject =
+        position.context.notificationContext?.findRenderObject();
+    if (viewportRenderObject is! RenderBox) return;
+    final viewportTop =
+        viewportRenderObject.localToGlobal(Offset.zero).dy;
     final blockCenter = targetObject.localToGlobal(
       Offset(0, targetObject.size.height / 2),
     ).dy;
