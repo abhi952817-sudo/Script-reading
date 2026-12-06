@@ -355,6 +355,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _formatCurrentScriptForSpeaking() async {
+    _pauseTimingScroll(clearRemaining: true);
     if (_sessionController.isListening || _sessionController.isRecording ||
         _isStartingRecording || _isFinalizingRecording) {
       _sessionController.setStatusMessage(
@@ -1070,6 +1071,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     final settings = _sessionController.settings;
     final strictMode =
         settings.matchedRecordingMode == MatchedRecordingMode.strictMatchedClips;
+    if (strictMode) _pauseTimingScroll(clearRemaining: true);
     String? strictSpeechLocaleId;
     if (strictMode && _sessionController.isListening) {
       _sessionController.setListeningState(
@@ -2135,6 +2137,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               );
               return;
             }
+            final restartTimingScroll = _timingScrollRunning &&
+                (previous.timingProfileId != updated.timingProfileId ||
+                    previous.focusLineMode != updated.focusLineMode ||
+                    updated.progressionMode != ReaderProgressionMode.speedAutoScroll);
+            if (restartTimingScroll) {
+              _pauseTimingScroll(clearRemaining: true);
+            }
             final restartSpeech = _sessionController.isListening &&
                 (previous.localeId != updated.localeId ||
                     previous.allowNetworkRecognition != updated.allowNetworkRecognition);
@@ -2152,6 +2161,11 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                 : updated;
             await _sessionController.updateSettings(settingsBeforeLensSwitch);
             if (!mounted) return;
+            if (restartTimingScroll &&
+                updated.focusLineMode &&
+                updated.progressionMode == ReaderProgressionMode.speedAutoScroll) {
+              _startTimingScroll();
+            }
             if (lensChanged && _foregroundState.isForeground) {
               await _switchCameraLens(useFrontCamera: updated.isFrontCamera);
             } else if (cameraConfigurationChanged &&
