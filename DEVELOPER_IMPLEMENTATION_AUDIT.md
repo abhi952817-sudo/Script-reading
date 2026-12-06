@@ -1384,3 +1384,32 @@ The consistent hit target and semantic tooltip are useful accessibility principl
 - Candidate main, camera screen, saved recordings, scrolling widget, session bar, settings sheet and pubspec: do not port/replace.
 - PR #6 remains draft/open; no merge or retarget action taken.
 - No source, test, dependency or UI changes made during this audit. Main remains unchanged.
+
+
+## Complete app icons / launcher branch — current integration comparison (2026-12-06)
+
+### Branch and PR state
+
+- Integration baseline: 3bb9038ffd474a2f51b754310303f67031fcdfce.
+- Candidate feat/complete-app-icons-launcher: 9dba364ad1b51d25223e30e971f8d50ba624b03e.
+- Compare: 2 unique commits ahead / 724 behind. Changed paths are only .github/workflows/dart.yml and lib/ui/widgets/settings_filter_sheet.dart.
+- PR #3 is open (not draft), targeting integration/merge-readiness-fixes. Leave it open; no merge/close action was taken.
+- Candidate CI run 46335879965 passed for the candidate snapshot. It does not validate the current integration branch.
+- Main remains unchanged at 773cd175b8aa70dd055c72556808c5de3c894eb7.
+
+### What is already present in integration
+
+The PR description claims adaptive launcher icon generation, legacy launcher fallback, app label, camera switch, script save/share/clear, recordings actions and current voice/network behavior. Current integration bootstrap already generates adaptive launcher resources and legacy fallback from the app logo, normalizes the app label to Voice Reader, removes stale launcher PNGs and updates the manifest icon references. Therefore these launcher-artwork claims are not unique changes in the candidate's current 2-commit diff. Do not duplicate the bootstrap changes.
+
+### Actual unique diff and disposition
+
+1. .github/workflows/dart.yml: candidate adds feat/complete-app-icons-launcher to push triggers but does not include integration/merge-readiness-fixes. Current integration workflow already runs for the integration branch and includes its build/manifest checks. Keep current workflow; do not port the branch-specific trigger.
+2. lib/ui/widgets/settings_filter_sheet.dart: candidate is a 160-line older settings subset; current integration is 723 lines. Candidate contains font/fade/line spacing, look-ahead, locale/network and basic filter controls, but omits current Presenter Profile, progression mode, fixed focus anchor and 1/2/3 line controls, analyzed timing profile, detailed camera capture capability settings, aspect/crop, duration, Dual Camera/PiP, Normal vs Strict Matched Clips, pre/post-roll and current explanatory safety text. Reject replacement.
+
+### Developer guidance
+
+- Do not assume PR title/body means the branch still contains unique launcher work. Use the actual current compare: only workflow and SettingsFilterSheet remain unique.
+- Preserve current launcher icon generation in tool/bootstrap_android.sh and current manifest app label/icon references.
+- Preserve current SettingsFilterSheet as source of truth. Do not bring back manual locale controls or drop current fixed-highlight, camera capability and Strict Live settings.
+- If the user later authorizes icon work, treat glyph replacement as a separate visual change and preserve current callbacks, labels, action order, startup gate and screen behavior.
+- No source, workflow, settings or UI changes were made during this audit. Candidate PR #3 remains open; no merge. Main unchanged.
