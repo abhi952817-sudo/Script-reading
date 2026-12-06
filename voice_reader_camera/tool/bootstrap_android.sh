@@ -930,3 +930,29 @@ if "io.flutter.embedding.android.NormalTheme" not in manifest_text:
     manifest_text = manifest_text[:activity.end()] + metadata + manifest_text[activity.end():]
     manifest.write_text(manifest_text, encoding="utf-8")
 PY
+
+ 
+# Install and register the fail-closed Android speech capability bridge.
+# Keep the generated MainActivity patch idempotent so bootstrap can be rerun.
+native_dir="android/app/src/main/kotlin/com/voicereader/voice_reader_camera"
+cp "tool/android/SpeechRecognitionCapabilityHandler.kt" "$native_dir/SpeechRecognitionCapabilityHandler.kt"
+
+python3 - <<'PY'
+from pathlib import Path
+
+main_activity = Path(
+    "android/app/src/main/kotlin/com/voicereader/voice_reader_camera/MainActivity.kt"
+)
+content = main_activity.read_text()
+registration = """        SpeechRecognitionCapabilityHandler.register(
+            applicationContext,
+            flutterEngine.dartExecutor.binaryMessenger
+        )
+"""
+if "SpeechRecognitionCapabilityHandler.register(" not in content:
+    anchor = "        super.configureFlutterEngine(flutterEngine)\\n"
+    if anchor not in content:
+        raise SystemExit("Speech capability bootstrap could not find configureFlutterEngine anchor.")
+    content = content.replace(anchor, anchor + registration, 1)
+    main_activity.write_text(content)
+PY
