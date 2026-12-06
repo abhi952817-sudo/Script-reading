@@ -691,3 +691,20 @@ Prepared explicit device test cases for offline Hindi/English recognition, API 3
 Latest verified source checkpoint remains `99615e0a1a2ff134de93be48deb78c7786a665b8`; CI run `47656521056` passed Analyze, all Unit Tests, ARM64 APK build, APK permission audit and artifact upload. Artifact `voice-reader-camera-arm64-apk` SHA-256 is `0a24ec12ad2fe5f5ec382b074812e5c8d63916a63edf03f9631255fb3dd2e8ea`.
 
 The latest changes since that CI source checkpoint are documentation-only acceptance-matrix entries. No UI, runtime code, tests, manifest, dependencies or workflow were changed. Do not merge integration into main without explicit approval.
+
+
+## 2026-12-06 — Draft integration-to-main audit PR opened
+
+- **AI-ROLE:** Coordinator / Auditor
+- **Task ID:** `PR-INTEGRATION-AUDIT-2026-12-06-01`
+- **PR:** [#17 — Audit consolidated integration branch before main review](https://github.com/abhi952817-sudo/Script-reading/pull/17)
+- **State:** OPEN, DRAFT. **Not merged.**
+- **Base:** `main` at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
+- **Head:** `integration/merge-readiness-fixes` at `b04bc0cb430214cdc8d3aa13077db3e04c6b3a4c` when PR was opened.
+- **GitHub compare:** 747 commits ahead, 0 behind; 116 changed files, 34,695 additions and 673 deletions. This is a broad accumulated integration diff and requires file-area review; it is not a small isolated change.
+- **Mergeability:** GitHub initially reported mergeable=true. This is only GitHub's mergeability calculation, not review approval or release acceptance.
+- **Latest exact-head CI:** push run `47678917576` was pending with no jobs reported at audit time. PR-triggered run `47679354734` was in progress. Do not claim the PR head CI passed until a completed successful run is verified.
+- **Last fully green source checkpoint:** `99615e0a1a2ff134de93be48deb78c7786a665b8`, run `47656521056` success (Analyze, full unit tests, ARM64 APK build, merged APK permission audit and artifact upload).
+- **Device acceptance:** POCO M6 5G `DEV-SPEECH-01..07`, `DEV-ROUTE-01..04`, `DEV-STRICT-01`, `DEV-DEVICE-01` remain NOT RUN.
+- **UI constraint:** no UI source or UI behavior was changed as part of this PR-creation/audit task. The existing integration diff does contain UI screen/widget files; opening this PR does not approve those accumulated changes. Review them separately and preserve the current UI unless the coordinator explicitly authorizes a change.
+- **Next gates:** verify exact-head CI; continue source-area review; execute physical POCO acceptance; resolve findings in isolated tested commits; obtain explicit coordinator approval before any merge to `main`.
