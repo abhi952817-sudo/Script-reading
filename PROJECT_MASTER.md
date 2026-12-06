@@ -417,3 +417,13 @@ Last updated: 2026-12-06
 - Future icon work should use one icon family only, keep a small semantic vocabulary, preserve primary-action text labels and verify tooltips/TalkBack, enabled/disabled state, 48×48dp targets, font bundling and on-device rendering. The complete screen coverage and test plan are in `DEVELOPER_IMPLEMENTATION_AUDIT.md` under **Icon-family and launcher branch compatibility audit — 2026-12-06**.
 - No icon dependency, theme, launcher asset, UI source or visual asset was changed. No candidate branch or PR was merged. `main` remains unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
 - Workflow run [47649207141](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47649207141) was in progress for source HEAD `374a0c1`; it does not verify the documentation-only icon audit commit. Recheck CI for the latest exact integration HEAD. POCO M6 5G physical verification remains pending.
+
+
+## 2026-12-06 — Logo particle performance branch audit
+
+- Integration baseline reviewed: `809fb930c68f1caed4b66052ecb3f389040ee112`; audit documentation commit: `7fc68df48acedbfabd59be1e02dd94d16d91b0ea`.
+- Candidate `fix/logo-particle-animation-performance` at `ce338812b35ef5132eb770cd40c7150849aea9ba`: 6 unique commits ahead / 209 behind, with only workflow, branch-local master notes and `script_reader_logo.dart` changed. PR #7 remains open/unmerged and is reported not mergeable. Candidate CI `47307739489` passed, but no POCO performance evidence exists.
+- The key runtime optimizations are already in integration: 36 deterministic particles; one static star Path; reusable Paint instances; canvas transforms; no per-particle blur; progress-based repaint. Integration and candidate logo source differ only in five explicit `.toDouble()` casts; preserve integration's typed version and do not overwrite it.
+- Existing `test/splash_screen_test.dart` checks the splash-to-home route and particle-flight presence, not frame pacing or allocations. Physical POCO M6 5G / 4 GB RAM frame-time, jank, memory and thermal checks remain pending.
+- No animation, logo asset, source UI, workflow or PR was changed. Candidate branch was not merged. `main` remains unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
+- Latest current integration CI must be rechecked against the exact latest HEAD; no device result is inferred from candidate CI.
