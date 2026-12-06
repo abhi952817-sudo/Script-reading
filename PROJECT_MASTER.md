@@ -635,3 +635,17 @@ Current findings:
 **CI:** run `47655027651` on `42700ac` passed Flutter Analyze and the full unit-test step; ARM64 build was in progress at last poll. Latest source HEAD `590f6b1` has run `47655206533` pending. Do not mark latest-head CI green until its build, permission audit and artifact upload finish.
 
 **No UI changes.** Main is unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`. No PR merge or branch deletion authorized.
+
+
+## 2026-12-06 — Speech route/session race tests
+
+- **AI-ROLE:** Implementation Developer + Tester
+- **Task ID:** `ROUTE-HANDOFF-2026-12-06-01`
+- **Branch:** `integration/merge-readiness-fixes`
+- **Implementation commit:** `d717d587e1f2ec92d201048c8bb21557ef6e32ec`
+- **New test:** `voice_reader_camera/test/speech_session_lifecycle_race_test.dart`
+- **Coverage added:** Stop while native `listen()` is still pending revokes the owner generation immediately, returns a failed start, then serializes native stop after the pending operation and suppresses its stale callback. A second test starts a new screen while the previous screen's Android capability inspection is pending; only the new owner opens the microphone, and a late stop from the old screen cannot stop the new owner's recognizer.
+- **Related verified evidence:** existing `speech_to_cursor_integration_test.dart` composes the fake recognizer, real speech coordinator/service and real reader controller. Run `47655027651` on `42700ac` passed Analyze, all Unit Tests, ARM64 APK build, merged APK permission audit and artifact upload. This run includes the S-05 composition test and the bootstrap exact-one-registration assertion.
+- **Current exact-head verification:** run `47655558575` on `d717d587e1f2ec92d201048c8bb21557ef6e32ec` has passed Flutter Analyze and the full Unit Test Suite, including the new S-04 tests. ARM64 release build is still in progress; merged permission audit and artifact upload are not yet verified for this head.
+- **S-06 language sampling:** URL filtering and punctuation/URL/quoted-foreign/three-section tests are included in this source history; the above latest-head CI will also verify them.
+- **No UI, route layout, labels, manifest or `main` changes.** Physical POCO M6 5G route/background/recognizer-provider verification remains pending. Current `main` SHA is `773cd175b8aa70dd055c72556808c5de3c894eb7`; no merge or PR action was performed.
