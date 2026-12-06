@@ -279,3 +279,21 @@ Last updated: 2026-12-04
 - The latest code commit under test is `00b3b6225a3709499589f82b944a0c0234bfd2bc`. Additional documentation checkpoint commit follows separately.
 - Physical-device QA remains pending and cannot be certified by CI: verify microphone permission grant/deny/permanent-deny flows, Simple Reading Voice Record start/stop/save, interruption/background auto-finalization, camera front/rear switching, portrait/landscape MP4 output, long Hindi/English voice matching, playback/share/delete, dual-camera synchronization, and thermal/storage behavior on POCO M6 5G / Android 15 / HyperOS 2.
 - No branch was deleted, force-pushed, or merged. Existing feature work in other branches was not mixed into this audit.
+
+## 2026-12-06 — Reading and recording UX audit
+
+- Active branch remains `feature/unified-reading-recording-modes`; no work was applied to `main`.
+- UX fixes on this branch: Simple Reading now advances independently using its own speed-based auto-scroll even if the shared camera/voice progression preference is Voice Matching; Voice Matching progression controls are hidden in Simple Reading while its speed control remains available.
+- Corrected mode descriptions and saved-library wording so optional local voice recording is not misrepresented as unavailable.
+- Quick Controls now show focus word count, highlight position and line-count controls only while Focus Line mode is enabled; voice-recognition guidance and network-recognition control appear only in Voice Matching mode. Removed a language dropdown that did not actually change the speech service locale; the UI now accurately describes automatic script-based language detection.
+- Voice Matching now checks that a script exists before requesting microphone access. Microphone permission denial is handled with a recovery path to Android App Settings when permission is permanently denied/restricted.
+- Simple Reading voice recording now requests runtime microphone permission and stops capture when the app is backgrounded/interrupted.
+- Script editors preserve an unsaved non-empty draft when screens are resumed instead of overwriting it with the last saved script.
+- Camera text-file picker pauses timing only after a file is actually selected; cancelling the picker no longer interrupts the current reading timer. Validation is performed before timing is paused for script replacement/formatting.
+- Saved Recordings now provides a retry action after load failure and uses user-facing error messages rather than exposing raw exception details.
+- Corrected the camera script import action label from “Gallery / Upload” to “Open text file”.
+- Added/updated widget tests for Simple Reading mode-specific controls, Quick Controls voice-mode visibility, and Focus Line conditional controls. Test files were adjusted so new widget tests remain inside `main()`.
+- Verification status: GitHub Actions build run [47603883334](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47603883334) was triggered for code commit `00b3b6225a3709499589f82b944a0c0234bfd2bc`. The active branch is one documentation-only commit ahead of that code commit; therefore this run covers the current code, but its final result must still be checked. Older rapid runs were cancelled or failed during intermediate commits and are not evidence of the final state.
+- Physical-device verification remains pending: microphone permission denial/recovery, background interruption during voice capture, draft preservation, Simple Reading auto-scroll, Quick Focus settings, and saved recording retry behavior.
+- No merge to `main` is recorded.
+- Next: wait for the exact-code CI result, inspect any failing job logs and fix only confirmed issues; then perform physical-device checks on the target handset before marking UX verification complete.
