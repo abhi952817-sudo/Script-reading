@@ -21,6 +21,7 @@ import '../../services/recording_file_store.dart';
 import '../../services/video_filter_export_service.dart';
 import '../../services/speech_controller_service.dart';
 import '../../services/script_loader_service.dart';
+import '../../services/speech_timing_profile_service.dart';
 import '../widgets/camera_background_view.dart';
 import '../widgets/scrolling_script_view.dart';
 import '../widgets/session_control_bar.dart';
@@ -90,6 +91,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   bool _microphonePermissionWasRequested = false;
   final Stopwatch _recordingDurationStopwatch = Stopwatch();
   Timer? _recordingDurationTimer;
+  Timer? _timingWordTimer;
+  Stopwatch? _timingWordStopwatch;
+  Duration? _timingActiveWordDuration;
+  Duration? _timingRemainingWordDuration;
+  bool _timingScrollRunning = false;
+  bool _resumeTimingOnForeground = false;
 
   @override
   void initState() {
@@ -229,6 +236,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
     if (!mounted || !_foregroundState.isForeground) return;
     await _initCamera(requestIfDenied: false);
+    if (mounted && _resumeTimingOnForeground) {
+      _resumeTimingOnForeground = false;
+      _startTimingScroll();
+    }
   }
 
   void _queueCameraLifecycle(Future<void> Function() operation) {
@@ -252,6 +263,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _handleAppBackgrounded() async {
+    _resumeTimingOnForeground = _timingScrollRunning;
+    _pauseTimingScroll();
     if (_sessionController.isListening) {
       _sessionController.setListeningState(false, status: 'Voice sync paused while app is in background');
       await _speechService.stopListening();
@@ -291,6 +304,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _loadScriptOnScreen() async {
+    _pauseTimingScroll(clearRemaining: true);
     if (_sessionController.isListening || _sessionController.isRecording ||
         _isStartingRecording || _isFinalizingRecording) {
       _sessionController.setStatusMessage(
@@ -311,6 +325,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _pickTxtFile() async {
+    _pauseTimingScroll(clearRemaining: true);
     if (_sessionController.isListening) {
       _sessionController.setStatusMessage(
         'Pause Voice Matching before loading a different script.',
@@ -468,8 +483,140 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
+  Future<void> _toggleTimingScroll() async {
+    if (_timingScrollRunning) {
+      _pauseTimingScroll();
+      return;
+    }
+    if (!mounted || !_foregroundState.isForeground) return;
+    if (!_sessionController.settings.focusLineMode ||
+        _sessionController.tokens.isEmpty) {
+      _sessionController.setStatusMessage(
+        'Enable Fixed Highlight Scroll and load a script first.',
+      );
+      return;
+    }
+    if (_sessionController.isRecording &&
+        _sessionController.settings.matchedRecordingMode ==
+            MatchedRecordingMode.strictMatchedClips) {
+      _sessionController.setStatusMessage(
+        'Stop Strict Live Matched Clips before starting independent timing scroll.',
+      );
+      return;
+    }
+    if (_sessionController.isListening) {
+      _sessionController.setListeningState(
+        false,
+        status: 'Switching from Voice Matching to analyzed timing scroll…',
+      );
+      await _speechService.stopListening();
+      if (!mounted) return;
+    }
+    if (_sessionController.settings.progressionMode !=
+        ReaderProgressionMode.speedAutoScroll) {
+      await _sessionController.updateSettings(
+        _sessionController.settings.copyWith(
+          progressionMode: ReaderProgressionMode.speedAutoScroll,
+        ),
+      );
+      if (!mounted) return;
+    }
+    _startTimingScroll();
+  }
+
+  void _startTimingScroll() {
+    if (!mounted ||
+        !_foregroundState.isForeground ||
+        _timingScrollRunning ||
+        !_sessionController.settings.focusLineMode ||
+        _sessionController.tokens.isEmpty ||
+        _sessionController.settings.progressionMode !=
+            ReaderProgressionMode.speedAutoScroll ||
+        (_sessionController.isRecording &&
+            _sessionController.settings.matchedRecordingMode ==
+                MatchedRecordingMode.strictMatchedClips)) {
+      return;
+    }
+    setState(() => _timingScrollRunning = true);
+    _scheduleCameraTimingWord();
+  }
+
+  void _pauseTimingScroll({bool clearRemaining = false}) {
+    _timingWordTimer?.cancel();
+    _timingWordTimer = null;
+    final stopwatch = _timingWordStopwatch;
+    final activeDuration = _timingActiveWordDuration;
+    if (!clearRemaining && stopwatch != null && activeDuration != null) {
+      final remaining = activeDuration - stopwatch.elapsed;
+      _timingRemainingWordDuration =
+          remaining.isNegative ? Duration.zero : remaining;
+    } else if (clearRemaining) {
+      _timingRemainingWordDuration = null;
+    }
+    stopwatch?.stop();
+    _timingWordStopwatch = null;
+    _timingActiveWordDuration = null;
+    if (mounted && _timingScrollRunning) {
+      setState(() => _timingScrollRunning = false);
+    }
+  }
+
+  void _scheduleCameraTimingWord() {
+    if (!mounted ||
+        !_timingScrollRunning ||
+        !_foregroundState.isForeground ||
+        _sessionController.tokens.isEmpty) {
+      return;
+    }
+    _timingWordTimer?.cancel();
+    final duration = _timingRemainingWordDuration ??
+        SpeechTimingProfileService.durationForWord(
+          tokens: _sessionController.tokens,
+          index: _sessionController.currentIndex,
+          profileId: _sessionController.settings.timingProfileId,
+          fallbackSpeed: _sessionController.settings.autoScrollSpeed,
+        );
+    _timingRemainingWordDuration = null;
+    _timingActiveWordDuration = duration;
+    final stopwatch = Stopwatch()..start();
+    _timingWordStopwatch = stopwatch;
+    _timingWordTimer = Timer(duration, () {
+      if (!mounted || !_timingScrollRunning) return;
+      stopwatch.stop();
+      _timingWordStopwatch = null;
+      _timingActiveWordDuration = null;
+      _timingRemainingWordDuration = null;
+      if (_sessionController.currentIndex >=
+          _sessionController.tokens.length - 1) {
+        _pauseTimingScroll(clearRemaining: true);
+        _sessionController.setStatusMessage('Analyzed timing scroll completed.');
+        return;
+      }
+      if (!_sessionController.advanceByAutoScroll()) {
+        _pauseTimingScroll(clearRemaining: true);
+        return;
+      }
+      _scheduleCameraTimingWord();
+    });
+  }
+
+  void _jumpToTimingWord(int index) {
+    final resume = _timingScrollRunning;
+    if (resume) {
+      _timingWordTimer?.cancel();
+      _timingWordStopwatch?.stop();
+      _timingWordTimer = null;
+      _timingWordStopwatch = null;
+      _timingActiveWordDuration = null;
+      _timingRemainingWordDuration = null;
+    }
+    _sessionController.jumpToIndex(index);
+    if (resume) _scheduleCameraTimingWord();
+  }
+
   Future<void> _toggleListen() async {
     if (!mounted || !_foregroundState.isForeground) return;
+    _pauseTimingScroll(clearRemaining: true);
     if (_sessionController.isRecording &&
         _sessionController.settings.matchedRecordingMode ==
             MatchedRecordingMode.strictMatchedClips) {
@@ -2037,6 +2184,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _focusIndicatorTimer?.cancel();
+    _timingWordTimer?.cancel();
+    _timingWordStopwatch?.stop();
     unawaited(_liveMatchedRecordingService.dispose());
     unawaited(_liveCamera2Service.dispose());
     unawaited(_dualCameraEventSubscription?.cancel());
@@ -2551,7 +2700,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                       tokens: _sessionController.tokens,
                       currentIndex: _sessionController.currentIndex,
                       settings: _sessionController.settings,
-                      onTapWord: _sessionController.jumpToIndex,
+                      onTapWord: _jumpToTimingWord,
                     ),
                   ),
                   SessionControlBar(
@@ -2559,6 +2708,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     isRecording: _sessionController.isRecording,
                     onPickFile: _pickTxtFile,
                     onToggleListen: _toggleListen,
+                    onToggleTimingScroll: _sessionController.settings.focusLineMode
+                        ? _toggleTimingScroll
+                        : null,
+                    isTimingScrollRunning: _timingScrollRunning,
                     onToggleRecord: _toggleRecord,
                     onOpenSettings: _openSettingsSheet,
                     onOpenQuickControls: _openQuickControls,
