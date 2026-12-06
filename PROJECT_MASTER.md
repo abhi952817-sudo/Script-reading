@@ -393,3 +393,16 @@ Last updated: 2026-12-06
 - If UI implementation is separately authorized later, the developer may propose compatibility-led solutions for missing details based on actual Android/device capabilities, POCO M6 5G / 4 GB RAM constraints, screen size/orientation, accessibility and existing architecture. Present the proposal and rationale for review before changing UI.
 - Camera capability/source review is allowed now; changing the camera UI to match a mockup is not.
 
+
+
+## 2026-12-06 — Camera UI compatibility audit handoff
+
+- Integration baseline reviewed: source HEAD `ab365b561134965102de6b6c6a9f1d05e92adc48`; documentation handoff added on `integration/merge-readiness-fixes` in commit `793f898234dcb4b2b5994741edab858b94bd7716`.
+- Candidate `feature/poco-camera-settings` remains at `70398d6ddde893dfdb9788298b31ae41e35a52ed`; compared with the integration baseline it has 18 unique commits and is 707 commits behind. The branches are divergent; do not merge it wholesale.
+- Detailed source-by-source compatibility, capability matrix, conflicting panel models, Script Loader gaps, test plan and developer execution order are recorded in `DEVELOPER_IMPLEMENTATION_AUDIT.md` under **Camera UI compatibility handoff — 2026-12-06**.
+- Preserve `UI_UX_BLUEPRINT.md` as the current product-level UX baseline, but it is incomplete and not a final approved design. The candidate SVG `design/camera-ui/full-camera-ui-design.svg` is a partial concept only; the candidate's branch-local `PROJECT_MASTER.md` is additional design input, not implementation truth.
+- Developer must reconcile all three design references against the actual integration sources and hardware capability services. Do not combine left/right edge panels, top Quick Settings and a separate bottom Filter drawer literally; prepare one consistent, accessible, portrait/landscape-safe interaction model for review.
+- Candidate-only Photo/Portrait/Snapshot, Grid, countdown Timer, H.265, anti-banding, HDR and Beauty controls are not established as working integration features. Do not add them to the UI without real implementation and capability proof. The existing integration supports real capability-aware zoom/EV/torch/FPS/stabilization/quality targets, encoded aspect-ratio and Fit/Fill processing, current filters, and capability-gated Dual Camera/PiP as detailed in the audit.
+- Current Script Loader is richer than the candidate widget. Keep its existing callbacks and current reader/recording architecture. The audit records a non-visual _pickTxtFile() start/finalization race, missing post-picker state recheck, and inconsistent successful-load collapse/unfocus behavior for a separate source-fix pass.
+- **No UI or runtime source was changed in this audit.** No candidate UI was ported, no feature branch was merged, and `main` remains unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
+- CI run [47648632935](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47648632935) was observed running against source commit `ab365b5`; it does not verify the documentation-only commit above. Check the workflow for the latest exact integration HEAD before claiming CI success. POCO M6 5G physical-device verification remains pending.
