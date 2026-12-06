@@ -45,6 +45,13 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   Completer<void>? _voiceStartCompleter;
   Future<bool>? _voiceStopFuture;
 
+  FontWeight _fontWeightFor(ReaderFontWeight weight) => switch (weight) {
+    ReaderFontWeight.light => FontWeight.w300,
+    ReaderFontWeight.normal => FontWeight.w400,
+    ReaderFontWeight.medium => FontWeight.w500,
+    ReaderFontWeight.bold => FontWeight.w700,
+  };
+
   @override
   void initState() {
     super.initState();
@@ -435,6 +442,12 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   TextField(
                     readOnly: _voiceRecording || _voiceStarting,
                     controller: _editor,
+                    style: TextStyle(
+                      fontFamily: 'sans-serif',
+                      fontSize: _session.settings.fontSize,
+                      height: _session.settings.lineHeight,
+                      fontWeight: _fontWeightFor(_session.settings.fontWeight),
+                    ),
                     minLines: 2,
                     maxLines: 4,
                     decoration: const InputDecoration(
@@ -493,8 +506,10 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           child: SelectableText(
                             _session.lastScriptText,
                             style: TextStyle(
+                              fontFamily: 'sans-serif',
                               fontSize: _session.settings.fontSize,
                               height: _session.settings.lineHeight,
+                              fontWeight: _fontWeightFor(_session.settings.fontWeight),
                             ),
                           ),
                         ),
