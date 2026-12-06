@@ -310,6 +310,25 @@ void main() {
     controller.dispose();
   });
 
+
+  test('fixed highlight reflow never changes strict matched-recording line boundaries', () async {
+    final controller = ReaderSessionController(localStorage: FakeLocalAppStorage());
+    await controller.loadScriptFromText('first line\nsecond line\n\nthird paragraph');
+    await controller.updateSettings(
+      const ReaderSettings(
+        focusLineMode: true,
+        progressionMode: ReaderProgressionMode.speedAutoScroll,
+        matchedRecordingMode: MatchedRecordingMode.strictMatchedClips,
+      ),
+    );
+
+    expect(
+      controller.tokens.map((token) => token.lineBreaksBefore).toList(),
+      [0, 0, 1, 0, 2, 0],
+    );
+    controller.dispose();
+  });
+
   test('strict recording mode advances only after a full final line match', () async {
     final controller = ReaderSessionController(localStorage: FakeLocalAppStorage());
     await controller.loadScriptFromText('alpha beta gamma\ndelta epsilon');
