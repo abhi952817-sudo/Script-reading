@@ -1072,3 +1072,63 @@ Do not port duplicate/older test files over the current tests. The newer current
 6. Retain the legacy branch/merged PR history until branch cleanup is explicitly approved. No branch deletion or main merge is authorized.
 
 **Status:** all 23 changed paths classified; current integration is materially more complete and safer. No runtime source, manifest, dependency, workflow, test or UI was changed during this audit. Candidate branch was not merged; `main` remains unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
+
+
+## Universal Android speech-recognition compatibility branch audit — 2026-12-06
+
+### Branch comparison
+
+- Integration baseline: `88717a5f9c4576c4be41bfd4b0f2adc38d7e191c`.
+- Candidate: `feature/universal-speech-recognition-compat` at `42e24120518a24cb5f45720aed063ebbddd1b665`.
+- Current compare: 16 unique candidate commits ahead, 163 behind; 10 changed paths.
+- No open PR was returned for this branch. Candidate CI run `47330578111` completed successfully for its candidate head. That does not validate the newer current integration source, especially the later memory-pressure and session-start cleanup changes.
+- The unique branch paths are workflow, branch-local master/README, a standalone compatibility note, Dart speech/capability services, Simple Reading screen, capability test, native Kotlin handler and Android bootstrap.
+
+### Source parity and current integration improvements
+
+| Candidate path | Current integration evidence | Decision |
+|---|---|---|
+| `lib/services/speech_controller_service.dart` | Current 29.6 KB service has an injected `SpeechRecognizerAdapter`, shared `SpeechRecognitionSessionCoordinator`, session owner/generation checks, serialized operations, duplicate/cancelled start coalescing, status ownership, retry/error classification, low-memory checks and failed-start microphone cleanup. Candidate is 11.4 KB and predates these lifecycle guarantees. | Keep current; do not port candidate service. |
+| `lib/services/speech_recognition_capability_service.dart` | Current 9.0 KB service adds `lowRamDevice`, `isLowMemory`, memory-data availability and stricter locale confirmation to the candidate's fail-closed platform policy. | Keep current; no duplicate service import. |
+| `tool/android/SpeechRecognitionCapabilityHandler.kt` | Current 10.2 KB native bridge includes the per-locale RecognitionSupport query plus memory state fields. Candidate is 9.3 KB and lacks those later memory details. | Keep current native bridge. |
+| `lib/ui/screens/simple_reading_screen.dart` | Current is 23.5 KB and has a distinct local voice-recording path, permission/lifecycle state, start/stop/finalization guards and settings updates. Candidate is 11.3 KB and predates these additions. | Keep current Simple Reading; do not replace it with the older screen. |
+| `test/speech_recognition_capability_service_test.dart` | Current tests include API 30 fail-closed, API 31–32 runtime locale validation, API 33 installed-only locale, missing locale confirmation, low-memory pressure, low-RAM advisory-only behavior, unknown memory data, pending/unsupported states, API-vs-provider capability and conservative parsing. | Keep the larger current test suite. |
+| `tool/bootstrap_android.sh` | Current bootstrap copies and registers the capability bridge in the current generated MainActivity while preserving all newer Media3, Camera2, Dual Camera, consent and permission wiring. | Do not replace the current 936-line bootstrap with the older branch version. |
+| `.github/workflows/dart.yml` | Current workflow includes integration pushes and current manifest/permission/build checks; the candidate workflow is older. | Keep current workflow. |
+
+### Standalone compatibility note — retain the policy, not the stale file
+
+Candidate `voice_reader_camera/docs/SPEECH_RECOGNITION_COMPATIBILITY.md` is a useful historical research note. Its API matrix and fail-closed rules are already represented in this audit, current README and live code; it is not a reason to import old Dart/Kotlin implementation files. The note's older description of the process-wide plugin service is superseded by the current injectable adapter/coordinator architecture.
+
+Current policy and exact developer expectations:
+
+| Android API | Safe conclusion and app behavior |
+|---|---|
+| Below API 31 | The app cannot verify a dedicated on-device recognizer. Offline-only recognition fails closed; `EXTRA_PREFER_OFFLINE` alone is not proof of local processing. Network use remains off unless explicitly enabled. |
+| API 31–32 | Check on-device RecognitionService availability. Public APIs cannot preflight each language on these versions; the actual provider must confirm locale behavior at runtime. Any failure ends the local-only attempt without network fallback. |
+| API 33+ | Query the requested locale with `checkRecognitionSupport()`. Only a matching installed on-device language is accepted. Downloadable, pending, unsupported or unconfirmed languages do not start; the app does not download packs automatically. |
+| API 34+ Strict Live | Segmented recognition and word timing can be requested, but API availability is not provider support. Strict Live proceeds only when the installed provider returns the required finalized segments and word timing; otherwise it fails closed. |
+
+Memory policy is separate from API compatibility:
+- `lowRamDevice` is advisory; a device is not rejected merely because it has 4 GB RAM.
+- Current `isLowMemory` pressure can block a new recognition start or trigger a safe failure path. Unknown memory information is not treated as proof that the phone is under pressure.
+- Android APIs do not reveal the exact RAM requirement of the active speech model. Do not select models or API paths from a 4/8/16 GB label.
+
+Flow separation remains mandatory:
+- Simple Reading remains camera-free and needs no microphone for normal text/timing scroll. Its optional local voice recording is a distinct feature and must not start speech matching implicitly.
+- Normal Voice Reading / Camera Voice Matching uses the Flutter speech adapter, short recognition windows, partial-result preview and final-only confirmed progress. The reading timer must not depend on continuous speech callbacks.
+- Strict Live Matched Clips is a separate native `AudioRecord` + Camera2 + on-device segmented recognizer path. It must not be started by Simple Reading or normal Voice Reading.
+- Network recognition is an explicit opt-in for normal Voice Reading; Strict Live remains local-only and never falls back to network.
+
+### Documentation mismatch found and action
+
+Current `voice_reader_camera/README.md` contains a stale bullet saying Hindi/English locale choices are exposed in Settings. The active `SettingsFilterSheet` contains the network-recognition opt-in but no language selector; `ReaderSettings.localeId` defaults to `auto`, and the README later correctly says the loaded script language is detected without a language picker. Replace the stale bullet with an accurate description of script-language auto-detection and network opt-in. This is a documentation-only correction; do not add a UI language selector.
+
+### Verification required
+
+- Preserve current tests that prove API 31–32 runtime validation, API 33 installed-only locale, low-RAM advisory behavior and actual memory-pressure handling.
+- On POCO M6 5G / exact Android API and speech provider, record whether Hindi/English packs are installed, whether the provider reports segmented/word-timing capabilities, and whether the app stayed on-device. Do not infer installed packs from the OS version or language setting alone.
+- Test normal Voice Reading and Strict Live separately; verify no unintended AudioRecord/Camera2 ownership in Simple Reading and no network fallback in local-only mode.
+- CI success for candidate run `47330578111` is historical. Physical-device verification is still pending.
+
+**Status:** current integration contains a more complete version of the candidate compatibility layer. Do not merge or port these candidate source files. The only immediate follow-up is correcting the stale README sentence; no UI change is authorized. Candidate branch remains unmerged; `main` remains unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
