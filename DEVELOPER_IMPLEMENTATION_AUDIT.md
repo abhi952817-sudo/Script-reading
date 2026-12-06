@@ -854,3 +854,69 @@ Do not confuse automated test/CI success with physical-device verification.
 6. Run formatting, Flutter analyze, all tests, exact-head CI and ARM64 APK/permission audit. Verify portrait/landscape and all hardware-dependent behavior on the POCO handset before marking the UI complete.
 
 **Status:** source compatibility reviewed and developer handoff documented; UI design is still partial and not approved for implementation. No UI source or visual asset was changed in this audit.
+
+
+## Icon-family and launcher branch compatibility audit — 2026-12-06
+
+### 1. Branch comparison
+
+- Integration HEAD reviewed: `374a0c15484b8231701b97db4b8dab12b6b8364b`. The latest integration commit changes speech-recognition memory re-check/OOM handling; preserve it. It does not authorize or imply UI changes.
+- `feat/professional-tabler-icons`: 28 unique commits ahead, 710 behind integration; 9 changed files. Divergent and not safe for wholesale merge.
+- `feat/complete-app-icons-launcher`: 2 unique commits ahead, 699 behind integration; only 2 changed files in the current compare (`.github/workflows/dart.yml` and `voice_reader_camera/lib/ui/widgets/settings_filter_sheet.dart`). Divergent and not safe for wholesale merge.
+- PR #3 and PR #6 remain open and unmerged; GitHub currently reports both as not mergeable. PR #3 has an older successful run `46335879965` for its candidate commit, but that does not validate current integration. No push workflow run was returned for the Tabler candidate HEAD `efa209d9603a6b86136dd99269ede9e6c76805da`.
+- `main` remains `773cd175b8aa70dd055c72556808c5de3c894eb7`.
+
+### 2. Current icon baseline
+
+- Active integration `voice_reader_camera/pubspec.yaml` already has `material_ui: ^1.11.1` and `flutter: uses-material-design: true`. The older `ICON_AUDIT.md` statement that the Material font declaration is missing is stale and must not be repeated as a current defect.
+- Current integration does not declare `tabler_icons_plus`; production UI currently uses Material `Icons.*`.
+- The existing `ICON_AUDIT.md` proposed about 56 placements and roughly 45 distinct Material icon concepts. This is an older inventory, not a mandate to add every icon. The user's later direction is to keep the distinct icon vocabulary small, reuse recognizable icons and retain text labels for primary actions.
+- The reported missing-glyph boxes are not proven fixed merely because the pubspec flag exists. Verify the actual current release APK on device. If glyphs still fail, inspect font bundling/build output and actual rendered glyphs before changing icon libraries.
+
+### 3. Tabler branch — useful isolated idea, incompatible wholesale patch
+
+Candidate files changed: `lib/main.dart`, `lib/ui/screens/saved_recordings_screen.dart`, `lib/ui/screens/teleprompter_camera_screen.dart`, `lib/ui/widgets/app_icon.dart`, `lib/ui/widgets/camera_background_view.dart`, `lib/ui/widgets/scrolling_script_view.dart`, `lib/ui/widgets/session_control_bar.dart`, `lib/ui/widgets/settings_filter_sheet.dart`, and `pubspec.yaml`.
+
+Useful concept:
+- `AppIcon` centralizes icon color/size and uses the active theme.
+- `AppIconButton` supplies a tooltip and a 48×48 logical-pixel minimum target.
+- `AppIcons` centralizes semantic icon constants. This is a useful wrapper/API idea to evaluate separately from choosing Tabler as the final glyph family.
+
+Confirmed compatibility gaps:
+- Candidate adds `tabler_icons_plus: ^3.53.0`. The current integration already declares `uses-material-design: true`; the candidate's Material font flag is not a new fix for integration.
+- No icon-specific widget test or icon font visual verification was found in the candidate test tree.
+- Candidate changes `main.dart` to a new purple-seeded theme and directly sets `TeleprompterCameraScreen` as the app home. Current integration instead uses `AppStartupGate`, `SplashScreen` and `appRouteObserver`. Do not copy that `main.dart`; it would bypass the current startup/navigation contract and would also change the approved visual theme.
+- The candidate's `settings_filter_sheet.dart` still exposes a manual Hindi/English locale dropdown. Current integration uses automatic script-language resolution with `localeId: auto`; importing this settings widget would reintroduce a conflicting manual selector and discard newer settings/capability controls.
+- The candidate branch changes complete screen/widget files, not just glyph constants. Its camera, scrolling, session-control and saved-recordings changes must not be treated as a safe icon-only patch.
+- The changed-file set does not cover every current app flow (including the current splash/startup gate and all reading/home destinations). It is therefore not an app-wide, verified icon migration.
+- `AppIconButton` has a required non-null callback and no explicit disabled-state API. If reused, its contract must support genuinely disabled actions while preserving tooltip/semantics and touch size.
+
+### 4. Complete-app-icons-launcher branch — do not port its settings patch
+
+- Its only current unique UI file is `settings_filter_sheet.dart`; the other unique file changes which branch triggers the CI workflow.
+- The settings patch uses Material icons rather than Tabler, so adopting it alongside the Tabler branch would create two icon families.
+- It reintroduces manual `Speech language` choices (`hi_IN`, `en_IN`, `en_US`). Do not import this behavior: the current locale is selected from the loaded script and validated against on-device recognizer capability; this dropdown would let saved settings conflict with automatic detection.
+- Its settings patch predates current Presenter Profile, Focus Line, 1/2/3-line, camera video-quality/FPS/stabilization, output aspect-ratio, Fit/Fill, duration and Dual Camera/PiP contracts. Replacing the current sheet would regress these controls.
+- Its workflow push filter names `main` and `feat/complete-app-icons-launcher`; it is not a useful replacement for the current integration workflow trigger configuration.
+- The PR description mentions launcher branding, but the current compare shows no unique launcher asset/bootstrap path. Do not attribute new launcher deliverables to this branch without a distinct changed-file proof.
+
+### 5. Compatibility recommendation for the developer
+
+Do not choose a new icon library during this audit. The safe order is:
+
+1. Keep the current Material icon baseline and check whether the actual integration release APK renders its glyphs correctly now that `uses-material-design: true` is present.
+2. If glyph rendering is correct, keep Material and introduce a very small shared wrapper only if it reduces duplication. Do not add Tabler as a second package.
+3. If glyph rendering is still broken, first reproduce and isolate the packaging/font failure. Then build a tiny standalone Tabler proof using the candidate `AppIcon` idea and compare APK size, font loading, theme contrast, TalkBack semantics and performance on the POCO device before any app-wide decision.
+4. Choose one family only. Do not mix Material and Tabler on a single app screen or migrate only a subset of screens without an explicit exception.
+5. Limit the visible set to essential functions: camera switch, torch where supported, record/stop, pause/resume, microphone state, file import/paste, settings, quick controls, saved recordings, share and delete. Prefer labels beside important actions; no decorative icon beside every setting row or filter.
+6. Any adopted shared icon API must support tooltip/semantic label, enabled/disabled state, theme color, selected state where needed, and a minimum 48×48dp touch target. Icon font appearance must be visually checked in a release APK, not inferred from a passing widget test.
+
+### 6. Tests required before an icon decision is marked verified
+
+- Add focused tests for shared icon wrapper semantics, tooltip labels, 48×48 logical-pixel hit areas, disabled state, theme-aware colors and icon state mapping.
+- Verify every referenced icon constant compiles with the exact dependency version resolved by CI.
+- Review coverage across Splash/Startup, Home/Reading modes, Simple Reading, Voice Reading, Camera, Settings, Saved Recordings, Playback and permission/error states.
+- Add a release-artifact check and physical-device visual check for missing-glyph boxes, contrast over camera preview, TalkBack labels and touch targets.
+- Keep functional callbacks unchanged; an icon-only task must not alter speech locale, script state, camera state, recording, playback or storage behavior.
+
+**Status:** branches compared and implementation risks documented. No icon package, launcher resource, theme, screen/widget or visual asset was changed. Neither PR was merged.
