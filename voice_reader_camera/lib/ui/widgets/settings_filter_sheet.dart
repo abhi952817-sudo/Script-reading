@@ -280,8 +280,7 @@ class SettingsFilterSheet extends StatelessWidget {
                   ),
                 ),
               ],
-              if (settings.autoScrollEnabled &&
-                  settings.progressionMode == ReaderProgressionMode.speedAutoScroll &&
+              if (settings.progressionMode == ReaderProgressionMode.speedAutoScroll &&
                   (!settings.focusLineMode ||
                       settings.timingProfileId == SpeechTimingProfileService.none)) ...[
                 _SettingLabel(
