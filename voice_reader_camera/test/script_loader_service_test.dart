@@ -60,6 +60,22 @@ void main() {
       expect(tokens.single.lineBreaksBefore, 0);
     });
 
+
+    test('collapses hard-wrapped lines but preserves paragraph breaks and commas', () {
+      final formatted = ScriptLoaderService.normalizeForDisplay(
+        '  पहला,   वाक्य\\nदूसरी पंक्ति.\\n\\n  दूसरा   पैराग्राफ,\\nतीसरी पंक्ति!  ',
+      );
+
+      expect(
+        formatted,
+        'पहला, वाक्य दूसरी पंक्ति.\\n\\nदूसरा पैराग्राफ, तीसरी पंक्ति!',
+      );
+      expect(formatted.contains(','), isTrue);
+      final tokens = loader.parseFromString(formatted);
+      expect(tokens.map((token) => token.rawText).first, 'पहला,');
+      expect(tokens.firstWhere((token) => token.rawText == 'दूसरा').lineBreaksBefore, 2);
+    });
+
     test('keeps default line metadata for existing ScriptToken callers', () {
       const token = ScriptToken(index: 0, rawText: 'hello', normalized: 'hello');
       expect(token.lineBreaksBefore, 0);
