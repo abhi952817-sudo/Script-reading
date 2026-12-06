@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/reader_settings.dart';
 import '../../services/dual_camera_capability_service.dart';
+import '../../services/speech_timing_profile_service.dart';
 
 class SettingsFilterSheet extends StatelessWidget {
   const SettingsFilterSheet({
@@ -261,17 +262,42 @@ class SettingsFilterSheet extends StatelessWidget {
                     ),
                   ],
                 ),
-                _SettingLabel(
-                  icon: Icons.center_focus_strong,
-                  label: 'Words · ${settings.focusWordCount}',
+                DropdownButtonFormField<String>(
+                  initialValue: SpeechTimingProfileService.isKnownProfile(
+                    settings.timingProfileId,
+                  ) ? settings.timingProfileId : SpeechTimingProfileService.none,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Analyzed timing profile',
+                    prefixIcon: Icon(Icons.timeline),
+                  ),
+                  items: [
+                    const DropdownMenuItem<String>(
+                      value: SpeechTimingProfileService.none,
+                      child: Text('Manual speed'),
+                    ),
+                    ...SpeechTimingProfileService.patterns.map((pattern) =>
+                      DropdownMenuItem<String>(
+                        value: pattern.id,
+                        child: Text(
+                          '${pattern.label} · ${pattern.startWpm}/${pattern.middleWpm}/${pattern.endWpm} WPM',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      onChanged(settings.copyWith(timingProfileId: value));
+                    }
+                  },
                 ),
-                Slider(
-                  min: 1,
-                  max: 10,
-                  divisions: 9,
-                  value: settings.focusWordCount.clamp(1, 10).toDouble(),
-                  onChanged: (value) => onChanged(
-                    settings.copyWith(focusWordCount: value.round()),
+                const Padding(
+                  padding: EdgeInsets.only(top: 6, bottom: 8),
+                  child: Text(
+                    'The selected cadence changes across the paragraph: start, middle and end. Commas and sentence endings add a short pause. Only the current word changes color.',
+                    style: TextStyle(fontSize: 12),
                   ),
                 ),
               ],
