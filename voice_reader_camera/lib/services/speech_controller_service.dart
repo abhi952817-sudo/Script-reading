@@ -5,106 +5,116 @@ import 'package:speech_to_text/speech_to_text.dart';
 import '../utils/speech_locale_resolver.dart';
 import 'speech_recognition_capability_service.dart';
 
-class SpeechControllerService {
-  SpeechControllerService({
-    SpeechRecognitionCapabilityReader? capabilityReader,
-  }) : _capabilityReader =
-           capabilityReader ?? SpeechRecognitionCapabilityService();
+typedef SpeechRecognizerResultCallback = void Function(
+  String text,
+  bool isFinal,
+);
+typedef SpeechRecognizerErrorCallback = void Function(
+  String message,
+  bool permanent,
+);
 
-  final SpeechRecognitionCapabilityReader _capabilityReader;
-  // speech_to_text exposes a process-wide singleton. All screens must share
-  // its initialization, request generation and operation queue as well.
-  static final SpeechToText _speech = SpeechToText();
-  static bool _initialized = false;
-  static Future<bool>? _initializing;
-  static int _requestGeneration = 0;
-  static Future<void> _operationQueue = Future<void>.value();
-  static void Function(String status)? _statusListener;
-  static bool _activeAllowNetworkRecognition = false;
-  static const int maxProviderFailureRetries = 3;
+/// Narrow adapter around speech_to_text. Tests can replace the Android/iOS
+/// plugin with a deterministic fake without changing production recognition.
+abstract interface class SpeechRecognizerAdapter {
+  bool get isListening;
 
-  /// The speech_to_text plugin emits 'done' only after final results have
-  /// been delivered. 'notListening' can arrive before the final transcript.
-  static bool isSessionCompletedStatus(String status) =>
-      status.trim().toLowerCase() == 'done';
+  Future<bool> initialize({
+    required SpeechRecognizerErrorCallback onError,
+    required void Function(String status) onStatus,
+  });
 
-  /// Android may end a short recognition window without emitting 'done'.
-  /// These errors are recoverable session endings, not fatal app errors.
-  static bool isRecoverableSessionWarning(String status) {
-    final value = status.trim().toLowerCase();
-    return _containsErrorCode(value, 'error_no_match') ||
-        _containsErrorCode(value, 'error_speech_timeout');
-  }
+  Future<List<String>> locales();
 
-  /// Android's speech plugin currently marks some session-level failures as
-  /// permanent even when the next recognition session can recover.
-  static bool _containsErrorCode(String message, String code) {
-    // Underscores are part of error-code names. This prevents
-    // error_server_disconnected from matching error_server.
-    final pattern = RegExp(
-      '(^|[^a-z0-9_])' + RegExp.escape(code) + r'($|[^a-z0-9_])',
+  Future<String?> systemLocale();
+
+  Future<void> listen({
+    required String localeId,
+    required bool onDevice,
+    required SpeechRecognizerResultCallback onResult,
+  });
+
+  Future<void> stop();
+}
+
+/// Production adapter. The app creates one instance inside the shared
+/// coordinator so the process-wide plugin has exactly one owner.
+class SpeechToTextRecognizerAdapter implements SpeechRecognizerAdapter {
+  SpeechToTextRecognizerAdapter(this._speech);
+
+  final SpeechToText _speech;
+
+  @override
+  bool get isListening => _speech.isListening;
+
+  @override
+  Future<bool> initialize({
+    required SpeechRecognizerErrorCallback onError,
+    required void Function(String status) onStatus,
+  }) {
+    return _speech.initialize(
+      onError: (error) => onError(error.errorMsg, error.permanent),
+      onStatus: onStatus,
     );
-    return pattern.hasMatch(message);
   }
 
-  static bool isRecoverableError({
-    required String errorMessage,
-    required bool permanent,
-  }) {
-    if (!permanent) return true;
-    final message = errorMessage.trim().toLowerCase();
-    return const {
-      'error_no_match',
-      'error_speech_timeout',
-      'error_server',
-      'error_network_timeout',
-      'error_busy',
-    }.any((code) => _containsErrorCode(message, code));
+  @override
+  Future<List<String>> locales() async {
+    final available = await _speech.locales();
+    return available.map((locale) => locale.localeId).toList(growable: false);
   }
 
-  static bool isProviderFailure(String message) {
-    final value = message.toLowerCase();
-    return _containsErrorCode(value, 'error_server') ||
-        value.contains('server error') ||
-        _containsErrorCode(value, 'error_network_timeout') ||
-        value.contains('network timeout') ||
-        _containsErrorCode(value, 'error_busy');
+  @override
+  Future<String?> systemLocale() async {
+    final locale = await _speech.systemLocale();
+    return locale?.localeId;
   }
 
-  static bool shouldRetryProviderFailure(int consecutiveFailures) =>
-      consecutiveFailures > 0 &&
-      consecutiveFailures < maxProviderFailureRetries;
-
-  static String explainError(
-    String errorMessage, {
-    required bool allowNetworkRecognition,
-  }) {
-    final value = errorMessage.trim().toLowerCase();
-    if (_containsErrorCode(value, 'error_server_disconnected')) {
-      return 'error_server_disconnected — the Android speech service disconnected. Reopen voice matching and check the selected speech provider.';
-    }
-    if (_containsErrorCode(value, 'error_server')) {
-      final guidance = allowNetworkRecognition
-          ? 'Check the internet connection and update the installed speech service.'
-          : 'Check that the offline language pack for the selected language is installed. Network recognition remains disabled.';
-      return 'error_server — the Android speech provider returned a server error. ' + guidance;
-    }
-    if (_containsErrorCode(value, 'error_network_timeout')) {
-      return 'error_network_timeout — speech recognition timed out. Check connectivity or turn off network recognition.';
-    }
-    if (_containsErrorCode(value, 'error_busy')) {
-      return 'error_busy — Android speech service is busy. The app will retry a limited number of times.';
-    }
-    if (_containsErrorCode(value, 'error_language_not_supported') ||
-        _containsErrorCode(value, 'error_language_unavailable')) {
-      return '$errorMessage — the selected language is not available in the active speech service. Check the installed offline language model; network recognition remains off unless enabled in settings.';
-    }
-    if (_containsErrorCode(value, 'error_no_match') ||
-        _containsErrorCode(value, 'error_speech_timeout')) {
-      return errorMessage + ' — no clear speech was received in this listening window.';
-    }
-    return errorMessage;
+  @override
+  Future<void> listen({
+    required String localeId,
+    required bool onDevice,
+    required SpeechRecognizerResultCallback onResult,
+  }) async {
+    await _speech.listen(
+      listenOptions: SpeechListenOptions(
+        localeId: localeId,
+        onDevice: onDevice,
+        partialResults: true,
+        listenMode: ListenMode.dictation,
+      ),
+      onResult: (result) {
+        onResult(result.recognizedWords, result.finalResult);
+      },
+    );
   }
+
+  @override
+  Future<void> stop() => _speech.stop();
+}
+
+/// Owns the single process-wide recognizer and serializes every operation.
+/// Each screen receives an owner ID; a new screen revokes and stops the old
+/// owner before its own listener can start.
+class SpeechRecognitionSessionCoordinator {
+  SpeechRecognitionSessionCoordinator(this._recognizer);
+
+  final SpeechRecognizerAdapter _recognizer;
+
+  bool _initialized = false;
+  Future<bool>? _initializing;
+  int _generation = 0;
+  int? _activeOwnerId;
+  void Function(String status)? _ownerStatus;
+  bool _activeAllowNetworkRecognition = false;
+  bool _listenAttemptInFlight = false;
+  bool _hasListeningStatus = false;
+  Future<void> _operationQueue = Future<void>.value();
+
+  bool get hasActiveOwner => _activeOwnerId != null;
+
+  bool _owns(int ownerId, int generation) =>
+      _activeOwnerId == ownerId && _generation == generation;
 
   Future<T> _serialize<T>(Future<T> Function() operation) {
     final completer = Completer<T>();
@@ -118,24 +128,46 @@ class SpeechControllerService {
     return completer.future;
   }
 
-  Future<bool> initialize() {
+  Future<bool> _claimOwner(int ownerId) async {
+    final previousOwner = _activeOwnerId;
+    if (previousOwner == null) return true;
+
+    final previousStatus = _ownerStatus;
+    // Revoke callbacks before native stop. Any asynchronous work still
+    // resolving a locale/capability is now stale and cannot open the mic.
+    _generation++;
+    _activeOwnerId = null;
+    _ownerStatus = null;
+    _listenAttemptInFlight = false;
+    _hasListeningStatus = false;
+
+    if (previousOwner != ownerId) {
+      previousStatus?.call(
+        'Speech recognition unavailable: another screen requested microphone access. The previous Voice Matching session was stopped.',
+      );
+    }
+
+    try {
+      await _serialize(() async {
+        if (_recognizer.isListening) {
+          await _recognizer.stop();
+        }
+      });
+      return true;
+    } catch (error) {
+      previousStatus?.call(
+        'Speech recognition could not be handed over safely. Close the previous reading screen and try again: $error',
+      );
+      return false;
+    }
+  }
+
+  Future<bool> _initialize() {
     if (_initialized) return Future<bool>.value(true);
-    return _initializing ??= _speech
+    return _initializing ??= _recognizer
         .initialize(
-          onError: (error) {
-            final recoverable = isRecoverableError(
-              errorMessage: error.errorMsg,
-              permanent: error.permanent,
-            );
-            final details = explainError(
-              error.errorMsg,
-              allowNetworkRecognition: _activeAllowNetworkRecognition,
-            );
-            _statusListener?.call(
-              '${recoverable ? 'Speech warning' : 'Speech error'}: $details',
-            );
-          },
-          onStatus: (status) => _statusListener?.call(status),
+          onError: _handlePlatformError,
+          onStatus: _handlePlatformStatus,
         )
         .then((ready) {
           _initialized = ready;
@@ -144,146 +176,484 @@ class SpeechControllerService {
         .whenComplete(() => _initializing = null);
   }
 
+  void _handlePlatformError(String errorMessage, bool permanent) {
+    // The plugin's initialize-level callback has no session ID. It is routed
+    // only while a current owner has an in-flight listen request. Transcript
+    // callbacks themselves are always generation-tagged below.
+    if (_activeOwnerId == null || !_listenAttemptInFlight) return;
+
+    final recoverable = SpeechControllerService.isRecoverableError(
+      errorMessage: errorMessage,
+      permanent: permanent,
+    );
+    final details = SpeechControllerService.explainError(
+      errorMessage,
+      allowNetworkRecognition: _activeAllowNetworkRecognition,
+    );
+    _ownerStatus?.call(
+      (recoverable ? 'Speech warning: ' : 'Speech error: ') + details,
+    );
+  }
+
+  void _handlePlatformStatus(String status) {
+    if (_activeOwnerId == null) return;
+    final normalized = status.trim().toLowerCase();
+    if (normalized == 'listening') {
+      _hasListeningStatus = true;
+    } else if ((normalized == 'done' ||
+            normalized == 'notlistening' ||
+            normalized == 'not_listening') &&
+        !_hasListeningStatus) {
+      // Ignore a completion/status event delivered before this owner's
+      // recognizer actually entered its listening window.
+      return;
+    }
+    if (!_listenAttemptInFlight && normalized != 'listening') return;
+    _ownerStatus?.call(status);
+  }
+
   Future<String?> _resolveAvailableLocale(
     String preferredLocaleId, {
     required bool allowNetworkRecognition,
   }) async {
     try {
-      final locales = await _speech.locales();
-      final systemLocale = await _speech.systemLocale();
+      final availableLocaleIds = await _recognizer.locales();
+      final systemLocaleId = await _recognizer.systemLocale();
       return SpeechLocaleResolver.resolve(
         preferredLocaleId: preferredLocaleId,
-        availableLocaleIds: locales.map((locale) => locale.localeId).toList(),
-        systemLocaleId: systemLocale?.localeId,
+        availableLocaleIds: availableLocaleIds,
+        systemLocaleId: systemLocaleId,
         allowUnlistedPreferredLocale: allowNetworkRecognition,
       );
     } catch (_) {
-      // Locale enumeration is based on on-device recognition on Android and
-      // may not describe network locales. Do not block an explicitly enabled
-      // network mode solely because that optional lookup failed.
+      // Android's locale enumeration can expose only installed on-device
+      // models. In explicit network mode the provider may still support the
+      // requested language, so retain that requested locale.
       return allowNetworkRecognition ? preferredLocaleId.trim() : null;
     }
   }
 
-  Future<bool> startListening({
-    required String localeId,
-    required bool allowNetworkRecognition,
-    required void Function(String text, bool isFinal) onResult,
+  Future<bool> initializeForOwner({
+    required int ownerId,
     void Function(String status)? onStatus,
   }) async {
-    final generation = ++_requestGeneration;
+    if (!await _claimOwner(ownerId)) return false;
+    final generation = ++_generation;
+    _activeOwnerId = ownerId;
+    _ownerStatus = onStatus;
+    try {
+      final ready = await _initialize();
+      if (!_owns(ownerId, generation)) return false;
+      if (!ready) {
+        _ownerStatus?.call(
+          'Speech recognition unavailable: check microphone permission and the Android speech service.',
+        );
+      }
+      return ready;
+    } catch (error) {
+      if (_owns(ownerId, generation)) {
+        _ownerStatus?.call(
+          'Speech error: service initialization failed: $error',
+        );
+      }
+      return false;
+    }
+  }
+
+  Future<bool> startListening({
+    required int ownerId,
+    required SpeechRecognitionCapabilityReader capabilityReader,
+    required String localeId,
+    required bool allowNetworkRecognition,
+    required SpeechRecognizerResultCallback onResult,
+    void Function(String status)? onStatus,
+  }) async {
+    if (!await _claimOwner(ownerId)) {
+      onStatus?.call(
+        'Speech recognition could not safely stop the previous session. Close the other reading screen and try again.',
+      );
+      return false;
+    }
+
+    final generation = ++_generation;
+    _activeOwnerId = ownerId;
+    _ownerStatus = onStatus;
     _activeAllowNetworkRecognition = allowNetworkRecognition;
-    _statusListener = onStatus;
+    _listenAttemptInFlight = false;
+    _hasListeningStatus = false;
+
+    void reportStatus(String status) {
+      if (_owns(ownerId, generation)) onStatus?.call(status);
+    }
+
     if (!SpeechLocaleResolver.isResolvedLocaleId(localeId)) {
-      _statusListener?.call(
+      reportStatus(
         'Speech recognition unavailable: automatic script language detection must finish before recognition starts.',
       );
       return false;
     }
 
-    SpeechRecognitionCapabilities? verifiedCapabilities;
-    if (_capabilityReader.isAndroid && !allowNetworkRecognition) {
-      final capabilities = await _capabilityReader.inspect(localeId: localeId);
-      if (generation != _requestGeneration) return false;
-      if (capabilities == null) {
-        _statusListener?.call(
-          'Speech recognition unavailable: offline capability could not be verified. The app will not silently use network recognition.',
+    SpeechRecognitionCapabilities? capabilities;
+    SpeechRecognitionCapabilities? verifiedOfflineCapabilities;
+    if (capabilityReader.isAndroid) {
+      try {
+        capabilities = await capabilityReader.inspect(
+          localeId: localeId,
+          checkOfflineLanguage: !allowNetworkRecognition,
+        );
+      } catch (error) {
+        if (!_owns(ownerId, generation)) return false;
+        reportStatus(
+          'Speech recognition unavailable: Android speech capability and memory status could not be checked. Update or enable the Android speech service, then try again. No fallback was started. Details: $error',
         );
         return false;
       }
-      final blockReason = capabilities.offlineBlockReason(localeId);
-      if (blockReason != null) {
-        _statusListener?.call('Speech recognition unavailable: $blockReason');
+      if (!_owns(ownerId, generation)) return false;
+      if (capabilities == null) {
+        reportStatus(
+          'Speech recognition unavailable: this phone did not return its speech-service and memory capability information. Recognition was not started; no network fallback was attempted.',
+        );
         return false;
       }
-      verifiedCapabilities = capabilities;
+
+      final resourceBlock = capabilities.resourceBlockReason;
+      if (resourceBlock != null) {
+        reportStatus('Speech recognition unavailable: ' + resourceBlock);
+        return false;
+      }
+
+      if (allowNetworkRecognition) {
+        if (!capabilities.defaultRecognizerAvailable) {
+          reportStatus(
+            'Speech recognition unavailable: Android does not report an installed default speech-recognition service. Install or enable one in Android Settings.',
+          );
+          return false;
+        }
+      } else {
+        final blockReason = capabilities.offlineBlockReason(localeId);
+        if (blockReason != null) {
+          reportStatus('Speech recognition unavailable: ' + blockReason);
+          return false;
+        }
+        verifiedOfflineCapabilities = capabilities;
+      }
     }
 
     bool ready;
     try {
-      ready = await initialize();
+      ready = await _initialize();
     } catch (error) {
-      if (generation == _requestGeneration) {
-        _statusListener?.call('Speech error: service initialization failed: $error');
+      if (_owns(ownerId, generation)) {
+        reportStatus('Speech error: service initialization failed: $error');
       }
       return false;
     }
-    if (generation != _requestGeneration) return false;
+    if (!_owns(ownerId, generation)) return false;
     if (!ready) {
-      _statusListener?.call(
+      reportStatus(
         'Speech recognition unavailable: check microphone permission and the device speech service.',
       );
       return false;
     }
 
     try {
-      final resolvedLocale = _capabilityReader.isAndroid &&
-              !allowNetworkRecognition
-          ? (verifiedCapabilities?.matchedOfflineLocale
+      final resolvedLocale = capabilityReader.isAndroid &&
+              !allowNetworkRecognition &&
+              verifiedOfflineCapabilities != null
+          ? (verifiedOfflineCapabilities.matchedOfflineLocale
                   ?.replaceAll('-', '_') ??
               localeId.trim())
           : await _resolveAvailableLocale(
               localeId,
               allowNetworkRecognition: allowNetworkRecognition,
             );
-      if (generation != _requestGeneration) return false;
+      if (!_owns(ownerId, generation)) return false;
       if (resolvedLocale == null) {
-        _statusListener?.call(
-          'Speech recognition unavailable: the detected language ($localeId) is not available in the installed speech service. Install that language pack or explicitly enable network recognition; the app will not switch to a different language.',
+        reportStatus(
+          'Speech recognition unavailable: the detected language (' +
+              localeId +
+              ') is not available in the installed speech service. Install that language pack or explicitly enable network recognition; the app will not switch to a different language.',
         );
         return false;
       }
 
       final started = await _serialize(() async {
-        if (generation != _requestGeneration) return false;
-        await _speech.listen(
-          listenOptions: SpeechListenOptions(
-            localeId: resolvedLocale,
-            // Local-only is the privacy-preserving default. When the user
-            // explicitly enables network recognition, the provider may use
-            // its network-backed recognizer if available.
-            onDevice: !allowNetworkRecognition,
-            partialResults: true,
-            listenMode: ListenMode.dictation,
-          ),
-          onResult: (result) {
-            if (generation == _requestGeneration) {
-              onResult(result.recognizedWords, result.finalResult);
+        if (!_owns(ownerId, generation)) return false;
+        if (_recognizer.isListening) {
+          await _recognizer.stop();
+        }
+        if (!_owns(ownerId, generation)) return false;
+        _listenAttemptInFlight = true;
+        _hasListeningStatus = false;
+        await _recognizer.listen(
+          localeId: resolvedLocale,
+          // Local-only remains the default. A false value is used only after
+          // the explicit network-recognition setting has been enabled.
+          onDevice: !allowNetworkRecognition,
+          onResult: (text, isFinal) {
+            if (_owns(ownerId, generation)) {
+              onResult(text, isFinal);
             }
           },
         );
         return true;
       });
-      if (!started || generation != _requestGeneration) return false;
-      final localStatus = verifiedCapabilities != null &&
-              verifiedCapabilities.apiLevel < 33
+
+      if (!started || !_owns(ownerId, generation)) return false;
+      final localStatus = verifiedOfflineCapabilities != null &&
+              verifiedOfflineCapabilities.apiLevel < 33
           ? 'Voice recognition started (on-device service available; language support will be confirmed by the provider)'
           : 'Voice recognition started (verified on-device mode)';
-      _statusListener?.call(
-        allowNetworkRecognition
-            ? 'Voice recognition started (network use allowed by setting)'
-            : localStatus,
+      final startedMessage = allowNetworkRecognition
+          ? 'Voice recognition started (network recognition is allowed; provider routing may vary)'
+          : localStatus;
+      final resourceWarning = capabilities?.resourceWarning;
+      reportStatus(
+        resourceWarning == null
+            ? startedMessage
+            : startedMessage + '. ' + resourceWarning,
       );
       return true;
     } catch (error) {
-      if (generation == _requestGeneration) {
-        _statusListener?.call(
+      if (_owns(ownerId, generation)) {
+        reportStatus(
           allowNetworkRecognition
               ? 'Speech recognition could not start: $error'
-              : 'On-device recognition could not start for $localeId. No network fallback was used; check the installed language pack.',
+              : 'On-device recognition could not start for ' +
+                  localeId +
+                  '. No network fallback was used; check the installed language pack and microphone access. Details: $error',
         );
       }
       return false;
     }
   }
 
-  Future<void> stopListening() async {
-    _requestGeneration++;
-    _statusListener = null;
+  Future<void> stopListening(int ownerId) async {
+    if (_activeOwnerId != ownerId) return;
+    _generation++;
+    _activeOwnerId = null;
+    _ownerStatus = null;
+    _listenAttemptInFlight = false;
+    _hasListeningStatus = false;
     await _serialize(() async {
-      if (_speech.isListening) {
-        await _speech.stop();
+      if (_recognizer.isListening) {
+        await _recognizer.stop();
       }
     });
+  }
+}
+
+class SpeechControllerService {
+  SpeechControllerService({
+    SpeechRecognitionCapabilityReader? capabilityReader,
+    SpeechRecognitionSessionCoordinator? coordinator,
+  })  : _capabilityReader =
+            capabilityReader ?? SpeechRecognitionCapabilityService(),
+        _coordinator = coordinator ?? _sharedCoordinator,
+        _ownerId = ++_nextOwnerId;
+
+  static int _nextOwnerId = 0;
+  static const int maxProviderFailureRetries = 3;
+  static final SpeechRecognitionSessionCoordinator _sharedCoordinator =
+      SpeechRecognitionSessionCoordinator(
+    SpeechToTextRecognizerAdapter(SpeechToText()),
+  );
+
+  final SpeechRecognitionCapabilityReader _capabilityReader;
+  final SpeechRecognitionSessionCoordinator _coordinator;
+  final int _ownerId;
+
+  static bool isSessionCompletedStatus(String status) =>
+      status.trim().toLowerCase() == 'done';
+
+  static bool isRecoverableSessionWarning(String status) {
+    final value = status.trim().toLowerCase();
+    return _containsErrorCode(value, 'error_no_match') ||
+        _containsErrorCode(value, 'error_speech_timeout');
+  }
+
+  static bool _containsErrorCode(String message, String code) {
+    // Underscores are code-name characters; this avoids classifying
+    // error_server_disconnected as a generic error_server by accident.
+    final pattern = RegExp(
+      '(^|[^a-z0-9_])' + RegExp.escape(code) + r'($|[^a-z0-9_])',
+    );
+    return pattern.hasMatch(message);
+  }
+
+  static bool isRecoverableError({
+    required String errorMessage,
+    required bool permanent,
+  }) {
+    // Do not treat every provider-marked non-permanent error as recoverable.
+    // Retry only known session endings and explicitly classified provider
+    // failures; permission/language/client errors remain fatal.
+    return isRecoverableSessionWarning(errorMessage) ||
+        isProviderFailure(errorMessage);
+  }
+
+  static bool isProviderFailure(String message) {
+    final value = message.toLowerCase();
+    return _containsErrorCode(value, 'error_server_disconnected') ||
+        _containsErrorCode(value, 'error_server') ||
+        value.contains('server error') ||
+        _containsErrorCode(value, 'error_network_timeout') ||
+        _containsErrorCode(value, 'error_network') ||
+        value.contains('network timeout') ||
+        _containsErrorCode(value, 'error_busy') ||
+        _containsErrorCode(value, 'error_recognizer_busy');
+  }
+
+  static bool shouldRetryProviderFailure(int consecutiveFailures) =>
+      consecutiveFailures > 0 &&
+      consecutiveFailures < maxProviderFailureRetries;
+
+  static String explainError(
+    String errorMessage, {
+    required bool allowNetworkRecognition,
+  }) {
+    final value = errorMessage.trim().toLowerCase();
+    if (_containsErrorCode(value, 'error_server_disconnected')) {
+      return 'The Android speech service disconnected. Check the selected speech service and connection, then retry.';
+    }
+    if (_containsErrorCode(value, 'error_server')) {
+      final guidance = allowNetworkRecognition
+          ? 'Check the internet connection and update the installed speech service.'
+          : 'Check that the offline language pack for the selected language is installed. Network recognition remains disabled.';
+      return 'The Android speech provider returned a server error. ' + guidance;
+    }
+    if (_containsErrorCode(value, 'error_network_timeout') ||
+        _containsErrorCode(value, 'error_network')) {
+      return allowNetworkRecognition
+          ? 'The speech provider could not complete the network request. Check connectivity and retry.'
+          : 'The speech provider reported a network error, but network recognition is disabled. Check the installed offline speech service; no online fallback was used.';
+    }
+    if (_containsErrorCode(value, 'error_busy') ||
+        _containsErrorCode(value, 'error_recognizer_busy')) {
+      return 'The Android speech service is busy. The app will retry a limited number of times.';
+    }
+    if (_containsErrorCode(value, 'error_language_not_supported') ||
+        _containsErrorCode(value, 'error_language_unavailable')) {
+      return 'The selected script language is not available in the active speech service. Install its offline language model or explicitly enable network recognition; the app will not switch to a different language.';
+    }
+    if (_containsErrorCode(value, 'error_permission') ||
+        _containsErrorCode(value, 'error_insufficient_permissions')) {
+      return 'Microphone permission is unavailable. Allow microphone access in Android Settings, then try again.';
+    }
+    if (_containsErrorCode(value, 'error_audio')) {
+      return 'Android could not capture microphone audio. Check microphone permission and close any other app using the microphone.';
+    }
+    if (_containsErrorCode(value, 'error_client')) {
+      return 'The Android speech client stopped unexpectedly. Close background apps, check the installed speech service and retry.';
+    }
+    if (_containsErrorCode(value, 'error_too_many_requests')) {
+      return 'The speech provider is temporarily limiting requests. Wait briefly, then tap Start to retry.';
+    }
+    if (_containsErrorCode(value, 'error_no_match') ||
+        _containsErrorCode(value, 'error_speech_timeout')) {
+      return errorMessage +
+          ' — no clear speech was received in this listening window.';
+    }
+    return errorMessage;
+  }
+
+  Future<bool> initialize() => _coordinator.initializeForOwner(
+        ownerId: _ownerId,
+      );
+
+  Future<bool> startListening({
+    required String localeId,
+    required bool allowNetworkRecognition,
+    required void Function(String text, bool isFinal) onResult,
+    void Function(String status)? onStatus,
+  }) =>
+      _coordinator.startListening(
+        ownerId: _ownerId,
+        capabilityReader: _capabilityReader,
+        localeId: localeId,
+        allowNetworkRecognition: allowNetworkRecognition,
+        onResult: onResult,
+        onStatus: onStatus,
+      );
+
+  Future<void> stopListening() => _coordinator.stopListening(_ownerId);
+}
+
+enum SpeechRecoveryAction { ignore, restart, pause }
+
+/// Same recovery policy is consumed by Camera and Voice Reading. A provider
+/// error followed by "done" is one failed window, not two retries.
+class SpeechSessionRecoveryTracker {
+  static const int maxConsecutiveEmptyWindows = 8;
+  static const int maxProviderFailureRetries =
+      SpeechControllerService.maxProviderFailureRetries;
+
+  int _emptyWindowCount = 0;
+  int _providerFailureCount = 0;
+  bool _finalResultSeen = false;
+  bool _windowEndHandled = false;
+
+  int get consecutiveEmptyWindows => _emptyWindowCount;
+  int get consecutiveProviderFailures => _providerFailureCount;
+
+  String get pauseMessage {
+    if (_providerFailureCount >= maxProviderFailureRetries) {
+      return 'Voice Matching paused after repeated speech-service failures. Check the Android speech service, internet setting and installed language pack, then tap Start to retry.';
+    }
+    return 'Voice Matching paused after ' +
+        maxConsecutiveEmptyWindows.toString() +
+        ' listening windows without a final speech result. Check microphone access, background noise and the selected language, then tap Start to resume.';
+  }
+
+  Duration get retryDelay {
+    if (_providerFailureCount > 0) {
+      return Duration(milliseconds: 500 * _providerFailureCount);
+    }
+    final delay = _emptyWindowCount <= 1 ? 250 : 250 + 250 * _emptyWindowCount;
+    return Duration(milliseconds: delay.clamp(250, 2000));
+  }
+
+  void beginWindow() {
+    _finalResultSeen = false;
+    _windowEndHandled = false;
+  }
+
+  void recordResult(String text, {required bool isFinal}) {
+    if (!isFinal || text.trim().isEmpty) return;
+    _finalResultSeen = true;
+    _emptyWindowCount = 0;
+    _providerFailureCount = 0;
+  }
+
+  SpeechRecoveryAction handleStatus(String status) {
+    final providerFailure =
+        SpeechControllerService.isProviderFailure(status);
+    final sessionEnded =
+        SpeechControllerService.isRecoverableSessionWarning(status) ||
+            SpeechControllerService.isSessionCompletedStatus(status);
+    if (!providerFailure && !sessionEnded) {
+      return SpeechRecoveryAction.ignore;
+    }
+    if (_windowEndHandled) return SpeechRecoveryAction.ignore;
+    _windowEndHandled = true;
+
+    if (providerFailure) {
+      _providerFailureCount++;
+      return _providerFailureCount >= maxProviderFailureRetries
+          ? SpeechRecoveryAction.pause
+          : SpeechRecoveryAction.restart;
+    }
+
+    if (!_finalResultSeen) _emptyWindowCount++;
+    return _emptyWindowCount >= maxConsecutiveEmptyWindows
+        ? SpeechRecoveryAction.pause
+        : SpeechRecoveryAction.restart;
+  }
+
+  void reset() {
+    _emptyWindowCount = 0;
+    _providerFailureCount = 0;
+    _finalResultSeen = false;
+    _windowEndHandled = false;
   }
 }
