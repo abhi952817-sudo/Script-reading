@@ -239,3 +239,18 @@ Last updated: 2026-12-04
 - Code commits: initial UI `98518da7d2b20ae50becd3ce38991b229cbbe36c`; recording timer alignment `7fe9dcc9b2f44b59658f39527e0328979b2b4914`.
 - Latest source was fetched back from GitHub and verified to contain the toggle, clipboard paste, Load on Screen action and recording timer. Exact-head CI run `47494250244` was in progress when this checkpoint was prepared; its result is not yet confirmed.
 - Still pending: exact-head Flutter analysis, unit/widget tests, ARM64 release APK, merged-manifest audit, artifact upload and physical POCO M6 5G / Android 15 / HyperOS 2 UI interaction test. Do not mark UI complete until CI and device verification are reviewed.
+
+## 2026-12-06 — source correctness audit and latest CI verification
+
+- Audited the active development branch `feature/unified-reading-recording-modes` at exact HEAD `c2c3b621984c727275bd9aa23c8c8e0eadf17a2a`; `main` HEAD was `773cd175b8aa70dd055c72556808c5de3c894eb7`. No changes were made to `main`.
+- Latest exact-HEAD Android APK CI run [47602228253](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47602228253) completed **SUCCESS** on 2026-12-06. The workflow build job passed. Earlier failed runs `47601811669` and `47601658514` failed at the unit-test step; they are older commits and were superseded by later fixes. Cancelled runs are not current code failures.
+- The latest branch already contains fixes for issues found during the 2026-12-06 script/reading work:
+  - Mode-aware newline normalization escape handling corrected.
+  - Hard-wrapped line reflow is limited to Fixed Highlight + speed-based progression + Normal Video; explicit line boundaries remain intact for Voice Matching and Strict Matched Clips.
+  - Restored reading cursor is clamped after script reformat so it cannot point past the new token list.
+  - Strict matching is protected from Fixed-mode reflow so expected spoken line boundaries are preserved.
+  - Regression tests and settings-widget selectors were updated to match the Fixed Highlight label and behavior.
+- Targeted source review covered the script loader, reader session controller, strict line matcher, speech timing profile service, reading timing loops, reader settings, settings sheet, and camera recording orientation-lock paths. No additional reproducible source defect was confirmed in this pass; therefore no speculative code patch was made.
+- Exact CI success does **not** prove real camera, microphone, speech-provider, orientation, low-storage, thermal, or UI behavior on a physical handset. Physical verification on the target POCO M6 5G / Android 15 / HyperOS 2 remains open.
+- Existing verification items remain open: landscape/portrait recording and MP4 metadata after rotation/lens switch; front/rear camera lifecycle; voice matching with long Hindi/English scripts; Simple Reading voice-recording lifecycle; playback/share/delete; UMP consent and ad placement/network behavior; dual-camera/Strict Live A/V synchronization.
+- No PR was merged, no branch was deleted, and no force-push was performed.
