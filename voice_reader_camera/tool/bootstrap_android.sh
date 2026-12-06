@@ -932,4 +932,12 @@ if "SpeechRecognitionCapabilityHandler.register(" not in content:
         raise SystemExit("Speech capability bootstrap found a truncated configureFlutterEngine line.")
     content = content[:line_end + 1] + registration + content[line_end + 1:]
     main_activity.write_text(content)
+
+# A rerun must leave exactly one registered capability channel.
+registration_count = content.count("SpeechRecognitionCapabilityHandler.register(")
+if registration_count != 1:
+    raise SystemExit(
+        "Speech capability bootstrap expected exactly one MainActivity registration; "
+        f"found {registration_count}."
+    )
 PY
