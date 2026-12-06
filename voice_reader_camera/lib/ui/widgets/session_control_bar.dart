@@ -9,6 +9,8 @@ class SessionControlBar extends StatelessWidget {
   final VoidCallback onOpenSettings;
   final VoidCallback onOpenRecordings;
   final VoidCallback? onOpenQuickControls;
+  final bool isTimingScrollRunning;
+  final VoidCallback? onToggleTimingScroll;
   final bool canPause;
   final bool isPaused;
   final VoidCallback? onTogglePause;
@@ -23,6 +25,8 @@ class SessionControlBar extends StatelessWidget {
     required this.onOpenSettings,
     required this.onOpenRecordings,
     this.onOpenQuickControls,
+    this.isTimingScrollRunning = false,
+    this.onToggleTimingScroll,
     this.canPause = false,
     this.isPaused = false,
     this.onTogglePause,
@@ -45,6 +49,15 @@ class SessionControlBar extends StatelessWidget {
             label: 'फ़ाइल जोड़ें',
             onPressed: onPickFile,
           ),
+          if (onToggleTimingScroll != null)
+            _ControlAction(
+              icon: isTimingScrollRunning
+                  ? Icons.pause_circle_filled
+                  : Icons.play_circle_fill,
+              label: isTimingScrollRunning ? 'टाइमिंग रोकें' : 'टाइमिंग शुरू',
+              onPressed: onToggleTimingScroll!,
+              highlighted: isTimingScrollRunning,
+            ),
           _ControlAction(
             icon: isListening ? Icons.mic_off : Icons.mic,
             label: isListening ? 'आवाज़ बंद' : 'आवाज़ से चलाएँ',
