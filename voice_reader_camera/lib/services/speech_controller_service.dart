@@ -109,6 +109,8 @@ class SpeechRecognitionSessionCoordinator {
   bool _activeAllowNetworkRecognition = false;
   bool _activeLowRamDevice = false;
   bool _listenAttemptInFlight = false;
+  SpeechRecognitionCapabilityReader? _activeCapabilityReader;
+  String? _activeLocaleId;
   bool _hasListeningStatus = false;
   Future<void> _operationQueue = Future<void>.value();
 
@@ -141,6 +143,8 @@ class SpeechRecognitionSessionCoordinator {
     _ownerStatus = null;
     _listenAttemptInFlight = false;
     _hasListeningStatus = false;
+    _activeCapabilityReader = null;
+    _activeLocaleId = null;
 
     if (previousOwner != ownerId) {
       previousStatus?.call(
@@ -178,10 +182,50 @@ class SpeechRecognitionSessionCoordinator {
   }
 
   void _handlePlatformError(String errorMessage, bool permanent) {
-    // The plugin's initialize-level callback has no session ID. It is routed
-    // only while a current owner has an in-flight listen request. Transcript
-    // callbacks themselves are always generation-tagged below.
-    if (_activeOwnerId == null || !_listenAttemptInFlight) return;
+    // This plugin callback has no session ID. Route it to the current owner,
+    // then refresh Android's memory snapshot for resource/client errors.
+    final ownerId = _activeOwnerId;
+    if (ownerId == null || !_listenAttemptInFlight) return;
+    unawaited(_reportPlatformError(
+      ownerId: ownerId,
+      generation: _generation,
+      errorMessage: errorMessage,
+      permanent: permanent,
+    ));
+  }
+
+  Future<void> _reportPlatformError({
+    required int ownerId,
+    required int generation,
+    required String errorMessage,
+    required bool permanent,
+  }) async {
+    var lowRamDevice = _activeLowRamDevice;
+    var currentLowMemory = false;
+    final capabilityReader = _activeCapabilityReader;
+    final localeId = _activeLocaleId;
+
+    if (SpeechControllerService.isMemoryRelatedError(errorMessage) &&
+        capabilityReader?.isAndroid == true &&
+        localeId != null) {
+      try {
+        final currentCapabilities = await capabilityReader!.inspect(
+          localeId: localeId,
+          checkOfflineLanguage: false,
+        );
+        if (!_owns(ownerId, generation)) return;
+        if (currentCapabilities != null) {
+          lowRamDevice = currentCapabilities.lowRamDevice;
+          currentLowMemory =
+              currentCapabilities.resourceBlockReason != null;
+          _activeLowRamDevice = lowRamDevice;
+        }
+      } catch (_) {
+        if (!_owns(ownerId, generation)) return;
+        // Retain the preflight classification if the live memory query fails.
+      }
+    }
+    if (!_owns(ownerId, generation)) return;
 
     final recoverable = SpeechControllerService.isRecoverableError(
       errorMessage: errorMessage,
@@ -190,7 +234,8 @@ class SpeechRecognitionSessionCoordinator {
     final details = SpeechControllerService.explainError(
       errorMessage,
       allowNetworkRecognition: _activeAllowNetworkRecognition,
-      lowRamDevice: _activeLowRamDevice,
+      lowRamDevice: lowRamDevice,
+      currentLowMemory: currentLowMemory,
     );
     _ownerStatus?.call(
       (recoverable ? 'Speech warning: ' : 'Speech error: ') + details,
@@ -282,6 +327,8 @@ class SpeechRecognitionSessionCoordinator {
     _ownerStatus = onStatus;
     _activeAllowNetworkRecognition = allowNetworkRecognition;
     _activeLowRamDevice = false;
+    _activeCapabilityReader = capabilityReader;
+    _activeLocaleId = localeId;
     _listenAttemptInFlight = false;
     _hasListeningStatus = false;
 
@@ -438,6 +485,8 @@ class SpeechRecognitionSessionCoordinator {
     _activeOwnerId = null;
     _ownerStatus = null;
     _activeLowRamDevice = false;
+    _activeCapabilityReader = null;
+    _activeLocaleId = null;
     _listenAttemptInFlight = false;
     _hasListeningStatus = false;
     await _serialize(() async {
@@ -486,6 +535,14 @@ class SpeechControllerService {
     return pattern.hasMatch(message);
   }
 
+  static bool isMemoryRelatedError(String message) {
+    final value = message.toLowerCase();
+    return _containsErrorCode(value, 'error_client') ||
+        _containsErrorCode(value, 'error_low_memory') ||
+        _containsErrorCode(value, 'error_out_of_memory') ||
+        _containsErrorCode(value, 'error_resource_exhausted');
+  }
+
   static bool isRecoverableError({
     required String errorMessage,
     required bool permanent,
@@ -517,6 +574,7 @@ class SpeechControllerService {
     String errorMessage, {
     required bool allowNetworkRecognition,
     bool lowRamDevice = false,
+    bool currentLowMemory = false,
   }) {
     final value = errorMessage.trim().toLowerCase();
     if (_containsErrorCode(value, 'error_server_disconnected')) {
@@ -555,6 +613,9 @@ class SpeechControllerService {
       return 'The Android speech provider reported insufficient memory. Close other apps and try again. If the error repeats, Voice Matching may not run reliably on this phone; Simple Reading does not require speech recognition.';
     }
     if (_containsErrorCode(value, 'error_client')) {
+      if (currentLowMemory) {
+        return 'Android reports critically low available memory while the speech service is running. Voice Matching was stopped safely. Close other apps and try again. If this repeats, Voice Matching may not run reliably on this device; Simple Reading does not require speech recognition.';
+      }
       if (lowRamDevice) {
         return 'The Android speech service stopped unexpectedly on a phone classified as low-RAM. Available memory may be insufficient for Voice Matching. Close other apps and try again. If this repeats, Voice Matching may not run reliably on this device; Simple Reading does not require speech recognition.';
       }

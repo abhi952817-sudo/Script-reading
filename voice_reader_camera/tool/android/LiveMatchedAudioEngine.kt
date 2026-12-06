@@ -677,6 +677,18 @@ class LiveMatchedAudioEngine(
                 MediaCodec.BUFFER_FLAG_END_OF_STREAM,
             )
             drainEncoder(session, true)
+        } catch (failure: OutOfMemoryError) {
+            session.captureFailed.set(true)
+            session.recognitionFailed.set(true)
+            session.captureError =
+                "Android ran out of memory during Strict Live audio capture. The capture was stopped and incomplete audio will not be treated as verified. Close other apps and retry."
+            session.recognitionError = session.captureError
+            session.running.set(false)
+            session.speechQueue.clear()
+            session.speechQueue.offer(session.speechEnd)
+            try { session.recognizer.cancel() } catch (_: Exception) {}
+            try { session.writePipe.close() } catch (_: Exception) {}
+            emit(mapOf("type" to "captureError", "message" to session.captureError))
         } catch (failure: Exception) {
             session.captureFailed.set(true)
             session.captureError = failure.message ?: "Live microphone capture failed."

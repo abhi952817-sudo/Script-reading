@@ -78,7 +78,7 @@ class FakeSpeechCapabilityReader implements SpeechRecognitionCapabilityReader {
 
   @override
   final bool isAndroid;
-  final SpeechRecognitionCapabilities? capabilities;
+  SpeechRecognitionCapabilities? capabilities;
   bool? lastCheckOfflineLanguage;
   int calls = 0;
 
@@ -370,6 +370,70 @@ void main() {
       expect(message, contains('stopped unexpectedly'));
       expect(message, isNot(contains('classified as low-RAM')));
       expect(message, isNot(contains('Simple Reading')));
+    });
+
+    test('re-checks Android memory when the speech service reports a client failure', () async {
+      final adapter = FakeSpeechRecognizerAdapter();
+      final reader = FakeSpeechCapabilityReader(
+        isAndroid: true,
+        capabilities: fakeCapabilities(lowRamDevice: false),
+      );
+      final statuses = <String>[];
+      final service = SpeechControllerService(
+        coordinator: SpeechRecognitionSessionCoordinator(adapter),
+        capabilityReader: reader,
+      );
+
+      expect(
+        await service.startListening(
+          localeId: 'hi_IN',
+          allowNetworkRecognition: false,
+          onResult: (text, isFinal) {},
+          onStatus: statuses.add,
+        ),
+        isTrue,
+      );
+      expect(reader.calls, 1);
+
+      // Memory pressure may start after Voice Matching has already begun.
+      reader.capabilities = fakeCapabilities(isLowMemory: true);
+      adapter.emitError('error_client', true);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(reader.calls, 2);
+      expect(reader.lastCheckOfflineLanguage, isFalse);
+      expect(statuses.join(' '), contains('critically low available memory'));
+      expect(statuses.join(' '), contains('Simple Reading'));
+      await service.stopListening();
+    });
+
+    test('does not re-check capability or route network for ordinary provider errors', () async {
+      final adapter = FakeSpeechRecognizerAdapter();
+      final reader = FakeSpeechCapabilityReader(
+        isAndroid: true,
+        capabilities: fakeCapabilities(),
+      );
+      final statuses = <String>[];
+      final service = SpeechControllerService(
+        coordinator: SpeechRecognitionSessionCoordinator(adapter),
+        capabilityReader: reader,
+      );
+
+      expect(
+        await service.startListening(
+          localeId: 'hi_IN',
+          allowNetworkRecognition: false,
+          onResult: (text, isFinal) {},
+          onStatus: statuses.add,
+        ),
+        isTrue,
+      );
+      adapter.emitError('error_server', true);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(reader.calls, 1);
+      expect(statuses.join(' '), contains('offline language pack'));
+      await service.stopListening();
     });
 
     test('explains explicit memory/resource exhaustion without retrying it', () {
