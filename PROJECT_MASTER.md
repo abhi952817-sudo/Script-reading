@@ -721,3 +721,51 @@ The latest changes since that CI source checkpoint are documentation-only accept
 - **No runtime source, test, manifest, UI or workflow code was changed by this audit task.** Only this project decision record and PR description were updated.
 - **Latest head before this note:** `efbd27f59796831100229ddba29d20c69c84d23c`. The documentation update creates a new integration head; verify the new exact-head CI before claiming it green.
 - **Pending:** inspect remaining camera/recording/storage/native bridge diffs; verify exact-head CI; execute POCO physical acceptance matrix; keep PR #17 draft and unmerged until all gates and coordinator approval.
+
+
+## 2026-12-06 — Feature-branch consolidation and PR inventory
+
+- **AI-ROLE:** Implementation Developer + Tester
+- **Task ID:** `BRANCH-CONSOLIDATION-PR-MAP-2026-12-06-01`
+- **Integration branch:** `integration/merge-readiness-fixes`
+- **Integration HEAD at inventory:** `a43f0ac3d2a05f85bb7a87ffb8fd58480f97cc8a`
+- **Protected main:** `773cd175b8aa70dd055c72556808c5de3c894eb7` (unchanged).
+
+### PR tracking — all feature PRs target the same Integration branch
+
+| PR | Source branch | State | Integration disposition |
+|---|---|---|---|
+| #3 | `feat/complete-app-icons-launcher` | OPEN / DRAFT | Launcher artwork/app label are already represented. Candidate SettingsFilterSheet/workflow snapshots are stale; do not wholesale merge. |
+| #6 | `feat/professional-tabler-icons` | OPEN / DRAFT | 28 unique commits / 9 paths. Candidate icon-family/UI replacement is a visual/product change; held for explicit UI authorization and separate accessibility review. |
+| #7 | `fix/logo-particle-animation-performance` | OPEN / DRAFT | 36-particle/shared Path+Paint/no-blur optimization is already integrated. Candidate adds no new proven performance improvement. Physical POCO profiling pending. |
+| #12 | `feature/poco-camera-settings` | OPEN / DRAFT | 18 unique commits / 5 paths. Old camera screen rejected; ScriptLoaderToggle is a partial UI reference and must not replace current guarded inline loader. |
+| #13 | `feature/universal-speech-recognition-compat` | OPEN / DRAFT | 16 unique commits / 10 paths. Current adapter/coordinator, capability/memory policy and Android bridge supersede candidate source. No re-import. |
+| #14 | `fix/fixed-highlight-scroll-ux` | OPEN / DRAFT | 14 unique commits / 10 paths. Current 1/2/3-line and timing contracts take precedence. Candidate Ticker idea remains deferred; no screen/UI behavior changes without authorization. |
+| #15 | `fix/flutter-analyzer-camera-speech` | OPEN / DRAFT | 96 unique commits / 23 paths, but a stale snapshot. No wholesale merge or source replacement. Individual fixes require exact defect proof and tests. |
+| #16 | `fix/poco-hyperos2-speech-controls` | OPEN / DRAFT | 3 unique commits / 2 paths. Old settings/bootstrap conflict with current capability/consent/launcher/media wiring; no wholesale merge. |
+
+PRs #3, #6, #7 and #12–#16 are the 8 unique-work feature branches. All target `integration/merge-readiness-fixes`; none targets `main`. PR #17 is a separate DRAFT audit from Integration to protected `main`, not a feature-branch merge PR; its UI-scope blocker remains unresolved and it must not be merged as-is.
+
+### Branches already represented in Integration
+
+The following nine historical branches compare with **0 unique commits ahead / 0 changed paths** against Integration at this inventory. They remain available as history; do not create empty PRs or merge them again:
+
+- `docs/audit-report-2026-11-30`
+- `docs/icon-audit`
+- `feat/universal-reading-modes`
+- `feature/matched-audio-video-recording`
+- `feature/unified-reading-recording-modes`
+- `fix/flutter-ci-analysis`
+- `fix/phase-1-voice-speech`
+- `fix/phase-2-script-rendering`
+- `test-base/particle-5b4eab9`
+
+### Consolidation policy / blockers
+
+- Integration is the single accepted-work branch. Historical source branches are retained; do not delete them.
+- “All branches accounted for” does not mean merging stale snapshots. For each unique branch, keep a PR review record and either port a compatible isolated change with tests or explicitly reject/supersede its diff.
+- The current integration-to-main draft PR #17 compares 749 commits / 116 files against main and includes unapproved UI screen/widget changes. This is a **merge blocker** until the coordinator authorizes the UI scope or the diff is isolated/restored. Do not merge #17.
+- The no-UI-change audit boundary remains active. Do not port Tabler glyph/UI replacements, ScriptLoaderToggle/UI refactors, Simple Reading Ticker behavior, settings layout or other visual/interaction changes without explicit approval.
+- Exact-source CI last fully green at `99615e0a1a2ff134de93be48deb78c7786a665b8`, run `47656521056`: Analyze, complete unit tests, ARM64 release APK build, merged APK permission audit and artifact upload all passed. Integration commits after that source checkpoint are documentation-only; latest exact-head run on `a43f0ac3d2a05f85bb7a87ffb8fd58480f97cc8a` was pending when this inventory was written. Recheck before claiming latest-head CI green.
+- POCO M6 5G physical acceptance matrix remains NOT RUN; CI cannot establish actual Android API/provider/offline-locale/memory/route behavior.
+- No PR merge, source-branch deletion, or merge to `main` was performed in this task. Main remains `773cd175b8aa70dd055c72556808c5de3c894eb7`.
