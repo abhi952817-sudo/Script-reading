@@ -25,7 +25,8 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
   final SpeechControllerService _speech = SpeechControllerService();
   final TextEditingController _editor = TextEditingController();
   bool _restarting = false;
-  int _providerFailureStreak = 0;
+  final SpeechSessionRecoveryTracker _speechRecovery =
+      SpeechSessionRecoveryTracker();
   Timer? _scriptEditDebounce;
 
   @override
@@ -125,40 +126,29 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
       );
       return;
     }
+
+    _speechRecovery.beginWindow();
     final started = await _speech.startListening(
       localeId: localeId,
       allowNetworkRecognition: _session.settings.allowNetworkRecognition,
       onResult: (text, isFinal) {
-        if (text.trim().isNotEmpty) _providerFailureStreak = 0;
+        _speechRecovery.recordResult(text, isFinal: isFinal);
         _session.onSpeechTranscript(text, isFinal: isFinal);
       },
       onStatus: (status) {
-        if (SpeechControllerService.isRecoverableSessionWarning(status) &&
-            mounted &&
-            _session.isListening) {
-          unawaited(_restart());
+        final decision = _speechRecovery.handleStatus(status);
+        if (decision == SpeechRecoveryAction.restart) {
+          if (mounted && _session.isListening) unawaited(_restart());
+          return;
         }
-        if (SpeechControllerService.isProviderFailure(status)) {
-          _providerFailureStreak++;
-          if (_providerFailureStreak >=
-              SpeechControllerService.maxProviderFailureRetries) {
-            _session.setListeningState(
-              false,
-              status: status +
-                  '. Voice matching paused after repeated provider failures. Check the Android speech service/language pack or change the recognition mode.',
-            );
-            unawaited(_speech.stopListening());
-            return;
-          }
+        if (decision == SpeechRecoveryAction.pause) {
           if (mounted && _session.isListening) {
-            unawaited(_restart());
+            _session.setListeningState(false, status: _speechRecovery.pauseMessage);
+            unawaited(_speech.stopListening());
           }
+          return;
         }
-        if (SpeechControllerService.isSessionCompletedStatus(status) &&
-            mounted &&
-            _session.isListening) {
-          unawaited(_restart());
-        }
+
         if (mounted && status.startsWith('Speech warning:')) {
           _session.setStatusMessage(status);
         }
@@ -186,14 +176,8 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
     if (_restarting || !mounted || !_session.isListening) return;
     _restarting = true;
     try {
-      final delayMs = _providerFailureStreak == 0
-          ? 250
-          : 500 * _providerFailureStreak;
-      await Future<void>.delayed(Duration(milliseconds: delayMs));
-      if (mounted &&
-          _session.isListening &&
-          _providerFailureStreak <
-              SpeechControllerService.maxProviderFailureRetries) {
+      await Future<void>.delayed(_speechRecovery.retryDelay);
+      if (mounted && _session.isListening) {
         // End the previous native recognition window before reopening it,
         // including a normal 'done' or recoverable no-match timeout.
         await _speech.stopListening();
@@ -264,7 +248,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
       );
       if (!mounted) return;
     }
-    _providerFailureStreak = 0;
+    _speechRecovery.reset();
     _session.setListeningState(true, status: 'Starting voice matching…');
     await _listen();
   }
@@ -284,7 +268,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
     }
     await _session.updateSettings(updated);
     if (restartSpeech && mounted) {
-      _providerFailureStreak = 0;
+      _speechRecovery.reset();
       _session.setListeningState(true, status: 'Restarting voice recognition…');
       await _listen();
     }

@@ -80,7 +80,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   Offset? _focusIndicator;
   Timer? _focusIndicatorTimer;
   bool _speechRestarting = false;
-  int _speechProviderFailureStreak = 0;
+  final SpeechSessionRecoveryTracker _speechRecovery =
+      SpeechSessionRecoveryTracker();
   bool _isFinalizingRecording = false;
   bool _isStartingRecording = false;
   Future<void> _cameraLifecycleQueue = Future<void>.value();
@@ -404,46 +405,36 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       );
       return false;
     }
+
+    _speechRecovery.beginWindow();
     return _speechService.startListening(
       localeId: localeId,
       allowNetworkRecognition:
           _sessionController.settings.allowNetworkRecognition,
       onResult: (text, isFinal) {
-        if (text.trim().isNotEmpty) _speechProviderFailureStreak = 0;
+        _speechRecovery.recordResult(text, isFinal: isFinal);
         _sessionController.onSpeechTranscript(text, isFinal: isFinal);
       },
       onStatus: (status) {
-        final providerFailure =
-            SpeechControllerService.isProviderFailure(status);
-        if (providerFailure) {
-          _speechProviderFailureStreak++;
-          if (_speechProviderFailureStreak >=
-              SpeechControllerService.maxProviderFailureRetries) {
-            _sessionController.setListeningState(
-              false,
-              status: status +
-                  '. Voice matching paused after repeated provider failures. Check the Android speech service/language pack or change the recognition mode.',
-            );
-            unawaited(_speechService.stopListening());
-            return;
-          }
+        final decision = _speechRecovery.handleStatus(status);
+        if (decision == SpeechRecoveryAction.restart) {
           if (mounted && _sessionController.isListening) {
             unawaited(_restartSpeechListening());
           }
-        } else if (SpeechControllerService.isRecoverableSessionWarning(status) &&
-            mounted &&
-            _sessionController.isListening) {
-          // no-match/timeouts can end Android's current listening window
-          // without a 'done' callback. Recover without counting them as
-          // provider/server failures.
-          unawaited(_restartSpeechListening());
+          return;
+        }
+        if (decision == SpeechRecoveryAction.pause) {
+          if (mounted && _sessionController.isListening) {
+            _sessionController.setListeningState(
+              false,
+              status: _speechRecovery.pauseMessage,
+            );
+            unawaited(_speechService.stopListening());
+          }
+          return;
         }
 
-        if (SpeechControllerService.isSessionCompletedStatus(status) &&
-            mounted &&
-            _sessionController.isListening) {
-          unawaited(_restartSpeechListening());
-        } else if (mounted && status.startsWith('Speech warning:')) {
+        if (mounted && status.startsWith('Speech warning:')) {
           _sessionController.setStatusMessage(status);
         } else if (mounted &&
             (status.startsWith('Speech error:') ||
@@ -460,14 +451,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     if (_speechRestarting || !mounted || !_sessionController.isListening) return;
     _speechRestarting = true;
     try {
-      final delayMs = _speechProviderFailureStreak == 0
-          ? 250
-          : 500 * _speechProviderFailureStreak;
-      await Future<void>.delayed(Duration(milliseconds: delayMs));
-      if (!mounted ||
-          !_sessionController.isListening ||
-          _speechProviderFailureStreak >=
-              SpeechControllerService.maxProviderFailureRetries) {
+      await Future<void>.delayed(_speechRecovery.retryDelay);
+      if (!mounted || !_sessionController.isListening) {
         return;
       }
       // Always close the previous native session before opening another.
@@ -655,7 +640,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       );
       if (!mounted) return;
     }
-    _speechProviderFailureStreak = 0;
+    _speechRecovery.reset();
     _sessionController.setListeningState(
       true,
       status: _sessionController.settings.allowNetworkRecognition
@@ -2104,7 +2089,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     await _sessionController.updateSettings(updated);
 
     if (restartSpeech && mounted) {
-      _speechProviderFailureStreak = 0;
+      _speechRecovery.reset();
       _sessionController.setListeningState(
         true,
         status: 'Restarting voice recognition…',

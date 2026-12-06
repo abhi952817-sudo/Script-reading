@@ -610,7 +610,7 @@ class SpeechSessionRecoveryTracker {
       return Duration(milliseconds: 500 * _providerFailureCount);
     }
     final delay = _emptyWindowCount <= 1 ? 250 : 250 + 250 * _emptyWindowCount;
-    return Duration(milliseconds: delay.clamp(250, 2000));
+    return Duration(milliseconds: delay.clamp(250, 2000).toInt());
   }
 
   void beginWindow() {
