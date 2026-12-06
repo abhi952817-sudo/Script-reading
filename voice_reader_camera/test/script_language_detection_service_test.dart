@@ -100,6 +100,69 @@ void main() {
       await service.dispose();
     });
 
+    test('does not identify a language from punctuation-only or URL-only text', () async {
+      final client = FakeLanguageIdentificationClient('en');
+      final service = ScriptLanguageDetectionService(
+        clientFactory: () => client,
+      );
+
+      expect(
+        ScriptLanguageDetectionService.createIdentificationSample(
+          r'!@#$%^&*()_+-=[]{};:",.<>?/\\|~',
+        ),
+        isNull,
+      );
+      expect(
+        ScriptLanguageDetectionService.createIdentificationSample(
+          'https://example.com/voice/reader?language=Hindi '
+          'www.example.org/speech/model example.net/articles/guide',
+        ),
+        isNull,
+      );
+      expect(
+        await service.detectLocaleId(
+          'https://example.com/voice/reader?language=Hindi '
+          'www.example.org/speech/model example.net/articles/guide',
+        ),
+        isNull,
+      );
+      expect(client.calls, 0);
+      await service.dispose();
+    });
+
+    test('keeps natural-language text but excludes embedded URLs from the sample', () async {
+      const script =
+          'Please read the instructions at https://example.com/voice-reader '
+          'before starting your presentation and speak at a natural pace.';
+      final client = FakeLanguageIdentificationClient('en');
+      final service = ScriptLanguageDetectionService(
+        clientFactory: () => client,
+      );
+
+      expect(await service.detectLocaleId(script), 'en_IN');
+      expect(client.calls, 1);
+      expect(client.lastText, contains('Please read the instructions'));
+      expect(client.lastText, contains('speak at a natural pace'));
+      expect(client.lastText, isNot(contains('https://')));
+      expect(client.lastText, isNot(contains('example.com')));
+      await service.dispose();
+    });
+
+    test('keeps quoted foreign phrases inside one script-level decision and fails closed on ambiguity', () async {
+      const script =
+          'This English script briefly quotes "bonjour tout le monde" as an '
+          'example, then continues with the explanation in English.';
+      final client = FakeLanguageIdentificationClient('und');
+      final service = ScriptLanguageDetectionService(
+        clientFactory: () => client,
+      );
+
+      expect(await service.detectLocaleId(script), isNull);
+      expect(client.calls, 1);
+      expect(client.lastText, script);
+      await service.dispose();
+    });
+
     test('samples long text from the beginning, middle and end within bounds', () {
       final text = List<String>.filled(5000, 'a').join();
       final sample =
