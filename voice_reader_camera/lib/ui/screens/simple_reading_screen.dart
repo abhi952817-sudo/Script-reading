@@ -83,6 +83,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       allowedExtensions: ScriptLoaderService.supportedTextExtensions,
     );
     if (!mounted || result == null || result.files.isEmpty) return;
+    _pause();
+    _remainingWordDuration = null;
     final path = result.files.first.path;
     if (path == null) {
       _session.setStatusMessage('Could not access the selected text file');
@@ -92,7 +94,6 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     if (!mounted) return;
     _editor.text = _session.lastScriptText;
     setState(() => _hasStartedCurrentScript = false);
-    _pause();
     if (_session.settings.autoScrollEnabled) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _start());
     }
@@ -373,7 +374,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     if (restart) {
       _pause();
       if (previous.autoScrollSpeed != nextSettings.autoScrollSpeed ||
-          previous.timingProfileId != nextSettings.timingProfileId) {
+          previous.timingProfileId != nextSettings.timingProfileId ||
+          previous.focusLineMode != nextSettings.focusLineMode) {
         _remainingWordDuration = null;
       }
     }
@@ -404,6 +406,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _wordStopwatch?.stop();
     _voiceTicker?.cancel();
     unawaited(_disposeVoiceRecorder());
     _session.dispose();
