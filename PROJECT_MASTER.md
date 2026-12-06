@@ -1,6 +1,6 @@
 # PROJECT MASTER — Script Reading
 
-Last updated: 2026-12-04
+Last updated: 2026-12-06
 
 ## Repository guardrails
 - Repository: `abhi952817-sudo/Script-reading`.
@@ -297,3 +297,16 @@ Last updated: 2026-12-04
 - Physical-device verification remains pending: microphone permission denial/recovery, background interruption during voice capture, draft preservation, Simple Reading auto-scroll, Quick Focus settings, and saved recording retry behavior.
 - No merge to `main` is recorded.
 - Next: wait for the exact-code CI result, inspect any failing job logs and fix only confirmed issues; then perform physical-device checks on the target handset before marking UX verification complete.
+
+
+## 2026-12-06 — prioritized UI/UX blueprint
+
+- Added the single UI source-of-truth document: `UI_UX_BLUEPRINT.md` (commit `ae92ce69a93bc4cd46a976ff5f92b153f1f7da3a`) on `feature/unified-reading-recording-modes`.
+- The blueprint is based on inspection of the active branch screens, existing widgets, `ReaderSettings`, and `voice_reader_camera/docs/CAMERA_FEATURES.md`. It defines P0 direct actions, P1 Quick Controls, P2 rarely used Advanced Settings, P3 contextual recovery/information, screen-by-screen layout, card/typography rules, shared arrow collapse behavior, proposed UI project tree, and cross-branch comparison/merge rules.
+- Key UI decisions: keep navigation cards visible; use the same collapsible Script Loader in Camera, Simple Reading and Voice Reading; in its closed state only the chevron remains and its content takes no layout space. Put Paste / Open text file / Load on Screen first, with Save / Format / Clear / Share as secondary actions.
+- Camera priority: direct Record / Stop / Pause, timer, lens switch, rear torch and visible zoom value; Quick Controls for hardware-bounded zoom scrub, exposure, filter strip, output aspect ratio and Fit/Fill; technical resolution/FPS/stabilization/duration/PiP settings stay in Advanced Settings.
+- Reduce duplicate actions: move Share Script into Script Loader, file import out of the bottom Session Control Bar, and keep one Settings entry point. Show Voice Matching and Focus Line controls only in the relevant mode.
+- Source audit found no `ImageCapture` or `takePicture` implementation in the active branch; do not add a non-functional Photo/Video toggle. Zoom must use the active device/lens capability range; do not hard-code 20x.
+- Flagged a documentation/UI discrepancy for Dual Camera: `CAMERA_FEATURES.md` describes the native composition pipeline, while Settings copy still says it is under development. Reconcile implementation and physical-device evidence before labelling it fully ready.
+- This commit is **documentation/specification only**; no runtime UI code was changed, no CI result is inferred from this docs commit, and no branch was merged or modified outside the active feature branch.
+- Next: use `UI_UX_BLUEPRINT.md` as the baseline for branch-by-branch UI comparison; adopt one component/feature group at a time, then test and verify on device. Wait for user direction before applying the visual redesign itself.
