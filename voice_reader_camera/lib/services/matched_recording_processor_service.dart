@@ -9,8 +9,6 @@ import 'live_matched_recording_service.dart';
 import 'live_camera2_recording_service.dart';
 import 'recording_file_store.dart';
 import 'video_filter_export_service.dart';
-import 'script_loader_service.dart';
-import '../utils/text_normalizer.dart';
 
 class MatchedRecordingExportResult {
   const MatchedRecordingExportResult({
@@ -41,155 +39,10 @@ class MatchedRecordingExportResult {
 class MatchedRecordingProcessorService {
   static const MethodChannel _channel =
       MethodChannel('com.voicereader/matched_recording');
-  final ScriptLoaderService _scriptLoader = ScriptLoaderService();
-  final MatchedLineAlignmentService _lineAlignment =
-      const MatchedLineAlignmentService();
   final MatchedClipPlanner _clipPlanner = const MatchedClipPlanner();
   final RecordingFileStore _recordingFileStore = RecordingFileStore();
   final VideoFilterExportService _videoFilterExportService =
       VideoFilterExportService();
-
-  Future<MatchedRecordingExportResult?> process({
-    required String inputPath,
-    required String scriptText,
-    required String localeId,
-    required int preRollMs,
-    required int postRollMs,
-    required bool retainOriginalRecording,
-    required CameraFilterPreset filterPreset,
-    CameraAspectRatio aspectRatio = CameraAspectRatio.source,
-    CameraCropMode cropMode = CameraCropMode.fit,
-  }) async {
-    if (scriptText.trim().isEmpty) {
-      throw ArgumentError('Load a script before using Strict Matched Clips.');
-    }
-    final source = File(inputPath);
-    if (!await source.exists() || await source.length() == 0) {
-      throw FileSystemException('The source recording is missing or empty.', inputPath);
-    }
-
-    final recognition = await _channel.invokeMapMethod<String, dynamic>(
-      'recognizeRecording',
-      <String, Object>{'inputPath': inputPath, 'localeId': localeId},
-    );
-    if (recognition == null) {
-      throw StateError('Android on-device recognizer returned no result.');
-    }
-    final segmentsValue = recognition['segments'];
-    if (segmentsValue is! List || segmentsValue.isEmpty) {
-      throw PlatformException(
-        code: 'WORD_TIMESTAMPS_UNAVAILABLE',
-        message: 'The installed on-device speech service did not provide reliable word timestamps. The original recording was kept.',
-      );
-    }
-    final segments = <TimedRecognitionSegment>[];
-    for (final rawSegment in segmentsValue) {
-      if (rawSegment is! List) continue;
-      final words = <TimedRecognitionWord>[];
-      for (final rawWord in rawSegment) {
-        if (rawWord is! Map) continue;
-        final text = rawWord['text']?.toString() ?? '';
-        final timestamp = rawWord['timestampMs'];
-        if (timestamp is! num) continue;
-        final normalized = TextNormalizer.tokenizeWords(text)
-            .map(TextNormalizer.clean)
-            .where((word) => word.isNotEmpty)
-            .toList(growable: false);
-        // A multi-word recognition part has no per-word timing. Fail closed
-        // rather than inventing offsets for its individual words.
-        if (normalized.length != 1) {
-          if (normalized.isNotEmpty) {
-            throw PlatformException(
-              code: 'WORD_LEVEL_TIMING_UNAVAILABLE',
-              message: 'The device grouped multiple words into one timestamped recognition part. The original recording was kept.',
-            );
-          }
-          continue;
-        }
-        words.add(TimedRecognitionWord(
-          text: normalized.single,
-          timestampMs: timestamp.round(),
-        ));
-      }
-      if (words.isNotEmpty) segments.add(TimedRecognitionSegment(words));
-    }
-    if (segments.isEmpty) {
-      throw PlatformException(
-        code: 'WORD_TIMESTAMPS_UNAVAILABLE',
-        message: 'No word-level timestamps were returned. The original recording was kept.',
-      );
-    }
-
-    final tokens = _scriptLoader.parseFromString(scriptText);
-    if (tokens.isEmpty) throw ArgumentError('The script contains no readable words.');
-    final durationMs = (recognition['durationMs'] as num?)?.toInt();
-    if (durationMs == null || durationMs <= 0) {
-      throw PlatformException(
-        code: 'AUDIO_DURATION_UNAVAILABLE',
-        message: 'The source audio duration could not be verified. The original recording was kept.',
-      );
-    }
-    final alignment = _lineAlignment.align(
-      scriptTokens: tokens,
-      segments: segments,
-      mediaDurationMs: durationMs,
-    );
-    final acceptedLines = alignment.acceptedLines;
-    if (acceptedLines.isEmpty) return null;
-    final windows = _clipPlanner.planAcceptedWindows(
-      acceptedLines: acceptedLines,
-      preRollMs: preRollMs,
-      postRollMs: postRollMs,
-      excludedRanges: alignment.excludedRanges.map((range) => ExcludedClipRange(
-        startMs: range.startMs,
-        endMs: range.endMs,
-      )).toList(growable: false),
-    ).map((window) => <String, Object>{
-      'startMs': window.startMs.clamp(0, durationMs).toInt(),
-      'endMs': window.endMs.clamp(0, durationMs).toInt(),
-    }).where((window) => (window['endMs'] as int) > (window['startMs'] as int))
-      .toList(growable: false);
-    if (windows.isEmpty) return null;
-
-    final exported = await _channel.invokeMapMethod<String, dynamic>(
-      'exportMatchedClips',
-      <String, Object?>{
-        'inputPath': inputPath,
-        'windows': windows,
-        'filterPreset': filterPreset.name,
-        'retainOriginalRecording': retainOriginalRecording,
-        'aspectRatio': aspectRatio.ratio,
-        'cropMode': cropMode.name,
-      },
-    );
-    if (exported == null || exported['status'] != 'success') {
-      throw PlatformException(
-        code: exported?['code'] as String? ?? 'MATCHED_EXPORT_FAILED',
-        message: exported?['message'] as String? ??
-            'Matched video and clean audio could not both be exported. The original recording was kept.',
-      );
-    }
-    final videoPath = exported['videoPath'] as String?;
-    final audioPath = exported['audioPath'] as String?;
-    if (videoPath == null || audioPath == null) {
-      throw StateError('Matched export did not return both output files.');
-    }
-    final video = File(videoPath);
-    final audio = File(audioPath);
-    if (!await video.exists() || await video.length() <= 0 ||
-        !await audio.exists() || await audio.length() <= 0) {
-      throw StateError('Matched video or clean-audio output is incomplete.');
-    }
-
-    return MatchedRecordingExportResult(
-      acceptedLineCount: acceptedLines.length,
-      rejectedAttemptCount: alignment.rejectedAttemptCount,
-      pendingWordCount: alignment.pendingWordCount,
-      originalRetained: exported['originalRetained'] as bool? ?? true,
-      videoPath: videoPath,
-      audioPath: audioPath,
-    );
-  }
 
   /// Joins CameraX audio/video clips captured before and after live lens
   /// switches. Media3 normalizes each clip to the first clip's oriented frame
