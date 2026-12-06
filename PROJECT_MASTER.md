@@ -551,3 +551,12 @@ Last updated: 2026-12-06
 - Candidate 116-line bootstrap is critically stale and removes broad-storage permission removal, ads startup-provider removal/consent gating, allowBackup=false, optional camera/mic declarations, selected WebP launcher asset, Media3 filter export and current speech/Strict Live/Dual Camera native source/MethodChannel wiring. Do not port or run as a replacement.
 - Current integration capability service/native bridge is the source of truth for Android/POCO speech policy. Physical POCO M6 5G/provider test remains pending.
 - Full findings are in `DEVELOPER_IMPLEMENTATION_AUDIT.md` under **POCO HyperOS 2 speech-controls branch — legacy bootstrap risk audit (2026-12-06)**. No source/UI/manifest/dependency changes. Main unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
+
+
+## 2026-12-06 — Refreshed branch inventory
+
+- Latest comparison baseline: integration/merge-readiness-fixes `5d3abbe0f824ade933dd336a9182fd94b136dfd7` (documentation refresh commit follows).
+- Unique commits remain only on these reviewed/deferred branches: legacy analyzer/camera/speech 96; professional Tabler icons 28; POCO camera settings 18; speech compatibility 16; fixed-highlight 14; logo particle performance 6; HyperOS speech controls 3; complete launcher/settings 2. Their per-branch current ahead/behind counts and dispositions are recorded in `DEVELOPER_IMPLEMENTATION_AUDIT.md` under **Refreshed branch inventory — 2026-12-06 at integration 5d3abbe**.
+- No unique commits relative to integration on matched-audio-video-recording, unified-reading-recording-modes, flutter-ci-analysis, phase-1-voice-speech, phase-2-script-rendering, universal-reading-modes, docs/audit-report-2026-11-30, docs/icon-audit or test-base/particle-5b4eab9. Keep historical branches; no deletion authorized.
+- Exact-head CI run `47653495591` was pending when checked. Do not report latest integration as green until the exact current HEAD has a successful run.
+- Main remains unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`. This update is documentation only.
