@@ -133,7 +133,8 @@ class ReaderSessionController extends ChangeNotifier {
 
   bool get _shouldReflowHardWrappedLines =>
       _settings.focusLineMode &&
-      _settings.progressionMode == ReaderProgressionMode.speedAutoScroll;
+      _settings.progressionMode == ReaderProgressionMode.speedAutoScroll &&
+      _settings.matchedRecordingMode == MatchedRecordingMode.normalVideo;
 
   Future<void> initialize() async {
     if (_disposed) return;
