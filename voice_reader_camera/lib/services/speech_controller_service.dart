@@ -109,6 +109,9 @@ class SpeechRecognitionSessionCoordinator {
   bool _activeAllowNetworkRecognition = false;
   bool _activeLowRamDevice = false;
   bool _listenAttemptInFlight = false;
+  bool _startRequestInFlight = false;
+  int _startRequestGeneration = 0;
+  int? _startRequestOwnerId;
   SpeechRecognitionCapabilityReader? _activeCapabilityReader;
   String? _activeLocaleId;
   bool _hasListeningStatus = false;
@@ -237,6 +240,8 @@ class SpeechRecognitionSessionCoordinator {
       lowRamDevice: lowRamDevice,
       currentLowMemory: currentLowMemory,
     );
+    _listenAttemptInFlight = false;
+    _hasListeningStatus = false;
     _ownerStatus?.call(
       (recoverable ? 'Speech warning: ' : 'Speech error: ') + details,
     );
@@ -256,6 +261,10 @@ class SpeechRecognitionSessionCoordinator {
       return;
     }
     if (!_listenAttemptInFlight && normalized != 'listening') return;
+    if (normalized == 'done') {
+      _listenAttemptInFlight = false;
+      _hasListeningStatus = false;
+    }
     _ownerStatus?.call(status);
   }
 
@@ -315,14 +324,36 @@ class SpeechRecognitionSessionCoordinator {
     required SpeechRecognizerResultCallback onResult,
     void Function(String status)? onStatus,
   }) async {
-    if (!await _claimOwner(ownerId)) {
-      onStatus?.call(
-        'Speech recognition could not safely stop the previous session. Close the other reading screen and try again.',
-      );
-      return false;
+    // A retry callback can arrive after the user has already started a new
+    // session on this same screen. Coalesce it instead of resetting the mic.
+    if (_startRequestInFlight && _startRequestOwnerId == ownerId) return true;
+    if (_activeOwnerId == ownerId &&
+        (_listenAttemptInFlight || _recognizer.isListening)) {
+      return true;
     }
 
-    final generation = ++_generation;
+    // A newer screen request supersedes a still-pending start from an older
+    // route. Its generation check prevents the older preflight from opening
+    // the microphone after the handoff.
+    if (_startRequestInFlight) {
+      _startRequestGeneration++;
+      _startRequestInFlight = false;
+      _startRequestOwnerId = null;
+    }
+    final requestGeneration = ++_startRequestGeneration;
+    _startRequestInFlight = true;
+    _startRequestOwnerId = ownerId;
+
+    try {
+      if (!await _claimOwner(ownerId)) {
+        onStatus?.call(
+          'Speech recognition could not safely stop the previous session. Close the other reading screen and try again.',
+        );
+        return false;
+      }
+      if (requestGeneration != _startRequestGeneration) return false;
+
+      final generation = ++_generation;
     _activeOwnerId = ownerId;
     _ownerStatus = onStatus;
     _activeAllowNetworkRecognition = allowNetworkRecognition;
@@ -352,13 +383,13 @@ class SpeechRecognitionSessionCoordinator {
           checkOfflineLanguage: !allowNetworkRecognition,
         );
       } catch (error) {
-        if (!_owns(ownerId, generation)) return false;
+        if (requestGeneration != _startRequestGeneration || !_owns(ownerId, generation)) return false;
         reportStatus(
           'Speech recognition unavailable: Android speech capability and memory status could not be checked. Update or enable the Android speech service, then try again. No fallback was started. Details: $error',
         );
         return false;
       }
-      if (!_owns(ownerId, generation)) return false;
+      if (requestGeneration != _startRequestGeneration || !_owns(ownerId, generation)) return false;
       if (capabilities == null) {
         reportStatus(
           'Speech recognition unavailable: this phone did not return its speech-service and memory capability information. Recognition was not started; no network fallback was attempted.',
@@ -399,7 +430,7 @@ class SpeechRecognitionSessionCoordinator {
       }
       return false;
     }
-    if (!_owns(ownerId, generation)) return false;
+    if (requestGeneration != _startRequestGeneration || !_owns(ownerId, generation)) return false;
     if (!ready) {
       reportStatus(
         'Speech recognition unavailable: check microphone permission and the device speech service.',
@@ -418,7 +449,7 @@ class SpeechRecognitionSessionCoordinator {
               localeId,
               allowNetworkRecognition: allowNetworkRecognition,
             );
-      if (!_owns(ownerId, generation)) return false;
+      if (requestGeneration != _startRequestGeneration || !_owns(ownerId, generation)) return false;
       if (resolvedLocale == null) {
         reportStatus(
           'Speech recognition unavailable: the detected language (' +
@@ -429,11 +460,11 @@ class SpeechRecognitionSessionCoordinator {
       }
 
       final started = await _serialize(() async {
-        if (!_owns(ownerId, generation)) return false;
+        if (requestGeneration != _startRequestGeneration || !_owns(ownerId, generation)) return false;
         if (_recognizer.isListening) {
           await _recognizer.stop();
         }
-        if (!_owns(ownerId, generation)) return false;
+        if (requestGeneration != _startRequestGeneration || !_owns(ownerId, generation)) return false;
         _listenAttemptInFlight = true;
         _hasListeningStatus = false;
         await _recognizer.listen(
@@ -477,10 +508,26 @@ class SpeechRecognitionSessionCoordinator {
       }
       return false;
     }
+    } finally {
+      if (requestGeneration == _startRequestGeneration) {
+        _startRequestInFlight = false;
+        _startRequestOwnerId = null;
+      }
+    }
   }
 
   Future<void> stopListening(int ownerId) async {
+    final hasPendingStart =
+        _startRequestInFlight && _startRequestOwnerId == ownerId;
+    if (_activeOwnerId != ownerId && !hasPendingStart) return;
+
+    if (hasPendingStart) {
+      _startRequestGeneration++;
+      _startRequestInFlight = false;
+      _startRequestOwnerId = null;
+    }
     if (_activeOwnerId != ownerId) return;
+
     _generation++;
     _activeOwnerId = null;
     _ownerStatus = null;

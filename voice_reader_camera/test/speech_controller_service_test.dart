@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_reader_camera/services/speech_controller_service.dart';
 import 'package:voice_reader_camera/services/speech_recognition_capability_service.dart';
@@ -79,6 +81,7 @@ class FakeSpeechCapabilityReader implements SpeechRecognitionCapabilityReader {
   @override
   final bool isAndroid;
   SpeechRecognitionCapabilities? capabilities;
+  Completer<SpeechRecognitionCapabilities?>? pendingResponse;
   bool? lastCheckOfflineLanguage;
   int calls = 0;
 
@@ -89,6 +92,8 @@ class FakeSpeechCapabilityReader implements SpeechRecognitionCapabilityReader {
   }) async {
     calls++;
     lastCheckOfflineLanguage = checkOfflineLanguage;
+    final pending = pendingResponse;
+    if (pending != null) return pending.future;
     return capabilities;
   }
 }
@@ -667,6 +672,103 @@ void main() {
       await second.stopListening();
       expect(adapter.listening, isFalse);
       expect(adapter.stopCalls, 2);
+    });
+
+    test('coalesces a duplicate start while capability inspection is pending', () async {
+      final adapter = FakeSpeechRecognizerAdapter();
+      final pending = Completer<SpeechRecognitionCapabilities?>();
+      final reader = FakeSpeechCapabilityReader(
+        isAndroid: true,
+        capabilities: fakeCapabilities(),
+      )..pendingResponse = pending;
+      final service = SpeechControllerService(
+        coordinator: SpeechRecognitionSessionCoordinator(adapter),
+        capabilityReader: reader,
+      );
+
+      final firstStart = service.startListening(
+        localeId: 'hi_IN',
+        allowNetworkRecognition: false,
+        onResult: (text, isFinal) {},
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(reader.calls, 1);
+
+      final duplicateStart = service.startListening(
+        localeId: 'hi_IN',
+        allowNetworkRecognition: false,
+        onResult: (text, isFinal) {},
+      );
+      expect(await duplicateStart, isTrue);
+      expect(reader.calls, 1);
+
+      reader.pendingResponse = null;
+      pending.complete(fakeCapabilities());
+      expect(await firstStart, isTrue);
+      expect(adapter.resultHandlers.length, 1);
+      await service.stopListening();
+    });
+
+    test('pause cancels a pending capability check before the microphone opens', () async {
+      final adapter = FakeSpeechRecognizerAdapter();
+      final pending = Completer<SpeechRecognitionCapabilities?>();
+      final reader = FakeSpeechCapabilityReader(
+        isAndroid: true,
+        capabilities: fakeCapabilities(),
+      )..pendingResponse = pending;
+      final service = SpeechControllerService(
+        coordinator: SpeechRecognitionSessionCoordinator(adapter),
+        capabilityReader: reader,
+      );
+
+      final start = service.startListening(
+        localeId: 'hi_IN',
+        allowNetworkRecognition: false,
+        onResult: (text, isFinal) {},
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(reader.calls, 1);
+
+      await service.stopListening();
+      expect(await start, isFalse);
+
+      reader.pendingResponse = null;
+      pending.complete(fakeCapabilities());
+      await Future<void>.delayed(Duration.zero);
+
+      expect(adapter.resultHandlers, isEmpty);
+      expect(adapter.listening, isFalse);
+    });
+
+    test('a duplicate start while already listening does not reset the active session', () async {
+      final adapter = FakeSpeechRecognizerAdapter();
+      final service = SpeechControllerService(
+        coordinator: SpeechRecognitionSessionCoordinator(adapter),
+        capabilityReader: FakeSpeechCapabilityReader(
+          isAndroid: false,
+          capabilities: null,
+        ),
+      );
+
+      expect(
+        await service.startListening(
+          localeId: 'hi_IN',
+          allowNetworkRecognition: false,
+          onResult: (text, isFinal) {},
+        ),
+        isTrue,
+      );
+      expect(
+        await service.startListening(
+          localeId: 'hi_IN',
+          allowNetworkRecognition: false,
+          onResult: (text, isFinal) {},
+        ),
+        isTrue,
+      );
+      expect(adapter.resultHandlers.length, 1);
+      expect(adapter.stopCalls, 0);
+      await service.stopListening();
     });
 
     test('initialization and listen failures are returned as actionable statuses', () async {
