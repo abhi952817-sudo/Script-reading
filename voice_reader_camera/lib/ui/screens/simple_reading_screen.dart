@@ -9,6 +9,7 @@ import '../../services/app_ads_service.dart';
 import '../../services/simple_voice_recording_service.dart';
 import '../../models/reader_settings.dart';
 import '../../services/script_loader_service.dart';
+import '../../services/speech_timing_profile_service.dart';
 import '../widgets/consented_banner_ad.dart';
 import '../widgets/script_format_dialog.dart';
 import '../widgets/scrolling_script_view.dart';
@@ -26,6 +27,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   final TextEditingController _editor = TextEditingController();
   final ScrollController _scroll = ScrollController();
   Timer? _timer;
+  Stopwatch? _wordStopwatch;
+  Duration? _activeWordDuration;
+  Duration? _remainingWordDuration;
   bool _running = false;
   bool _resumeAfterBackground = false;
   bool _hasStartedCurrentScript = false;
@@ -107,9 +111,11 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   }
 
   Future<void> _load() async {
+    _pause();
+    _remainingWordDuration = null;
     await _session.loadScriptFromText(_editor.text);
     if (!mounted) return;
-    _pause();
+    _editor.text = _session.lastScriptText;
     setState(() => _hasStartedCurrentScript = false);
     if (_scroll.hasClients) _scroll.jumpTo(0);
     if (_session.settings.autoScrollEnabled) {
@@ -127,18 +133,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     });
 
     if (_session.settings.focusLineMode) {
-      final milliseconds = (30000 / _session.settings.autoScrollSpeed)
-          .round().clamp(300, 6000);
-      _timer = Timer.periodic(Duration(milliseconds: milliseconds), (_) {
-        if (!mounted) return;
-        final next = _session.currentIndex + 1;
-        if (next >= _session.tokens.length) {
-          _session.jumpToIndex(_session.tokens.length - 1);
-          _finishReadingNaturally();
-        } else if (!_session.advanceByAutoScroll()) {
-          _finishReadingNaturally();
-        }
-      });
+      _scheduleFocusWord();
       return;
     }
 
@@ -157,12 +152,75 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   void _pause() {
     _timer?.cancel();
     _timer = null;
+    final stopwatch = _wordStopwatch;
+    final activeDuration = _activeWordDuration;
+    if (_session.settings.focusLineMode &&
+        stopwatch != null &&
+        activeDuration != null) {
+      final remaining = activeDuration - stopwatch.elapsed;
+      _remainingWordDuration =
+          remaining.isNegative ? Duration.zero : remaining;
+    }
+    stopwatch?.stop();
+    _wordStopwatch = null;
+    _activeWordDuration = null;
     if (mounted && _running) setState(() => _running = false);
+  }
+
+  void _scheduleFocusWord() {
+    if (!mounted || !_running || _session.tokens.isEmpty) return;
+    _timer?.cancel();
+
+    final duration = _remainingWordDuration ??
+        SpeechTimingProfileService.durationForWord(
+          tokens: _session.tokens,
+          index: _session.currentIndex,
+          profileId: _session.settings.timingProfileId,
+          fallbackSpeed: _session.settings.autoScrollSpeed,
+        );
+    _remainingWordDuration = null;
+    _activeWordDuration = duration;
+    final stopwatch = Stopwatch()..start();
+    _wordStopwatch = stopwatch;
+
+    _timer = Timer(duration, () {
+      if (!mounted || !_running) return;
+      stopwatch.stop();
+      _wordStopwatch = null;
+      _activeWordDuration = null;
+      _remainingWordDuration = null;
+
+      if (_session.currentIndex >= _session.tokens.length - 1) {
+        _finishReadingNaturally();
+        return;
+      }
+      if (!_session.advanceByAutoScroll()) {
+        _finishReadingNaturally();
+        return;
+      }
+      _scheduleFocusWord();
+    });
+  }
+
+  void _jumpToWord(int index) {
+    final resume = _running && _session.settings.focusLineMode;
+    _timer?.cancel();
+    _wordStopwatch?.stop();
+    _timer = null;
+    _wordStopwatch = null;
+    _activeWordDuration = null;
+    _remainingWordDuration = null;
+    _session.jumpToIndex(index);
+    if (resume) _scheduleFocusWord();
   }
 
   void _finishReadingNaturally() {
     _timer?.cancel();
     _timer = null;
+    _wordStopwatch?.stop();
+    _wordStopwatch = null;
+    _activeWordDuration = null;
+    _remainingWordDuration = null;
     if (mounted) {
       setState(() {
         _running = false;
@@ -310,8 +368,15 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         (previous.focusLineMode != nextSettings.focusLineMode ||
             previous.progressionMode != nextSettings.progressionMode ||
             previous.autoScrollSpeed != nextSettings.autoScrollSpeed ||
+            previous.timingProfileId != nextSettings.timingProfileId ||
             previous.autoScrollEnabled != nextSettings.autoScrollEnabled);
-    if (restart) _pause();
+    if (restart) {
+      _pause();
+      if (previous.autoScrollSpeed != nextSettings.autoScrollSpeed ||
+          previous.timingProfileId != nextSettings.timingProfileId) {
+        _remainingWordDuration = null;
+      }
+    }
     await _session.updateSettings(nextSettings);
     if (!mounted) return;
     if (restart && nextSettings.autoScrollEnabled) {
@@ -417,7 +482,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           tokens: _session.tokens,
                           currentIndex: _session.currentIndex,
                           settings: _session.settings,
-                          onTapWord: _session.jumpToIndex,
+                          onTapWord: _jumpToWord,
                         )
                       : SingleChildScrollView(
                           controller: _scroll,
