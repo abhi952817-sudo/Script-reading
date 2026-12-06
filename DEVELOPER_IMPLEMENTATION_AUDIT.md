@@ -964,3 +964,38 @@ This means the branch's meaningful runtime optimization is already represented i
 5. Keep the candidate branch and PR as historical evidence until its disposition is explicitly reviewed; do not merge it wholesale.
 
 **Status:** performance source comparison complete; core optimization already exists in integration. No logo source, visual asset, animation, workflow, PR or branch was changed in this audit.
+
+
+## POCO HyperOS 2 speech-controls branch compatibility audit — 2026-12-06
+
+### Branch comparison
+
+- Integration baseline: `1d6d653030635e1ed10e43cd7be02745d91d8048`.
+- Candidate: `fix/poco-hyperos2-speech-controls` at `7aa161ba0e70860c78a8be5b4dac6bcb51b31682`.
+- Current comparison: 3 unique candidate commits ahead, 708 behind integration. The only changed paths are `voice_reader_camera/lib/ui/widgets/settings_filter_sheet.dart` and `voice_reader_camera/tool/bootstrap_android.sh`.
+- No push workflow run was returned for the candidate HEAD, and no test file is added in its compare.
+- The branch name suggests device-specific speech behavior, but its unique changes do not add a HyperOS speech API, SpeechRecognizer service, Android compatibility probe or device-specific speech implementation. Do not treat the branch name as proof of HyperOS support.
+
+### SettingsFilterSheet — candidate would regress current UI and settings behavior
+
+- Current integration `settings_filter_sheet.dart` is about 34.7 KB and includes Presenter Profile, font/weight/line-height settings, Simple Reading / Voice Matching progression, Fixed Highlight settings (position, 1/2/3 lines and timing profile), speed-based scroll controls, network-recognition opt-in, and the full capability-aware Camera & Effects group (quality, FPS, stabilization, ratio, Fit/Fill, duration, Dual Camera/PiP and filters).
+- Candidate version is about 4.5 KB and represents an older, much smaller settings sheet. Replacing the current widget would remove those newer reader, camera, timing and device-capability controls.
+- Candidate restores a manual locale dropdown with `hi_IN`, `en_IN` and `en_US`. Current `ReaderSettings.localeId` defaults to `auto` and sanitization also falls back to `auto`. The candidate dropdown items do not include `auto`; passing the current default as `initialValue` does not match any item and can trigger a DropdownButton assertion. More importantly, manual selection conflicts with the current script-language detector and on-device capability resolver.
+- Do not port the candidate SettingsFilterSheet. Keep the current screen and auto-language flow. Any future manual override needs explicit user approval and a complete end-to-end design, not a dropdown added to an old widget.
+
+### bootstrap_android.sh — candidate is an obsolete partial bootstrap
+
+- Current integration bootstrap is approximately 936 lines / 43.8 KB; candidate version is approximately 116 lines / 4.7 KB. They are not interchangeable.
+- Candidate's latest commit fixes newline escaping in an old launcher-resource generator. Integration already writes real newline characters in its launcher color XML block and uses an XML parser/serializer for splash resource generation. The specific newline correction is already represented in the current bootstrap.
+- Current integration bootstrap also builds/patches the generated Android project for permissions and app metadata, launcher/splash resources, ads-provider removal before the consent gate, Media3 matched-recording support, Camera2 and concurrent Dual Camera engines/capability channels, and fail-closed SpeechRecognitionCapabilityHandler registration. Replacing the current script with the candidate would remove substantial native wiring and permission behavior.
+- Do not copy or replace the bootstrap file. If a future reproducible regression appears, isolate and test a minimal patch against the current script rather than using the older branch file.
+
+### Developer direction
+
+1. Retain current integration SettingsFilterSheet, ReaderSettings model and script-language detection behavior.
+2. Retain current integration `bootstrap_android.sh`; the branch's newline-escaping change is already covered by current resource generation.
+3. Do not describe the candidate as a HyperOS compatibility feature. Any device claim requires an actual Android/HyperOS test record, exact OS/API/provider version and reproduced behavior.
+4. If settings compatibility needs further work, add tests for `localeId: auto`, Hindi, English, low-confidence and unsupported on-device locale states. Do not add a manual selector as a substitute for capability resolution.
+5. If bootstrap maintenance is needed, add an idempotence test that runs the script twice and validates generated XML, registered MethodChannels, permissions and launcher resources; do not test only the old launcher snippet.
+
+**Status:** branch reviewed; both candidate file replacements are rejected as incompatible with current integration. No Settings UI, bootstrap, native channel, locale behavior or device configuration was changed. Candidate branch remains unmerged; `main` remains unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
