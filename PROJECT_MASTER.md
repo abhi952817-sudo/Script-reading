@@ -523,3 +523,12 @@ Last updated: 2026-12-06
 - Candidate main/camera/saved-recordings/scrolling/session-control/settings/pubspec files are older subsets. Do not replace current startup gate/route observer, advanced camera flows, audio/video recording library, fixed-highlight renderer, timing/pause/quick controls, or full settings. Candidate pubspec also omits current ML Kit, Ads/consent, record and logo asset dependencies.
 - Detailed per-file decisions, current UI ownership and safe adoption sequence are in `DEVELOPER_IMPLEMENTATION_AUDIT.md` under **Professional Tabler Icons branch — detailed UI-safe audit (2026-12-06)**.
 - No source, tests, dependency or UI changes made. PR #6 remains draft/open; main unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
+
+
+## 2026-12-06 — Complete app icons / launcher branch audit
+
+- Candidate feat/complete-app-icons-launcher at `9dba364ad1b51d25223e30e971f8d50ba624b03e`: 2 unique commits ahead / 724 behind; only workflow and SettingsFilterSheet differ. PR #3 remains open to integration; candidate CI run `46335879965` passed on candidate snapshot.
+- Launcher adaptive/legacy icon generation and Voice Reader label are already present in current integration bootstrap/manifest; do not duplicate.
+- Candidate workflow does not trigger for integration; keep current integration workflow. Candidate SettingsFilterSheet is an older subset that omits current focus/timing/camera/Strict Live capabilities; do not replace it.
+- Full findings are in `DEVELOPER_IMPLEMENTATION_AUDIT.md` under **Complete app icons / launcher branch — current integration comparison (2026-12-06)**.
+- No source, workflow, settings or UI changes. PR #3 left open; no merge. Main unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
