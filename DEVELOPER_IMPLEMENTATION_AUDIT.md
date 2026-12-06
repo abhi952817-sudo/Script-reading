@@ -322,3 +322,184 @@ Branch: `feat/complete-app-icons-launcher`
 - 2026-12-06: Refreshed compare against integration HEAD `14fadbd1da71e65dcd7dec18a5f3cd7f08ed9a77`. Confirmed eight branches have unique commits requiring review; four prior branches have no unique commits at the earlier refresh. Added the detailed Speech Recognition handoff S-01 through S-07. No source implementation changed in this audit document task.
 - Speech compatibility branch's `speech_controller_service.dart` was fetched from both integration and branch and has identical blob SHA `80e33b24646bb35cd39719fca1ec26249f1e3430`; do not port it again.
 - Device verification is still pending. Do not describe speech recognition or Strict Live as fully verified.
+
+
+## 5.1 Fixed Highlight / Scroll UX — detailed developer implementation dossier
+
+### Audit baseline and branch disposition
+
+- Integration HEAD checked immediately before this documentation update: `2b75eae4d6adefcbb6e97ad7a45e1c6ba93634dd` (`2b75eae`).
+- Candidate branch HEAD: `63325a763022fa757c44c05300288b8097fbe874` (`63325a7`).
+- GitHub compare: **14 commits ahead, 94 commits behind**, status `diverged`, common ancestor `c2c3b621984c727275bd9aa23c8c8e0eadf17a2a`.
+- The candidate changes ten files: workflow, settings model, timing service comments, Simple Reading screen, scrolling view, settings sheet and four related tests.
+- Verdict: **do not merge this branch wholesale**. Its one-line assumptions and older Simple Reading implementation conflict with the current integration. Keep the source branch as an archive and port only individually accepted behavior after tests.
+
+### 5.1.1 File-by-file evidence and decision
+
+| File | Candidate branch blob | Integration blob | Decision |
+|---|---|---|---|
+| `lib/models/reader_settings.dart` | `552d6f7a1a61d6861c5e8ecf60116783fdf6bc40` | `d3b850d3f4d6ffb3b3500bc5416c41288a60aa55` | Keep integration. Candidate sanitizes Fixed Highlight to one line and makes YouTube Long / Video Podcast profile defaults one line. Integration preserves `focusLineCount.clamp(1, 3)` and two-line defaults for those longer formats. |
+| `lib/services/speech_timing_profile_service.dart` | `f6ed3d3d8e47e29c04c6851d9c3203f05b065be4` | `78a728ded160de66a01847a94a3bec4d2755c7a9` | Runtime cadence calculation is the same; difference is documentation only. Do not port a duplicate service. |
+| `lib/ui/screens/simple_reading_screen.dart` | `1929bba4ac8e0dc27031d07a0ce6f8ae43f4edc5` | `c1016e0ccee0feabf9df3511b9733b682e9983e4` | Integration is the base. Candidate has a frame-aligned `Ticker` improvement for continuous scrolling, but its full screen implementation is older and lacks current microphone permission recovery, draft preservation and background recording lifecycle behavior. Port only the isolated ticker improvement if separately verified. |
+| `lib/ui/widgets/scrolling_script_view.dart` | `52c9dbb3b4baeed9d740f008bf3ff7183bbe4b78` | `02dcd2c83a146e5ed9c13d9c9be306b3c981cc5d` | Keep integration's 1/2/3-line grouping. Review its active-line anchoring, paragraph spacing and motion timing; adapt individual candidate ideas rather than copying its one-line grouping. |
+| `lib/ui/widgets/settings_filter_sheet.dart` | `437e286a59ca97759a60193651fe2fbe46605a57` | `94dbf13e54fd93b60a59ee4a00dd4f0080fd599d` | Keep integration. It has working 1/2/3-line choices, Simple Reading speed visibility and fuller network-recognition disclosure. Candidate removes the line choices and restores a one-line-only description. |
+| `test/reader_settings_test.dart` | `6acbe4ee1f019d996147c2c3e4d8dbd2d32d2ba5` | `33721a350582c658081f2614af9a1d4c8483ac14` | Keep integration. Candidate's one-line sanitization assertion conflicts with the product contract. |
+| `test/scrolling_script_view_test.dart` | `6476ec5bf9cf9b62f7fd6beec14c0b4f0dbf47d0` | same | No unique test addition in the candidate. Extend tests for active-line anchoring in 2/3-line mode. |
+| `test/settings_filter_sheet_test.dart` | `41f953c590c6c6f0d402f1f786257a78c273d2a1` | `1b3bac52866e39cb72265894c88aa203fa71f9dc` | Keep integration's tests for 1/2/3-line selection, manual pace and Simple Reading mode-specific controls. |
+| `test/speech_timing_profile_service_test.dart` | `b3504f6a7055a01b5364cd2db86ea878b9381203` | same | Timing tests are already shared; add only uncovered tests. |
+| `.github/workflows/dart.yml` | `1e9e5ce86e1f8168814dab9334c0611a6c18021e` | `3f9d3ee9c9f7bb803066bcdeba1a83bf7fd98e86` | Keep integration workflow triggers. Do not replace them with the candidate's older list. |
+
+### 5.1.2 Runtime call flow and file responsibilities
+
+**Simple Reading timing path**
+
+1. `SimpleReadingScreen._start()` starts the reading session.
+2. In Fixed Highlight mode, it calls `_scheduleFocusWord()`.
+3. `_scheduleFocusWord()` asks `SpeechTimingProfileService.durationForWord()` for the active token's duration, starts a `Stopwatch`, and schedules the next token.
+4. On expiry, Simple Reading advances with `ReaderSessionController.jumpToIndex(currentIndex + 1)` and schedules the next word.
+5. `ScrollingScriptView` observes `currentIndex`, builds the measured focus layout, finds the active block and scrolls it to the configured focus lane.
+
+With Fixed Highlight disabled, current integration uses a 40 ms periodic timer and `ScrollController.jumpTo()` to move at the configured px/s speed.
+
+**Fixed Highlight rendering path**
+
+1. `ScrollingScriptView._ensureFocusLines()` measures tokens against available width, font size, text scaling, line height, direction and font weight. It creates `_lineStarts`, `_lineEnds` and `_lineBlankRowsBefore`.
+2. `_createFocusBlocks()` groups naturally wrapped lines according to `ReaderSettings.focusLineCount.clamp(1, 3)`. An explicit paragraph gap ends the current group.
+3. `_findActiveFocusBlock()` maps the current token to its containing block.
+4. `_buildFocusBlock()` renders the block's line(s) and individual word widgets.
+5. `_revealFocusBlock()` measures the keyed block, gets the automatic/manual position from `FocusLaneLayout.resolve()`, clamps a scroll offset and animates the scroll.
+
+Keep `SpeechTimingProfileService`, `FocusLaneLayout`, normal scrolling, Simple Reading, Voice Reading and Strict Live as separate responsibilities. Simple Reading must not invoke speech recognition to drive progress.
+
+### 5.1.3 CONFIRMED GAP FH-01 — 2/3-line mode centers the group, not the active line
+
+Evidence in current integration:
+- `_createFocusBlocks()` groups up to three visual lines into one `_FocusBlock`.
+- `_revealFocusBlock()` reads `_focusBlockKeys[blockIndex]` and aligns the **whole block center** to the configured focus lane.
+- The reveal trigger tracks `_lastRevealedFocusBlock`, not the active line within the group. When the cursor moves from one visual line to another inside the same 2/3-line block, no re-anchor occurs.
+- Therefore the active line can move above/below the focus lane. Existing tests that check the active word at center use `focusLineCount: 1`; the 2/3-line tests mainly check that no layout exception occurs, not that the active line stays anchored.
+
+Required implementation:
+1. Preserve `focusLineCount` as 1, 2 or 3. Never force it to 1 in `ReaderSettings.sanitized()` or `_createFocusBlocks()`.
+2. Give each rendered `_FocusLine` a stable key. Rebuild those keys when token geometry/layout changes.
+3. Add a resolver that maps the current token to both `(blockIndex, lineIndex)`.
+4. Align the **active line's center**, not the containing multi-line block's center, to `FocusLaneLayout.resolve()`. Keep the other one/two lines visible as context above/below it.
+5. Track the last revealed `(blockIndex, lineIndex)`. Re-anchor when the active line changes, even while the block index remains the same.
+6. Keep automatic safe-area-aware position, manual lane settings, scroll-extent clamping and reduced-motion support.
+
+Acceptance tests:
+- For each 1/2/3-line setting, advance token-by-token and assert that the active line remains within the selected lane tolerance.
+- Explicitly test movement from line 1 to line 2 and from line 2 to line 3 without leaving the same block.
+- Verify context lines remain visible and are not accidentally used as the anchor.
+- Repeat with Hindi and English, narrow width, large Android text scaling, safe-area insets and manual lane values.
+
+### 5.1.4 CONFIRMED GAP FH-02 — paragraph spacing is stored but not rendered
+
+Evidence:
+- `_ensureFocusLines()` records explicit blank rows in `_lineBlankRowsBefore`.
+- `_createFocusBlocks()` retains the gap on the first line of the next `_FocusBlock`; the model exposes it as `blankRowsBefore`.
+- Current integration's `_buildFocusBlock()` uses symmetric 10 px vertical padding and does not read `block.blankRowsBefore`. The measured paragraph gap is therefore lost in Fixed Highlight mode.
+- Candidate branch did render the blank-row height using scaled font size and line height; that portion can be adapted without adopting its one-line-only block grouping.
+
+Required implementation:
+1. Render paragraph spacing before the first line of the block using `blankRowsBefore * scaledFontSize * lineHeight`.
+2. Do not add paragraph-sized gaps between ordinary wrapped lines of the same paragraph.
+3. Preserve the paragraph boundary when grouping 1/2/3 lines; a new paragraph always starts a new group.
+4. Re-anchor the active line after paragraph spacing is included.
+
+Acceptance: widget tests assert ordinary wrapped lines remain close, explicit paragraph boundaries show the expected gap at multiple font/text scales, and the next paragraph's active line can still reach the configured focus lane.
+
+### 5.1.5 CONFIRMED GAP FH-03 — active word emphasis and progressive read-word fade are absent
+
+Evidence:
+- `_wordWidget()` changes the current word's text color, but current and non-current words use the same font size.
+- In focus style, every word currently gets opacity 1, so completed words do not progressively de-emphasize.
+- The existing test named `fixed focus changes color on the current word only without changing line typography` asserts equal word font sizes/weights; it must be revised if active-word size emphasis is implemented.
+
+Required implementation:
+1. Keep the highlight text-only; do not add a yellow strip, chip, card or background rectangle.
+2. Give the active word a modest animated size emphasis while preserving stable baseline and line geometry.
+3. Define a bounded opacity/fade rule for words already read; keep nearby context readable and do not fade an entire active line at once.
+4. Preserve non-current unread contrast, system text scaling and user-selected font weight.
+5. Respect reduced-motion accessibility by removing or shortening size/opacity transitions.
+6. Replace the equal-size test with assertions for active-word emphasis, unchanged neighboring typography, no background decoration and readable faded context.
+
+### 5.1.6 CONFIRMED GAP FH-04 — dwell timing is profile-aware but scroll transition duration is fixed
+
+Evidence:
+- `SimpleReadingScreen._scheduleFocusWord()` uses `SpeechTimingProfileService.durationForWord()`, which already changes dwell time by selected cadence and punctuation pause.
+- Current integration's `_revealFocusBlock()` uses fixed 260 ms for speed progression and 360 ms for Voice Matching.
+- Candidate uses the active word's calculated dwell duration to derive a shorter speed-mode transition (25% of word duration, clamped 60–160 ms), and 150 ms for Voice Matching. This is a useful isolated candidate idea.
+- Simple Reading is speed-driven regardless of a shared Camera/Voice preference saved as `ReaderProgressionMode.voiceMatching`. The view must not use that saved preference as its sole animation-mode signal.
+
+Required implementation:
+1. Obtain the active word dwell duration through the existing `SpeechTimingProfileService.durationForWord()`.
+2. Derive a bounded transition duration from the dwell time (candidate starting point: 25%, clamp 60–160 ms); reduced motion remains zero.
+3. Pass an explicit reading/animation mode to `ScrollingScriptView`, or an equivalent caller-owned strategy, so Simple Reading uses speed-driven motion while Voice Reading remains speech-confirmed.
+4. Do not animate again for every token when its active visual line has not changed.
+
+Acceptance: slower/faster profiles have corresponding bounded movement timing; retained VoiceMatching settings do not make Simple Reading behave as a Voice Reading screen; no animation itself advances the Voice Reading cursor; reduced-motion settings skip the animation.
+
+### 5.1.7 CONFIRMED GAP FH-05 — normal speed scroll is timer-driven at 25 Hz
+
+Evidence:
+- Current integration's non-focus `SimpleReadingScreen._start()` uses `Timer.periodic(Duration(milliseconds: 40))` and adds `autoScrollSpeed / 25` pixels per tick.
+- Candidate branch uses a frame-aligned `Ticker` and elapsed frame delta to calculate px/s movement.
+- Candidate's entire `SimpleReadingScreen` is not safe to port: it lacks current microphone permission recovery, draft preservation and newer background recording protection; its shared progression guard and `advanceByAutoScroll()` coupling must also not be restored.
+
+Required implementation:
+1. Port only frame-elapsed normal scrolling into the current integration screen.
+2. Keep `autoScrollSpeed` semantics as pixels per second: `deltaPx = speed * elapsedSeconds`.
+3. Start/stop/dispose the ticker on start, pause, natural completion, app background/interruption and screen dispose.
+4. Preserve current lifecycle observer, user draft restore, microphone permission recovery, optional local voice recording and finalization on background.
+5. Keep Simple Reading progression independent. In Fixed Highlight mode continue advancing by `jumpToIndex(currentIndex + 1)`; never add a shared Voice Matching gate.
+
+Acceptance: deterministic tests for px/s calculation, no jump after pause/resume, max extent clamp, natural finish, background stop and no ticker callback after dispose. Profile real frame pacing on POCO; widget/CI timing is not a physical-device frame benchmark.
+
+### 5.1.8 CONFIRMED GAP FH-06 — focus-unit fields have no proven rendering effect in inspected path
+
+Evidence:
+- In the inspected `ScrollingScriptView`, `_cachedFocusWordCount` is used for cache invalidation but does not change block grouping or rendered focus content.
+- `FocusContentMode` is not read in the active rendering methods inspected.
+- The current `SettingsFilterSheet` exposes 1/2/3-line selection, focus anchor and timing profile; the inspected section does not expose a functional selector that changes `focusWordCount` or `focusContentMode`.
+- Existing settings tests prove fields copy/sanitize and widget options do not crash; they do not prove a distinct rendering result for each focus unit.
+- Scope limitation: audit of the inspected active files only. Search other Quick Controls and persistence consumers before concluding that no other control exists.
+
+Required implementation:
+1. Trace every read/write of `focusWordCount` and `focusContentMode` through all active UI, persistence and render call sites before touching the model.
+2. Define exact visible behavior for `automatic`, `oneWord`, `twoWords`, `oneLine`, `threeLines` and `paragraph`.
+3. Wire each visible control to settings copy/update/persistence and an explicit rendering strategy.
+4. Hide or disable any selection that is not implemented end-to-end.
+5. Keep focus-unit selection separate from the existing 1/2/3-line context setting; one must not silently override the other.
+
+Acceptance: every exposed focus-unit option must visibly change a widget test's rendered active region, remain in the lane, and survive persisted restore.
+
+### 5.1.9 Implementation ownership and regression suite
+
+Do not have two developers edit the same file simultaneously. Suggested sequence:
+1. Layout owner: `scrolling_script_view.dart` — line-level keys/anchoring and paragraph spacing.
+2. Presentation owner: the same file only after the layout change is reviewed — active-word size emphasis and progressive fade.
+3. Timing owner: `simple_reading_screen.dart` — frame-aligned ticker only, preserving all newer lifecycle/permission/draft code.
+4. Settings owner: `reader_settings.dart` and `settings_filter_sheet.dart` — after the intended focus-unit controls and persistence have been traced.
+5. Test owner: reader settings, scrolling view, settings sheet and timing tests; keep one file owner at a time.
+
+Required regression coverage:
+- Active-line anchoring for 1/2/3 lines, including within-block line transitions.
+- Paragraph gap, hard line breaks, text reflow, first/last token reachability and cursor preservation after font/orientation changes.
+- Text-only current-word emphasis and previous-word fade without background decoration.
+- Hindi/English, long words, punctuation and closing quotes, 240/320/360 px widths, font size 16–42 and system text scaling up to 2.0.
+- Auto/manual lane, safe-area insets and reduced motion.
+- Simple Reading progression when the shared saved preference is Voice Matching; speed control visibility and no microphone requirement for reading.
+- Frame-based px/s scroll, pause/resume, app background/foreground, natural completion and dispose.
+- Presenter profiles preserve intended 1/2/3-line selection and timing fields.
+- Run formatter, `flutter analyze --no-fatal-infos`, full `flutter test --reporter expanded`, ARM64 release APK build and merged-manifest permissions audit.
+
+### 5.1.10 Verification status at audit time
+
+- Candidate branch exact-head workflow run [47603172411](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47603172411) completed successfully for `63325a763022fa757c44c05300288b8097fbe874`. This proves that candidate snapshot passed its workflow, not that it is compatible with integration.
+- Integration run [47647053622](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47647053622) for `de73e7d` was cancelled after a newer commit was pushed.
+- Integration HEAD `5ce2e24` run [47647201571](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47647201571) was still in progress when last checked; newer commits have since landed.
+- Latest integration HEAD immediately before this dossier update is `2b75eae4d6adefcbb6e97ad7a45e1c6ba93634dd`; its exact-head push run [47647532859](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47647532859) was in progress at last check. Recheck; do not infer success from the candidate branch.
+- `main` was `773cd175b8aa70dd055c72556808c5de3c894eb7` at this audit checkpoint. No production source, candidate branch, PR state or `main` was changed.
+- Physical POCO M6 5G / HyperOS 2 verification remains pending, especially active-line anchoring across 1/2/3 lines, timing motion, long Hindi/English text, text scaling, pause/resume and normal-scroll frame pacing.
+
