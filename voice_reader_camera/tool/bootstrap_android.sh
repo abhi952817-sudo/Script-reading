@@ -223,8 +223,6 @@ import android.net.Uri
 import kotlin.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.effect.RgbFilter
-import androidx.media3.effect.RgbMatrix
 import androidx.media3.effect.Presentation
 import androidx.media3.common.Effect
 import androidx.media3.transformer.Composition
@@ -312,16 +310,11 @@ class MainActivity : FlutterActivity() {
             }
             videoEffects.add(Presentation.createForAspectRatio(aspectRatio, layout))
         }
-        val colorEffect: Effect? = when (preset) {
-            "none" -> null
-            "mono" -> RgbFilter.createGrayscaleFilter()
-            "vivid" -> diagonalRgbMatrix(1.12f, 1.12f, 1.12f)
-            "warm" -> diagonalRgbMatrix(1.08f, 1.0f, 0.94f)
-            "cool" -> diagonalRgbMatrix(0.96f, 1.0f, 1.08f)
-            else -> {
-                result.error("INVALID_PRESET", "Unsupported camera filter: $preset", null)
-                return
-            }
+        val colorEffect: Effect? = try {
+            CameraEffectFactory.create(preset)
+        } catch (_: IllegalArgumentException) {
+            result.error("INVALID_PRESET", "Unsupported camera filter: $preset", null)
+            return
         }
         if (colorEffect != null) videoEffects.add(colorEffect)
         if (videoEffects.isEmpty()) {
@@ -376,19 +369,7 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    @OptIn(UnstableApi::class)
-    private fun diagonalRgbMatrix(red: Float, green: Float, blue: Float): RgbMatrix {
-        return object : RgbMatrix {
-            override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray {
-                return floatArrayOf(
-                    red, 0f, 0f, 0f,
-                    0f, green, 0f, 0f,
-                    0f, 0f, blue, 0f,
-                    0f, 0f, 0f, 1f
-                )
-            }
-        }
-    }
+
 }
 ''')
 PY
@@ -399,6 +380,7 @@ PY
 native_dir="android/app/src/main/kotlin/com/voicereader/voice_reader_camera"
 mkdir -p "$native_dir"
 cp "tool/android/MatchedRecordingProcessor.kt" "$native_dir/MatchedRecordingProcessor.kt"
+cp "tool/android/CameraEffectFactory.kt" "$native_dir/CameraEffectFactory.kt"
 cp "tool/android/LiveMatchedAudioEngine.kt" "$native_dir/LiveMatchedAudioEngine.kt"
 cp "tool/android/LiveCamera2SegmentEngine.kt" "$native_dir/LiveCamera2SegmentEngine.kt"
 cp "tool/android/ConcurrentCameraCapabilityProbe.kt" "$native_dir/ConcurrentCameraCapabilityProbe.kt"

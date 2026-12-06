@@ -14,8 +14,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.transformer.Effects
 import androidx.media3.effect.Presentation
-import androidx.media3.effect.RgbFilter
-import androidx.media3.effect.RgbMatrix
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
@@ -1088,25 +1086,9 @@ class MatchedRecordingProcessor(private val context: Context) {
     }
 
     @OptIn(UnstableApi::class)
-    private fun createEffect(preset: String): Effect = when (preset) {
-        "mono" -> RgbFilter.createGrayscaleFilter()
-        "vivid" -> diagonalRgbMatrix(1.12f, 1.12f, 1.12f)
-        "warm" -> diagonalRgbMatrix(1.08f, 1.0f, 0.94f)
-        "cool" -> diagonalRgbMatrix(0.96f, 1.0f, 1.08f)
-        else -> throw IllegalArgumentException("Unsupported camera effect: $preset")
-    }
-
-    @OptIn(UnstableApi::class)
-    private fun diagonalRgbMatrix(red: Float, green: Float, blue: Float): RgbMatrix =
-        object : RgbMatrix {
-            override fun getMatrix(presentationTimeUs: Long, useHdr: Boolean): FloatArray =
-                floatArrayOf(
-                    red, 0f, 0f, 0f,
-                    0f, green, 0f, 0f,
-                    0f, 0f, blue, 0f,
-                    0f, 0f, 0f, 1f,
-                )
-        }
+    private fun createEffect(preset: String): Effect =
+        CameraEffectFactory.create(preset)
+            ?: throw IllegalArgumentException("Unsupported camera effect: $preset")
 
     private fun safeDelete(vararg files: File) {
         files.forEach { file ->
