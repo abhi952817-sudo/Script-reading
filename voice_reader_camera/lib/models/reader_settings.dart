@@ -109,6 +109,7 @@ class ReaderSettings {
   final PresenterProfile presenterProfile;
   final ReaderFontWeight fontWeight;
   final String localeId;
+  final String timingProfileId;
   final CameraFilterPreset filterPreset;
   final FocusContentMode focusContentMode;
   final bool isFrontCamera, allowNetworkRecognition, autoScrollEnabled;
@@ -143,6 +144,7 @@ class ReaderSettings {
     this.fontWeight = ReaderFontWeight.normal,
     this.lookAheadWindow = 8,
     this.localeId = 'auto',
+    this.timingProfileId = 'none',
     this.filterPreset = CameraFilterPreset.none,
     this.isFrontCamera = true,
     this.allowNetworkRecognition = false,
@@ -223,6 +225,10 @@ class ReaderSettings {
       fontWeight: fontWeight,
       lookAheadWindow: lookAheadWindow.clamp(3, 20),
       localeId: safeLocale,
+      timingProfileId: const {
+        'none', 'fnjan_phase_1', 'fnjan_phase_2', 'fnjan_phase_3',
+        'fnjan_phase_4', 'fnjan_phase_5',
+      }.contains(timingProfileId) ? timingProfileId : 'none',
       filterPreset: filterPreset,
       isFrontCamera: isFrontCamera,
       allowNetworkRecognition: allowNetworkRecognition,
@@ -257,6 +263,7 @@ class ReaderSettings {
     PresenterProfile? presenterProfile,
     ReaderFontWeight? fontWeight,
     String? localeId,
+    String? timingProfileId,
     CameraFilterPreset? filterPreset,
     FocusContentMode? focusContentMode,
     bool? isFrontCamera,
@@ -294,6 +301,7 @@ class ReaderSettings {
     fontWeight: fontWeight ?? this.fontWeight,
     lookAheadWindow: lookAheadWindow ?? this.lookAheadWindow,
     localeId: localeId ?? this.localeId,
+    timingProfileId: timingProfileId ?? this.timingProfileId,
     filterPreset: filterPreset ?? this.filterPreset,
     isFrontCamera: isFrontCamera ?? this.isFrontCamera,
     allowNetworkRecognition: allowNetworkRecognition ?? this.allowNetworkRecognition,
