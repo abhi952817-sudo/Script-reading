@@ -674,3 +674,20 @@ Current findings:
 - Latest documentation-only audit commit `0daf86a` is newer than the exact source CI head `99615e0`; the source changes themselves are verified by run `47656521056`. Do not confuse doc-only verification trigger status with source test status.
 
 **No UI, runtime source, test, manifest, dependency or workflow code was changed by this task.** Only audit documentation changed. PRs #3, #6 and #7 remain open for separate review. Do not merge them or merge integration into main without explicit approval. No historical branch deletion authorized.
+
+
+## 2026-12-06 — POCO device acceptance matrix prepared
+
+- **AI-ROLE:** Coordinator/Auditor + QA Planner
+- **Task ID:** `POCO-DEVICE-ACCEPTANCE-2026-12-06-01`
+- **Branch:** `integration/merge-readiness-fixes`
+- **Acceptance matrix location:** `DEVELOPER_IMPLEMENTATION_AUDIT.md` section **POCO M6 5G — physical acceptance matrix (not yet executed)**.
+- **Test handset:** POCO M6 5G, 4GB RAM. Exact Android API/build/provider must be recorded from the phone; do not infer from HyperOS release text.
+
+Prepared explicit device test cases for offline Hindi/English recognition, API 33+ pending/downloadable/unsupported locale handling, API 31–32 limits, airplane-mode no-fallback check, low-memory handling, Camera ↔ Voice Reading owner handoff, background/foreground cleanup, microphone permission denial/return, Strict Live timing and normal recording stability.
+
+**Every physical test remains NOT RUN.** No physical handset is connected to this audit session; do not mark device acceptance complete from CI alone.
+
+Latest verified source checkpoint remains `99615e0a1a2ff134de93be48deb78c7786a665b8`; CI run `47656521056` passed Analyze, all Unit Tests, ARM64 APK build, APK permission audit and artifact upload. Artifact `voice-reader-camera-arm64-apk` SHA-256 is `0a24ec12ad2fe5f5ec382b074812e5c8d63916a63edf03f9631255fb3dd2e8ea`.
+
+The latest changes since that CI source checkpoint are documentation-only acceptance-matrix entries. No UI, runtime code, tests, manifest, dependencies or workflow were changed. Do not merge integration into main without explicit approval.
