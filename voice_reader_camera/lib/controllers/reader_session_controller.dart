@@ -289,7 +289,9 @@ class ReaderSessionController extends ChangeNotifier {
     if (formattedText != _lastScriptText) {
       _lastScriptText = formattedText;
       _tokens = _scriptLoader.parseFromString(formattedText);
-      _currentIndex = _currentIndex.clamp(0, _tokens.length).toInt();
+      _currentIndex = _tokens.isEmpty
+          ? 0
+          : _currentIndex.clamp(0, _tokens.length - 1).toInt();
       _displayIndex = _currentIndex;
       _isLiveMatchPreview = false;
       _liveTranscript = '';
