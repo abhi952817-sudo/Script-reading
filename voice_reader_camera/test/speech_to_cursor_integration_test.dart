@@ -209,13 +209,15 @@ void main() {
       reader.setListeningState(false, status: 'Voice Matching paused');
       await speech.stopListening();
       await reader.loadScriptFromText('delta epsilon zeta');
+      final transcriptAfterScriptReplacement = reader.liveTranscript;
+      reader.setRecordingState(true);
 
       // The provider may still deliver a callback captured by the old native
       // window. The session coordinator must suppress that revoked generation.
       adapter.emitResult(0, 'alpha beta gamma', true);
       expect(reader.confirmedIndex, 0);
       expect(reader.currentIndex, 0);
-      expect(reader.liveTranscript, 'alpha');
+      expect(reader.liveTranscript, transcriptAfterScriptReplacement);
 
       reader.setListeningState(true, status: 'Restarting Voice Matching');
       expect(await _startVoiceMatching(speech: speech, reader: reader), isTrue);
