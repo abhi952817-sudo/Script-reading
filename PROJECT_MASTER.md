@@ -617,3 +617,21 @@ Next focused tasks:
 4. `POCO-SPEECH-DEVICE-2026-12-06-01` — record actual POCO M6 5G OS/API/provider/locale results; cannot be completed by source review alone.
 
 CI at this handoff: run `47653701156` on source HEAD `3419ad5` has Analyze and Unit Tests successful, while ARM64 build is still in progress and permission audit/artifact upload have not passed. Documentation commit `980df85` has its own workflow run `47654639371` pending. Do not claim latest-head CI green until the exact latest integration commit passes all jobs. Main remains untouched at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
+
+
+## 2026-12-06 — Speech cursor and language edge tests advanced
+
+- **AI-ROLE:** Coordinator/Auditor + Test Reviewer
+- **Task IDs:** `SPEECH-E2E-2026-12-06-01`, `LANG-DETECT-EDGE-2026-12-06-01`
+- **Current reviewed source HEAD:** `590f6b1eb5883cca57bacf72502ba7538f42f8a6`
+- **Documentation follow-through:** `DEVELOPER_IMPLEMENTATION_AUDIT.md` section **Speech integration and language-sampling test follow-through**.
+
+Current findings:
+- S-05: an existing stronger `speech_to_cursor_integration_test.dart` composes fake recognizer → real speech coordinator/service → real reader controller. It covers interim correction, final-only cursor/log advancement, duplicate final and stale callbacks after stop/script replacement/new session. We removed a temporary duplicate test file rather than keep redundant coverage.
+- S-06: URL filtering is now in `ScriptLanguageDetectionService`; tests cover punctuation-only/URL-only inputs, URL exclusion from natural-language samples and ambiguous quoted foreign phrases. Three-window tests now assert distinct English/Hindi/French sample sections; actual newline split was corrected at commit `590f6b1`.
+- S-07: Android bootstrap asserts that generated MainActivity has exactly one speech capability handler registration. This is not a replacement for physical device verification.
+- S-04: source cleanup and shared session ownership remain in place; actual Camera ↔ Voice Reading routes and lifecycle handling still need POCO device proof.
+
+**CI:** run `47655027651` on `42700ac` passed Flutter Analyze and the full unit-test step; ARM64 build was in progress at last poll. Latest source HEAD `590f6b1` has run `47655206533` pending. Do not mark latest-head CI green until its build, permission audit and artifact upload finish.
+
+**No UI changes.** Main is unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`. No PR merge or branch deletion authorized.
