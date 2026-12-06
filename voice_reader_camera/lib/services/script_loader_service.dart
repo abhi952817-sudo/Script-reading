@@ -17,23 +17,23 @@ class ScriptLoaderService {
   /// Words and punctuation (including commas) are never rewritten.
   static String normalizeForDisplay(String text) {
     final normalizedNewlines = text
-        .replaceAll('\\r\\n', '\\n')
-        .replaceAll('\\r', '\\n');
-    const paragraphMarker = '\\u0000PARAGRAPH_BREAK\\u0000';
+        .replaceAll('\r\n', '\n')
+        .replaceAll('\r', '\n');
+    const paragraphMarker = '\u0000PARAGRAPH_BREAK\u0000';
     return normalizedNewlines
         .replaceAll(
-          RegExp(r'\\n[ \\t]*\\n(?:[ \\t]*\\n)*'),
+          RegExp(r'\n[ \t]*\n(?:[ \t]*\n)*'),
           paragraphMarker,
         )
-        .replaceAll(RegExp(r'[ \\t]*\\n[ \\t]*'), ' ')
-        .replaceAll(RegExp(r'[ \\t]{2,}'), ' ')
-        .replaceAll(paragraphMarker, '\\n\\n')
+        .replaceAll(RegExp(r'[ \t]*\n[ \t]*'), ' ')
+        .replaceAll(RegExp(r'[ \t]{2,}'), ' ')
+        .replaceAll(paragraphMarker, '\n\n')
         .trim();
   }
 
   List<ScriptToken> parseFromString(String text) {
     final normalizedText = normalizeForDisplay(text);
-    final matches = RegExp(r'\\S+').allMatches(normalizedText);
+    final matches = RegExp(r'\S+').allMatches(normalizedText);
     final tokens = <ScriptToken>[];
     var previousEnd = 0;
 
