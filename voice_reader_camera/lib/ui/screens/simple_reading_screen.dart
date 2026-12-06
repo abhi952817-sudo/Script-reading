@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,11 +23,13 @@ class SimpleReadingScreen extends StatefulWidget {
 }
 
 class _SimpleReadingScreenState extends State<SimpleReadingScreen>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   final ReaderSessionController _session = ReaderSessionController();
   final TextEditingController _editor = TextEditingController();
   final ScrollController _scroll = ScrollController();
   Timer? _timer;
+  late final Ticker _normalScrollTicker;
+  Duration? _lastNormalScrollFrame;
   Stopwatch? _wordStopwatch;
   Duration? _activeWordDuration;
   Duration? _remainingWordDuration;
@@ -56,6 +59,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _normalScrollTicker = createTicker(_tickNormalScroll);
     _restore();
   }
 
@@ -145,21 +149,39 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       return;
     }
 
-    _timer = Timer.periodic(const Duration(milliseconds: 40), (_) {
-      if (!_scroll.hasClients) return;
-      final next = _scroll.offset + _session.settings.autoScrollSpeed / 25;
-      if (next >= _scroll.position.maxScrollExtent) {
-        _scroll.jumpTo(_scroll.position.maxScrollExtent);
-        _finishReadingNaturally();
-      } else {
-        _scroll.jumpTo(next);
-      }
-    });
+    // Frame-aligned scrolling keeps the selected px/s speed stable when a
+    // device misses frames; the old 40 ms timer updated at only 25 Hz.
+    _lastNormalScrollFrame = null;
+    _normalScrollTicker.start();
+  }
+
+  void _tickNormalScroll(Duration elapsed) {
+    if (!mounted || !_running || !_scroll.hasClients) return;
+    final previous = _lastNormalScrollFrame;
+    _lastNormalScrollFrame = elapsed;
+    if (previous == null) return;
+
+    final deltaSeconds =
+        (elapsed - previous).inMicroseconds / Duration.microsecondsPerSecond;
+    if (deltaSeconds <= 0) return;
+
+    final position = _scroll.position;
+    final next =
+        position.pixels + (_session.settings.autoScrollSpeed * deltaSeconds);
+    if (next >= position.maxScrollExtent) {
+      _scroll.jumpTo(position.maxScrollExtent);
+      _normalScrollTicker.stop();
+      _finishReadingNaturally();
+    } else if (next > position.minScrollExtent) {
+      _scroll.jumpTo(next);
+    }
   }
 
   void _pause() {
     _timer?.cancel();
     _timer = null;
+    _normalScrollTicker.stop();
+    _lastNormalScrollFrame = null;
     final stopwatch = _wordStopwatch;
     final activeDuration = _activeWordDuration;
     if (_session.settings.focusLineMode &&
@@ -225,6 +247,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   void _finishReadingNaturally() {
     _timer?.cancel();
     _timer = null;
+    _normalScrollTicker.stop();
+    _lastNormalScrollFrame = null;
     _wordStopwatch?.stop();
     _wordStopwatch = null;
     _activeWordDuration = null;
@@ -413,6 +437,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _normalScrollTicker.dispose();
     _wordStopwatch?.stop();
     _voiceTicker?.cancel();
     unawaited(_disposeVoiceRecorder());
@@ -522,28 +547,43 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          'Speed: ${_session.settings.autoScrollSpeed.toStringAsFixed(0)}',
-                        ),
+                        child: Text(() {
+                          final profile = SpeechTimingProfileService.patternFor(
+                            _session.settings.timingProfileId,
+                          );
+                          if (!_session.settings.focusLineMode) {
+                            return 'Scroll speed · ${_session.settings.autoScrollSpeed.toStringAsFixed(0)} px/s';
+                          }
+                          if (profile != null) {
+                            return '${profile.label} · ${profile.startWpm}/${profile.middleWpm}/${profile.endWpm} WPM';
+                          }
+                          return 'Manual pace · ~${(_session.settings.autoScrollSpeed * 2).round()} WPM';
+                        }()),
                       ),
-                      IconButton(
-                        onPressed: () => _onSettingsChanged(
-                          _session.settings.copyWith(
-                            autoScrollSpeed: (_session.settings.autoScrollSpeed - 5)
-                                .clamp(5, 100).toDouble(),
+                      if (!_session.settings.focusLineMode ||
+                          SpeechTimingProfileService.patternFor(
+                                _session.settings.timingProfileId,
+                              ) ==
+                              null) ...[
+                        IconButton(
+                          onPressed: () => _onSettingsChanged(
+                            _session.settings.copyWith(
+                              autoScrollSpeed: (_session.settings.autoScrollSpeed - 5)
+                                  .clamp(5, 100).toDouble(),
+                            ),
                           ),
+                          icon: const Icon(Icons.remove),
                         ),
-                        icon: const Icon(Icons.remove),
-                      ),
-                      IconButton(
-                        onPressed: () => _onSettingsChanged(
-                          _session.settings.copyWith(
-                            autoScrollSpeed: (_session.settings.autoScrollSpeed + 5)
-                                .clamp(5, 100).toDouble(),
+                        IconButton(
+                          onPressed: () => _onSettingsChanged(
+                            _session.settings.copyWith(
+                              autoScrollSpeed: (_session.settings.autoScrollSpeed + 5)
+                                  .clamp(5, 100).toDouble(),
+                            ),
                           ),
+                          icon: const Icon(Icons.add),
                         ),
-                        icon: const Icon(Icons.add),
-                      ),
+                      ],
                     ],
                   ),
                   Row(
