@@ -369,3 +369,16 @@ Last updated: 2026-12-06
 - At this audit checkpoint, candidate CI run `47603172411` passed; the latest integration exact-head run `47647532859` was still in progress at last check. Recheck CI after the audit-document update. POCO physical verification remains pending.
 - Next branch dossier: `feature/poco-camera-settings`; refresh its branch HEAD and changed-file list before review.
 
+
+
+## 2026-12-06 — POCO Camera Settings / Script Loader branch audit
+
+- Added a full developer handoff section to `DEVELOPER_IMPLEMENTATION_AUDIT.md` for `feature/poco-camera-settings` (candidate HEAD `70398d6ddde893dfdb9788298b31ae41e35a52ed`).
+- At the comparison point, candidate was 18 unique commits ahead and 701 behind integration; it is not a safe branch merge. Its camera UI board and branch-local project master are design/planning material, not camera feature implementation.
+- The only direct code additions of note are the simple `ScriptLoaderToggle`, four basic widget tests, and a red recording timer in an older camera screen. Current integration already has a richer in-screen Script Loader and a Stopwatch-based recording timer; do not replace those with the candidate versions.
+- Confirmed follow-up work: add `_isStartingRecording` to the current file-picker guard and recheck after picker returns; collapse/unfocus after successful file load; resolve the duplicate `फ़ाइल जोड़ें` bottom-bar action; bring the arrow target to 48×48 dp; test async guards, restored draft and picker cancellation. Treat the candidate component as a reference only until it has an async, draft-aware API.
+- Candidate branch did not implement the advertised hardware camera settings. Current integration already includes camera frame-rate/stabilization/aspect-ratio/crop/duration settings and capability checks; continue only with device-verified settings and do not claim unsupported H.265/anti-banding features.
+- No runtime source was changed, no candidate branch or PR was merged, and `main` remains unchanged at `773cd175b8aa70dd055c72556808c5de3c894eb7`.
+- Candidate HEAD had no GitHub Actions run; the candidate workflow does not trigger on its feature-branch pushes. Integration run `47647698653` for the previous `7528aac` commit was still in progress at last check. Recheck latest exact-head CI after this documentation commit. Physical POCO validation remains pending.
+- Next: audit the icon implementation branches, starting with `feat/professional-tabler-icons` and `feat/complete-app-icons-launcher`; refresh both branch heads before comparing.
+
