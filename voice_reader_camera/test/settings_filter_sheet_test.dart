@@ -149,3 +149,26 @@ void main() {
   });
 
 }
+
+  testWidgets('Simple Reading settings hide Voice Matching and keep auto-scroll speed available', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SettingsFilterSheet(
+            settings: const ReaderSettings(
+              progressionMode: ReaderProgressionMode.voiceMatching,
+              autoScrollEnabled: true,
+            ),
+            onChanged: (_) {},
+            showCameraSettings: false,
+            showVoiceSettings: false,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Reading progression mode'), findsNothing);
+    expect(find.text('Voice Matching'), findsNothing);
+    expect(find.text('Auto-scroll speed: 32'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });

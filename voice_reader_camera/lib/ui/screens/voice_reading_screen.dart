@@ -209,6 +209,16 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
     }
   }
 
+  Future<void> _openMicrophoneSettings() async {
+    final opened = await openAppSettings();
+    if (!mounted) return;
+    _session.setStatusMessage(
+      opened
+          ? 'Allow microphone access in Android Settings, then return here.'
+          : 'Could not open Android Settings. Enable microphone access for Voice Reader manually.',
+    );
+  }
+
   Future<void> _toggle() async {
     await _commitPendingScript();
     if (!mounted) return;
@@ -218,8 +228,26 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
       return;
     }
     final permission = await Permission.microphone.request();
+    if (!mounted) return;
     if (!permission.isGranted) {
-      _session.setStatusMessage('Microphone permission is required');
+      final permanentlyBlocked =
+          permission.isPermanentlyDenied || permission.isRestricted;
+      _session.setStatusMessage(
+        permanentlyBlocked
+            ? 'Microphone access is blocked. Open Android Settings to allow it.'
+            : 'Microphone permission is needed for Voice Matching. Allow access to continue.',
+      );
+      if (permanentlyBlocked) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Enable microphone access in Android Settings.'),
+            action: SnackBarAction(
+              label: 'Open Settings',
+              onPressed: () => unawaited(_openMicrophoneSettings()),
+            ),
+          ),
+        );
+      }
       return;
     }
     if (_session.settings.progressionMode != ReaderProgressionMode.voiceMatching) {
@@ -246,6 +274,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
         status: 'Updating voice recognition settings…',
       );
       await _speech.stopListening();
+      if (!mounted) return;
     }
     await _session.updateSettings(updated);
     if (restartSpeech && mounted) {

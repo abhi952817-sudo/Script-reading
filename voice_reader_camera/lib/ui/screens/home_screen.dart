@@ -76,7 +76,7 @@ class HomeScreen extends StatelessWidget {
               _HomeFeatureCard(
                 icon: Icons.video_library_rounded,
                 title: 'Saved library',
-                subtitle: 'Play, seek, share or delete saved video and clean audio',
+                subtitle: 'Play, seek, share or delete saved videos, voice recordings and clean audio',
                 detail: 'Open saved recordings',
                 onTap: () => _open(context, const SavedRecordingsScreen()),
               ),

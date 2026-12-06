@@ -159,32 +159,34 @@ class SettingsFilterSheet extends StatelessWidget {
                 value: settings.lineHeight.clamp(1.1, 2.2).toDouble(),
                 onChanged: (value) => onChanged(settings.copyWith(lineHeight: value)),
               ),
-              DropdownButtonFormField<ReaderProgressionMode>(
-                initialValue: settings.progressionMode,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Reading progression mode',
-                  prefixIcon: Icon(Icons.play_circle_outline),
+              if (showVoiceSettings) ...[
+                DropdownButtonFormField<ReaderProgressionMode>(
+                  initialValue: settings.progressionMode,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Reading progression mode',
+                    prefixIcon: Icon(Icons.play_circle_outline),
+                  ),
+                  items: ReaderProgressionMode.values
+                      .map((mode) => DropdownMenuItem(
+                            value: mode,
+                            child: Text(_progressionModeLabel(mode)),
+                          ))
+                      .toList(),
+                  onChanged: (mode) {
+                    if (mode != null) {
+                      onChanged(settings.copyWith(progressionMode: mode));
+                    }
+                  },
                 ),
-                items: ReaderProgressionMode.values
-                    .map((mode) => DropdownMenuItem(
-                          value: mode,
-                          child: Text(_progressionModeLabel(mode)),
-                        ))
-                    .toList(),
-                onChanged: (mode) {
-                  if (mode != null) {
-                    onChanged(settings.copyWith(progressionMode: mode));
-                  }
-                },
-              ),
-              const Padding(
-                padding: EdgeInsets.only(top: 6, bottom: 8),
-                child: Text(
-                  'Voice Matching advances only on confirmed speech matches. Android may end a listening window after a pause; the app reopens short sessions. Continuous matching also depends on the installed speech service.',
-                  style: TextStyle(fontSize: 12),
+                const Padding(
+                  padding: EdgeInsets.only(top: 6, bottom: 8),
+                  child: Text(
+                    'Voice Matching advances only on confirmed speech matches. Android may end a listening window after a pause; the app reopens short sessions. Continuous matching also depends on the installed speech service.',
+                    style: TextStyle(fontSize: 12),
+                  ),
                 ),
-              ),
+              ],
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 secondary: const Icon(Icons.swap_vert),
@@ -302,7 +304,8 @@ class SettingsFilterSheet extends StatelessWidget {
                 ),
               ],
               if (settings.autoScrollEnabled &&
-                  settings.progressionMode == ReaderProgressionMode.speedAutoScroll) ...[
+                  (!showVoiceSettings ||
+                      settings.progressionMode == ReaderProgressionMode.speedAutoScroll)) ...[
                 _SettingLabel(
                   icon: Icons.speed,
                   label: 'Auto-scroll speed: ${settings.autoScrollSpeed.toStringAsFixed(0)}',

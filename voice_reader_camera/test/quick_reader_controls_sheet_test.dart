@@ -48,3 +48,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 }
+
+  testWidgets('quick controls explain automatic language detection without a nonfunctional selector', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: QuickReaderControlsSheet(
+            settings: const ReaderSettings(),
+            onChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Speech language · Automatic'), findsOneWidget);
+    expect(find.text('Speech language'), findsNothing);
+    expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+    expect(tester.takeException(), isNull);
+  });

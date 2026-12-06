@@ -132,8 +132,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   }
 
   void _start() {
-    if (_session.tokens.isEmpty || _running ||
-        _session.settings.progressionMode != ReaderProgressionMode.speedAutoScroll) return;
+    if (_session.tokens.isEmpty || _running) return;
     if (!_session.settings.focusLineMode && !_scroll.hasClients) return;
     setState(() {
       _running = true;
@@ -202,10 +201,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         _finishReadingNaturally();
         return;
       }
-      if (!_session.advanceByAutoScroll()) {
-        _finishReadingNaturally();
-        return;
-      }
+      // Simple Reading is always speed-driven; the shared progression setting
+      // may still be Voice Matching for the Camera/Voice Reading screens.
+      _session.jumpToIndex(_session.currentIndex + 1);
       _scheduleFocusWord();
     });
   }

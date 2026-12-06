@@ -304,7 +304,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _loadScriptOnScreen() async {
-    _pauseTimingScroll(clearRemaining: true);
     if (_sessionController.isListening || _sessionController.isRecording ||
         _isStartingRecording || _isFinalizingRecording) {
       _sessionController.setStatusMessage(
@@ -317,6 +316,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       _sessionController.setStatusMessage('Paste or type a script before loading it.');
       return;
     }
+    _pauseTimingScroll(clearRemaining: true);
     await _sessionController.loadScriptFromText(text);
     if (!mounted) return;
     _pasteController.text = _sessionController.lastScriptText;
@@ -326,7 +326,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _pickTxtFile() async {
-    _pauseTimingScroll(clearRemaining: true);
     if (_sessionController.isListening) {
       _sessionController.setStatusMessage(
         'Pause Voice Matching before loading a different script.',
@@ -347,6 +346,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
     final path = result.files.first.path;
     if (path != null) {
+      _pauseTimingScroll(clearRemaining: true);
       await _sessionController.loadScriptFromPath(path);
       if (!mounted) return;
       _pasteController.text = _sessionController.lastScriptText;
@@ -356,7 +356,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _formatCurrentScriptForSpeaking() async {
-    _pauseTimingScroll(clearRemaining: true);
     if (_sessionController.isListening || _sessionController.isRecording ||
         _isStartingRecording || _isFinalizingRecording) {
       _sessionController.setStatusMessage(
@@ -368,6 +367,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       _sessionController.setStatusMessage('Paste or load a script first.');
       return;
     }
+    _pauseTimingScroll(clearRemaining: true);
     await _sessionController.loadScriptFromText(_pasteController.text);
     final localeId = await _sessionController.ensureSpeechLocaleResolved();
     if (!mounted) return;
@@ -2517,8 +2517,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                             overlayColor: Colors.white12,
                                           ),
                                           onPressed: _pickTxtFile,
-                                          icon: const Icon(Icons.photo_library_outlined),
-                                          label: const Text('Gallery / Upload'),
+                                          icon: const Icon(Icons.description_outlined),
+                                          label: const Text('Open text file'),
                                         ),
                                         TextButton.icon(
                                           style: TextButton.styleFrom(
