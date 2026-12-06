@@ -340,7 +340,7 @@ class SettingsFilterSheet extends StatelessWidget {
                   secondary: const Icon(Icons.cloud_outlined),
                   title: const Text('Allow network speech recognition'),
                   subtitle: const Text(
-                    'If enabled, the speech provider may use internet and process audio remotely.',
+                    'When enabled, the selected provider may use online recognition and send microphone audio to its service. The provider decides its routing; this is not limited to an online fallback. When disabled, the app requests on-device recognition only and will not switch to network recognition.',
                   ),
                   value: settings.allowNetworkRecognition,
                   onChanged: (value) => onChanged(

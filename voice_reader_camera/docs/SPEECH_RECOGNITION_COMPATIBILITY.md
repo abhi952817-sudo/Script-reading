@@ -62,13 +62,15 @@ This is an optional recording path, not a recognizer that should be started for 
 
 ## Compatibility policy implemented in this branch
 
-1. **No RAM-based API selection.** Android does not provide the active RecognitionService's model memory requirement through these APIs. A 4 GB, 8 GB, or 16 GB RAM label is not used as a feature switch.
+1. **No RAM-size guesswork.** Android does not publish the installed RecognitionService model's exact memory requirement, so a 4 GB, 8 GB, or 16 GB RAM label is not used as a permanent compatibility verdict. The app reads Android's low-RAM-device classification and current system memory-pressure signal. A low-RAM classification warns only; Android's active low-memory signal temporarily blocks startup and asks the user to close other apps and retry.
 2. **Android API below 31:** offline-only recognition is not started because the app cannot verify a dedicated on-device recognizer. `EXTRA_PREFER_OFFLINE` alone is only a provider-dependent preference. Network recognition remains off unless the user explicitly enables it.
 3. **Android API 31-32:** the app checks that an on-device service exists, then requests that service. Android does not provide the API 33 per-locale preflight here, so language support is confirmed by the provider at runtime. Errors do not trigger a network fallback.
 4. **Android API 33+:** the app checks the requested locale with the on-device RecognitionService. Only a locale reported as installed enables offline-only recognition. Downloadable or pending models do not start recognition automatically.
 5. **Network mode:** the existing default RecognitionService path may use local or network recognition according to the provider; the app permits this only when the user explicitly enables network recognition.
 6. **Segmented recognition and word timing:** API-level availability is reported separately from provider support. A provider is not treated as segmented/word-timing capable merely because the Android API exists.
-7. **Failure behavior:** missing native capability bridge, support-query errors, unavailable services, or missing local models fail closed for local-only mode. The app does not silently switch to another language or network processing.
+7. **Failure behavior:** missing native capability bridge, support-query errors, unavailable services, or missing local models fail closed for local-only mode. The app does not silently switch to another language or network processing. Android's current low-memory signal blocks normal recognition startup temporarily; the low-RAM device class alone does not block the feature.
+8. **Strict Live resource guard:** before allocating AudioRecord, MediaCodec and the on-device SpeechRecognizer together, the native engine checks Android's current low-memory signal. If the system reports low memory, Strict Live does not start; Normal Video and ordinary Voice Matching remain separate options where their own capability checks pass.
+9. **Resource transparency:** when Android reports a low-RAM device but not current low-memory pressure, the feature is allowed with a visible advisory. If memory information cannot be obtained, the app does not invent a low-memory verdict; runtime initialization errors remain visible and do not trigger network fallback.
 
 ## Files changed for this compatibility layer
 

@@ -1,5 +1,6 @@
 package com.voicereader.voice_reader_camera
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.media.AudioFormat
@@ -159,6 +160,27 @@ class LiveMatchedAudioEngine(
             )
             return
         }
+
+        // Strict Live uses camera, microphone, AAC encoder and recognizer
+        // concurrently. Gate only on Android's current low-memory signal;
+        // the low-RAM device class is advisory, not a permanent blocker.
+        val activityManager =
+            appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        val memoryInfo = ActivityManager.MemoryInfo()
+        val memoryInfoAvailable = activityManager != null &&
+            runCatching { activityManager.getMemoryInfo(memoryInfo) }.isSuccess
+        if (memoryInfoAvailable && memoryInfo.lowMemory) {
+            result.error(
+                "DEVICE_LOW_MEMORY",
+                "Android reports critically low available memory. Strict Live needs the camera, microphone, audio encoder and on-device speech recognizer together. Close other apps and retry, or use Normal Video / Voice Matching.",
+                null,
+            )
+            return
+        }
+        val lowRamDevice = runCatching {
+            activityManager?.isLowRamDevice == true
+        }.getOrDefault(false)
+
         synchronized(stateLock) {
             if (active != null) {
                 result.error("LIVE_CAPTURE_ALREADY_ACTIVE", "A strict audio capture is already active.", null)
@@ -348,6 +370,7 @@ class LiveMatchedAudioEngine(
                 "recognitionSessionStartElapsedRealtimeNanos" to session.recognitionSessionStartNanos,
                 "sampleRate" to CAPTURE_RATE,
                 "recognitionMode" to "on-device-injected-pcm",
+                "lowRamDevice" to lowRamDevice,
             ))
             emit(mapOf(
                 "type" to "captureStarted",

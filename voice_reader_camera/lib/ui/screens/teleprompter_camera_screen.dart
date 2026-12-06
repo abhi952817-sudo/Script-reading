@@ -20,6 +20,7 @@ import '../../services/dual_camera_capability_service.dart';
 import '../../services/recording_file_store.dart';
 import '../../services/video_filter_export_service.dart';
 import '../../services/speech_controller_service.dart';
+import '../../services/speech_recognition_capability_service.dart';
 import '../../services/script_loader_service.dart';
 import '../../services/speech_timing_profile_service.dart';
 import '../widgets/camera_background_view.dart';
@@ -1100,6 +1101,45 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           'Strict Live Matched Clips was not started because the script language could not be identified confidently.',
         );
         return;
+      }
+
+      // Strict Live allocates camera, microphone, AAC encoder and native
+      // recognizer together. Verify OS support, language pack and current
+      // memory pressure before asking for permissions or starting capture.
+      final strictCapabilities =
+          await SpeechRecognitionCapabilityService().inspect(
+        localeId: strictSpeechLocaleId,
+      );
+      if (!mounted) return;
+      if (strictCapabilities == null) {
+        _sessionController.setStatusMessage(
+          'Strict Live is unavailable because this phone could not verify its on-device speech capability. Normal Video and Voice Matching are separate options.',
+        );
+        return;
+      }
+      if (strictCapabilities.apiLevel < 34) {
+        _sessionController.setStatusMessage(
+          'Strict Live needs Android 14 or newer for live word timing. Normal Video and Voice Matching remain available.',
+        );
+        return;
+      }
+      final strictBlock =
+          strictCapabilities.offlineBlockReason(strictSpeechLocaleId);
+      if (strictBlock != null) {
+        _sessionController.setStatusMessage(
+          'Strict Live was not started: $strictBlock',
+        );
+        return;
+      }
+      if (!strictCapabilities.segmentedApiAvailable ||
+          !strictCapabilities.wordTimingApiAvailable) {
+        _sessionController.setStatusMessage(
+          'This Android version does not expose the required live word-timing APIs. Normal Video remains available.',
+        );
+        return;
+      }
+      if (strictCapabilities.resourceWarning != null) {
+        _sessionController.setStatusMessage(strictCapabilities.resourceWarning!);
       }
     }
     if (!strictMode &&

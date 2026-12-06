@@ -183,7 +183,10 @@ class LiveMatchedRecordingService {
         _acceptFinalWordPart(part);
         if (_failed) break;
       }
-      _onStatus?.call('Live on-device speech matching started.');
+      final lowRamWarning = result['lowRamDevice'] == true
+          ? ' Android classifies this phone as a low-RAM device; close background apps for better stability.'
+          : '';
+      _onStatus?.call('Live on-device speech matching started.$lowRamWarning');
     } catch (_) {
       if (nativeStarted) {
         try {
