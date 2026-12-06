@@ -1457,3 +1457,54 @@ Candidate workflow swaps the integration push trigger out and replaces it with f
 - Keep current .toDouble() conversions and current integration workflow/concurrency policy.
 - PR #7 remains open/draft; no merge/close action. Candidate branch retained.
 - This audit changed documentation only; no logo source, splash UI, workflow or tests were modified. Main remains unchanged.
+
+
+## POCO HyperOS 2 speech-controls branch — legacy bootstrap risk audit (2026-12-06)
+
+### Branch and PR state
+
+- Integration baseline: 65fae4dbd1c6c30b31c24c7cf266708d87bb6368.
+- Candidate fix/poco-hyperos2-speech-controls: 7aa161ba0e70860c78a8be5b4dac6bcb51b31682.
+- Compare: 3 unique commits ahead / 733 behind; only settings_filter_sheet.dart and tool/bootstrap_android.sh differ.
+- PR #2 is closed and unmerged; it was explicitly superseded by PR #3. Its PR head was the older 3b46d681... snapshot, not the current branch head 7aa161b. Do not reopen/merge PR #2 automatically.
+- No push CI run was returned for current candidate head 7aa161b. Main remains 773cd175b8aa70dd055c72556808c5de3c894eb7.
+
+### 1. SettingsFilterSheet — reject the old subset
+
+Current integration settings_filter_sheet.dart is 723 lines and includes Presenter Profile, font weight/size/line height, progression mode, auto-scroll default, fixed-highlight toggle, auto/manual anchor, 1/2/3 line chips, analyzed timing profile, speed controls, Voice Matching look-ahead and explicit network opt-in, camera/video capability controls, Dual Camera/PiP, camera effects, Normal vs Strict Matched Clips and pre/post-roll settings.
+
+Candidate is 107 lines. It retains only basic font size, read fade, line spacing, look-ahead, language/network-related legacy fields and filter presets. It removes current presenter profile, fixed focus anchor/line grouping/timing model, progression mode, camera quality/FPS/stabilization/aspect/crop/duration controls, dual camera settings, strict recording controls and the current explanatory text. It is not a compatible settings implementation. Keep current SettingsFilterSheet and do not cherry-pick or replace it.
+
+### 2. bootstrap_android.sh — critical destructive regression
+
+Current bootstrap is 936 lines and generates the current Android project, manifest policy, startup/consent integration, launcher art, Media3 filter export, speech-capability bridge, Strict Live matched recording and Camera2/Dual Camera native sources. Candidate bootstrap is only 116 lines and is an older generation. Its diff removes or omits:
+- manifest removal of broad READ/WRITE_EXTERNAL_STORAGE permissions contributed by transitive plugins;
+- removal of the automatic Google Mobile Ads startup ContentProvider required so UMP consent can gate SDK initialization;
+- android:allowBackup=false and optional camera/microphone hardware declarations;
+- the selected transparent Script Reader WebP launcher artwork and its adaptive/legacy resource handling, replacing it with a generic vector icon;
+- cleanup of generated density launcher PNGs and roundIcon/manifest normalization;
+- Media3 Transformer/Effect generation and CameraEffectFactory wiring used by saved-video filter/aspect export;
+- copying the current native MatchedRecordingProcessor, CameraEffectFactory, LiveMatchedAudioEngine, LiveCamera2SegmentEngine, ConcurrentCameraCapabilityProbe and ConcurrentDualCameraRecordingEngine sources;
+- the current MainActivity native MethodChannel registrations and generated integration glue, including speech capability and other current native handlers.
+
+Candidate also removes the current manifest meta-data and bootstrap work required for the configured ads/consent flow; it must not be used as a replacement. This is not a small HyperOS compatibility patch. Replacing current bootstrap with it would remove current platform functionality and weaken privacy/permission policy.
+
+### 3. Launcher design mismatch
+
+Candidate creates a generic vector glyph (document/microphone) rather than using the selected script_reader_logo.webp artwork. Current integration bootstrap already installs the selected transparent logo into adaptive and legacy launcher resources, sets Voice Reader label, cleans stale generated PNGs and sets icon/roundIcon references. Keep current branded asset pipeline; do not switch artwork without explicit approval.
+
+### 4. POCO speech compatibility already lives in the newer integration layer
+
+Use the current SpeechRecognitionCapabilityService and generated Android SpeechRecognitionCapabilityHandler as the capability source. Current integration has API-level policy, installed-locale checks, local-only fail-closed behavior, low-RAM advisory vs actual memory pressure, and the native recognition-support bridge. Do not copy older bootstrap code that predates those handlers. The POCO M6 5G physical device/provider test remains pending; no branch can prove the handset's installed language packs or actual local routing without device evidence.
+
+### 5. Developer disposition
+
+1. Do not merge PR #2; it is closed/unmerged and superseded by PR #3.
+2. Do not port candidate SettingsFilterSheet or bootstrap_android.sh.
+3. Preserve current privacy and platform invariants: no broad shared-storage permissions, allowBackup=false, camera/mic hardware optional, consent-gated ads initialization, current launcher asset, Media3 filter export and all current native bridge/source registrations.
+4. If a POCO-specific issue is reproduced, patch the smallest current owner (SpeechRecognitionCapabilityService, SpeechRecognitionCapabilityHandler.kt, or current SettingsFilterSheet only when the issue is truly a UI setting) and add a device/API/provider-specific regression record. Never replace the bootstrap wholesale.
+5. Run bootstrap from a clean checkout, inspect generated MainActivity/manifest/Gradle, run Flutter analyze/tests and ARM64 APK build, then test POCO M6 5G on device.
+
+### 6. Final disposition
+
+Candidate branch retained for historical reference. Current integration settings and bootstrap are authoritative. No source, UI, manifest, dependency or workflow changes were made during this audit. Main remains unchanged at 773cd175b8aa70dd055c72556808c5de3c894eb7.
