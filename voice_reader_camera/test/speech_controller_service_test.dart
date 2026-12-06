@@ -64,6 +64,10 @@ class FakeSpeechRecognizerAdapter implements SpeechRecognizerAdapter {
   void emitResult(int handlerIndex, String text, bool isFinal) {
     resultHandlers[handlerIndex](text, isFinal);
   }
+
+  void emitError(String message, bool permanent) {
+    errorHandler?.call(message, permanent);
+  }
 }
 
 class FakeSpeechCapabilityReader implements SpeechRecognitionCapabilityReader {
@@ -420,6 +424,58 @@ void main() {
       await service.stopListening();
     });
 
+    test('blocks low-memory pressure in explicit network mode too', () async {
+      final adapter = FakeSpeechRecognizerAdapter();
+      final capabilities = FakeSpeechCapabilityReader(
+        isAndroid: true,
+        capabilities: fakeCapabilities(
+          isLowMemory: true,
+          offlineLanguageStatus: 'not_checked',
+        ),
+      );
+      final statuses = <String>[];
+      final service = SpeechControllerService(
+        coordinator: SpeechRecognitionSessionCoordinator(adapter),
+        capabilityReader: capabilities,
+      );
+
+      final started = await service.startListening(
+        localeId: 'hi_IN',
+        allowNetworkRecognition: true,
+        onResult: (text, isFinal) {},
+        onStatus: statuses.add,
+      );
+
+      expect(started, isFalse);
+      expect(capabilities.lastCheckOfflineLanguage, isFalse);
+      expect(adapter.initializeCalls, 0);
+      expect(statuses.join(' '), contains('Close other apps'));
+    });
+
+    test('allows a low-RAM phone with a warning when current memory pressure is absent', () async {
+      final adapter = FakeSpeechRecognizerAdapter();
+      final capabilities = FakeSpeechCapabilityReader(
+        isAndroid: true,
+        capabilities: fakeCapabilities(lowRamDevice: true),
+      );
+      final statuses = <String>[];
+      final service = SpeechControllerService(
+        coordinator: SpeechRecognitionSessionCoordinator(adapter),
+        capabilityReader: capabilities,
+      );
+
+      final started = await service.startListening(
+        localeId: 'hi_IN',
+        allowNetworkRecognition: false,
+        onResult: (text, isFinal) {},
+        onStatus: statuses.add,
+      );
+
+      expect(started, isTrue);
+      expect(statuses.join(' '), contains('low-RAM device'));
+      await service.stopListening();
+    });
+
     test('blocks current low-memory pressure before initializing the recognizer', () async {
       final adapter = FakeSpeechRecognizerAdapter();
       final capabilities = FakeSpeechCapabilityReader(
@@ -465,6 +521,7 @@ void main() {
       final firstResults = <String>[];
       final secondResults = <String>[];
       final firstStatuses = <String>[];
+      final secondStatuses = <String>[];
 
       expect(
         await first.startListening(
@@ -480,11 +537,15 @@ void main() {
           localeId: 'hi_IN',
           allowNetworkRecognition: false,
           onResult: (text, isFinal) => secondResults.add(text),
+          onStatus: secondStatuses.add,
         ),
         isTrue,
       );
 
       expect(firstStatuses.join(' '), contains('another screen'));
+      adapter.emitError('error_server', true);
+      expect(firstStatuses.join(' '), isNot(contains('server error')));
+      expect(secondStatuses.join(' '), contains('server error'));
       expect(adapter.stopCalls, 1);
       adapter.emitResult(0, 'पुराना परिणाम', true);
       adapter.emitResult(1, 'नया परिणाम', true);
