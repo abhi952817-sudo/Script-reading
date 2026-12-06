@@ -443,15 +443,6 @@ channel_replacement = """                exportCaptureProfile(inputPath, outputP
             "com.voicereader/matched_recording"
         ).setMethodCallHandler { call, result ->
             when (call.method) {
-                "recognizeRecording" -> {
-                    val inputPath = call.argument<String>("inputPath")
-                    val localeId = call.argument<String>("localeId")
-                    if (inputPath.isNullOrBlank() || localeId.isNullOrBlank()) {
-                        result.error("INVALID_ARGUMENT", "Source path and language are required", null)
-                    } else {
-                        matchedRecordingProcessor.recognizeRecording(inputPath, localeId, result)
-                    }
-                }
                 "exportMatchedClips" -> {
                     val inputPath = call.argument<String>("inputPath")
                     val windows = call.argument<List<Map<String, Any>>>("windows")
