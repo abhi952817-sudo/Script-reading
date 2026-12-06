@@ -159,32 +159,34 @@ class SettingsFilterSheet extends StatelessWidget {
                 value: settings.lineHeight.clamp(1.1, 2.2).toDouble(),
                 onChanged: (value) => onChanged(settings.copyWith(lineHeight: value)),
               ),
-              DropdownButtonFormField<ReaderProgressionMode>(
-                initialValue: settings.progressionMode,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Reading progression mode',
-                  prefixIcon: Icon(Icons.play_circle_outline),
+              if (showVoiceSettings) ...[
+                DropdownButtonFormField<ReaderProgressionMode>(
+                  initialValue: settings.progressionMode,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Reading progression mode',
+                    prefixIcon: Icon(Icons.play_circle_outline),
+                  ),
+                  items: ReaderProgressionMode.values
+                      .map((mode) => DropdownMenuItem(
+                            value: mode,
+                            child: Text(_progressionModeLabel(mode)),
+                          ))
+                      .toList(),
+                  onChanged: (mode) {
+                    if (mode != null) {
+                      onChanged(settings.copyWith(progressionMode: mode));
+                    }
+                  },
                 ),
-                items: ReaderProgressionMode.values
-                    .map((mode) => DropdownMenuItem(
-                          value: mode,
-                          child: Text(_progressionModeLabel(mode)),
-                        ))
-                    .toList(),
-                onChanged: (mode) {
-                  if (mode != null) {
-                    onChanged(settings.copyWith(progressionMode: mode));
-                  }
-                },
-              ),
-              const Padding(
-                padding: EdgeInsets.only(top: 6, bottom: 8),
-                child: Text(
-                  'Voice Matching advances only on confirmed speech matches. Android may end a listening window after a pause; the app reopens short sessions. Continuous matching also depends on the installed speech service.',
-                  style: TextStyle(fontSize: 12),
+                const Padding(
+                  padding: EdgeInsets.only(top: 6, bottom: 8),
+                  child: Text(
+                    'Voice Matching advances only on confirmed speech matches. Android may end a listening window after a pause; the app reopens short sessions. Continuous matching also depends on the installed speech service.',
+                    style: TextStyle(fontSize: 12),
+                  ),
                 ),
-              ),
+              ],
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 secondary: const Icon(Icons.swap_vert),
@@ -230,35 +232,12 @@ class SettingsFilterSheet extends StatelessWidget {
                     label: const Text('Auto'),
                   ),
                 ),
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  runSpacing: 4,
+                const Row(
                   children: [
-                    const Icon(Icons.view_agenda_outlined, size: 20),
-                    const Text('Highlight'),
-                    ChoiceChip(
-                      avatar: const Icon(Icons.looks_one, size: 18),
-                      label: const Text('1 line'),
-                      selected: settings.focusLineCount == 1,
-                      onSelected: (_) => onChanged(settings.copyWith(focusLineCount: 1)),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    const SizedBox(width: 6),
-                    ChoiceChip(
-                      avatar: const Icon(Icons.looks_two, size: 18),
-                      label: const Text('2 lines'),
-                      selected: settings.focusLineCount == 2,
-                      onSelected: (_) => onChanged(settings.copyWith(focusLineCount: 2)),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    const SizedBox(width: 6),
-                    ChoiceChip(
-                      avatar: const Icon(Icons.looks_3, size: 18),
-                      label: const Text('3 lines'),
-                      selected: settings.focusLineCount == 3,
-                      onSelected: (_) => onChanged(settings.copyWith(focusLineCount: 3)),
-                      visualDensity: VisualDensity.compact,
+                    Icon(Icons.view_agenda_outlined, size: 20),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text('One line at a time · only the current word changes color'),
                     ),
                   ],
                 ),
@@ -274,7 +253,7 @@ class SettingsFilterSheet extends StatelessWidget {
                   items: [
                     const DropdownMenuItem<String>(
                       value: SpeechTimingProfileService.none,
-                      child: Text('Manual speed'),
+                      child: Text('Manual pace'),
                     ),
                     ...SpeechTimingProfileService.patterns.map((pattern) =>
                       DropdownMenuItem<String>(
@@ -296,16 +275,20 @@ class SettingsFilterSheet extends StatelessWidget {
                 const Padding(
                   padding: EdgeInsets.only(top: 6, bottom: 8),
                   child: Text(
-                    'The selected cadence changes across the paragraph: start, middle and end. Commas and sentence endings add a short pause. Only the current word changes color.',
+                    'The selected cadence changes across the paragraph: start, middle and end. Commas and sentence endings add a short pause. Only the current word changes color. A selected timing profile replaces the manual pace control.',
                     style: TextStyle(fontSize: 12),
                   ),
                 ),
               ],
               if (settings.autoScrollEnabled &&
-                  settings.progressionMode == ReaderProgressionMode.speedAutoScroll) ...[
+                  settings.progressionMode == ReaderProgressionMode.speedAutoScroll &&
+                  (!settings.focusLineMode ||
+                      settings.timingProfileId == SpeechTimingProfileService.none)) ...[
                 _SettingLabel(
                   icon: Icons.speed,
-                  label: 'Auto-scroll speed: ${settings.autoScrollSpeed.toStringAsFixed(0)}',
+                  label: settings.focusLineMode
+                      ? 'Manual pace · ~${(settings.autoScrollSpeed * 2).round()} WPM'
+                      : 'Continuous scroll · ${settings.autoScrollSpeed.toStringAsFixed(0)} px/s',
                 ),
                 Slider(
                   min: 5,
