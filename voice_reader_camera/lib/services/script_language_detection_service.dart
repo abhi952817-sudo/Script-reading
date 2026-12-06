@@ -36,6 +36,12 @@ class ScriptLanguageDetectionService {
   static const int minimumLetterCount = 4;
 
   static final RegExp _letterRegex = RegExp(r'\p{L}', unicode: true);
+  // URLs contain alphabetic characters but are not reliable language evidence.
+  // Remove explicit and bare-domain links before selecting script samples.
+  static final RegExp _urlPattern = RegExp(
+    r'(?:https?://|www\.)[^\s<>()]+|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:/[^\s<>()]*)?',
+    caseSensitive: false,
+  );
 
   final LanguageIdentificationClientFactory? _clientFactory;
   final double confidenceThreshold;
@@ -116,7 +122,8 @@ class ScriptLanguageDetectionService {
   /// This avoids feeding a huge document to the language model while still
   /// sampling more than just its opening sentence.
   static String? createIdentificationSample(String text) {
-    final runes = text.trim().runes.toList(growable: false);
+    final languageText = text.replaceAll(_urlPattern, ' ');
+    final runes = languageText.trim().runes.toList(growable: false);
     if (runes.isEmpty) return null;
 
     late final String sample;
