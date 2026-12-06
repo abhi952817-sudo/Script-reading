@@ -376,6 +376,51 @@ class LiveMatchedAudioEngine(
                 "type" to "captureStarted",
                 "audioStartElapsedRealtimeNanos" to session.audioStartNanos,
             ))
+        } catch (failure: OutOfMemoryError) {
+            val session = startingSession
+            if (session != null) {
+                session.running.set(false)
+                try { session.recorder.stop() } catch (_: Exception) {}
+                try { session.recognizer.cancel() } catch (_: Exception) {}
+                session.speechQueue.clear()
+                session.speechQueue.offer(session.speechEnd)
+                try { session.writePipe.close() } catch (_: Exception) {}
+                try { session.captureThread?.join(1_000L) } catch (_: Exception) {}
+                try { session.pipeThread?.join(1_000L) } catch (_: Exception) {}
+                session.captureThread?.interrupt()
+                session.pipeThread?.interrupt()
+
+                if (session.captureThread?.isAlive != true &&
+                    session.captureResourcesReleased.compareAndSet(false, true)
+                ) {
+                    try { session.recorder.release() } catch (_: Exception) {}
+                    try { session.encoder.stop() } catch (_: Exception) {}
+                    try { session.encoder.release() } catch (_: Exception) {}
+                    try { session.muxer?.stop() } catch (_: Exception) {}
+                    try { session.muxer?.release() } catch (_: Exception) {}
+                    session.muxer = null
+                }
+                synchronized(stateLock) {
+                    if (active === session) active = null
+                }
+                try { session.recognizer.destroy() } catch (_: Exception) {}
+                try { session.readPipe.close() } catch (_: Exception) {}
+                try { session.writePipe.close() } catch (_: Exception) {}
+            } else {
+                try { recorder?.stop() } catch (_: Exception) {}
+                try { recorder?.release() } catch (_: Exception) {}
+                try { encoder?.stop() } catch (_: Exception) {}
+                try { encoder?.release() } catch (_: Exception) {}
+                pipes?.forEach { descriptor ->
+                    try { descriptor.close() } catch (_: Exception) {}
+                }
+                try { recognizer?.destroy() } catch (_: Exception) {}
+            }
+            result.error(
+                "DEVICE_LOW_MEMORY",
+                "Android ran out of memory while starting Strict Live. Close other apps and retry. If this repeats, this phone may not have enough free memory for simultaneous camera, microphone, audio encoding and on-device recognition. Normal Video or Simple Reading can be used instead.",
+                null,
+            )
         } catch (failure: Exception) {
             val session = startingSession
             Thread({

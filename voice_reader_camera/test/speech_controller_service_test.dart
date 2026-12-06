@@ -349,6 +349,50 @@ void main() {
       );
     });
 
+    test('explains a speech client crash more clearly on Android low-RAM devices', () {
+      final message = SpeechControllerService.explainError(
+        'error_client',
+        allowNetworkRecognition: false,
+        lowRamDevice: true,
+      );
+
+      expect(message, contains('classified as low-RAM'));
+      expect(message, contains('Available memory may be insufficient'));
+      expect(message, contains('Simple Reading'));
+    });
+
+    test('does not label an ordinary phone as low-RAM after a speech client crash', () {
+      final message = SpeechControllerService.explainError(
+        'error_client',
+        allowNetworkRecognition: false,
+      );
+
+      expect(message, contains('stopped unexpectedly'));
+      expect(message, isNot(contains('classified as low-RAM')));
+      expect(message, isNot(contains('Simple Reading')));
+    });
+
+    test('explains explicit memory/resource exhaustion without retrying it', () {
+      for (final code in [
+        'error_low_memory',
+        'error_out_of_memory',
+        'error_resource_exhausted',
+      ]) {
+        final message = SpeechControllerService.explainError(
+          code,
+          allowNetworkRecognition: false,
+        );
+        expect(message, contains('insufficient memory'));
+        expect(
+          SpeechControllerService.isRecoverableError(
+            errorMessage: code,
+            permanent: false,
+          ),
+          isFalse,
+        );
+      }
+    });
+
     test('keeps permission and unsupported-language errors fatal', () {
       expect(
         SpeechControllerService.isRecoverableError(

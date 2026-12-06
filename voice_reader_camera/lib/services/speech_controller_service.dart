@@ -107,6 +107,7 @@ class SpeechRecognitionSessionCoordinator {
   int? _activeOwnerId;
   void Function(String status)? _ownerStatus;
   bool _activeAllowNetworkRecognition = false;
+  bool _activeLowRamDevice = false;
   bool _listenAttemptInFlight = false;
   bool _hasListeningStatus = false;
   Future<void> _operationQueue = Future<void>.value();
@@ -189,6 +190,7 @@ class SpeechRecognitionSessionCoordinator {
     final details = SpeechControllerService.explainError(
       errorMessage,
       allowNetworkRecognition: _activeAllowNetworkRecognition,
+      lowRamDevice: _activeLowRamDevice,
     );
     _ownerStatus?.call(
       (recoverable ? 'Speech warning: ' : 'Speech error: ') + details,
@@ -279,6 +281,7 @@ class SpeechRecognitionSessionCoordinator {
     _activeOwnerId = ownerId;
     _ownerStatus = onStatus;
     _activeAllowNetworkRecognition = allowNetworkRecognition;
+    _activeLowRamDevice = false;
     _listenAttemptInFlight = false;
     _hasListeningStatus = false;
 
@@ -316,6 +319,7 @@ class SpeechRecognitionSessionCoordinator {
         return false;
       }
 
+      _activeLowRamDevice = capabilities.lowRamDevice;
       final resourceBlock = capabilities.resourceBlockReason;
       if (resourceBlock != null) {
         reportStatus('Speech recognition unavailable: ' + resourceBlock);
@@ -433,6 +437,7 @@ class SpeechRecognitionSessionCoordinator {
     _generation++;
     _activeOwnerId = null;
     _ownerStatus = null;
+    _activeLowRamDevice = false;
     _listenAttemptInFlight = false;
     _hasListeningStatus = false;
     await _serialize(() async {
@@ -511,6 +516,7 @@ class SpeechControllerService {
   static String explainError(
     String errorMessage, {
     required bool allowNetworkRecognition,
+    bool lowRamDevice = false,
   }) {
     final value = errorMessage.trim().toLowerCase();
     if (_containsErrorCode(value, 'error_server_disconnected')) {
@@ -543,7 +549,15 @@ class SpeechControllerService {
     if (_containsErrorCode(value, 'error_audio')) {
       return 'Android could not capture microphone audio. Check microphone permission and close any other app using the microphone.';
     }
+    if (_containsErrorCode(value, 'error_low_memory') ||
+        _containsErrorCode(value, 'error_out_of_memory') ||
+        _containsErrorCode(value, 'error_resource_exhausted')) {
+      return 'The Android speech provider reported insufficient memory. Close other apps and try again. If the error repeats, Voice Matching may not run reliably on this phone; Simple Reading does not require speech recognition.';
+    }
     if (_containsErrorCode(value, 'error_client')) {
+      if (lowRamDevice) {
+        return 'The Android speech service stopped unexpectedly on a phone classified as low-RAM. Available memory may be insufficient for Voice Matching. Close other apps and try again. If this repeats, Voice Matching may not run reliably on this device; Simple Reading does not require speech recognition.';
+      }
       return 'The Android speech client stopped unexpectedly. Close background apps, check the installed speech service and retry.';
     }
     if (_containsErrorCode(value, 'error_too_many_requests')) {

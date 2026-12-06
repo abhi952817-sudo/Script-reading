@@ -33,6 +33,26 @@ class LiveRecognitionTimestampValidator {
   void reset() => _lastTimestampMs = null;
 }
 
+/// Converts native Strict Live startup errors to actionable messages while
+/// leaving screen structure and controls unchanged.
+String describeStrictLiveStartupError(Object error) {
+  if (error is! PlatformException) return error.toString();
+
+  switch (error.code) {
+    case 'DEVICE_LOW_MEMORY':
+      return 'Strict Live was not started because Android reports critically low free memory. Close other apps and retry. If this repeats, this phone may not have enough available memory to run camera, microphone, audio encoding and on-device recognition together. Normal Video or Simple Reading can be used instead.';
+    case 'ON_DEVICE_RECOGNITION_UNAVAILABLE':
+      return 'Strict Live needs an installed Android on-device speech recognizer. No network fallback was used. Enable or install an on-device speech service, or use Normal Video / Simple Reading.';
+    case 'LIVE_WORD_TIMING_UNAVAILABLE':
+      return 'Strict Live requires Android 14 or newer with live word-timing support. Normal Video and Simple Reading remain available.';
+    case 'LIVE_CAPTURE_ALREADY_ACTIVE':
+      return 'A Strict Live audio session is already active. Stop the current recording before starting another.';
+    default:
+      final message = error.message?.trim() ?? '';
+      return message.isEmpty ? error.toString() : message;
+  }
+}
+
 class LiveMatchedAudioCaptureResult {
   const LiveMatchedAudioCaptureResult({
     required this.audioPath,
@@ -187,7 +207,7 @@ class LiveMatchedRecordingService {
           ? ' Android classifies this phone as a low-RAM device; close background apps for better stability.'
           : '';
       _onStatus?.call('Live on-device speech matching started.$lowRamWarning');
-    } catch (_) {
+    } catch (error) {
       if (nativeStarted) {
         try {
           await _methodChannel.invokeMapMethod<String, dynamic>('stopCapture');
@@ -201,6 +221,9 @@ class LiveMatchedRecordingService {
       await _eventSubscription?.cancel();
       _eventSubscription = null;
       _alignment = null;
+      if (error is PlatformException) {
+        throw StateError(describeStrictLiveStartupError(error));
+      }
       rethrow;
     }
   }
