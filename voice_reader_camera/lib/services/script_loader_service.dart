@@ -12,14 +12,34 @@ class ScriptLoaderService {
     'js', 'ts', 'jsx', 'tsx', 'css', 'scss', 'sql', 'c', 'cc',
     'cpp', 'h', 'hpp', 'sh', 'go', 'rs', 'rb',
   ];
+  /// Converts hard-wrapped pasted text into naturally wrapping paragraphs.
+  /// Single line breaks become spaces; blank paragraph breaks are retained.
+  /// Words and punctuation (including commas) are never rewritten.
+  static String normalizeForDisplay(String text) {
+    final normalizedNewlines = text
+        .replaceAll('\\r\\n', '\\n')
+        .replaceAll('\\r', '\\n');
+    const paragraphMarker = '\\u0000PARAGRAPH_BREAK\\u0000';
+    return normalizedNewlines
+        .replaceAll(
+          RegExp(r'\\n[ \\t]*\\n(?:[ \\t]*\\n)*'),
+          paragraphMarker,
+        )
+        .replaceAll(RegExp(r'[ \\t]*\\n[ \\t]*'), ' ')
+        .replaceAll(RegExp(r'[ \\t]{2,}'), ' ')
+        .replaceAll(paragraphMarker, '\\n\\n')
+        .trim();
+  }
+
   List<ScriptToken> parseFromString(String text) {
-    final matches = RegExp(r'\S+').allMatches(text);
+    final normalizedText = normalizeForDisplay(text);
+    final matches = RegExp(r'\\S+').allMatches(normalizedText);
     final tokens = <ScriptToken>[];
     var previousEnd = 0;
 
     for (final match in matches) {
       final raw = match.group(0)!;
-      final whitespaceBefore = text.substring(previousEnd, match.start);
+      final whitespaceBefore = normalizedText.substring(previousEnd, match.start);
       final lineBreaksBefore = tokens.isEmpty
           ? 0
           : RegExp(r'\r\n|\n|\r').allMatches(whitespaceBefore).length;
