@@ -122,54 +122,56 @@ class QuickReaderControlsSheet extends StatelessWidget {
                         onChanged(settings.copyWith(autoScrollSpeed: value)),
                   ),
                 ],
-                _ControlLabel(
-                  label: 'Highlight words · ' +
-                      settings.focusWordCount.toString(),
-                  icon: Icons.center_focus_strong,
-                ),
-                Slider(
-                  min: 1,
-                  max: 10,
-                  divisions: 9,
-                  value: settings.focusWordCount.clamp(1, 10).toDouble(),
-                  onChanged: (value) => onChanged(
-                    settings.copyWith(focusWordCount: value.round()),
+                if (settings.focusLineMode) ...[
+                  _ControlLabel(
+                    label: 'Highlight words · ' +
+                        settings.focusWordCount.toString(),
+                    icon: Icons.center_focus_strong,
                   ),
-                ),
-                const Text('Highlight position'),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    ChoiceChip(
-                      label: const Text('Top'),
-                      selected: !settings.focusAnchorAuto &&
-                          settings.focusAnchorPosition < 0.42,
-                      onSelected: (_) => onChanged(settings.copyWith(
-                        focusAnchorPosition: 0.32,
-                        focusAnchorAuto: false,
-                      )),
+                  Slider(
+                    min: 1,
+                    max: 10,
+                    divisions: 9,
+                    value: settings.focusWordCount.clamp(1, 10).toDouble(),
+                    onChanged: (value) => onChanged(
+                      settings.copyWith(focusWordCount: value.round()),
                     ),
-                    ChoiceChip(
-                      label: const Text('Center'),
-                      selected: settings.focusAnchorAuto,
-                      onSelected: (_) => onChanged(settings.copyWith(
-                        focusAnchorPosition: 0.5,
-                        focusAnchorAuto: true,
-                      )),
-                    ),
-                    ChoiceChip(
-                      label: const Text('Bottom'),
-                      selected: !settings.focusAnchorAuto &&
-                          settings.focusAnchorPosition > 0.58,
-                      onSelected: (_) => onChanged(settings.copyWith(
-                        focusAnchorPosition: 0.68,
-                        focusAnchorAuto: false,
-                      )),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
+                  ),
+                  const Text('Highlight position'),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Top'),
+                        selected: !settings.focusAnchorAuto &&
+                            settings.focusAnchorPosition < 0.42,
+                        onSelected: (_) => onChanged(settings.copyWith(
+                          focusAnchorPosition: 0.32,
+                          focusAnchorAuto: false,
+                        )),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Center'),
+                        selected: settings.focusAnchorAuto,
+                        onSelected: (_) => onChanged(settings.copyWith(
+                          focusAnchorPosition: 0.5,
+                          focusAnchorAuto: true,
+                        )),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Bottom'),
+                        selected: !settings.focusAnchorAuto &&
+                            settings.focusAnchorPosition > 0.58,
+                        onSelected: (_) => onChanged(settings.copyWith(
+                          focusAnchorPosition: 0.68,
+                          focusAnchorAuto: false,
+                        )),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Focus Line mode'),
@@ -177,59 +179,64 @@ class QuickReaderControlsSheet extends StatelessWidget {
                   onChanged: (value) =>
                       onChanged(settings.copyWith(focusLineMode: value)),
                 ),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    ChoiceChip(
-                      label: const Text('1 line'),
-                      selected: settings.focusLineCount == 1,
-                      onSelected: (_) =>
-                          onChanged(settings.copyWith(focusLineCount: 1)),
-                    ),
-                    ChoiceChip(
-                      label: const Text('2 lines'),
-                      selected: settings.focusLineCount == 2,
-                      onSelected: (_) =>
-                          onChanged(settings.copyWith(focusLineCount: 2)),
-                    ),
-                    ChoiceChip(
-                      label: const Text('3 lines'),
-                      selected: settings.focusLineCount == 3,
-                      onSelected: (_) =>
-                          onChanged(settings.copyWith(focusLineCount: 3)),
-                    ),
-                  ],
-                ),
-                const Divider(height: 28),
-                const Text('Voice recognition',
-                    style: TextStyle(fontWeight: FontWeight.w700)),
-                const ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.language),
-                  title: Text('Speech language · Automatic'),
-                  subtitle: Text(
-                    'Detected from the loaded script on this device. The app does not guess a language when detection is uncertain.',
+                if (settings.focusLineMode) ...[
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('1 line'),
+                        selected: settings.focusLineCount == 1,
+                        onSelected: (_) =>
+                            onChanged(settings.copyWith(focusLineCount: 1)),
+                      ),
+                      ChoiceChip(
+                        label: const Text('2 lines'),
+                        selected: settings.focusLineCount == 2,
+                        onSelected: (_) =>
+                            onChanged(settings.copyWith(focusLineCount: 2)),
+                      ),
+                      ChoiceChip(
+                        label: const Text('3 lines'),
+                        selected: settings.focusLineCount == 3,
+                        onSelected: (_) =>
+                            onChanged(settings.copyWith(focusLineCount: 3)),
+                      ),
+                    ],
                   ),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  secondary: const Icon(Icons.cloud_outlined),
-                  title: const Text('Allow network recognition'),
-                  subtitle: const Text(
-                    'Off keeps network recognition disabled. If error_server appears, check the offline language pack. Network recognition is never enabled automatically.',
+                ],
+                if (settings.progressionMode ==
+                    ReaderProgressionMode.voiceMatching) ...[
+                  const Divider(height: 28),
+                  const Text('Voice recognition',
+                      style: TextStyle(fontWeight: FontWeight.w700)),
+                  const ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.language),
+                    title: Text('Speech language · Automatic'),
+                    subtitle: Text(
+                      'Detected from the loaded script on this device. The app does not guess a language when detection is uncertain.',
+                    ),
                   ),
-                  value: settings.allowNetworkRecognition,
-                  onChanged: isRecording
-                      ? null
-                      : (value) => onChanged(settings.copyWith(
-                            allowNetworkRecognition: value,
-                          )),
-                ),
-                if (isRecording)
-                  const Text(
-                    'Stop recording before changing speech language or network recognition.',
-                    style: TextStyle(fontSize: 12),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(Icons.cloud_outlined),
+                    title: const Text('Allow network recognition'),
+                    subtitle: const Text(
+                      'Off keeps network recognition disabled. If error_server appears, check the offline language pack. Network recognition is never enabled automatically.',
+                    ),
+                    value: settings.allowNetworkRecognition,
+                    onChanged: isRecording
+                        ? null
+                        : (value) => onChanged(settings.copyWith(
+                              allowNetworkRecognition: value,
+                            )),
                   ),
+                  if (isRecording)
+                    const Text(
+                      'Stop recording before changing speech language or network recognition.',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                ],
                 const SizedBox(height: 8),
                 const Text(
                   'Presenter profiles adjust teleprompter layout and reading pace only; they do not change the recorded video aspect ratio.',
