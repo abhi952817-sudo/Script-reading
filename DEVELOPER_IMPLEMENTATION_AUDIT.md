@@ -503,3 +503,195 @@ Required regression coverage:
 - `main` was `773cd175b8aa70dd055c72556808c5de3c894eb7` at this audit checkpoint. No production source, candidate branch, PR state or `main` was changed.
 - Physical POCO M6 5G / HyperOS 2 verification remains pending, especially active-line anchoring across 1/2/3 lines, timing motion, long Hindi/English text, text scaling, pause/resume and normal-scroll frame pacing.
 
+
+
+## 5.2 POCO Camera Settings / Script Loader — detailed branch implementation dossier
+
+### Audit baseline and verdict
+
+- Integration HEAD at the start of this audit: `7528aac9b4a903a2bf196980d1cf840c373d954f` (`7528aac`).
+- Candidate branch HEAD: `70398d6ddde893dfdb9788298b31ae41e35a52ed` (`70398d6`).
+- GitHub compare: **18 commits ahead, 701 commits behind**, common ancestor `0dd564c05c4c4f35a706bcde12edc6577c1200ff`.
+- The candidate changes only five paths relative to the common ancestor: adds a branch-local `PROJECT_MASTER.md`, a camera design SVG, modifies `teleprompter_camera_screen.dart`, and adds `ScriptLoaderToggle` plus its widget test.
+- **Do not merge the candidate branch or replace the current camera screen.** The branch is an older snapshot and its camera, settings and recording services are far behind integration. Its reusable-loader idea and design notes can be mined selectively; most of that behavior is already represented by newer integration code.
+
+### 5.2.1 Feature inventory — implemented code versus proposal
+
+**Implemented on the candidate branch**
+1. A collapsible transparent `ScriptLoaderToggle` widget with arrow, multiline text field, file-picker callback and Load on Screen callback.
+2. A basic red recording dot and elapsed-time label, positioned above that widget.
+3. Four widget tests covering collapsed default, expand/collapse, text callback and file-picker callback.
+4. A camera UI design board and written product proposal.
+
+**Not implemented by this branch**
+- Device-aware camera/lens selection, selectable camera sensors, zoom/exposure ranges, encoder choice, anti-banding, aspect-ratio capture, frame-rate selection or stabilization capability handling.
+- A color-grading/filter engine or proof that a filter is baked into saved media.
+- A complete advanced camera UI or portrait/landscape verification.
+- PDF/DOCX parsing. The candidate picker only accepts `.txt`.
+
+The candidate's branch-local `PROJECT_MASTER.md` describes several of these camera settings as pending work and identifies its SVG as a design proposal. Do not treat mockup labels or product requirements as evidence that the settings are implemented.
+
+### 5.2.2 File-level evidence and compatibility
+
+| Path | Candidate branch evidence | Current integration evidence | Decision |
+|---|---|---|---|
+| `voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart` | Blob `7a366fbdab121dffa0906a149e8f2935e68bb2b8`, 381 lines | Blob `671d75fbf38d7aa1d8916934169ee6fb13499e82`, 2,789 lines | Do not copy or replace. Candidate has a basic camera/speech/recording screen; integration has the advanced recording, lifecycle, permissions, capability and processing pipelines. |
+| `voice_reader_camera/lib/ui/widgets/script_loader_toggle.dart` | Added widget, blob `4867f7bdf729286e0ac3002f893a1bb2db03b6e3` | No same standalone widget in integration; loader is currently implemented within the camera screen | Keep as a component design reference only. Refactor the newer in-screen loader only after agreeing on the reusable component API and tests. |
+| `voice_reader_camera/test/script_loader_toggle_test.dart` | Four widget tests, blob `8fb2535eb2f048afc403fd4c2adac36b1453ec74` | Integration has service, session bar and quick-reader widget tests, but no exact test of this candidate widget because the widget is not present | Reuse test intentions, but test the current flow and edge cases, not just callback invocation. |
+| `design/camera-ui/full-camera-ui-design.svg` | New design board | Integration has `UI_UX_BLUEPRINT.md` and implemented camera controls/settings | Design reference only. Reconcile with the current UI blueprint and implemented capabilities before any redesign. |
+| `PROJECT_MASTER.md` on candidate branch | A separate, branch-local 121-line planning file | Integration's current `PROJECT_MASTER.md` is the central project record | Do not replace the central master with the stale branch-local copy. Transfer only still-valid, newly verified decisions. |
+
+Additional compatibility evidence:
+- Candidate `CameraRecorderService` blob `d8da8f6e5b16c7485ac7ea72f236feb2fdd564f3` is 95 lines and exposes basic init/start/stop/dispose around `ResolutionPreset.high`.
+- Current integration `CameraRecorderService` blob `32fd84ae567014b3ad0ce4b1c4c70a72b81caeee` is 684 lines and includes capability inspection, serialized camera operations, zoom/exposure/focus/torch, settings application, recording pause/resume/segments, orientation handling and canonical storage/export integration.
+- Candidate `ReaderSettings` is 48 lines (`7506a86afc19193497f795d3073db705647f4365`) and its `SettingsFilterSheet` is 93 lines (`583394bc6b2454fd7e59e6ad233fe03ac0061cdf`). Integration versions are 320 lines (`d3b850d3f4d6ffb3b3500bc5416c41288a60aa55`) and 723 lines (`94dbf13e54fd93b60a59ee4a00dd4f0080fd599d`) respectively. The candidate did not modify these files; its inherited settings UI is an old baseline, not the current camera settings implementation.
+- Candidate `CameraBackgroundView` is 82 lines (`531aaf1aedfd48f4d12605090eb65bde4545d6d1`) and uses `BoxFit.cover`; integration version is 137 lines (`46753415f3dea9a8739df771d6b7c1f4f5c827e7`) with explicit preview geometry handling. Do not copy the old preview widget into integration.
+
+### 5.2.3 Script Loader call flow
+
+**Candidate flow**
+1. `ScriptLoaderToggle` owns its own `TextEditingController` and local `_isExpanded` state.
+2. `_toggleExpanded()` switches the animated section between the arrow-only and expanded states.
+3. `_loadScript()` trims the field and invokes `onLoadText(text)`.
+4. The parent callback in the candidate camera screen calls `ReaderSessionController.loadScriptFromText(text)` without awaiting a result.
+5. `_pickTxtFile()` launches a file picker restricted to `['txt']` and calls `loadScriptFromPath(path)`.
+
+Limitations: widget state is isolated from restored script state; the picker and load callbacks do not report success/failure to the widget; it cannot collapse itself after a successful load; it has no clipboard, save, format, clear or share actions; and it does not own the active-recording/voice-matching guard.
+
+**Current integration flow**
+1. `TeleprompterCameraScreen._initializeApp()` restores `lastScriptText` into the screen-owned `_pasteController`.
+2. `_pasteFromClipboard()` rejects script edits while voice matching or recording/start/finalization is active, reads plain text from the clipboard, validates non-empty content and updates status.
+3. `_loadScriptOnScreen()` applies the same active-session guards, validates text, pauses timing only after validation, loads text, refreshes the editor, collapses the loader and removes keyboard focus.
+4. `_pickTxtFile()` checks active voice matching/recording, uses `ScriptLoaderService.supportedTextExtensions`, returns without stopping timing if the picker is cancelled, and loads the selected path.
+5. `ScriptLoaderService` normalizes text and preserves explicit line/paragraph breaks by default. Hard-wrapped single lines are reflowed only when the caller explicitly requests that mode.
+6. `_formatCurrentScriptForSpeaking()` validates the draft, resolves the script locale, and then invokes `ScriptFormatDialog`.
+
+**Current active UI**
+- The camera screen implements `_isScriptLoaderExpanded` and an `AnimatedSize` section inline.
+- Expanded primary actions are Paste, Open text file and Load on Screen; secondary actions include Save, Format and Clear.
+- The collapsed branch uses `SizedBox.shrink()`, so the editor/actions do not occupy layout height.
+- `SessionControlBar` still exposes a separate `फ़ाइल जोड़ें` action, while the loader also contains Open text file. This is a duplicate file-entry point against the current UI blueprint and should be resolved deliberately rather than adding another picker.
+
+### 5.2.4 CONFIRMED GAP CAM-01 — file-picker guard misses recording-start state and loader remains open after file load
+
+Evidence:
+- Current integration `_pickTxtFile()` rejects `isListening`, `isRecording` and `_isFinalizingRecording`, but does not check `_isStartingRecording`.
+- The editor is read-only while recording is starting, but the Open text file action still calls `_pickTxtFile()`. A file selection can therefore race with the asynchronous recording-start operation.
+- On successful file load, `_pickTxtFile()` updates `_pasteController.text` but does not set `_isScriptLoaderExpanded = false` or unfocus the keyboard. `_loadScriptOnScreen()` does close the loader after successful text load.
+
+Required implementation:
+1. Create or reuse one shared `_canEditScript` / guard method that checks listening, recording, recording-starting, recording-finalizing and any active matched-clip processing state.
+2. Apply it consistently to paste, file picker, load, clear, format, save and share actions.
+3. Recheck the guard after the asynchronous file picker returns and before mutating the active script.
+4. Preserve cancellation as a no-op: do not pause timing, change the editor, close the loader or alter the active cursor when the picker is cancelled.
+5. On successful file load, update the editor, collapse the loader and unfocus the keyboard. On failure, keep the editor and panel available and show a useful status message.
+
+Acceptance: tests for active listening, active recording, recording-start race, finalizing clips, picker cancellation, inaccessible path, successful file load and file-load failure; no script mutation during a locked session.
+
+### 5.2.5 CONFIRMED GAP CAM-02 — file picker is duplicated and arrow hit target is below the design minimum
+
+Evidence:
+- Camera loader UI includes `Open text file`.
+- Current `SessionControlBar` also renders `फ़ाइल जोड़ें` through `onPickFile: _pickTxtFile`.
+- The UI blueprint says the file picker should be inside the Script Loader to avoid duplicate file actions.
+- The current loader arrow uses `minimumSize: Size(40, 36)`; the candidate widget uses a 48×44 constraint. The recorded design requirement asks for a minimum 48 dp touch target.
+
+Required implementation:
+1. Make the Script Loader the canonical file-entry point and remove the duplicate bottom-bar action only after updating all `SessionControlBar` call sites/tests.
+2. Keep the script-loader arrow visible and its collapsed state content-free.
+3. Set the effective tap target to at least 48×48 dp; keep the visible chevron visually small.
+4. Add semantic label/tooltip that communicates Open/Close Script Loader and verify keyboard and screen-reader access.
+5. Test portrait/landscape and compact screen widths to ensure the arrow does not overlap reading text or recording controls.
+
+Acceptance: exactly one file-pick action is presented in the Camera flow; hit-test size is at least 48×48 dp; no overflow in 240 px, 320 px and landscape layouts.
+
+### 5.2.6 CONFIRMED GAP CAM-03 — candidate reusable widget is not a drop-in replacement
+
+Evidence in `ScriptLoaderToggle`:
+- Constructor accepts only `onPickFile` and `onLoadText`; it has no `initialText`, text-change callback, busy/read-only state or disabled reason.
+- It owns an isolated controller and starts blank. Candidate parent does not copy restored `lastScriptText` into it.
+- `onLoadText` returns `void`; it cannot await session load, know whether validation/persistence succeeded, or close only after success.
+- `onPickFile` returns `void`; it cannot know whether the user cancelled, the path was invalid, or a file loaded.
+- Empty text silently causes `_loadScript()` to return. It has no inline validation/error.
+- It only offers a mislabeled `Gallery / Upload` action, but parent actually opens a TXT-only file picker. It does not invoke Android photo gallery upload.
+- It omits clipboard paste, Save, Format for Speaking, Clear and Share; these actions are present in current camera flow or product design and must not be lost.
+- It has four widget tests only: collapsed state, expand/collapse, pasted-text callback and file callback.
+
+Required implementation before extracting a shared widget:
+1. Use a controlled/draft-aware API: `initialText`, `onTextChanged`, `isBusy`, `readOnly`, `disabledReason`, `onPaste`, async `onPickFile`, and async `onLoad` that returns an explicit success/failure result.
+2. Preserve screen-owned text state and saved-script restore; the widget must not silently discard a non-empty draft on rebuild or route resume.
+3. Collapse and unfocus only after confirmed successful load. Keep the panel open on blank/invalid text, cancelled file selection or load failure.
+4. Use accurate label `Open text file`, not `Gallery / Upload`, unless an actual gallery/image import pipeline is implemented.
+5. Keep secondary actions (save/format/clear/share) available according to the agreed screen design; do not remove them as a side-effect of component extraction.
+6. Keep the widget presentation-only. Screen/controller owns microphone/recording/session guards and status messages.
+
+Acceptance: tests verify restored draft, edited draft, clipboard paste, file-picker cancel and success, async load failure, empty validation, locked/busy state, success-only close, accessibility semantics and state retention across rebuild.
+
+### 5.2.7 CONFIRMED GAP CAM-04 — candidate recording timer is inferior to current integration timer
+
+Evidence:
+- Candidate timer uses `Timer.periodic(Duration(seconds: 1))` to increment an integer counter. This is a display tick count and can drift when the event loop is delayed.
+- Current integration uses `Stopwatch` as the elapsed-time source and a periodic timer only to refresh the UI. It also supports configured maximum recording duration and pause/resume behavior through `_recordingDurationStopwatch`.
+- Candidate timer resets and cancels on basic start/stop/background/dispose paths, but does not offer the current duration limit and pause accounting.
+
+Decision: **do not port the candidate recording timer**. Keep the current monotonic Stopwatch implementation. Any future change should add tests around start, pause, resume, manual stop, background finalization, maximum-duration auto-stop and dispose.
+
+### 5.2.8 CONFIRMED GAP CAM-05 — candidate camera/speech screen is obsolete
+
+Evidence:
+- Candidate `teleprompter_camera_screen.dart` is a 381-line basic screen and imports only the older `CameraRecorderService`, `SpeechControllerService`, `CameraBackgroundView`, `ScrollingScriptView`, `SessionControlBar` and new loader.
+- Its `_pickTxtFile()` accepts only `.txt`, does not check active recording/voice matching and does not re-check `mounted` after file picker completion before loading.
+- Its `_startSpeechListening()` passes the saved `localeId` directly into `SpeechControllerService.startListening()`; it does not use the current script-language detection, on-device capability check and strict offline/network opt-in path.
+- Its camera service is the 95-line older implementation, compared with the 684-line current service.
+- Candidate screen has no current strict matched clips, Live Camera2 segments, dual-camera capability/recording path, canonical recording-file processing, or current app-foreground and permission-recovery architecture.
+
+Decision: keep the current integration screen and all its recording/speech sub-services. Treat the candidate screen as historical context only; do not use it as a base for camera changes.
+
+### 5.2.9 CAMERA SETTINGS — current implementation versus branch proposal
+
+The candidate branch's camera settings proposal is documentation/design only. It did not modify `ReaderSettings`, `SettingsFilterSheet`, `CameraRecorderService` or `CameraBackgroundView`.
+
+Current integration already has:
+- `ReaderSettings` enums/fields for frame rate, stabilization, encoded aspect ratio, crop mode, PiP layout/scale/position and recording-duration limit.
+- `SettingsFilterSheet` choices for Normal Video quality target, supported frame rates, capability-filtered stabilization options, encoded aspect ratio, fit/fill crop and duration limit; it distinguishes Normal Video from Strict Matched Clips.
+- `CameraRecorderService` capability inspection and serialized camera lifecycle plus zoom, exposure, metering/focus and torch methods.
+- Separate preview geometry in `CameraBackgroundView`.
+
+Remaining camera verification / implementation requirements:
+1. Trace each visible setting to the actual CameraX/Camera2/platform implementation and prove that changing it affects the output or preview as labelled.
+2. Keep preview aspect ratio separate from encoded output aspect ratio.
+3. Only display frame-rate/stabilization choices advertised by the active camera; preserve Auto/off safe fallbacks.
+4. Do not promise H.265, 60 Hz anti-banding, arbitrary rear-sensor choice or hardware beauty effects unless the native API and device capability check actually implement them.
+5. Distinguish preview-only filter effects from filters baked into the exported media; inspect the export/recording path before claiming both Photo and Video receive the same grade.
+6. Verify camera switch, zoom min/max, exposure compensation steps, focus/metering bounds, pause/resume, rotation, encoded dimensions and MP4 orientation on physical hardware.
+7. The candidate SVG is a layout proposal, not evidence of any of these device behaviors. Reconcile it with `UI_UX_BLUEPRINT.md` and the current Quick Controls rather than adding duplicate trays/panels.
+
+### 5.2.10 Test plan and file ownership
+
+One owner per file at a time. Suggested order:
+1. **Screen lifecycle owner:** `teleprompter_camera_screen.dart` — unify script-edit guards, fix recording-start race and collapse after successful file load.
+2. **Loader component owner:** create/refactor one shared Script Loader from current integration behavior; do not copy the candidate widget API unchanged.
+3. **Control-bar owner:** `session_control_bar.dart` — remove duplicate file action after checking every caller and updating tests.
+4. **Settings/capability owner:** `reader_settings.dart`, `settings_filter_sheet.dart`, `camera_recorder_service.dart` — only for a proven unimplemented capability, not to recreate existing options.
+5. **Test owner:** script loader screen/widget tests and camera capability/recording tests.
+
+Required regression tests:
+- Paste, open text file, load, save, format, clear and share use the same script-draft source of truth.
+- Empty content does not replace a loaded script; file picker cancel does not pause timer or lose draft.
+- Loading a new script is blocked during Voice Matching, recording, recording startup and finalization.
+- Recording-start and picker async race cannot mutate the script after the lock becomes active.
+- Supported text extensions use `ScriptLoaderService.supportedTextExtensions`; PDF/DOCX remain rejected until parsers exist.
+- Successful file/text load closes the panel and keyboard; errors preserve input and show actionable status.
+- Only one camera file-picker entry point; loader arrow is at least 48×48 dp and accessible.
+- Recording Stopwatch elapsed time, pause/resume, max duration and background finalization remain correct.
+- Settings choices are capability-filtered and persisted; portrait/landscape layout and encoded output behavior are verified.
+- Run formatter, `flutter analyze --no-fatal-infos`, full `flutter test --reporter expanded`, ARM64 release APK build and merged-manifest permission audit.
+
+### 5.2.11 CI / verification status at audit time
+
+- Candidate exact-head `70398d6ddde893dfdb9788298b31ae41e35a52ed` returned **no GitHub Actions workflow run**. Its branch workflow triggers pushes only on `main`, PRs targeting `main`, and manual dispatch; feature-branch pushes do not run CI.
+- Candidate's own `PROJECT_MASTER.md` says its widget tests were authored but not executed at the checkpoint. The four tests were inspected in source; no independent local execution was performed during this audit.
+- The latest integration documentation commit at the start of this audit was `7528aac9b4a903a2bf196980d1cf840c373d954f`; run [47647698653](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47647698653) was still in progress at last check. Recheck the exact latest integration commit and its successor workflow after this dossier update.
+- `main` remains `773cd175b8aa70dd055c72556808c5de3c894eb7`. No production source, candidate branch, PR state or `main` was changed in this audit.
+- Physical validation remains pending on POCO M6 5G / HyperOS 2, including loader layout, keyboard/IME, recording timer, camera controls, portrait/landscape, recording and exported-media output.
+
