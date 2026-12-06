@@ -163,8 +163,11 @@ void main() {
       await service.dispose();
     });
 
-    test('samples long text from the beginning, middle and end within bounds', () {
-      final text = List<String>.filled(5000, 'a').join();
+    test('samples distinct language sections from the beginning, middle and end within bounds', () {
+      final beginning = List<String>.filled(100, 'EnglishStart ').join();
+      final middle = List<String>.filled(100, 'हिन्दी मध्य ').join();
+      final ending = List<String>.filled(100, 'FrenchFinish ').join();
+      final text = beginning + middle + ending;
       final sample =
           ScriptLanguageDetectionService.createIdentificationSample(text);
 
@@ -175,8 +178,12 @@ void main() {
           ScriptLanguageDetectionService.maxSampleCharacters + 2,
         ),
       );
-      expect(sample.split('\n'), hasLength(3));
-      expect(sample.split('\n').every((part) => part.length == 800), isTrue);
+      final windows = sample.split('\\n');
+      expect(windows, hasLength(3));
+      expect(windows[0], contains('EnglishStart'));
+      expect(windows[1], contains('हिन्दी मध्य'));
+      expect(windows[2], contains('FrenchFinish'));
+      expect(windows.every((part) => part.runes.length == 800), isTrue);
     });
 
     test('a newer detection request supersedes an older in-flight request', () async {
