@@ -229,6 +229,10 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
       await _speech.stopListening();
       return;
     }
+    if (_session.tokens.isEmpty) {
+      _session.setStatusMessage('Paste or open a script before starting Voice Matching.');
+      return;
+    }
     final permission = await Permission.microphone.request();
     if (!mounted) return;
     if (!permission.isGranted) {
