@@ -25,6 +25,9 @@ class SpeechTimingPattern {
 }
 
 /// Applies the selected, caption-derived reference cadence to a new script.
+/// WPM values are distilled from the checked-in reference JSON; that raw
+/// research dataset stays in the repository for audit provenance and is not
+/// bundled into the APK because runtime timing uses these compiled constants.
 /// Source SRT intervals are caption-level measurements; per-word durations are
 /// estimates distributed from each selected phase's words-per-minute rate.
 class SpeechTimingProfileService {
