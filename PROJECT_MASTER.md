@@ -987,3 +987,12 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - **Handoff status:** B and C task instructions are READY FOR PICKUP; this records a handoff, not confirmation that another ChatGPT instance has acknowledged or completed the tasks.
 - **Current exact-head CI:** push run `47731301256` on source checkpoint `6e97db4`; Flutter setup, bootstrap, dependency install, Analyze and Flutter tests passed. Native JVM test step was still running at the time of this update; ARM64 APK, merged-manifest audit and artifact upload remain unverified on this exact head.
 - **Scope:** no UI change, no runtime behavior change, no main merge. PR #17 remains draft and blocked by unapproved UI changes.
+
+
+### Developer task branch handoff update — 2026-12-07
+
+- Task board update: commit `b47ce633ece436a5de9b96a3377583177c25005e`.
+- Developer B branch created: `audit/strict-live-native-test-plan-2026-12-07`, based on Integration checkpoint `e7c8757501de6e59a7cc25afc1bcdf4c1f6bb9dd`. Sole report path: `voice_reader_camera/docs/audits/strict_live_native_test_plan.md`.
+- Developer C branch created: `audit/processing-recovery-test-plan-2026-12-07`, based on the same Integration checkpoint. Sole report path: `voice_reader_camera/docs/audits/processing_recovery_test_plan.md`.
+- Both branches are isolated, report-only handoffs and are READY FOR PICKUP. No work by those parallel developers is claimed until their report commits are submitted.
+- Current task A exact-head push run: `47731855985` is pending against `e7c8757`. Earlier push run `47731301256` on `6e97db4` had passed Flutter tests but was still on the native JVM test step at last inspection; no current-HEAD native/APK/manifest/artifact success is claimed.
