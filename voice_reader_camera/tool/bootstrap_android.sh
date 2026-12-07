@@ -211,6 +211,12 @@ if "androidx.media3:media3-transformer" not in gradle:
         gradle = gradle.replace("dependencies {", "dependencies {\n" + dependencies, 1)
     else:
         gradle += "\ndependencies {\n" + dependencies + "}\n"
+junit_dependency = '    testImplementation("junit:junit:4.13.2")\n'
+if 'testImplementation("junit:junit:4.13.2")' not in gradle:
+    if "dependencies {" in gradle:
+        gradle = gradle.replace("dependencies {", "dependencies {\n" + junit_dependency, 1)
+    else:
+        gradle += "\ndependencies {\n" + junit_dependency + "}\n"
 app_gradle.write_text(gradle)
 
 package_name = "com.voicereader.voice_reader_camera"
@@ -382,7 +388,12 @@ mkdir -p "$native_dir"
 cp "tool/android/MatchedRecordingProcessor.kt" "$native_dir/MatchedRecordingProcessor.kt"
 cp "tool/android/CameraEffectFactory.kt" "$native_dir/CameraEffectFactory.kt"
 cp "tool/android/LiveMatchedAudioEngine.kt" "$native_dir/LiveMatchedAudioEngine.kt"
+cp "tool/android/StrictLiveSpeechErrorPolicy.kt" "$native_dir/StrictLiveSpeechErrorPolicy.kt"
 cp "tool/android/LiveCamera2SegmentEngine.kt" "$native_dir/LiveCamera2SegmentEngine.kt"
+
+native_test_dir="android/app/src/test/kotlin/com/voicereader/voice_reader_camera"
+mkdir -p "$native_test_dir"
+cp "tool/android/StrictLiveSpeechErrorPolicyTest.kt" "$native_test_dir/StrictLiveSpeechErrorPolicyTest.kt"
 cp "tool/android/ConcurrentCameraCapabilityProbe.kt" "$native_dir/ConcurrentCameraCapabilityProbe.kt"
 cp "tool/android/ConcurrentDualCameraRecordingEngine.kt" "$native_dir/ConcurrentDualCameraRecordingEngine.kt"
 

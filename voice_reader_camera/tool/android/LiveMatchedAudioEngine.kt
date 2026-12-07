@@ -789,20 +789,12 @@ class LiveMatchedAudioEngine(
         val memoryInfo = ActivityManager.MemoryInfo()
         val memoryInfoAvailable = activityManager != null &&
             runCatching { activityManager.getMemoryInfo(memoryInfo) }.isSuccess
-
-        if (memoryInfoAvailable && memoryInfo.lowMemory) {
-            return "Android reports critically low available memory while the on-device recognizer returned error code " +
-                errorCode +
-                ". Strict Live matching stopped safely. Close other apps and retry. If this repeats, this phone may not have enough available memory for Strict Live. Normal Video or Simple Reading remains available; no network fallback was used."
-        }
-        if (errorCode == SpeechRecognizer.ERROR_CLIENT && lowRamDevice) {
-            return "The on-device recognizer stopped unexpectedly on a phone classified as low-RAM (error code " +
-                errorCode +
-                "). Available memory may be insufficient for Strict Live. Close other apps and retry. If this repeats, Strict Live may not run reliably on this phone. Normal Video or Simple Reading remains available; no network fallback was used."
-        }
-        return "The on-device recognizer returned error code " +
-            errorCode +
-            ". Strict Live matching stopped safely; no network fallback was used. Normal Video or Simple Reading remains available."
+        return StrictLiveSpeechErrorPolicy.describeFailure(
+            errorCode = errorCode,
+            clientError = errorCode == SpeechRecognizer.ERROR_CLIENT,
+            currentLowMemory = memoryInfoAvailable && memoryInfo.lowMemory,
+            lowRamDevice = lowRamDevice,
+        )
     }
 
     private fun writeSpeechPipe(session: Session) {

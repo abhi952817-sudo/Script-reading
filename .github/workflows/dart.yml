@@ -48,6 +48,11 @@ jobs:
       - name: Run unit tests
         run: flutter test --reporter expanded
 
+      - name: Run native Android JVM unit tests
+        run: |
+          cd android
+          ./gradlew testDebugUnitTest
+
       - name: Build lightweight ARM64 release APK
         run: flutter build apk --release --target-platform android-arm64
 
