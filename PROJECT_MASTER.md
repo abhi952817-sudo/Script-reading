@@ -974,3 +974,16 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Dual-camera thread shutdown after bounded joins remains a test-required risk, not a confirmed production defect; no teardown change was made.
 - `PR #17` remains OPEN / DRAFT / NOT MERGED; its accumulated unapproved UI diff remains a merge blocker. No merge to `main` is authorized.
 - Eight unique-work feature branches still have separate DRAFT PRs targeting Integration; nine historical branches compare with zero unique commits/paths. No source branches were deleted or wholesale-merged.
+
+
+## 2026-12-07 — Developer task split and ownership board
+
+- **Task board:** `DEVELOPER_WORK_BOARD.md`, committed as `b2246aea724143f6bdfcbb8b8abad7fee95cbd1e`.
+- **Active branch:** `integration/merge-readiness-fixes`; protected `main` remains `773cd175b8aa70dd055c72556808c5de3c894eb7`.
+- **Task SR-2026-12-07-A:** current ChatGPT session owns exact-head CI verification and any evidence-backed CI/bootstrap-only repair. Its writable source paths are limited to `.github/workflows/dart.yml` and `voice_reader_camera/tool/bootstrap_android.sh`; UI and app runtime sources are excluded.
+- **Task SR-2026-12-07-B:** parallel ChatGPT Developer B is handed off a report-only Strict Live native lifecycle test-plan task. Its sole writable output is `voice_reader_camera/docs/audits/strict_live_native_test_plan.md`, on its own audit branch. Runtime engine changes are prohibited.
+- **Task SR-2026-12-07-C:** parallel ChatGPT Developer C is handed off a report-only processing-recovery audit. Its sole writable output is `voice_reader_camera/docs/audits/processing_recovery_test_plan.md`, on its own audit branch. Recovery service/tests/UI and user media are out of scope.
+- **Task SR-2026-12-07-D:** coordinator review of B/C report PRs and approval of any implementation follow-up.
+- **Handoff status:** B and C task instructions are READY FOR PICKUP; this records a handoff, not confirmation that another ChatGPT instance has acknowledged or completed the tasks.
+- **Current exact-head CI:** push run `47731301256` on source checkpoint `6e97db4`; Flutter setup, bootstrap, dependency install, Analyze and Flutter tests passed. Native JVM test step was still running at the time of this update; ARM64 APK, merged-manifest audit and artifact upload remain unverified on this exact head.
+- **Scope:** no UI change, no runtime behavior change, no main merge. PR #17 remains draft and blocked by unapproved UI changes.
