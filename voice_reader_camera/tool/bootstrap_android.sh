@@ -223,7 +223,9 @@ if 'testImplementation("junit:junit:4.13.2")' not in gradle:
 native_test_report_config = """
 // nativeTestXmlReports: keep app JVM test evidence available to CI.
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
-    failOnNoMatchingTests = true
+    filter {
+        isFailOnNoMatchingTests = true
+    }
     testLogging {
         events("passed", "skipped", "failed")
     }
