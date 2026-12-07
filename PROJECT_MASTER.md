@@ -886,3 +886,29 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 | #6 | `feat/professional-tabler-icons` | OPEN / DRAFT |
 | #3 | `feat/complete-app-icons-launcher` | OPEN / DRAFT |
 
+
+
+## 2026-12-07 — Native Strict Live error-policy JVM tests added
+
+- **AI-ROLE:** Implementation Developer + Tester
+- **Task ID:** `NATIVE-ANDROID-JVM-POLICY-TESTS-2026-12-07-01`
+- **Implementation commit:** `b1f2afc09f7741e58111815e8ba8d59738cade91`
+- **Assertion correction commit:** `8df45baa6facaa033af85e4672d6dc78067bbf19`
+- **Files:** `tool/android/StrictLiveSpeechErrorPolicy.kt`, `tool/android/StrictLiveSpeechErrorPolicyTest.kt`, `tool/android/LiveMatchedAudioEngine.kt`, `tool/bootstrap_android.sh`, `.github/workflows/dart.yml`
+- **Protected main:** `773cd175b8aa70dd055c72556808c5de3c894eb7` (unchanged).
+
+### What changed
+
+- Extracted Strict Live's deterministic low-memory / low-RAM / generic provider-error message selection into pure Kotlin `StrictLiveSpeechErrorPolicy`. The Android engine still obtains its live `ActivityManager.MemoryInfo` snapshot and maps `SpeechRecognizer.ERROR_CLIENT`; the helper itself has no Android dependency.
+- Added four JUnit tests: current low-memory warning, low-RAM + client error, low-RAM classification not mislabeling unrelated provider errors, and ordinary-device client error.
+- Bootstrap now copies the helper into generated Android main sources, copies its JUnit test into generated `src/test/kotlin`, and idempotently adds `junit:junit:4.13.2`.
+- CI now runs `./gradlew testDebugUnitTest` after Flutter unit tests and before the ARM64 APK build.
+- No UI, settings, manifest, camera/codec teardown, recording format or network-fallback behavior changed.
+
+### Verification
+
+- Local Kotlin compilation passed; the local JVM harness executed all four policy cases successfully after the assertion wording was corrected.
+- The initial Gradle run on `b1f2afc` found one test expectation mismatch (expected wording did not match the existing low-memory message). The test, not production wording, was corrected in `8df45baa`.
+- Exact latest Integration CI run `47724380975` (PR) and `47724377345` (push) target `8df45baa`. At this record: Flutter Analyze **PASSED**, Flutter Unit Tests **PASSED**, native Android JVM tests **IN PROGRESS**; APK build, merged permissions audit and artifact upload are **PENDING**.
+- Do not mark native Kotlin tests or latest-head CI complete until the Gradle test step and subsequent build/audit steps pass.
+- This is pure JVM policy coverage only. Android runtime/instrumentation tests for AudioRecord, SpeechRecognizer callbacks, Camera2/MediaCodec lifecycle and POCO M6 5G remain pending.
