@@ -187,7 +187,7 @@ void main() {
     final items = await service.listProcessingRecoveryItems();
     final byName = {for (final item in items) item.name: item};
 
-    expect(byName.keys, containsAll(['live_camera_session', 'live_audio_session']));
+    expect(byName.keys, containsAll(['live_camera_session', 'live_audio_session.m4a']));
 
     final camera = byName['live_camera_session']!;
     expect(camera.kind, RecordingRecoveryArtifactKind.liveCameraSegments);
@@ -199,7 +199,7 @@ void main() {
     expect(camera.canResumeMatchedClipsAutomatically, isFalse);
     expect(camera.recoveryNote, contains('timing'));
 
-    final microphone = byName['live_audio_session']!;
+    final microphone = byName['live_audio_session.m4a']!;
     expect(microphone.kind, RecordingRecoveryArtifactKind.liveAudioSource);
     expect(microphone.isDirectory, isFalse);
     expect(microphone.fileCount, 1);
