@@ -15,7 +15,7 @@ class StrictLiveSpeechErrorPolicyTest {
         )
 
         assertTrue(message.contains("critically low available memory"))
-        assertTrue(message.contains("not enough available memory"))
+        assertTrue(message.contains("may not have enough available memory"))
         assertTrue(message.contains("no network fallback was used"))
     }
 
