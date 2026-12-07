@@ -829,3 +829,60 @@ The following nine historical branches compare with **0 unique commits ahead / 0
 - **Positive export invariant:** source video/audio are retained until synchronized source and matched video/clean-audio outputs are finalized and verified. No reproducible source-level data-loss defect was confirmed.
 - **No application source, tests, UI, manifest, workflow, dependencies, or native engine code were changed by this resumed audit.** Only PR description and this decision record were updated.
 - **Remaining:** verify #792/#793; plan a safe non-destructive recovery inventory/retry and user-confirmed cleanup policy; add Kotlin/instrumentation coverage; execute POCO M6 5G physical acceptance. Keep no-UI-change constraint and no-main-merge rule active.
+
+
+## 2026-12-07 — Strict Live processing recovery inventory implementation
+
+- **AI-ROLE:** Implementation Developer + Tester
+- **Task ID:** `STRICT-LIVE-RECOVERY-INVENTORY-2026-12-07-01`
+- **Branch:** `integration/merge-readiness-fixes`
+- **Implementation source base:** `3a0506df743c3b504764f95d34b748e5d74cf6d7`
+- **Implementation/test commits:** `bb8fd1c7f245349cd5cd22ab32f9db37eebd45b1`, `bdf6a8dd2241646b226757b2cc52760a1e236331`, `22aaa887c10ca4286c980a9e6d5ba00c002965b9`, `b25d95b273ad385cf50462a6a5a6157a282bf570`, `e0e0455fdbb8da3ddb553867def7521afde71631`.
+- **Current Integration HEAD when this note was prepared:** `e0e0455fdbb8da3ddb553867def7521afde71631`
+- **Protected main:** `773cd175b8aa70dd055c72556808c5de3c894eb7` (unchanged; no merge performed).
+
+### Confirmed gap and implementation
+
+The audit confirmed that failed/interrupted Strict Live source media can remain in the private `recordings/.processing` directory, while the normal Recording Library enumerates only top-level finalized recordings. The source files were preserved, but not inventoried by the library service.
+
+Implemented in `lib/services/recording_library_service.dart`:
+- `RecordingRecoveryItem` and `listProcessingRecoveryItems()` provide a read-only inventory of top-level processing items.
+- Identifies `live_camera_*`, `live_audio_*`, and other temporary-processing entries.
+- Reports regular-file count, total bytes, most recent modification time, partial/tmp-file presence, bounded-scan count and scan completeness.
+- Does not follow symlinks; each item scan is bounded to 10,000 filesystem entities.
+- Never moves, renames, deletes or modifies media.
+- Explicitly reports that automatic matched-clip resume is unavailable: accepted-word timings/alignment state are in memory and are not persisted with the raw source files.
+- The existing general `deleteRecording()` guard rejects nested `.processing` paths; a regression test proves retained segment bytes remain intact.
+
+Tests added in `test/recording_library_service_test.dart` cover camera/audio inventory and byte totals, partial-file detection, empty inventory, symlink exclusion, non-destructive reads, and protection from ordinary library deletion.
+
+### Exact-head CI status
+
+- Run `47722921496` (push) and run `47722926216` (PR) target `e0e0455fdbb8da3ddb553867def7521afde71631`.
+- At this record: Flutter Analyze **PASSED**; full Unit Test Suite **PASSED**; ARM64 release APK build **IN PROGRESS**; merged APK permission audit and artifact upload **PENDING**.
+- The preceding run `47722707086` failed only because one new test omitted the `.m4a` suffix in its expected filename. This was corrected in `e0e0455`; do not treat the earlier failure as a production-code defect.
+- Do not claim exact-head CI fully green until both build and permission audit complete.
+
+### Scope and remaining gates
+
+- No UI, screen, widget, settings, navigation, manifest, native engine or dependency changes were made.
+- This is a service-level inventory foundation, **not yet an in-app recovery screen**. The current no-UI-change review boundary remains active. A user-facing recovery/retry/cleanup flow requires coordinator approval; no automatic deletion or automatic resume is permitted.
+- Native Kotlin/Android instrumentation coverage and the dual-camera worker-thread timeout risk remain separate follow-ups; no unproven teardown change was made.
+- POCO M6 5G physical acceptance remains NOT RUN.
+- PR #17 stays OPEN / DRAFT with its unapproved UI-scope merge blocker; no merge to `main`.
+
+### Branch consolidation checkpoint
+
+Latest comparison against Integration: 8 unique-work branches remain and each has an OPEN / DRAFT feature PR to this Integration branch. Nine historical branches have 0 unique commits / 0 changed paths and are retained without empty PRs or duplicate merges. No branch was deleted or merged wholesale.
+
+| PR | Source branch | State |
+|---|---|---|
+| #16 | `fix/poco-hyperos2-speech-controls` | OPEN / DRAFT |
+| #15 | `fix/flutter-analyzer-camera-speech` | OPEN / DRAFT |
+| #14 | `fix/fixed-highlight-scroll-ux` | OPEN / DRAFT |
+| #13 | `feature/universal-speech-recognition-compat` | OPEN / DRAFT |
+| #12 | `feature/poco-camera-settings` | OPEN / DRAFT |
+| #7 | `fix/logo-particle-animation-performance` | OPEN / DRAFT |
+| #6 | `feat/professional-tabler-icons` | OPEN / DRAFT |
+| #3 | `feat/complete-app-icons-launcher` | OPEN / DRAFT |
+
