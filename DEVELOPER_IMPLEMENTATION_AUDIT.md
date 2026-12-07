@@ -1750,3 +1750,37 @@ Before testing, record:
 **Stop conditions:** any network fallback when offline mode is selected; stale callbacks changing a replaced script; one screen stopping another screen's active recognizer; recording not finalized after a supported background transition; Strict Live producing clips without complete validated lines. Record the exact reproduction and do not merge toward main until resolved/retested.
 
 **Current physical status:** all DEV-* tests above are **NOT RUN**. The green GitHub CI run validates build, source analysis, unit tests, APK permission scan and artifact upload only; it does not validate this handset matrix.
+
+
+## 2026-12-07 — Native Android recording test-coverage review
+
+Task ID: `NATIVE-ANDROID-TEST-COVERAGE-2026-12-07-01`  
+Role: Coordinator / Auditor / Code Reviewer  
+Reviewed ref: `8f26895caf17c99892a8907affe96ce5379e3ad6`
+
+### Confirmed coverage gap — Kotlin native engines lack dedicated automated tests
+
+The recursive Git tree for the reviewed integration ref contains seven Kotlin sources under `voice_reader_camera/tool/android/`:
+- `SpeechRecognitionCapabilityHandler.kt`
+- `CameraEffectFactory.kt`
+- `ConcurrentCameraCapabilityProbe.kt`
+- `ConcurrentDualCameraRecordingEngine.kt`
+- `LiveCamera2SegmentEngine.kt`
+- `LiveMatchedAudioEngine.kt`
+- `MatchedRecordingProcessor.kt`
+
+No `androidTest`, Kotlin `src/test`, or native test source was present in the reviewed tree. Flutter/Dart unit tests do not directly exercise Android framework behavior, Camera2, AudioRecord, MediaCodec, SpeechRecognizer callback timing, or Media3 export lifecycle. The successful ARM64 APK CI proves the generated native sources compile and package; it does not prove those runtime contracts.
+
+**Risk:** High for Strict Live / native camera and audio recording; medium for capability and export bridges.
+
+**Required follow-up before release acceptance:**
+1. Add focused Android-side tests where practical for pure Kotlin logic: locale matching/status mapping, camera capability selection, timestamp/window validation, storage threshold decisions, segment retention/pruning, and effect mapping.
+2. Add instrumentation/device tests for AudioRecord start/stop and OOM/error cleanup; SpeechRecognizer injected-audio callbacks and word-timing availability; Camera2 start/stop/lens switch/recovery; MediaCodec segment finalization; Media3 export success/failure and preservation of original sources.
+3. Keep provider-specific behavior explicitly marked DEVICE PENDING until exercised on a real supported handset/provider.
+4. Preserve the current no-UI-change boundary. These test additions must not require a screen, widget, navigation, icon, layout or visible-control change.
+
+### Scope of this review
+
+The reviewed source sections show bounded recognition queueing with explicit overflow failure, disk-backed AAC capture, a 512 MB Strict Live storage reserve, fail-closed on-device recognition, and explicit export error handling. No additional reproducible production defect is declared from this limited static review. This is not a statement that the native engines are runtime-correct.
+
+CI runs #785 and #786 passed on source head `8f26895`; documentation head `1360397` is a separate later commit and its CI must be checked independently. POCO M6 5G physical acceptance remains NOT RUN.
