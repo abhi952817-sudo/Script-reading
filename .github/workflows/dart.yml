@@ -51,27 +51,39 @@ jobs:
       - name: Run native Android app JVM unit tests
         run: |
           cd android
-          ./gradlew :app:testDebugUnitTest --tests com.voicereader.voice_reader_camera.StrictLiveSpeechErrorPolicyTest
+          ./gradlew :app:testDebugUnitTest
           python3 - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET
 
-          report = Path(
-              "app/build/test-results/testDebugUnitTest/"
-              "TEST-com.voicereader.voice_reader_camera.StrictLiveSpeechErrorPolicyTest.xml"
+          reports = sorted(
+              Path("app/build/test-results").rglob("TEST-*.xml")
           )
-          if not report.is_file():
-              raise SystemExit("Strict Live JVM test report was not generated.")
-          suite = ET.parse(report).getroot()
-          tests = int(suite.attrib.get("tests", "0"))
-          failures = int(suite.attrib.get("failures", "0"))
-          errors = int(suite.attrib.get("errors", "0"))
-          if tests != 4 or failures != 0 or errors != 0:
+          if not reports:
+              raise SystemExit("No native Android app JVM test reports were generated.")
+
+          total_tests = 0
+          total_failures = 0
+          total_errors = 0
+          for report in reports:
+              suite = ET.parse(report).getroot()
+              if suite.tag == "testsuite":
+                  suites = [suite]
+              else:
+                  suites = list(suite.findall("testsuite"))
+              for item in suites:
+                  total_tests += int(item.attrib.get("tests", "0"))
+                  total_failures += int(item.attrib.get("failures", "0"))
+                  total_errors += int(item.attrib.get("errors", "0"))
+
+          if total_tests != 4 or total_failures != 0 or total_errors != 0:
               raise SystemExit(
-                  f"Expected 4 Strict Live policy tests with no failures; "
-                  f"found tests={tests}, failures={failures}, errors={errors}."
+                  f"Expected 4 app JVM tests with no failures; found "
+                  f"tests={total_tests}, failures={total_failures}, "
+                  f"errors={total_errors}. Reports: "
+                  + ", ".join(str(path) for path in reports)
               )
-          print("Strict Live Android JVM policy tests: 4 passed.")
+          print("Strict Live Android app JVM policy tests: 4 passed.")
           PY
 
       - name: Build lightweight ARM64 release APK
