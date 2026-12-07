@@ -170,4 +170,71 @@ void main() {
   });
 
 
+
+  test('inventories retained Strict Live camera and audio media without modifying them', () async {
+    final recordings = await service.getRecordingsDirectory();
+    final processing = Directory('${recordings.path}/.processing');
+    final cameraDirectory = Directory('${processing.path}/live_camera_session');
+    final segment = File('${cameraDirectory.path}/segment_001.mp4');
+    final partial = File('${cameraDirectory.path}/segment_002.mp4.partial');
+    final audio = File('${processing.path}/live_audio_session.m4a');
+
+    await segment.parent.create(recursive: true);
+    await segment.writeAsBytes([1, 2, 3, 4]);
+    await partial.writeAsBytes([5, 6]);
+    await audio.writeAsBytes([7, 8, 9]);
+
+    final items = await service.listProcessingRecoveryItems();
+    final byName = {for (final item in items) item.name: item};
+
+    expect(byName.keys, containsAll(['live_camera_session', 'live_audio_session']));
+
+    final camera = byName['live_camera_session']!;
+    expect(camera.kind, RecordingRecoveryArtifactKind.liveCameraSegments);
+    expect(camera.isDirectory, isTrue);
+    expect(camera.fileCount, 2);
+    expect(camera.totalBytes, 6);
+    expect(camera.containsPartialFiles, isTrue);
+    expect(camera.scanComplete, isTrue);
+    expect(camera.canResumeMatchedClipsAutomatically, isFalse);
+    expect(camera.recoveryNote, contains('timing'));
+
+    final microphone = byName['live_audio_session']!;
+    expect(microphone.kind, RecordingRecoveryArtifactKind.liveAudioSource);
+    expect(microphone.isDirectory, isFalse);
+    expect(microphone.fileCount, 1);
+    expect(microphone.totalBytes, 3);
+    expect(microphone.scanComplete, isTrue);
+    expect(microphone.canResumeMatchedClipsAutomatically, isFalse);
+
+    // Inventory is read-only: original source files and bytes remain intact.
+    expect(await segment.readAsBytes(), [1, 2, 3, 4]);
+    expect(await partial.readAsBytes(), [5, 6]);
+    expect(await audio.readAsBytes(), [7, 8, 9]);
+  });
+
+  test('does not follow symlinks in the private processing inventory', () async {
+    final recordings = await service.getRecordingsDirectory();
+    final processing = Directory('${recordings.path}/.processing');
+    final outsideDirectory = Directory('${temporaryDirectory.path}/outside');
+    final outsideFile = File('${outsideDirectory.path}/private.mp4');
+    await outsideFile.parent.create(recursive: true);
+    await outsideFile.writeAsBytes([1, 2, 3, 4]);
+
+    final link = Link('${processing.path}/live_camera_external');
+    await link.create(outsideDirectory.path);
+
+    final items = await service.listProcessingRecoveryItems();
+
+    expect(items, isEmpty);
+    expect(await outsideFile.readAsBytes(), [1, 2, 3, 4]);
+    expect(await link.exists(), isTrue);
+  });
+
+  test('returns an empty recovery inventory when no processing area exists', () async {
+    await service.getRecordingsDirectory();
+
+    expect(await service.listProcessingRecoveryItems(), isEmpty);
+  });
+
 }
