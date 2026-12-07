@@ -1,63 +1,129 @@
 # Developer Work Board — Script Reading
 
 Last updated: 2026-12-07
-Active branch: `integration/merge-readiness-fixes`
-Integration HEAD checked: `e7c8757501de6e59a7cc25afc1bcdf4c1f6bb9dd`
-Protected main: `773cd175b8aa70dd055c72556808c5de3c894eb7`
+Active development branch: `integration/merge-readiness-fixes`
+Latest known Integration HEAD before this board update: `aea7a2f37ef39cd9d683da1fd188461d88c1f0e3`
+Protected-by-process main baseline: `773cd175b8aa70dd055c72556808c5de3c894eb7`
+
+## Permanent branch policy
+
+Keep exactly two long-lived branches:
+- `main`: stable/release branch. No direct development commits.
+- `integration/merge-readiness-fixes`: the single consolidated development source of truth.
+
+Use short-lived `task/<Task-ID>-<slug>` branches for independent tasks or parallel developers. They are temporary PR branches, not permanent branches. A task branch must be created from the latest Integration HEAD; if its base goes stale before work starts, refresh/recreate it before editing.
 
 ## Coordination rules
-- Every task uses a unique Task ID and an explicit owner role.
-- Each developer owns only the paths listed under that task. Do not edit another task's output file.
-- Parallel developers must work on separate branches created from the latest Integration HEAD and submit a draft PR targeting `integration/merge-readiness-fixes`.
-- Before committing, re-check the source branch HEAD and the target Integration HEAD. Do not overwrite or revert newer work.
-- No UI changes are authorized in this work batch.
-- Do not merge this integration branch or any task PR into `main`. The coordinator must review and explicitly approve.
-- Update this board only through the Coordinator/Integrator after receiving a task result. Each developer should report commit SHA, files changed, test commands/results, and remaining risks in their own report.
+
+- Record a unique Task ID, owner, branch, exact file ownership, scope, dependencies, acceptance criteria and test plan before implementation.
+- Do not edit another developer's owned files. Re-check target branch HEAD before every write; preserve all unrelated commits.
+- Feature/task branch -> PR to Integration -> CI + review -> Integration merge.
+- For main, create a narrowly scoped release PR based on main containing only a completed feature and its full dependency set. Never merge the entire accumulated Integration diff as one release.
+- Merge to main only after exact-head CI, relevant device acceptance, review and explicit user approval.
+- Small functional UI changes needed to complete an approved feature are allowed. Defer final visual redesign, global icon replacement, broad layout polish and final camera UI pass until feature behavior is stable.
+- Do not delete historical branches until their useful work has a recorded disposition and the user authorizes cleanup.
+- Test/build success, source review and physical-device acceptance are separate evidence categories.
 
 ## Task SR-2026-12-07-A — Exact-head CI verification
-- **Owner:** Developer A — current ChatGPT session (Implementation Developer / CI maintainer).
-- **Status:** IN PROGRESS.
-- **Branch:** `integration/merge-readiness-fixes`.
-- **Writable paths:** `.github/workflows/dart.yml`, `voice_reader_camera/tool/bootstrap_android.sh`, and this board / `PROJECT_MASTER.md` for progress records only.
-- **Scope:** Monitor the exact-HEAD Android APK CI run; inspect real logs if a step fails; make a narrowly scoped CI/bootstrap correction only when supported by logs.
-- **Do not touch:** Flutter UI, settings, navigation, reader behavior, camera/audio engines, manifest, recording logic, or another developer's report files.
-- **Current evidence:** Push run [47731855985](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47731855985) is pending on current HEAD `e7c8757`. Earlier run [47731301256](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47731301256) on parent HEAD `6e97db4` passed Flutter bootstrap, Android generation, dependency install, Analyze, and Flutter tests; its native JVM step was still running at the latest check. APK build, merged-manifest audit, and artifact upload are not yet verified on the current HEAD.
-- **Acceptance:** The exact HEAD must pass the four named Strict Live JVM tests, ARM64 release APK build, merged APK permission audit, and artifact upload. A previously successful parent checkpoint `90234738` is evidence only for that parent, not a substitute for the current exact-HEAD run.
+
+- **Owner:** Developer A — current ChatGPT session.
+- **Status:** SOURCE CHECKPOINT VERIFIED; follow-up documentation-head CI must be checked after this board commit.
+- **Writable paths:** `.github/workflows/dart.yml`, `voice_reader_camera/tool/bootstrap_android.sh`, and coordinator-only progress records.
+- **Verified source HEAD:** `777f1cdc21f235ae896769d8816872bbd460c26a`.
+- **Evidence:** push run [47731927529](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47731927529) and PR run [47731932974](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47731932974) completed SUCCESS. Both passed Android bootstrap, dependency install, Flutter Analyze, all Flutter tests, four named Strict Live JVM policy tests, ARM64 release APK build, merged APK permission audit and artifact upload.
+- **Boundary:** the four Kotlin tests cover the deterministic error-policy helper only; they do not validate AudioRecord, SpeechRecognizer, Camera2, MediaCodec, Media3 or physical-device lifecycle.
+- **Next:** verify the CI run triggered by the current documentation-only head. No application source change is included in the latest branch inventory record.
 
 ## Task SR-2026-12-07-B — Strict Live native lifecycle test plan
-- **Owner:** Developer B — parallel ChatGPT developer (handoff ready; awaiting acknowledgement/execution).
-- **Status:** READY FOR PICKUP.
-- **Branch created:** `audit/strict-live-native-test-plan-2026-12-07` (based on `e7c8757501de6e59a7cc25afc1bcdf4c1f6bb9dd`).
+
+- **Owner:** Developer B — parallel ChatGPT developer.
+- **Status:** READY FOR PICKUP; no pushed report commit is visible.
+- **Branch:** `audit/strict-live-native-test-plan-2026-12-07`, currently based on `e7c8757501de6e59a7cc25afc1bcdf4c1f6bb9dd` and two commits behind current Integration.
 - **Only writable report:** `voice_reader_camera/docs/audits/strict_live_native_test_plan.md`.
-- **Read-only source scope:** `tool/android/ConcurrentDualCameraRecordingEngine.kt`, `LiveCamera2SegmentEngine.kt`, `LiveMatchedAudioEngine.kt`, `MatchedRecordingProcessor.kt`, and their Dart call sites/tests.
-- **Required output:** Method-level lifecycle map; deterministic test seams; test matrix for stop, timeout, disconnect, callback-after-stop, encoder/muxer failure, duplicate release, background/foreground, and partial output preservation; separate confirmed defects from unproven risks; cite exact file paths and line ranges.
-- **Prohibited:** Do not modify native runtime/teardown source, camera/audio behavior, Gradle, UI, or this board. Do not infer a production bug from a bounded-join risk alone.
-- **Acceptance:** Report-only PR to Integration with source-backed findings and reproducible test proposals. No runtime code change without a separate coordinator-approved task.
+- **Read-only source:** `tool/android/ConcurrentDualCameraRecordingEngine.kt`, `LiveCamera2SegmentEngine.kt`, `LiveMatchedAudioEngine.kt`, `MatchedRecordingProcessor.kt`, Dart call sites and tests.
+- **Required output:** lifecycle map; deterministic test seams; stop/timeout/disconnect/callback-after-stop/encoder-muxer failure/duplicate release/background-foreground/partial-output test matrix; confirmed defects separated from unproven risks.
+- **Before work:** refresh/recreate from latest Integration and preserve the isolated report path.
+- **Prohibited:** runtime engine, Gradle, UI and other task-owned file changes.
 
-## Task SR-2026-12-07-C — Processing recovery inventory audit
-- **Owner:** Developer C — parallel ChatGPT developer (handoff ready; awaiting acknowledgement/execution).
-- **Status:** READY FOR PICKUP.
-- **Branch created:** `audit/processing-recovery-test-plan-2026-12-07` (based on `e7c8757501de6e59a7cc25afc1bcdf4c1f6bb9dd`).
+## Task SR-2026-12-07-C — Processing recovery test plan
+
+- **Owner:** Developer C — parallel ChatGPT developer.
+- **Status:** READY FOR PICKUP; no pushed report commit is visible.
+- **Branch:** `audit/processing-recovery-test-plan-2026-12-07`, currently based on `e7c8757501de6e59a7cc25afc1bcdf4c1f6bb9dd` and two commits behind current Integration.
 - **Only writable report:** `voice_reader_camera/docs/audits/processing_recovery_test_plan.md`.
-- **Read-only source scope:** `lib/services/recording_library_service.dart`, `test/recording_library_service_test.dart`, and the processing-folder creation/finalization call sites.
-- **Required output:** Explain inventory behavior and limits; verify symlink handling, bounded traversal, byte/count aggregation, partial-file detection, no-mutation guarantees, ordinary-delete guard, and identify untested boundaries. Provide a focused test matrix and safe cleanup/resume policy proposal.
-- **Prohibited:** Do not move, delete, rename, or rewrite user media; do not change recovery service or tests; do not add UI. Automatic resume must not be claimed unless durable session/alignment state is proven.
-- **Acceptance:** Report-only PR to Integration; no app code changes without a separate coordinator-approved task.
+- **Read-only source:** `lib/services/recording_library_service.dart`, `test/recording_library_service_test.dart`, processing-folder creation/finalization call sites.
+- **Required output:** bounded traversal, symlink handling, counts/bytes, partial files, non-mutation, delete guard, untested boundaries and safe user-confirmed cleanup/retry proposal.
+- **Before work:** refresh/recreate from latest Integration and preserve the isolated report path.
+- **Prohibited:** user-media move/delete/rename, recovery service/tests/UI changes, automatic resume claims without durable session state.
 
-## Task SR-2026-12-07-D — Coordinator review and integration gate
+## Task SR-2026-12-07-D — Coordinator review and release approval
+
 - **Owner:** User — Coordinator / Auditor / Code Reviewer.
-- **Status:** WAITING FOR B/C REPORTS.
-- **Scope:** Review report-only PRs, resolve any task overlap, authorize any implementation follow-up, and decide merge readiness. The current unapproved UI diff remains a blocker for PR #17.
-- **Acceptance:** Each report reviewed against current source; exact-head CI verified; physical POCO M6 5G acceptance remains separate and is not inferred from CI.
+- **Status:** WAITING FOR B/C REPORTS AND FEATURE DEPENDENCY PLAN.
+- **Scope:** review report PRs; approve implementation follow-ups; review feature-to-main release PRs; authorize main merges.
 
-## Status vocabulary
-- `READY FOR PICKUP`: handoff instructions are recorded; the parallel developer has not yet acknowledged or delivered work.
-- `IN PROGRESS`: the named owner is actively working.
-- `BLOCKED`: a concrete dependency prevents progress; record it.
-- `REVIEW`: implementation/report is submitted for review.
-- `DONE`: exact acceptance criteria are verified and evidence is recorded.
+## Task SR-2026-12-07-E — Branch inventory and two-lane workflow
 
-## Latest update
-- Integration remains 777 commits ahead of main and zero commits behind; main remains unchanged.
-- The latest Integration source changes since the previous checkpoint were three commits through `6e97db4`; task-board and Project Master tracking commits now bring the current HEAD to `e7c8757`.
-- The current exact-head push run `47731855985` is pending; the preceding run on `6e97db4` passed through Flutter tests but had not completed the native JVM step at the latest check.
+- **Owner:** Coordinator / Integrator.
+- **Status:** DOCUMENTATION RECORDED.
+- **Writable files:** `PROJECT_MASTER.md`, `DEVELOPER_WORK_BOARD.md`.
+- **Outcome:** recorded 21-branch inventory, the two-long-lived-branch policy, temporary task branches, feature PR to Integration, narrow release PR to main, incremental functional UI allowance and final UI deferral. No app source, UI, PR state or main ref was changed.
+
+## Live branch inventory (2026-12-07)
+
+Current audit checkpoint: main `773cd175b8aa70dd055c72556808c5de3c894eb7`; Integration `777f1cdc21f235ae896769d8816872bbd460c26a` before documentation-only Task E updates. Integration was 779 commits ahead / 0 behind; live compare reported 119 changed paths.
+
+### Unique-work branches — review/port only; no wholesale merge
+
+| Branch | Commits ahead of Integration | Disposition |
+|---|---:|---|
+| `feat/complete-app-icons-launcher` | 2 | Launcher work already represented; stale settings/workflow changes only |
+| `feat/professional-tabler-icons` | 28 | Defer visual icon/UI work to final UI pass; no current-head push CI run returned |
+| `feature/poco-camera-settings` | 18 | Old camera screen superseded; loader widget is a partial reference; no current-head push CI run returned |
+| `feature/universal-speech-recognition-compat` | 16 | Current Integration has newer equivalent speech/capability architecture; do not re-import wholesale |
+| `fix/fixed-highlight-scroll-ux` | 14 | Select only compatible timing/scroll behavior after current contract tests |
+| `fix/flutter-analyzer-camera-speech` | 96 | Legacy broad snapshot; no wholesale merge or file replacement |
+| `fix/logo-particle-animation-performance` | 6 | Optimization already represented in Integration; candidate CI passed, POCO frame pacing still pending |
+| `fix/poco-hyperos2-speech-controls` | 3 | Old settings/bootstrap superseded by current implementation |
+
+Open Draft PRs to Integration: #3, #6, #7, #12, #13, #14, #15 and #16. None is approved for whole-branch merge to main.
+
+### Already represented / historical — no second merge required
+
+- `feat/universal-reading-modes`
+- `feature/matched-audio-video-recording`
+- `feature/unified-reading-recording-modes`
+- `fix/flutter-ci-analysis`
+- `fix/phase-1-voice-speech`
+- `fix/phase-2-script-rendering`
+- `test-base/particle-5b4eab9`
+- `docs/audit-report-2026-11-30`
+- `docs/icon-audit`
+
+These nine branches have zero unique commits ahead / zero changed paths relative to Integration. This means no extra branch merge is needed; it does not mean every physical/device acceptance item in those features is complete.
+
+### Audit-only branches
+
+- `audit/strict-live-native-test-plan-2026-12-07`
+- `audit/processing-recovery-test-plan-2026-12-07`
+
+Both are two commits behind the current Integration and have no report commits visible yet.
+
+### Integration-to-main PR
+
+- PR #17 remains OPEN / DRAFT / NOT MERGED.
+- It represents the accumulated 119-path Integration diff, not an isolated feature release.
+- Keep it as an audit/tracking PR. Do not merge it as one batch.
+
+## Release gates
+
+1. Feature behavior and dependencies documented with one Task ID and file ownership.
+2. Focused unit/widget/native tests plus Flutter Analyze and full Flutter tests.
+3. ARM64 release APK build and merged manifest permission audit.
+4. Relevant physical POCO M6 5G / Android 15 / HyperOS / 4GB acceptance recorded as PASS/FAIL/BLOCKED; CI is not a substitute.
+5. Small functional UI only as required; final visual polish remains deferred.
+6. Narrow PR to Integration, then narrow release PR to main with explicit approval.
+
+## GitHub protection note
+
+Current branch metadata reports `main.protected=false`; repository rulesets query returned an empty list. The classic branch-protection endpoint was inaccessible to this connector (403), so verify settings in GitHub UI and enable PR-only protection, required CI checks and review requirements before release merges.
