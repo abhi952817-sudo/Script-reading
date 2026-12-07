@@ -57,10 +57,12 @@ jobs:
           import xml.etree.ElementTree as ET
 
           reports = sorted(
-              Path("app/build/test-results").rglob("TEST-*.xml")
+              Path("app/build/test-results").rglob(
+                  "TEST-com.voicereader.voice_reader_camera.StrictLiveSpeechErrorPolicyTest.xml"
+              )
           )
           if not reports:
-              raise SystemExit("No native Android app JVM test reports were generated.")
+              raise SystemExit("Strict Live policy JUnit XML report was not generated.")
 
           total_tests = 0
           total_failures = 0
@@ -78,12 +80,12 @@ jobs:
 
           if total_tests != 4 or total_failures != 0 or total_errors != 0:
               raise SystemExit(
-                  f"Expected 4 app JVM tests with no failures; found "
-                  f"tests={total_tests}, failures={total_failures}, "
+                  f"Expected all 4 Strict Live policy JVM tests with no failures; "
+                  f"found tests={total_tests}, failures={total_failures}, "
                   f"errors={total_errors}. Reports: "
                   + ", ".join(str(path) for path in reports)
               )
-          print("Strict Live Android app JVM policy tests: 4 passed.")
+          print("Strict Live Android JVM policy tests: 4 passed.")
           PY
 
       - name: Build lightweight ARM64 release APK
