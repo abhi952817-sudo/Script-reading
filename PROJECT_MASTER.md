@@ -942,3 +942,35 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - **Verification status:** The prior run proves the Gradle app test task itself completed successfully but did not prove the JUnit test count. The new report-enabled exact-head CI must complete before these four tests are called CI-verified. APK build, merged manifest permission audit and artifact upload are also still required.
 - **Scope:** No application runtime source, UI, settings, navigation, camera/audio engine, manifest, or dependency changes were made in this correction. The existing no-UI-change rule remains active.
 - **Next:** inspect the exact-head report-enabled CI logs; if XML now appears, verify all four named tests and the subsequent ARM64 build/manifest audit. If not, fix the report path from actual Gradle output rather than weakening the test-count guard. Keep PR #17 OPEN / DRAFT; no merge to `main`.
+
+
+## 2026-12-07 — Native JVM test execution evidence and exact-head CI pass
+
+- **AI-ROLE:** Implementation Developer + Tester
+- **Task ID:** `NATIVE-ANDROID-JVM-CI-OUTPUT-GUARD-2026-12-07-02`
+- **Branch:** `integration/merge-readiness-fixes`
+- **Implementation commits:** `07c216f2446ab78265e825aa8a44330ec26a5105`, `90234738ef7930c1b7b101ee9d78a1801324261c`
+- **Current Integration HEAD:** `90234738ef7930c1b7b101ee9d78a1801324261c`
+- **Protected main:** `773cd175b8aa70dd055c72556808c5de3c894eb7` (unchanged).
+
+### Root causes fixed
+
+1. On `f4ff309f`, the Gradle app test task completed successfully, but the expected JUnit XML report was not present where the workflow searched for it. This blocked the workflow after Gradle had returned BUILD SUCCESSFUL; it did not prove the tests had executed.
+2. Workflow validation now filters to `com.voicereader.voice_reader_camera.StrictLiveSpeechErrorPolicyTest`, checks the checked-in/generated test source is present, and reads Gradle's actual test-event output. CI requires exactly four `PASSED` events and rejects failed/skipped or missing test events.
+3. Gradle test logging explicitly emits passed/skipped/failed events. `failOnNoMatchingTests` is configured inside the Gradle `filter { }` block (not directly on the `Test` task), following Gradle's documented DSL.
+
+### Exact-head verification
+
+- Push run [47730008928](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47730008928) and PR run [47730014988](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47730014988) both completed **SUCCESS** on exact source HEAD `90234738ef7930c1b7b101ee9d78a1801324261c`.
+- Passed steps: Flutter bootstrap, Android project generation, dependency install, Flutter Analyze, full Flutter Unit Tests (300), native Android app JVM tests (four named Strict Live policy tests), ARM64 release APK build, merged APK permission audit, and artifact upload.
+- CI log confirms all four named native tests ended in `PASSED`; the count guard printed `Strict Live Android JVM policy tests: 4 passed.`
+- Merged APK permission audit passed. Manifest includes CAMERA and RECORD_AUDIO plus network, ad and foreground-service permissions; it contains no broad shared-storage permission and no automatic `MobileAdsInitProvider`.
+- Artifact: `voice-reader-camera-arm64-apk`, ID `16020574526`, size 14,785,655 bytes, SHA-256 `18297042a3404dee2167349762c8a1303681c6a79c3ca2fd10300354903cc1b2`, expires 2026-12-21T01:46:00Z.
+
+### Scope and remaining gates
+
+- No UI, settings, navigation, manifest, native capture lifecycle, camera/codec teardown or recording behavior changed in these CI fixes.
+- JVM coverage validates only deterministic Strict Live error-message policy. It does not replace Android instrumentation/device testing of AudioRecord, SpeechRecognizer callbacks, Camera2, MediaCodec, Media3 export or POCO M6 5G physical acceptance.
+- Dual-camera thread shutdown after bounded joins remains a test-required risk, not a confirmed production defect; no teardown change was made.
+- `PR #17` remains OPEN / DRAFT / NOT MERGED; its accumulated unapproved UI diff remains a merge blocker. No merge to `main` is authorized.
+- Eight unique-work feature branches still have separate DRAFT PRs targeting Integration; nine historical branches compare with zero unique commits/paths. No source branches were deleted or wholesale-merged.
