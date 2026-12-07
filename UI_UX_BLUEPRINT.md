@@ -440,3 +440,21 @@ UI को complete तभी माना जाए जब:
 ---
 
 **आखिरी नियम:** पहले UI hierarchy और reusable interactions को स्थिर करें। इसके बाद ही अलग-अलग branches के UI changes अपनाएँ। एक ही काम के कई buttons, तीन अलग script loaders या हर feature को main screen पर रखने से बचें।
+
+
+## 14. Home cards — approved tap and navigation behavior (2026-12-07)
+
+**User-approved decision:** all three Home navigation cards use **Option A — open a separate screen**. They do not expand inline on Home.
+
+- The entire card surface is one navigation hit target: icon, title, description, trailing chevron and the remaining card area all trigger the same destination.
+- Use one tap to navigate once; avoid nested clickable children or duplicate navigation callbacks.
+- Preserve the shared card dimensions, spacing, typography and visual style. Use a subtle pressed/ripple state with accessible semantics and a minimum 48dp touch target.
+- **Reading Workspace** opens the existing Reading Modes screen, where Simple Reading and Voice Reading are selected.
+- **Camera Recording** opens the existing Camera Recording / Teleprompter entry screen.
+- **Saved Library** opens the existing Saved Library screen for saved videos and audio recordings.
+- Back navigation returns to Home and preserves the existing Home layout/state where practical.
+- Home navigation cards remain visible and do not collapse. Keep the separate advertisement area below the cards; do not let an ad overlay or intercept card taps.
+- Do not create duplicate destination screens or replace existing routes/controllers. Reuse the current routes and screen implementations after verifying their actual route names.
+- This is an approved design decision, **not yet an implementation or device-test claim**. Update acceptance checks and implement only after branch ownership/conflict checks.
+
+**Home header label:** use the approved product/feature name **AK Teleprompter Recorder** with a microphone/teleprompter icon in place of the old “Voice Reader” header label. Keep this as a UI label; do not rename the repository/package/application ID as part of this change.
