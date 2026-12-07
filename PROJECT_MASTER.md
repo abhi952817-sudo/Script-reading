@@ -310,3 +310,13 @@ Last updated: 2026-12-06
 - Flagged a documentation/UI discrepancy for Dual Camera: `CAMERA_FEATURES.md` describes the native composition pipeline, while Settings copy still says it is under development. Reconcile implementation and physical-device evidence before labelling it fully ready.
 - This commit is **documentation/specification only**; no runtime UI code was changed, no CI result is inferred from this docs commit, and no branch was merged or modified outside the active feature branch.
 - Next: use `UI_UX_BLUEPRINT.md` as the baseline for branch-by-branch UI comparison; adopt one component/feature group at a time, then test and verify on device. Wait for user direction before applying the visual redesign itself.
+
+
+## 2026-12-07 — approved Home navigation and header naming
+
+- User approved **Option A** for all three Home cards: tapping anywhere on a card opens a separate screen; cards do not expand inline.
+- Destinations: Reading Workspace → existing Reading Modes screen (Simple Reading / Voice Reading); Camera Recording → existing Camera Recording / Teleprompter screen; Saved Library → existing Saved Library screen (saved videos/audio).
+- Interaction requirements: whole card is one hit target; one tap causes one navigation; subtle pressed/ripple feedback; accessible touch target; Back returns Home; keep card layout consistent and reserve the separate ad area below the cards. Reuse existing routes/screens; do not create duplicate screens.
+- Approved Home header label: **AK Teleprompter Recorder**, with a suitable microphone/teleprompter icon replacing “Voice Reader”. This is a display-label decision only, not a package/repository/application-ID rename.
+- Source-of-truth detail is recorded in UI_UX_BLUEPRINT.md, section 14.
+- Status: **DESIGN APPROVED / IMPLEMENTATION NOT STARTED**. No runtime source files changed and no CI/device verification is claimed in this checkpoint. Before implementation, recheck active branch HEAD, Task ID/file ownership and other developer's active work; then implement on the approved non-main branch, run tests/analyze/build and verify Home/ad touch behavior. No main merge without PR, CI, review and user permission.
