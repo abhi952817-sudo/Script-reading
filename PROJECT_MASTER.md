@@ -1028,3 +1028,19 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - **Branch protection warning:** GitHub branch-list metadata currently reports `main.protected=false`, and repository rulesets query returned an empty list. Reading the classic branch-protection endpoint was denied to this connector (403), so the exact settings could not be inspected. Before release merges, enable PR-only protection, required CI checks and review requirements in GitHub settings. Do not rely only on process instructions.
 - **Next order:** (1) refresh B/C report branches from latest Integration; (2) complete Strict Live/recovery audits; (3) build the branch-to-feature dependency matrix and identify the first main-release vertical slice; (4) complete that feature with only minimal functional UI; (5) test on POCO; (6) release through a narrowly scoped PR to main.
 - **Status:** branch inventory and two-lane workflow documented; no merge or application code change performed.
+
+
+## 2026-12-07 — Task SR-2026-12-07-F: launcher-named branch audit
+
+- **Owner:** Developer A — current ChatGPT session.
+- **Task branch:** `task/SR-2026-12-07-F-icon-branch-audit`, created from Integration HEAD `27e3491001da36f8d2794dab9317767bd1d81d81`.
+- **Source branch under audit:** `feat/complete-app-icons-launcher`.
+- **Writable files:** `PROJECT_MASTER.md`, `DEVELOPER_WORK_BOARD.md`, and a dedicated audit report under `voice_reader_camera/docs/audits/`; no application source ownership.
+- **Scope:** review the two commits unique to the source branch, compare both changed files against Integration, classify changes as already represented/stale/portable, and record test/CI evidence and unresolved risks.
+- **Initial compare:** source branch is 2 commits ahead of its merge base `ded0d7a8967da8175d55f6e4197953aabddb413d`; unique paths are `.github/workflows/dart.yml` (+1/-1) and `voice_reader_camera/lib/ui/widgets/settings_filter_sheet.dart` (+116/-74). It is 790 commits behind Integration at the earlier live comparison; no wholesale merge is permitted.
+- **Initial findings:** no launcher-icon files or bootstrap changes occur in the unique diff. The Settings file on the source branch is an older, materially reduced settings sheet; Integration has presenter profiles, progression/focus controls, timing profiles and additional camera/recording controls. The branch workflow only triggers push builds for main and this old branch, whereas Integration has broader branch/PR coverage plus native JVM tests and merged-manifest checks. Do not port either file wholesale.
+- **CI evidence:** source head `9dba364ad1b51d25223e30e971f8d50ba624b03e` has push run #186 / run ID `46335879965` completed SUCCESS. This only validates that branch's old workflow; combined status endpoint returned no individual statuses. It is not evidence for current Integration.
+- **Dependencies:** read-only comparison with Integration; no application-code dependency change approved.
+- **Acceptance criteria:** both unique commits inspected; each changed path has a disposition; source diff and Integration counterpart reviewed; CI/test evidence accurately scoped; report committed on task branch; no source branch merge or deletion.
+- **Test plan:** inspect relevant Flutter widget tests and workflow checks; run no source tests until any candidate port is isolated and approved; require exact-head CI for any proposed port.
+- **Status:** IN PROGRESS — initial file-level comparison complete; detailed commit/file audit and report remain.
