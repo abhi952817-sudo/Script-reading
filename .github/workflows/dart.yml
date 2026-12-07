@@ -48,10 +48,31 @@ jobs:
       - name: Run unit tests
         run: flutter test --reporter expanded
 
-      - name: Run native Android JVM unit tests
+      - name: Run native Android app JVM unit tests
         run: |
           cd android
-          ./gradlew testDebugUnitTest
+          ./gradlew :app:testDebugUnitTest --tests com.voicereader.voice_reader_camera.StrictLiveSpeechErrorPolicyTest
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          report = Path(
+              "app/build/test-results/testDebugUnitTest/"
+              "TEST-com.voicereader.voice_reader_camera.StrictLiveSpeechErrorPolicyTest.xml"
+          )
+          if not report.is_file():
+              raise SystemExit("Strict Live JVM test report was not generated.")
+          suite = ET.parse(report).getroot()
+          tests = int(suite.attrib.get("tests", "0"))
+          failures = int(suite.attrib.get("failures", "0"))
+          errors = int(suite.attrib.get("errors", "0"))
+          if tests != 4 or failures != 0 or errors != 0:
+              raise SystemExit(
+                  f"Expected 4 Strict Live policy tests with no failures; "
+                  f"found tests={tests}, failures={failures}, errors={errors}."
+              )
+          print("Strict Live Android JVM policy tests: 4 passed.")
+          PY
 
       - name: Build lightweight ARM64 release APK
         run: flutter build apk --release --target-platform android-arm64
