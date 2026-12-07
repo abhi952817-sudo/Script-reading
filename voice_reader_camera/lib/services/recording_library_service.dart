@@ -2,6 +2,75 @@ import 'dart:io';
 
 import 'recording_file_store.dart';
 
+enum RecordingRecoveryArtifactKind {
+  liveCameraSegments,
+  liveAudioSource,
+  otherProcessingData,
+}
+
+/// Read-only inventory of one top-level item retained in recordings/.processing.
+///
+/// The inventory never deletes, moves or rewrites media. Strict Live matching
+/// state (script cursor, accepted-word timings and alignment) is currently
+/// in-memory, so retained source files alone cannot automatically resume a
+/// matched-clip export after a process restart.
+class RecordingRecoveryItem {
+  const RecordingRecoveryItem({
+    required this.name,
+    required this.path,
+    required this.kind,
+    required this.isDirectory,
+    required this.fileCount,
+    required this.totalBytes,
+    required this.lastModified,
+    required this.containsPartialFiles,
+    required this.scanComplete,
+    required this.scannedEntityCount,
+  });
+
+  final String name;
+  final String path;
+  final RecordingRecoveryArtifactKind kind;
+  final bool isDirectory;
+  final int fileCount;
+  final int totalBytes;
+  final DateTime lastModified;
+  final bool containsPartialFiles;
+  final bool scanComplete;
+  final int scannedEntityCount;
+
+  /// A process-restarted Strict Live session cannot be resumed from source
+  /// media alone because its accepted recognition/alignment state is not saved.
+  bool get canResumeMatchedClipsAutomatically => false;
+
+  String get recoveryNote => switch (kind) {
+        RecordingRecoveryArtifactKind.liveCameraSegments =>
+          'Camera2 source segments are retained. Strict Live accepted-word timing and session state are not persisted, so automatic matched-clip resume is unavailable.',
+        RecordingRecoveryArtifactKind.liveAudioSource =>
+          'Strict Live microphone source is retained. The matching transcript/timing state is not persisted, so automatic matched-clip resume is unavailable.',
+        RecordingRecoveryArtifactKind.otherProcessingData =>
+          'Temporary processing data is retained for review. It has not been deleted or modified.',
+      };
+}
+
+class _ProcessingRecoverySummary {
+  const _ProcessingRecoverySummary({
+    required this.fileCount,
+    required this.totalBytes,
+    required this.lastModified,
+    required this.containsPartialFiles,
+    required this.scanComplete,
+    required this.scannedEntityCount,
+  });
+
+  final int fileCount;
+  final int totalBytes;
+  final DateTime lastModified;
+  final bool containsPartialFiles;
+  final bool scanComplete;
+  final int scannedEntityCount;
+}
+
 /// Lists and removes media files saved in the app-private recordings directory.
 class RecordingLibraryService {
   RecordingLibraryService({
@@ -17,6 +86,142 @@ class RecordingLibraryService {
   /// Uses the same canonical private recordings root as all save/export paths.
   Future<Directory> getRecordingsDirectory() =>
       _fileStore.getRecordingsDirectory();
+
+  /// Lists retained top-level items in the private processing area without
+  /// changing them. This is intentionally an inventory, not an auto-recovery
+  /// or cleanup operation: incomplete source media must never be deleted just
+  /// because the app was restarted.
+  ///
+  /// Symlinks are ignored and each item scan is bounded so a damaged or
+  /// unexpectedly large folder cannot keep the library screen busy forever.
+  Future<List<RecordingRecoveryItem>> listProcessingRecoveryItems() async {
+    final recordings = await getRecordingsDirectory();
+    final processing = Directory('${recordings.path}/.processing');
+    final rootType = await FileSystemEntity.type(
+      processing.path,
+      followLinks: false,
+    );
+    if (rootType != FileSystemEntityType.directory) {
+      return const <RecordingRecoveryItem>[];
+    }
+
+    final items = <RecordingRecoveryItem>[];
+    await for (final entry in processing.list(followLinks: false)) {
+      final type = await FileSystemEntity.type(
+        entry.path,
+        followLinks: false,
+      );
+      if (type != FileSystemEntityType.file &&
+          type != FileSystemEntityType.directory) {
+        continue;
+      }
+
+      final summary = await _summarizeProcessingItem(entry);
+      final name = entry.path
+          .split(Platform.pathSeparator)
+          .where((part) => part.isNotEmpty)
+          .last;
+      final kind = name.startsWith('live_camera_')
+          ? RecordingRecoveryArtifactKind.liveCameraSegments
+          : name.startsWith('live_audio_')
+              ? RecordingRecoveryArtifactKind.liveAudioSource
+              : RecordingRecoveryArtifactKind.otherProcessingData;
+      items.add(RecordingRecoveryItem(
+        name: name,
+        path: entry.path,
+        kind: kind,
+        isDirectory: type == FileSystemEntityType.directory,
+        fileCount: summary.fileCount,
+        totalBytes: summary.totalBytes,
+        lastModified: summary.lastModified,
+        containsPartialFiles: summary.containsPartialFiles,
+        scanComplete: summary.scanComplete,
+        scannedEntityCount: summary.scannedEntityCount,
+      ));
+    }
+
+    items.sort((a, b) => b.lastModified.compareTo(a.lastModified));
+    return List<RecordingRecoveryItem>.unmodifiable(items);
+  }
+
+  Future<_ProcessingRecoverySummary> _summarizeProcessingItem(
+    FileSystemEntity root,
+  ) async {
+    const maxScannedEntities = 10000;
+    final pending = <FileSystemEntity>[root];
+    var fileCount = 0;
+    var totalBytes = 0;
+    var lastModified = DateTime.fromMillisecondsSinceEpoch(0);
+    var containsPartialFiles = false;
+    var scannedEntityCount = 0;
+    var scanComplete = true;
+
+    while (pending.isNotEmpty) {
+      if (scannedEntityCount >= maxScannedEntities) {
+        scanComplete = false;
+        break;
+      }
+      final current = pending.removeLast();
+      scannedEntityCount++;
+
+      final type = await FileSystemEntity.type(
+        current.path,
+        followLinks: false,
+      );
+      if (type != FileSystemEntityType.file &&
+          type != FileSystemEntityType.directory) {
+        continue;
+      }
+
+      try {
+        final stat = await current.stat();
+        if (stat.modified.isAfter(lastModified)) {
+          lastModified = stat.modified;
+        }
+
+        if (type == FileSystemEntityType.file) {
+          fileCount++;
+          totalBytes += stat.size;
+          final lowerPath = current.path.toLowerCase();
+          if (lowerPath.endsWith('.partial') ||
+              lowerPath.endsWith('.tmp')) {
+            containsPartialFiles = true;
+          }
+          continue;
+        }
+
+        await for (final child
+            in Directory(current.path).list(followLinks: false)) {
+          final childType = await FileSystemEntity.type(
+            child.path,
+            followLinks: false,
+          );
+          if (childType != FileSystemEntityType.file &&
+              childType != FileSystemEntityType.directory) {
+            continue;
+          }
+          if (scannedEntityCount + pending.length >= maxScannedEntities) {
+            scanComplete = false;
+            break;
+          }
+          pending.add(child);
+        }
+      } on FileSystemException {
+        // Keep the item visible even when a file disappears or cannot be read.
+        scanComplete = false;
+      }
+    }
+
+    if (pending.isNotEmpty) scanComplete = false;
+    return _ProcessingRecoverySummary(
+      fileCount: fileCount,
+      totalBytes: totalBytes,
+      lastModified: lastModified,
+      containsPartialFiles: containsPartialFiles,
+      scanComplete: scanComplete,
+      scannedEntityCount: scannedEntityCount,
+    );
+  }
 
   Future<List<File>> listRecordings() async {
     final directory = await getRecordingsDirectory();
