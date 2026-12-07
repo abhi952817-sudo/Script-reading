@@ -49,43 +49,37 @@ jobs:
         run: flutter test --reporter expanded
 
       - name: Run native Android app JVM unit tests
+        shell: bash
         run: |
+          set -euo pipefail
           cd android
-          ./gradlew :app:testDebugUnitTest
+          test_source="app/src/test/kotlin/com/voicereader/voice_reader_camera/StrictLiveSpeechErrorPolicyTest.kt"
+          test -s "$test_source"
+          ./gradlew :app:testDebugUnitTest \
+            --tests com.voicereader.voice_reader_camera.StrictLiveSpeechErrorPolicyTest \
+            --console=plain 2>&1 | tee native-jvm-tests.log
           python3 - <<'PY'
           from pathlib import Path
-          import xml.etree.ElementTree as ET
 
-          reports = sorted(
-              Path("app/build/test-results").rglob(
-                  "TEST-com.voicereader.voice_reader_camera.StrictLiveSpeechErrorPolicyTest.xml"
-              )
-          )
-          if not reports:
-              raise SystemExit("Strict Live policy JUnit XML report was not generated.")
+          log_path = Path("native-jvm-tests.log")
+          lines = log_path.read_text(errors="replace").splitlines()
+          class_marker = "StrictLiveSpeechErrorPolicyTest >"
+          test_lines = [line.strip() for line in lines if class_marker in line]
+          passed = [line for line in test_lines if line.endswith("PASSED")]
+          failed = [
+              line for line in test_lines
+              if line.endswith("FAILED") or line.endswith("SKIPPED")
+          ]
 
-          total_tests = 0
-          total_failures = 0
-          total_errors = 0
-          for report in reports:
-              suite = ET.parse(report).getroot()
-              if suite.tag == "testsuite":
-                  suites = [suite]
-              else:
-                  suites = list(suite.findall("testsuite"))
-              for item in suites:
-                  total_tests += int(item.attrib.get("tests", "0"))
-                  total_failures += int(item.attrib.get("failures", "0"))
-                  total_errors += int(item.attrib.get("errors", "0"))
-
-          if total_tests != 4 or total_failures != 0 or total_errors != 0:
+          if len(passed) != 4 or failed:
               raise SystemExit(
-                  f"Expected all 4 Strict Live policy JVM tests with no failures; "
-                  f"found tests={total_tests}, failures={total_failures}, "
-                  f"errors={total_errors}. Reports: "
-                  + ", ".join(str(path) for path in reports)
+                  "Expected exactly four executed Strict Live JVM policy tests; "
+                  f"observed {len(passed)} PASSED and {len(failed)} FAILED/SKIPPED. "
+                  "Test output:\\n" + "\\n".join(test_lines)
               )
           print("Strict Live Android JVM policy tests: 4 passed.")
+          for line in passed:
+              print(line)
           PY
 
       - name: Build lightweight ARM64 release APK
