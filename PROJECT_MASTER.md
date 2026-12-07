@@ -813,3 +813,19 @@ The following nine historical branches compare with **0 unique commits ahead / 0
 - **Strict Live audio path:** OOM and capture failures are fail-closed; partial audio is retained for recovery, and native resource release is guarded against duplicate release. No reproducible source-level data-loss defect was confirmed in this pass.
 - **Disposition:** audit/documentation only. No application source, tests, UI, Android manifest, workflow, dependency, or branch merge was changed. Preserve the no-UI-change boundary; any recovery UI or automatic cleanup policy requires coordinator approval and must never delete recoverable user media silently.
 - **Next:** define a safe recovery inventory/retry and user-confirmed cleanup policy; add native Kotlin/instrumentation coverage for Strict Live and dual-camera lifecycle; then fix only issues reproduced by those tests. Keep PR #17 OPEN / DRAFT and do not merge to `main`.
+
+
+## 2026-12-07 — Resume audit checkpoint / PR #17 refreshed
+
+- **AI-ROLE:** Coordinator / Auditor / Code Reviewer
+- **Task ID:** `STRICT-LIVE-RECOVERY-AUDIT-RESUME-2026-12-07-02`
+- **Integration HEAD verified before this note:** `7e78b5f0fad81a5723116b1a95029022c6373692`.
+- **Protected main:** `773cd175b8aa70dd055c72556808c5de3c894eb7` (unchanged).
+- **PR #17:** OPEN / DRAFT / NOT MERGED. Description refreshed to match current refs and latest Strict Live recovery findings.
+- **Compare:** 755 commits ahead, 0 behind; 116 changed files. Broad accumulated integration diff remains unsuitable for merge without file-area approval.
+- **Exact current-head CI:** push run `47721099543` (#792) and PR run `47721104603` (#793) are PENDING; jobs endpoint returned no jobs at recheck. Do not report latest head as CI-green. Source head `8f26895` still has verified successful runs #785 and #786.
+- **Strict Live recovery finding:** abandoned or failed capture files can remain in `recordings/.processing`; the Recording Library does not inventory/retry/manage those directories. Treat as a confirmed recovery-management gap, not evidence of file corruption or data loss.
+- **Native lifecycle risk:** dual-camera finalization waits for audio/video drain threads with bounded joins but proceeds toward codec/muxer teardown without an explicit failure when a worker remains alive after timeout. This remains a test-required risk, not a confirmed runtime defect.
+- **Positive export invariant:** source video/audio are retained until synchronized source and matched video/clean-audio outputs are finalized and verified. No reproducible source-level data-loss defect was confirmed.
+- **No application source, tests, UI, manifest, workflow, dependencies, or native engine code were changed by this resumed audit.** Only PR description and this decision record were updated.
+- **Remaining:** verify #792/#793; plan a safe non-destructive recovery inventory/retry and user-confirmed cleanup policy; add Kotlin/instrumentation coverage; execute POCO M6 5G physical acceptance. Keep no-UI-change constraint and no-main-merge rule active.
