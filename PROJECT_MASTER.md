@@ -1,6 +1,6 @@
 # PROJECT MASTER — Script Reading
 
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 
 ## Repository guardrails
 - Repository: `abhi952817-sudo/Script-reading`.
@@ -996,3 +996,35 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Developer C branch created: `audit/processing-recovery-test-plan-2026-12-07`, based on the same Integration checkpoint. Sole report path: `voice_reader_camera/docs/audits/processing_recovery_test_plan.md`.
 - Both branches are isolated, report-only handoffs and are READY FOR PICKUP. No work by those parallel developers is claimed until their report commits are submitted.
 - Current task A exact-head push run: `47731855985` is pending against `e7c8757`. Earlier push run `47731301256` on `6e97db4` had passed Flutter tests but was still on the native JVM test step at last inspection; no current-HEAD native/APK/manifest/artifact success is claimed.
+
+
+## 2026-12-07 — branch inventory refresh and two-lane release workflow
+
+- **Task ID:** `SR-2026-12-07-E`
+- **Owner:** Coordinator / Integrator
+- **Scope:** Documentation-only branch inventory and release workflow update. No app source, tests, UI, workflow, PR state, or `main` ref changed by this task.
+- **Current refs at audit:** `main` = `773cd175b8aa70dd055c72556808c5de3c894eb7`; `integration/merge-readiness-fixes` = `777f1cdc21f235ae896769d8816872bbd460c26a`.
+- **Compare:** Integration is 779 commits ahead, 0 behind main; the live compare currently reports 119 changed paths. This remains an accumulated development diff and must not be merged as one unreviewed PR.
+- **Exact-head CI:** push run [47731927529](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47731927529) and PR run [47731932974](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47731932974) both completed SUCCESS on Integration HEAD `777f1cdc`. Both passed Android bootstrap, dependency install, Flutter Analyze, all Flutter tests, four named Strict Live JVM policy tests, ARM64 release APK build, merged-APK permission audit and artifact upload. This is CI evidence, not physical-device acceptance.
+- **Physical QA:** POCO M6 5G / 4GB / HyperOS acceptance matrix remains NOT RUN. Native runtime coverage beyond the four pure-JVM policy tests remains required.
+- **Branch inventory:** 21 branches observed: 2 long-lived refs (`main`, Integration), 8 unique-work feature branches, 9 branches whose commits are already represented in Integration or are historical documents, and 2 report-only audit branches with no pushed report commits.
+- **Already represented / no second merge:** `feat/universal-reading-modes`, `feature/matched-audio-video-recording`, `feature/unified-reading-recording-modes`, `fix/flutter-ci-analysis`, `fix/phase-1-voice-speech`, `fix/phase-2-script-rendering`, `test-base/particle-5b4eab9`, `docs/audit-report-2026-11-30`, and `docs/icon-audit`. These have zero commits ahead / zero changed paths relative to current Integration; this does not certify all product/device acceptance is complete.
+- **Unique branch work, all still review-only (not safe for wholesale merge):**
+  - `feat/complete-app-icons-launcher`: 2 commits; launcher generation is already represented, candidate settings/workflow snapshot is stale.
+  - `feat/professional-tabler-icons`: 28 commits; icon/screen/settings/UI changes held for final UI/accessibility pass; no current-head push CI run returned.
+  - `feature/poco-camera-settings`: 18 commits; old camera screen is superseded; ScriptLoaderToggle is partial reference only; no current-head push CI run returned.
+  - `feature/universal-speech-recognition-compat`: 16 commits; current Integration has newer equivalent speech/capability implementation; no re-import.
+  - `fix/fixed-highlight-scroll-ux`: 14 commits; preserve current 1/2/3-line, focus-word and timing contracts; select compatible behavior only after targeted tests.
+  - `fix/flutter-analyzer-camera-speech`: 96 commits; legacy broad snapshot superseded; no wholesale merge or file replacement.
+  - `fix/logo-particle-animation-performance`: 6 commits; shared Path/Paint and reduced particle optimization is already represented in Integration; candidate CI passed, but POCO frame-pacing proof remains.
+  - `fix/poco-hyperos2-speech-controls`: 3 commits; old settings/bootstrap are superseded by current capability, consent, launcher and media wiring.
+- **Open Draft PRs:** #3, #6, #7, #12, #13, #14, #15, #16 target Integration. PR #17 targets main and remains OPEN / DRAFT. Do not merge #17 as one 119-path integration diff. PRs #8–#11 were documentation-only merges into Integration; PR #1 is an older implementation baseline already merged to main.
+- **Parallel audit handoffs:** `audit/strict-live-native-test-plan-2026-12-07` and `audit/processing-recovery-test-plan-2026-12-07` remain at `e7c8757501de6e59a7cc25afc1bcdf4c1f6bb9dd`, two commits behind Integration, and no report file/commit is visible on GitHub. Local unpushed work cannot be inferred. Rebase/recreate from latest Integration before continuing.
+- **Updated UI authority:** the earlier blanket no-UI-change instruction is superseded by the user's 2026-12-07 direction. Allow only small functional UI wiring/controls needed to complete an approved feature. Defer final visual redesign, global icon replacement, layout polish and final camera UI pass until feature work is stable. The final-UI branch may remain a reference branch until that later pass.
+- **Two-lane branch policy:** keep exactly two long-lived branches: `main` (release/stable) and `integration/merge-readiness-fixes` (single development source of truth). Use short-lived `task/<Task-ID>-<slug>` branches for independent work and parallel developers; those are temporary, not permanent branches.
+- **Feature flow:** task branch from latest Integration -> isolated PR to Integration -> required tests/analyze/ARM64 APK/permission audit -> review -> merge to Integration. Never work in parallel on the same file. Record file ownership and acceptance tests in the board before implementation.
+- **Release flow:** do not send the whole Integration diff to main. For each completed, independently releasable feature, create a short-lived release PR based on main containing only that feature and its full required dependency set, or wait until dependencies are ready and group the smallest coherent vertical slice. Run exact-head CI and required physical acceptance, review the diff, then merge only after explicit user approval. Sync main back into Integration after release merges.
+- **All-branch disposition rule:** every old branch must receive one recorded outcome: already represented, selectively ported with tests, superseded/obsolete, or retained as final-UI/reference. “All branches accounted for” does not mean merging every historical commit or replacing current files with stale snapshots. Keep branches until final code disposition and user-authorized cleanup.
+- **Branch protection warning:** GitHub branch-list metadata currently reports `main.protected=false`, and repository rulesets query returned an empty list. Reading the classic branch-protection endpoint was denied to this connector (403), so the exact settings could not be inspected. Before release merges, enable PR-only protection, required CI checks and review requirements in GitHub settings. Do not rely only on process instructions.
+- **Next order:** (1) refresh B/C report branches from latest Integration; (2) complete Strict Live/recovery audits; (3) build the branch-to-feature dependency matrix and identify the first main-release vertical slice; (4) complete that feature with only minimal functional UI; (5) test on POCO; (6) release through a narrowly scoped PR to main.
+- **Status:** branch inventory and two-lane workflow documented; no merge or application code change performed.
