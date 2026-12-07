@@ -912,3 +912,17 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Exact latest Integration CI run `47724380975` (PR) and `47724377345` (push) target `8df45baa`. At this record: Flutter Analyze **PASSED**, Flutter Unit Tests **PASSED**, native Android JVM tests **IN PROGRESS**; APK build, merged permissions audit and artifact upload are **PENDING**.
 - Do not mark native Kotlin tests or latest-head CI complete until the Gradle test step and subsequent build/audit steps pass.
 - This is pure JVM policy coverage only. Android runtime/instrumentation tests for AudioRecord, SpeechRecognizer callbacks, Camera2/MediaCodec lifecycle and POCO M6 5G remain pending.
+
+
+## 2026-12-07 — Native JVM test scope correction
+
+- **AI-ROLE:** Implementation Developer + Tester
+- **Task ID:** `NATIVE-JVM-TEST-SCOPE-2026-12-07-01`
+- **Workflow commit:** `a239a860239d46797b927e0de9a5b5f12e67dd44`
+- **File:** `.github/workflows/dart.yml`
+- **Root cause:** unqualified root `./gradlew testDebugUnitTest` executed unit-test tasks for every Flutter plugin subproject. 165 unrelated `google_mobile_ads` / plugin Robolectric tests failed through Android `AndroidInterceptors.java:88` reflection `IllegalAccessException`. Flutter Analyze and Flutter tests passed. The `:app:testDebugUnitTest` task itself completed without failure before plugin module tests failed.
+- **Correction:** target only `./gradlew :app:testDebugUnitTest --tests com.voicereader.voice_reader_camera.StrictLiveSpeechErrorPolicyTest`. The workflow also parses the app JUnit XML and fails unless exactly four tests ran with zero failures/errors. This prevents unrelated third-party plugin tests from being treated as app regressions and prevents a zero-test false pass.
+- **Latest Integration HEAD when recorded:** `a239a860239d46797b927e0de9a5b5f12e67dd44`
+- **Current exact-head CI:** push run `47725582411` is `in_progress/pending`; PR run `47725588491` is `in_progress/pending`. Flutter Analyze and Flutter tests have passed in the push run; native Gradle app test is in progress. APK build, permissions audit and artifact upload are pending.
+- **Next:** wait for this scoped app-only Gradle test to finish. Do not claim native JVM CI or full exact-head CI green until the XML assertion, ARM64 build and permissions audit pass.
+- **Protected main:** `773cd175b8aa70dd055c72556808c5de3c894eb7` unchanged.
