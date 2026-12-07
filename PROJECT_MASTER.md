@@ -769,3 +769,20 @@ The following nine historical branches compare with **0 unique commits ahead / 0
 - Exact-source CI last fully green at `99615e0a1a2ff134de93be48deb78c7786a665b8`, run `47656521056`: Analyze, complete unit tests, ARM64 release APK build, merged APK permission audit and artifact upload all passed. Integration commits after that source checkpoint are documentation-only; latest exact-head run on `a43f0ac3d2a05f85bb7a87ffb8fd58480f97cc8a` was pending when this inventory was written. Recheck before claiming latest-head CI green.
 - POCO M6 5G physical acceptance matrix remains NOT RUN; CI cannot establish actual Android API/provider/offline-locale/memory/route behavior.
 - No PR merge, source-branch deletion, or merge to `main` was performed in this task. Main remains `773cd175b8aa70dd055c72556808c5de3c894eb7`.
+
+
+## 2026-12-07 — PR #17 exact-head CI and focused Android audit checkpoint
+
+- **AI-ROLE:** Coordinator / Auditor / Code Reviewer
+- **Task ID:** `PR17-ANDROID-AUDIT-CI-2026-12-07-01`
+- **Active branch:** `integration/merge-readiness-fixes`
+- **Verified integration HEAD:** `8f26895caf17c99892a8907affe96ce5379e3ad6`
+- **Protected main:** `773cd175b8aa70dd055c72556808c5de3c894eb7` (unchanged).
+- **PR:** [#17 — Draft integration audit](https://github.com/abhi952817-sudo/Script-reading/pull/17), OPEN / DRAFT / NOT MERGED.
+- **Current compare:** 751 commits ahead, 0 behind; 116 changed files; 34,776 additions and 674 deletions. This remains a broad accumulated diff, not a safe single-purpose merge.
+- **Exact-head CI:** push run [47679738196 / #785](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47679738196) and pull-request run [47679744264 / #786](https://github.com/abhi952817-sudo/Script-reading/actions/runs/47679744264) both completed SUCCESS on the exact integration HEAD. Verified job steps: Android project bootstrap, dependency install, `flutter analyze`, full unit tests, ARM64 release APK build, merged APK permission audit and artifact upload all passed. This is CI evidence only, not physical-device acceptance.
+- **Focused source review:** Android manifest requests CAMERA and RECORD_AUDIO only and marks camera/microphone hardware optional; bootstrap recreates Android host files, applies storage-permission and ad-init-provider removals, configures app branding and registers the speech capability bridge. UMP consent is checked before explicit Mobile Ads initialization; test ad unit IDs are still in use. Strict Live uses bounded PCM queueing, disk-backed media, a 512 MB free-storage reserve and fail-closed on-device recognition. These are source observations, not proof of handset/provider compatibility.
+- **Confirmed merge blocker remains:** the integration-to-main diff contains screen/widget/settings/navigation/UI changes, contrary to the current no-UI-change authorization. PR #17 must remain DRAFT and must not be merged as-is. Do not restore, redesign, or cherry-pick UI paths without the coordinator's explicit decision.
+- **Physical-device acceptance:** POCO M6 5G / 4 GB RAM / HyperOS test matrix remains NOT RUN. CI success does not validate real offline Hindi/English availability, recognizer/provider timestamps, camera concurrency, orientation, audio/video synchronization, storage-pressure recovery, thermals or memory stability.
+- **No application source, tests, UI, manifest, workflow or dependencies were changed in this audit checkpoint.** This record is documentation-only. Verify CI again for the new documentation commit before describing the branch's latest HEAD as green.
+- **Next:** continue the targeted review of Strict Live audio/camera lifecycle, export failure recovery, and recording storage cleanup; record only reproducible/source-confirmed findings. Keep PR #17 open and draft; no merge to `main` without explicit approval.
