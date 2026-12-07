@@ -926,3 +926,19 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - **Current exact-head CI:** push run `47725582411` is `in_progress/pending`; PR run `47725588491` is `in_progress/pending`. Flutter Analyze and Flutter tests have passed in the push run; native Gradle app test is in progress. APK build, permissions audit and artifact upload are pending.
 - **Next:** wait for this scoped app-only Gradle test to finish. Do not claim native JVM CI or full exact-head CI green until the XML assertion, ARM64 build and permissions audit pass.
 - **Protected main:** `773cd175b8aa70dd055c72556808c5de3c894eb7` unchanged.
+
+
+## 2026-12-07 — Native Android JVM test report correction
+
+- **AI-ROLE:** Coordinator / Auditor / Code Reviewer
+- **Task ID:** `NATIVE-JVM-REPORT-CI-FIX-2026-12-07-03`
+- **Active branch:** `integration/merge-readiness-fixes`
+- **Protected main:** `773cd175b8aa70dd055c72556808c5de3c894eb7` (unchanged).
+- **Prior failing source checkpoint:** `08dcf59d68e39682bcfd6f841fda6582db234850`.
+- **Root cause confirmed from run `47726951521`:** Flutter Analyze and all 300 Flutter tests passed. `./gradlew :app:testDebugUnitTest` completed with `BUILD SUCCESSFUL`, but the workflow then failed because it could not find an app JUnit XML report. APK build and permission audit were skipped.
+- **Bootstrap correction:** `tool/bootstrap_android.sh` now explicitly enables JUnit XML reports for generated Android app `Test` tasks and assigns a deterministic per-task report directory.
+- **Workflow correction:** `.github/workflows/dart.yml` validates only the `StrictLiveSpeechErrorPolicyTest` report and requires exactly four tests with zero failures/errors. Additional future app test classes will not break this assertion.
+- **Commits:** `cac16ef9952388c253defe1b8e0516d1a4ff7e2f` introduced the report configuration; `a79da6a5070e7541f6f32d48f152af77c0e9409f` corrected the generated Kotlin Gradle block to contain real newlines; `07d8ee83f2fa3d118ce2acaa42a420b343941e4b` narrowed the XML assertion to the intended test suite.
+- **Verification status:** The prior run proves the Gradle app test task itself completed successfully but did not prove the JUnit test count. The new report-enabled exact-head CI must complete before these four tests are called CI-verified. APK build, merged manifest permission audit and artifact upload are also still required.
+- **Scope:** No application runtime source, UI, settings, navigation, camera/audio engine, manifest, or dependency changes were made in this correction. The existing no-UI-change rule remains active.
+- **Next:** inspect the exact-head report-enabled CI logs; if XML now appears, verify all four named tests and the subsequent ARM64 build/manifest audit. If not, fix the report path from actual Gradle output rather than weakening the test-count guard. Keep PR #17 OPEN / DRAFT; no merge to `main`.
