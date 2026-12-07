@@ -127,3 +127,21 @@ Both are two commits behind the current Integration and have no report commits v
 ## GitHub protection note
 
 Current branch metadata reports `main.protected=false`; repository rulesets query returned an empty list. The classic branch-protection endpoint was inaccessible to this connector (403), so verify settings in GitHub UI and enable PR-only protection, required CI checks and review requirements before release merges.
+
+
+## Task SR-2026-12-07-F — Launcher-named branch audit
+
+- **Owner:** Developer A — current ChatGPT session.
+- **Status:** IN PROGRESS; initial file-level comparison complete.
+- **Task branch:** `task/SR-2026-12-07-F-icon-branch-audit`, created from Integration HEAD `27e3491001da36f8d2794dab9317767bd1d81d81`.
+- **Source branch:** `feat/complete-app-icons-launcher`.
+- **Writable paths:** `PROJECT_MASTER.md`, `DEVELOPER_WORK_BOARD.md`, and `voice_reader_camera/docs/audits/launcher_branch_audit.md` only. Application source and workflow files are read-only.
+- **Objective:** inspect the two unique commits and classify every changed file as already represented, stale, portable, or obsolete. No whole-branch merge.
+- **Priority:** low-risk branch disposition; complete before selecting the next branch.
+- **Dependencies:** current Integration counterparts and existing Flutter/CI coverage; no new package dependency.
+- **Initial compare:** two commits ahead of merge base `ded0d7a8967da8175d55f6e4197953aabddb413d`; unique files: `.github/workflows/dart.yml` (+1/-1) and `voice_reader_camera/lib/ui/widgets/settings_filter_sheet.dart` (+116/-74). Earlier comparison reported 790 commits behind Integration.
+- **Initial findings:** no launcher icon or bootstrap change in the unique diff. Settings implementation is stale relative to Integration. Workflow lacks Integration's broader triggers, native JVM test and merged-manifest audit.
+- **CI:** source head `9dba364ad1b51d25223e30e971f8d50ba624b03e`; push run #186 (ID `46335879965`) completed SUCCESS under the source branch's own older workflow. Not transferable as current Integration CI evidence.
+- **Acceptance criteria:** inspect all unique commits; compare both files; record per-file disposition and risk; inspect relevant tests; produce report; no merge/delete; preserve source branch and all PRs.
+- **Test plan:** read existing tests and workflow; if no port is recommended, record why no new tests are needed; any future port requires focused tests and exact-head CI.
+- **Remaining:** resolve complete commit-level provenance, verify current test coverage for retained Integration behavior, write report and update status.
