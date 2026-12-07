@@ -786,3 +786,14 @@ The following nine historical branches compare with **0 unique commits ahead / 0
 - **Physical-device acceptance:** POCO M6 5G / 4 GB RAM / HyperOS test matrix remains NOT RUN. CI success does not validate real offline Hindi/English availability, recognizer/provider timestamps, camera concurrency, orientation, audio/video synchronization, storage-pressure recovery, thermals or memory stability.
 - **No application source, tests, UI, manifest, workflow or dependencies were changed in this audit checkpoint.** This record is documentation-only. Verify CI again for the new documentation commit before describing the branch's latest HEAD as green.
 - **Next:** continue the targeted review of Strict Live audio/camera lifecycle, export failure recovery, and recording storage cleanup; record only reproducible/source-confirmed findings. Keep PR #17 open and draft; no merge to `main` without explicit approval.
+
+
+## 2026-12-07 — Native Android test coverage gap recorded
+
+- **AI-ROLE:** Coordinator / Auditor / Code Reviewer
+- **Task ID:** `NATIVE-ANDROID-TEST-COVERAGE-2026-12-07-01`
+- Reviewed integration source ref: `8f26895caf17c99892a8907affe96ce5379e3ad6`.
+- Confirmed by recursive Git tree inspection: seven Kotlin native implementation files exist under `voice_reader_camera/tool/android/`, but the reviewed tree contains no `androidTest`, Kotlin `src/test`, or native test source.
+- This is a **test-coverage gap**, not a proven production defect. Flutter unit tests do not directly validate Android AudioRecord, SpeechRecognizer, Camera2, MediaCodec, or Media3 runtime lifecycle.
+- Required follow-up: add pure Kotlin tests for deterministic helpers and Android instrumentation/device tests for native capture, recognizer callback/timing, camera lifecycle/switch/recovery, segment finalization and export failure recovery. Do not change UI to add this coverage.
+- CI #785 and #786 passed for source head `8f26895`; latest documentation head `1360397` still requires its own CI completion check. POCO M6 5G physical acceptance remains NOT RUN.
