@@ -217,6 +217,12 @@ if 'testImplementation("junit:junit:4.13.2")' not in gradle:
         gradle = gradle.replace("dependencies {", "dependencies {\n" + junit_dependency, 1)
     else:
         gradle += "\ndependencies {\n" + junit_dependency + "}\n"
+# Android Gradle Plugin versions may disable XML reports for unit-test tasks.
+# CI relies on those reports to prove that the app's four policy tests actually ran;
+# explicitly enable and standardize the report directory for every app Test task.
+native_test_report_config = """\n// nativeTestXmlReports: keep app JVM test evidence available to CI.\ntasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {\n    reports.junitXml.required.set(true)\n    reports.junitXml.outputLocation.set(\n        project.layout.buildDirectory.dir("test-results/\\\u0024name")\n    )\n}\n"""
+if "nativeTestXmlReports:" not in gradle:
+    gradle += "\\n" + native_test_report_config
 app_gradle.write_text(gradle)
 
 package_name = "com.voicereader.voice_reader_camera"
