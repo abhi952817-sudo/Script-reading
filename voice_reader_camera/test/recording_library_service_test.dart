@@ -238,4 +238,20 @@ void main() {
     expect(await service.listProcessingRecoveryItems(), isEmpty);
   });
 
+  test('ordinary library deletion cannot remove retained processing recovery media', () async {
+    final recordings = await service.getRecordingsDirectory();
+    final processing = Directory('${recordings.path}/.processing/live_camera_keep');
+    final segment = File('${processing.path}/segment.mp4');
+    await segment.parent.create(recursive: true);
+    await segment.writeAsBytes([1, 2, 3]);
+
+    await expectLater(
+      service.deleteRecording(segment),
+      throwsArgumentError,
+    );
+
+    expect(await segment.readAsBytes(), [1, 2, 3]);
+  });
+
+
 }
