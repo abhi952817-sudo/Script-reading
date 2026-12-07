@@ -216,6 +216,7 @@ void main() {
   test('does not follow symlinks in the private processing inventory', () async {
     final recordings = await service.getRecordingsDirectory();
     final processing = Directory('${recordings.path}/.processing');
+    await processing.create(recursive: true);
     final outsideDirectory = Directory('${temporaryDirectory.path}/outside');
     final outsideFile = File('${outsideDirectory.path}/private.mp4');
     await outsideFile.parent.create(recursive: true);
