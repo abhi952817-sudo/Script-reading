@@ -241,3 +241,8 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 
 - **Center alignment test added:** existing `home_screen_test.dart` now asserts title, Settings, ad panel and navigation all use the same 196.5 dp centerline; left/right liquid connectors are centered on their matching card columns. Commit `53efa2acc6cacf4a93a7579a8de5e9059b61cfbe`.
 - **Validation:** run #902 passed Analyze, Flutter tests and Android JVM tests on an earlier visual checkpoint; ARM64 APK was still building on the last check. It does not validate final centering assertions/updated geometry. Await exact latest-head Actions through APK, merged-permission audit and artifact upload. Physical POCO M6 pixel diff remains NOT RUN.
+
+
+- **Per-icon sizing:** reference image pixel bounds were measured by type; Home icon canvases now use Simple/book+mic 114×96 dp, Camera/camera+eye 97×87 dp, Audio/mic+sound 100×89 dp, Final Library/folder+video 91×89 dp. Stable keys and widget tests assert these exact canvas sizes. Commits `c36abac99023c6f7a59e169d6bc6db925e2a9eb6` and `be27138da25885787e14b9b9ff228744cfd9e107`.
+- **Latest CI evidence:** older run #902 passed Analyze, all Flutter tests and Android JVM tests; ARM64 build was still running. These new per-icon sizes and regression tests are not yet validated by a completed exact-head run; await current branch's next Actions workflow through build, permissions audit and artifact upload.
+- **Device pixel acceptance:** POCO M6 capture and raster diff remain outstanding; do not mark pixel-perfect. PR #18 remains OPEN/DRAFT and unmerged.
