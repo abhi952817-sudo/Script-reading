@@ -344,6 +344,8 @@ class _GoldSettingsControl extends StatelessWidget {
 
 
 class _GoldGearPainter extends CustomPainter {
+  const _GoldGearPainter();
+
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
@@ -1052,6 +1054,8 @@ class _FeatureArtworkPainter extends CustomPainter {
 }
 
 class _LiquidConnectorPainter extends CustomPainter {
+  const _LiquidConnectorPainter();
+
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.width / 2;
