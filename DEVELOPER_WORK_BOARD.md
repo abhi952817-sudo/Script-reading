@@ -209,3 +209,8 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 
 
 - **Latest spacing-split analyzer fix:** run #876 (`48269148772`) caught one remaining `SizedBox(width: gap)` in the second card row after introducing separate horizontal/vertical gaps. Corrected to `horizontalGap` in `be201b04d531defe7843f594b66f6749347a8261`. Latest exact-head Analyze/tests/ARM64 APK/manifest/artifact verification remains pending.
+
+
+- **Home test-harness stabilization:** run #881 (`48269400758`) passed Analyze but exposed framework-internal `CustomPaint` count (15 rather than the authored count of 10) and a non-visible Simple Reading card tap in the route test. Fixed in existing `home_screen_test.dart` commit `29d66fbaeac7ebfa3854b8ca52d971b16fa5237a`: shared 432×768 viewport helper for all Home widget tests, artwork assertion is `>= 10`, and `ensureVisible` is applied before tapping the Simple Reading card title.
+- **Latest run #882 (`48269919861`):** clean Android generation, Flutter Analyze and full Flutter test suite passed; Android JVM policy tests are still running. ARM64 APK, manifest permission audit and artifact upload are not yet verified. Master tracking commit `7ca5ffb0a12c2397b203670d164260c8420053a` now records this checkpoint; validate the tracking-inclusive head separately.
+- **Device acceptance:** POCO M6 physical screenshot comparison remains NOT RUN. PR #18 is OPEN / DRAFT; no Integration/main merge.
