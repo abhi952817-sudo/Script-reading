@@ -505,7 +505,7 @@ class _HomeFeatureGrid extends StatelessWidget {
                               onTap: onAudio,
                             ),
                           ),
-                          SizedBox(width: gap),
+                          SizedBox(width: horizontalGap),
                           Expanded(
                             child: _HomeFeatureCard(
                               kind: _FeatureKind.library,
