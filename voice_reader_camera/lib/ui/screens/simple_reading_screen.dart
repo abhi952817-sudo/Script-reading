@@ -520,7 +520,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           Text(
                             _session.tokens.isEmpty
                                 ? 'Not loaded'
-                                : '\${_session.tokens.length} words',
+                                : '${_session.tokens.length} words',
                             style: const TextStyle(
                               color: Color(0xFF98A2B3),
                               fontSize: 11,
@@ -722,7 +722,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          '\${_session.settings.autoScrollSpeed.toStringAsFixed(0)}',
+                          '${_session.settings.autoScrollSpeed.toStringAsFixed(0)}',
                           style: const TextStyle(
                             color: Color(0xFFFFE5A5),
                             fontSize: 14,
@@ -839,7 +839,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            'Audio recording • \${_formatVoiceDuration(_voiceElapsed)}',
+                            'Audio recording • ${_formatVoiceDuration(_voiceElapsed)}',
                             style: const TextStyle(
                               color: Color(0xFFFFC7C7),
                               fontSize: 11,
