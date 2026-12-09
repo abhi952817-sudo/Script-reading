@@ -1083,3 +1083,17 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - **PR:** #18 remains OPEN / DRAFT → Integration; not merged. `main` remains unchanged. No main merge is requested.
 - **Status:** implementation complete (95% overall; CI and review gates pending).
 - **Remaining:** verify newest exact-head full CI and final PR diff; keep POCO M6 5G physical acceptance explicitly NOT RUN until device testing is performed.
+
+
+### Final exact-head CI verification — 2026-12-09
+
+- **Task:** `SR-2026-12-09-HOME-NAV-01`.
+- **Verified source/tracking HEAD:** `32568635b04f38e6b221f84bf6a473a12e510014` on `task/SR-2026-12-09-HOME-NAV-01-home-script-updates`.
+- **Exact-head Actions run:** [`48253494203`](https://github.com/abhi952817-sudo/Script-reading/actions/runs/48253494203) — run #855 — **COMPLETED / SUCCESS**.
+- **Passed steps:** Flutter setup; clean Android project generation; dependency installation; Flutter Analyze; full Flutter test suite (including new Home, Script, Updates and direct Simple Reading navigation checks); four native Android app JVM policy tests; ARM64 release APK build; merged APK permission audit; artifact upload.
+- **Build artifact:** `voice-reader-camera-arm64-apk`, artifact ID `16259304069`, size `14,801,541` bytes, expires `2026-12-23T07:44:36Z`.
+- **Source scope:** existing `home_screen.dart`, `saved_recordings_screen.dart`, `home_screen_test.dart` and `splash_screen_test.dart`; no new source file, icon asset, dependency or duplicate storage/service.
+- **PR:** #18 OPEN / DRAFT / NOT MERGED; target `integration/merge-readiness-fixes`. Task branch is 18 commits ahead of its Integration base and changes six existing/tracking paths. No conflict reported. Keep Draft for coordinator review.
+- **Release branch state:** `main` remains `773cd175b8aa70dd055c72556808c5de3c894eb7`; Integration remains `27e3491001da36f8d2794dab9317767bd1d81d81`. No merge or push to either branch occurred.
+- **Remaining acceptance:** POCO M6 5G physical-device QA has NOT BEEN RUN; this is separate from the successful GitHub CI evidence. User/coordinator review and merge authorization are still pending.
+- **Status:** implementation and CI validation complete (100% code/CI); physical-device acceptance and review/merge gates remain open.
