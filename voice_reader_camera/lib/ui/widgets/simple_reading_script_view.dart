@@ -56,7 +56,6 @@ class SimpleReadingStyleSelector extends StatelessWidget {
 
 class _StyleChoice extends StatelessWidget {
   const _StyleChoice({
-    super.key,
     required this.style,
     required this.selected,
     required this.onTap,
