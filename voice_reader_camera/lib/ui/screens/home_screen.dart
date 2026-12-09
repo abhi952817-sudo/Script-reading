@@ -1085,6 +1085,7 @@ class _LiquidConnectorPainter extends CustomPainter {
           Color(0x88E7FDFF),
           Color(0x22FFFFFF),
         ],
+        const [0.0, 0.35, 0.7, 1.0],
       );
     final edge = Paint()
       ..style = PaintingStyle.stroke
