@@ -341,6 +341,9 @@ class _SimpleReadingScriptViewState extends State<SimpleReadingScriptView> {
           duration: const Duration(milliseconds: 180),
           opacity: opacity,
           child: AnimatedContainer(
+            key: wordHighlight && activeWord
+                ? const ValueKey('simple-reading-active-word')
+                : ValueKey('simple-reading-word-${token.index}'),
             duration: const Duration(milliseconds: 150),
             curve: Curves.easeOutCubic,
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
@@ -440,6 +443,9 @@ class _SimpleReadingScriptViewState extends State<SimpleReadingScriptView> {
                     : 0.25
             : 0.94,
         child: AnimatedContainer(
+          key: isFade && activeLine
+              ? const ValueKey('simple-reading-active-line')
+              : ValueKey('simple-reading-line-${lineIndex}'),
           duration: const Duration(milliseconds: 190),
           curve: Curves.easeOutCubic,
           width: double.infinity,
