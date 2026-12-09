@@ -14,7 +14,6 @@ import '../../services/speech_timing_profile_service.dart';
 import '../widgets/consented_banner_ad.dart';
 import '../widgets/script_format_dialog.dart';
 import '../widgets/simple_reading_script_view.dart';
-import '../widgets/settings_filter_sheet.dart';
 
 class SimpleReadingScreen extends StatefulWidget {
   const SimpleReadingScreen({super.key});
@@ -423,18 +422,18 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   }
 
   void _settings() => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (_) => AnimatedBuilder(
-      animation: _session,
-      builder: (context, _) => SettingsFilterSheet(
-        settings: _session.settings,
-        onChanged: _onSettingsChanged,
-        showCameraSettings: false,
-        showVoiceSettings: false,
-      ),
-    ),
-  );
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        backgroundColor: const Color(0xFF1D232E),
+        builder: (_) => AnimatedBuilder(
+          animation: _session,
+          builder: (context, _) => _SimpleReadingSettingsSheet(
+            settings: _session.settings,
+            onChanged: _onSettingsChanged,
+          ),
+        ),
+      );
 
   @override
   void dispose() {
@@ -870,4 +869,178 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
           : const ConsentedBannerAd(),
     ),
   );
+
+class _SimpleReadingSettingsSheet extends StatelessWidget {
+  const _SimpleReadingSettingsSheet({
+    required this.settings,
+    required this.onChanged,
+  });
+
+  final ReaderSettings settings;
+  final ValueChanged<ReaderSettings> onChanged;
+
+  FontWeight _fontWeight(ReaderFontWeight value) => switch (value) {
+        ReaderFontWeight.light => FontWeight.w300,
+        ReaderFontWeight.normal => FontWeight.w400,
+        ReaderFontWeight.medium => FontWeight.w500,
+        ReaderFontWeight.bold => FontWeight.w700,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final timingProfile = SpeechTimingProfileService.isKnownProfile(
+      settings.timingProfileId,
+    )
+        ? settings.timingProfileId
+        : SpeechTimingProfileService.none;
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          8,
+          20,
+          MediaQuery.viewInsetsOf(context).bottom + 24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Simple Reading Settings',
+              style: TextStyle(
+                color: Color(0xFFF4F5F7),
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Text size',
+                    style: TextStyle(color: Color(0xFFD8DEE8)),
+                  ),
+                ),
+                Text(
+                  '\${settings.fontSize.round()}',
+                  style: const TextStyle(
+                    color: Color(0xFFFFE2A0),
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+            Slider(
+              min: 16,
+              max: 42,
+              divisions: 26,
+              value: settings.fontSize.clamp(16, 42).toDouble(),
+              onChanged: (value) =>
+                  onChanged(settings.copyWith(fontSize: value)),
+            ),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Line spacing',
+                    style: TextStyle(color: Color(0xFFD8DEE8)),
+                  ),
+                ),
+                Text(
+                  '\${settings.lineHeight.toStringAsFixed(1)}×',
+                  style: const TextStyle(
+                    color: Color(0xFFFFE2A0),
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+            Slider(
+              min: 1.1,
+              max: 2.2,
+              divisions: 11,
+              value: settings.lineHeight.clamp(1.1, 2.2).toDouble(),
+              onChanged: (value) =>
+                  onChanged(settings.copyWith(lineHeight: value)),
+            ),
+            DropdownButtonFormField<ReaderFontWeight>(
+              initialValue: settings.fontWeight,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Font weight',
+                labelStyle: TextStyle(color: Color(0xFFBFC7D3)),
+                prefixIcon: Icon(Icons.format_bold, color: Color(0xFFBFC7D3)),
+              ),
+              dropdownColor: const Color(0xFF252C38),
+              style: const TextStyle(color: Color(0xFFF2F4F7)),
+              items: ReaderFontWeight.values
+                  .map(
+                    (weight) => DropdownMenuItem(
+                      value: weight,
+                      child: Text(
+                        weight.name[0].toUpperCase() + weight.name.substring(1),
+                      ),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (weight) {
+                if (weight != null) {
+                  onChanged(settings.copyWith(fontWeight: weight));
+                }
+              },
+            ),
+            const SizedBox(height: 14),
+            DropdownButtonFormField<String>(
+              initialValue: timingProfile,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                labelText: 'Reading pace profile',
+                labelStyle: TextStyle(color: Color(0xFFBFC7D3)),
+                prefixIcon:
+                    Icon(Icons.timeline_rounded, color: Color(0xFFBFC7D3)),
+              ),
+              dropdownColor: const Color(0xFF252C38),
+              style: const TextStyle(color: Color(0xFFF2F4F7)),
+              items: [
+                const DropdownMenuItem<String>(
+                  value: SpeechTimingProfileService.none,
+                  child: Text('Manual speed'),
+                ),
+                ...SpeechTimingProfileService.patterns.map(
+                  (pattern) => DropdownMenuItem<String>(
+                    value: pattern.id,
+                    child: Text(
+                      pattern.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
+              onChanged: (value) {
+                if (value != null) {
+                  onChanged(settings.copyWith(timingProfileId: value));
+                }
+              },
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'The two highlight styles use the same timed reading engine. '
+              'Choose their appearance on the reading screen; these settings '
+              'only change text and pacing.',
+              style: TextStyle(
+                color: Color(0xFF9DA7B5),
+                fontSize: 12,
+                height: 1.4,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 }
