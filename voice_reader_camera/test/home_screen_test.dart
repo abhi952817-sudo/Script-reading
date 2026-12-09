@@ -114,11 +114,6 @@ void main() {
     final nav = tester.getRect(
       find.byKey(const ValueKey('home-bottom-navigation')),
     );
-    // Temporary CI diagnostic: report all mapped reference bounds together.
-    // Kept as useful regression output when a platform inset changes.
-    // ignore: avoid_print
-    print('HOME_REFERENCE_GEOMETRY title=$title settings=$settings '
-        'cards=[$simple,$camera,$audio,$library] ad=$ad nav=$nav');
     expect(title.top, closeTo(82, 1));
     expect(settings.top, closeTo(133, 1.5));
     expect(ad.top, closeTo(670, 2));
