@@ -1072,7 +1072,7 @@ class _LiquidConnectorPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 9
       ..color = const Color(0x66FFFFFF)
-      ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 4);
+      ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, 4);
     final glass = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
