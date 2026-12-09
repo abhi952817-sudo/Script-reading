@@ -918,7 +918,7 @@ class _SimpleReadingSettingsSheet extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '\${settings.fontSize.round()}',
+                  '${settings.fontSize.round()}',
                   style: const TextStyle(
                     color: Color(0xFFFFE2A0),
                     fontWeight: FontWeight.w800,
@@ -943,7 +943,7 @@ class _SimpleReadingSettingsSheet extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '\${settings.lineHeight.toStringAsFixed(1)}×',
+                  '${settings.lineHeight.toStringAsFixed(1)}×',
                   style: const TextStyle(
                     color: Color(0xFFFFE2A0),
                     fontWeight: FontWeight.w800,
