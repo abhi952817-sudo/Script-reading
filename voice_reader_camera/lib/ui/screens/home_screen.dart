@@ -274,7 +274,10 @@ class _HomeScreenState extends State<HomeScreen> {
               stops: [0, 0.58, 1],
             ),
           ),
+          // Scaffold already positions its body below the system status bar.
+          // Do not apply a second top SafeArea inset here.
           child: SafeArea(
+            top: false,
             bottom: false,
             child: IndexedStack(
               index: _selectedTab,
