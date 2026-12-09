@@ -959,6 +959,23 @@ class _SimpleReadingSettingsSheet extends StatelessWidget {
               onChanged: (value) =>
                   onChanged(settings.copyWith(lineHeight: value)),
             ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text(
+                'Auto-play after loading',
+                style: TextStyle(color: Color(0xFFE1E5EB)),
+              ),
+              subtitle: const Text(
+                'Start timed reading when a script is loaded',
+                style: TextStyle(color: Color(0xFF9DA7B5), fontSize: 12),
+              ),
+              value: settings.autoScrollEnabled,
+              onChanged: (value) => onChanged(
+                settings.copyWith(autoScrollEnabled: value),
+              ),
+              activeThumbColor: const Color(0xFFE8C36E),
+            ),
+            const SizedBox(height: 8),
             DropdownButtonFormField<ReaderFontWeight>(
               initialValue: settings.fontWeight,
               isExpanded: true,
