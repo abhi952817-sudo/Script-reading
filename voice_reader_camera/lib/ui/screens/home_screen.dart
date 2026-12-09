@@ -340,22 +340,9 @@ class _GoldSettingsControl extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: const Icon(
-                  Icons.settings_rounded,
-                  size: 66,
-                  color: Color(0xFFB18432),
-                  shadows: [
-                    Shadow(
-                      color: Color(0x99FFF6D5),
-                      blurRadius: 3,
-                      offset: Offset(-1, -2),
-                    ),
-                    Shadow(
-                      color: Color(0x55704B13),
-                      blurRadius: 3,
-                      offset: Offset(2, 3),
-                    ),
-                  ],
+                child: CustomPaint(
+                  size: const Size(70, 70),
+                  painter: _GoldGearPainter(),
                 ),
               ),
               const SizedBox(height: 8),
@@ -374,6 +361,83 @@ class _GoldSettingsControl extends StatelessWidget {
       ),
     );
   }
+}
+
+
+class _GoldGearPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    const teeth = 10;
+    final path = Path()..fillType = PathFillType.evenOdd;
+    for (var tooth = 0; tooth < teeth; tooth++) {
+      final base = (tooth * 2 * 3.141592653589793) / teeth;
+      final angles = [
+        base - 0.15,
+        base - 0.105,
+        base + 0.105,
+        base + 0.15,
+      ];
+      final radii = [26.0, 33.0, 33.0, 26.0];
+      for (var point = 0; point < angles.length; point++) {
+        final p = Offset(
+          center.dx + radii[point] * math.cos(angles[point]),
+          center.dy + radii[point] * math.sin(angles[point]),
+        );
+        if (tooth == 0 && point == 0) {
+          path.moveTo(p.dx, p.dy);
+        } else {
+          path.lineTo(p.dx, p.dy);
+        }
+      }
+      final next = base + (2 * 3.141592653589793 / teeth) - 0.15;
+      final p = Offset(center.dx + 26 * math.cos(next), center.dy + 26 * math.sin(next));
+      path.lineTo(p.dx, p.dy);
+    }
+    path.close();
+    path.addOval(Rect.fromCircle(center: center, radius: 12.5));
+
+    canvas.drawShadow(path, const Color(0x886D501C), 5, true);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(12, 10),
+          const Offset(60, 62),
+          const [
+            Color(0xFFFFF2B9),
+            Color(0xFFE6C46E),
+            Color(0xFFAF7C28),
+          ],
+          const [0, 0.52, 1],
+        ),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0xFFE9CE83)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.3,
+    );
+    canvas.drawCircle(
+      center,
+      12,
+      Paint()
+        ..color = const Color(0xFFFFFDF2)
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawCircle(
+      center,
+      12,
+      Paint()
+        ..color = const Color(0xFFB78A37)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _GoldGearPainter oldDelegate) => false;
 }
 
 class _HomeFeatureGrid extends StatelessWidget {
@@ -644,117 +708,345 @@ class _FeatureArtwork extends StatelessWidget {
   final _FeatureKind kind;
 
   @override
-  Widget build(BuildContext context) {
-    const white = Color(0xFFF8FAFF);
+  Widget build(BuildContext context) => CustomPaint(
+        size: const Size(124, 104),
+        painter: _FeatureArtworkPainter(kind),
+      );
+}
+
+/// Draws the illustrated icon compositions from the supplied reference with
+/// light-weight vector paths instead of unrelated one-piece Material glyphs.
+class _FeatureArtworkPainter extends CustomPainter {
+  const _FeatureArtworkPainter(this.kind);
+
+  final _FeatureKind kind;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 124, size.height / 104);
     switch (kind) {
       case _FeatureKind.simple:
-        return SizedBox(
-          width: 112,
-          height: 94,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Icon(Icons.menu_book_rounded, size: 83, color: white.withValues(alpha: 0.95)),
-              Positioned(
-                right: 1,
-                bottom: 0,
-                child: _IconBubble(
-                  child: const Icon(Icons.mic_none_rounded, size: 27, color: Color(0xFF5665B4)),
-                ),
-              ),
-            ],
-          ),
-        );
+        _paintOpenBook(canvas);
       case _FeatureKind.camera:
-        return SizedBox(
-          width: 120,
-          height: 94,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              const Icon(Icons.photo_camera_rounded, size: 82, color: white),
-              Positioned(
-                bottom: 2,
-                right: 0,
-                child: Transform.rotate(
-                  angle: -0.12,
-                  child: const Icon(Icons.visibility_rounded, size: 39, color: Color(0xFFFFE4DC)),
-                ),
-              ),
-              Positioned(
-                top: 18,
-                left: 39,
-                child: Icon(Icons.subject_rounded, size: 30, color: Color(0xFFE77B66)),
-              ),
-            ],
-          ),
-        );
+        _paintCameraEye(canvas);
       case _FeatureKind.audio:
-        return SizedBox(
-          width: 118,
-          height: 94,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              const Positioned(
-                left: 4,
-                bottom: 0,
-                child: Icon(Icons.mic_rounded, size: 78, color: white),
-              ),
-              Positioned(
-                right: 0,
-                top: 21,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _SoundLine(width: 45),
-                    const SizedBox(height: 7),
-                    _SoundLine(width: 35),
-                    const SizedBox(height: 7),
-                    _SoundLine(width: 42),
-                    const SizedBox(height: 7),
-                    _SoundLine(width: 28),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
+        _paintAudioMicrophone(canvas);
       case _FeatureKind.library:
-        return SizedBox(
-          width: 120,
-          height: 94,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Positioned(
-                left: 12,
-                top: 7,
-                child: Icon(Icons.folder_rounded, size: 80, color: white.withValues(alpha: 0.48)),
-              ),
-              Positioned(
-                left: 7,
-                top: 22,
-                child: Transform.rotate(
-                  angle: 0.06,
-                  child: const Icon(Icons.folder_rounded, size: 80, color: Color(0xFFE2FFF8)),
-                ),
-              ),
-              const Positioned(
-                left: 36,
-                top: 40,
-                child: Icon(Icons.play_arrow_rounded, size: 35, color: Color(0xFF168E83)),
-              ),
-              const Positioned(
-                right: 0,
-                bottom: 3,
-                child: Icon(Icons.videocam_rounded, size: 37, color: white),
-              ),
-            ],
-          ),
-        );
+        _paintVideoFolder(canvas);
+    }
+    canvas.restore();
+  }
+
+  void _paintOpenBook(Canvas canvas) {
+    final left = Path()
+      ..moveTo(61, 22)
+      ..cubicTo(49, 17, 35, 17, 20, 21)
+      ..lineTo(20, 70)
+      ..cubicTo(35, 66, 49, 67, 61, 74)
+      ..close();
+    final right = Path()
+      ..moveTo(63, 22)
+      ..cubicTo(76, 17, 90, 17, 105, 21)
+      ..lineTo(105, 70)
+      ..cubicTo(90, 66, 76, 67, 63, 74)
+      ..close();
+
+    canvas.drawShadow(left, const Color(0x88303D83), 5, true);
+    canvas.drawShadow(right, const Color(0x88303D83), 5, true);
+    final pagePaint = Paint()
+      ..shader = ui.Gradient.linear(
+        const Offset(25, 18),
+        const Offset(92, 78),
+        const [Color(0xFFFFFFFF), Color(0xFFDDE5FF)],
+      );
+    canvas.drawPath(left, pagePaint);
+    canvas.drawPath(right, pagePaint);
+    final edge = Paint()
+      ..color = const Color(0xFFD8E0FF)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+    canvas.drawPath(left, edge);
+    canvas.drawPath(right, edge);
+    canvas.drawLine(
+      const Offset(62, 22),
+      const Offset(62, 74),
+      Paint()
+        ..color = const Color(0xFFAEBBEA)
+        ..strokeWidth = 2.1,
+    );
+
+    final textPaint = Paint()
+      ..color = const Color(0xFF6576B9)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round;
+    for (var line = 0; line < 5; line++) {
+      final y = 32.0 + line * 7.2;
+      canvas.drawPath(
+        Path()
+          ..moveTo(29, y)
+          ..quadraticBezierTo(42, y - 2, 53, y + 3),
+        textPaint,
+      );
+      canvas.drawPath(
+        Path()
+          ..moveTo(70, y + 3)
+          ..quadraticBezierTo(83, y - 2, 96, y),
+        textPaint,
+      );
+    }
+    canvas.drawPath(
+      Path()
+        ..moveTo(21, 73)
+        ..quadraticBezierTo(43, 69, 61, 78)
+        ..quadraticBezierTo(83, 69, 104, 73),
+      Paint()
+        ..color = const Color(0xFFB9C5EE)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2,
+    );
+
+    // Small circular microphone badge overlapping the lower page corner.
+    canvas.drawShadow(
+      Path()..addOval(const Rect.fromCircle(center: Offset(95, 77), radius: 17)),
+      const Color(0x88303D83),
+      5,
+      true,
+    );
+    canvas.drawCircle(const Offset(95, 77), 17, Paint()..color = const Color(0xFFEAF0FF));
+    canvas.drawCircle(
+      const Offset(95, 77),
+      16,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.95)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+    final mic = Paint()
+      ..color = const Color(0xFF6175BF)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(91, 68, 8, 14),
+        const Radius.circular(5),
+      ),
+      Paint()..color = const Color(0xFF6175BF),
+    );
+    canvas.drawArc(const Rect.fromLTWH(87, 72, 16, 16), 0, 3.14, false, mic);
+    canvas.drawLine(const Offset(95, 86), const Offset(95, 90), mic);
+    canvas.drawLine(const Offset(90, 90), const Offset(100, 90), mic);
+  }
+
+  void _paintCameraEye(Canvas canvas) {
+    final body = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(18, 27, 86, 48),
+      const Radius.circular(9),
+    );
+    final bodyPath = Path()..addRRect(body);
+    canvas.drawShadow(bodyPath, const Color(0x887A382F), 5, true);
+    canvas.drawRRect(
+      body,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(25, 27),
+          const Offset(90, 76),
+          const [Color(0xFFFFE2D8), Color(0xFFF4A18D)],
+        ),
+    );
+    final top = Path()
+      ..moveTo(35, 28)
+      ..lineTo(43, 16)
+      ..quadraticBezierTo(45, 13, 50, 13)
+      ..lineTo(68, 13)
+      ..quadraticBezierTo(73, 13, 75, 19)
+      ..lineTo(82, 28)
+      ..close();
+    canvas.drawPath(top, Paint()..color = const Color(0xFFFFE7DF));
+    canvas.drawPath(
+      top,
+      Paint()
+        ..color = const Color(0xFFFFF7F3)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.3,
+    );
+    canvas.drawCircle(const Offset(91, 37), 4, Paint()..color = const Color(0xFFE68C78));
+
+    canvas.drawCircle(
+      const Offset(60, 51),
+      19,
+      Paint()..color = const Color(0xFFE67D69),
+    );
+    canvas.drawCircle(
+      const Offset(60, 51),
+      17,
+      Paint()
+        ..color = const Color(0xFFFFB19E)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+    final script = Paint()
+      ..color = const Color(0xFFFFE2D9)
+      ..strokeWidth = 2.3
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 4; i++) {
+      final y = 41.0 + i * 7.0;
+      canvas.drawLine(52 as dynamic, Offset(52, y), Offset(i == 3 ? 64 : 69, y), script);
+    }
+
+    // Eye-shaped overlay at the lower-right corner of the camera body.
+    final eye = Path()
+      ..moveTo(72, 76)
+      ..cubicTo(80, 59, 101, 58, 113, 73)
+      ..cubicTo(105, 89, 84, 91, 72, 76)
+      ..close();
+    canvas.drawShadow(eye, const Color(0x88783A34), 3, true);
+    canvas.drawPath(eye, Paint()..color = const Color(0xFFFFE9E1));
+    canvas.drawPath(
+      eye,
+      Paint()
+        ..color = const Color(0xFFFFFFFF)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+    canvas.drawCircle(const Offset(92, 75), 7.5, Paint()..color = const Color(0xFFE48A78));
+    canvas.drawCircle(const Offset(92, 75), 3.1, Paint()..color = const Color(0xFFFFF9F6));
+    canvas.drawCircle(const Offset(94, 72), 1.6, Paint()..color = Colors.white);
+  }
+
+  void _paintAudioMicrophone(Canvas canvas) {
+    final micRect = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(26, 13, 25, 51),
+      const Radius.circular(13),
+    );
+    canvas.drawShadow(
+      Path()..addRRect(micRect),
+      const Color(0x88482470),
+      4,
+      true,
+    );
+    canvas.drawRRect(
+      micRect,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(27, 13),
+          const Offset(50, 67),
+          const [Color(0xFFFFFFFF), Color(0xFFD7D1F1)],
+        ),
+    );
+    final grille = Paint()
+      ..color = const Color(0xFF9779BB)
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 4; i++) {
+      final y = 25.0 + i * 8.0;
+      canvas.drawLine(31 as dynamic, Offset(31, y), Offset(46, y), grille);
+    }
+    final stand = Paint()
+      ..color = const Color(0xFFE5DDF7)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(const Rect.fromLTWH(19, 42, 39, 38), 0, 3.14, false, stand);
+    canvas.drawLine(const Offset(38.5, 80), const Offset(38.5, 91), stand);
+    canvas.drawLine(const Offset(26, 93), const Offset(51, 93), stand);
+
+    final lines = Paint()
+      ..color = const Color(0xFFEFE7FB)
+      ..strokeWidth = 3.5
+      ..strokeCap = StrokeCap.round;
+    final lengths = [39.0, 30.0, 37.0, 25.0];
+    for (var i = 0; i < lengths.length; i++) {
+      final y = 28.0 + i * 9.0;
+      canvas.drawLine(
+        Offset(70, y),
+        Offset(70 + lengths[i], y),
+        lines,
+      );
     }
   }
+
+  void _paintVideoFolder(Canvas canvas) {
+    final backFolder = Path()
+      ..moveTo(20, 21)
+      ..quadraticBezierTo(20, 16, 26, 16)
+      ..lineTo(52, 16)
+      ..quadraticBezierTo(56, 16, 59, 21)
+      ..lineTo(91, 21)
+      ..quadraticBezierTo(98, 21, 98, 28)
+      ..lineTo(98, 70)
+      ..quadraticBezierTo(98, 76, 91, 76)
+      ..lineTo(25, 76)
+      ..quadraticBezierTo(19, 76, 19, 69)
+      ..close();
+    canvas.drawShadow(backFolder, const Color(0x66406F68), 4, true);
+    canvas.drawPath(
+      backFolder,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(24, 16),
+          const Offset(91, 75),
+          const [Color(0xFFBDF4E9), Color(0xFF65BFB2)],
+        ),
+    );
+
+    final frontFolder = Path()
+      ..moveTo(15, 35)
+      ..quadraticBezierTo(15, 29, 22, 29)
+      ..lineTo(104, 29)
+      ..quadraticBezierTo(112, 29, 110, 37)
+      ..lineTo(103, 76)
+      ..quadraticBezierTo(102, 82, 96, 82)
+      ..lineTo(20, 82)
+      ..quadraticBezierTo(13, 82, 14, 75)
+      ..close();
+    canvas.drawShadow(frontFolder, const Color(0x88407870), 5, true);
+    canvas.drawPath(
+      frontFolder,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(25, 30),
+          const Offset(90, 82),
+          [const Color(0xFFFFFFFF), const Color(0xFFBDEFE5)],
+        ),
+    );
+    canvas.drawPath(
+      frontFolder,
+      Paint()
+        ..color = const Color(0xFFD9FFF5)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+
+    final play = Path()
+      ..moveTo(54, 43)
+      ..quadraticBezierTo(51, 41, 51, 46)
+      ..lineTo(51, 67)
+      ..quadraticBezierTo(52, 71, 56, 68)
+      ..lineTo(75, 57)
+      ..quadraticBezierTo(79, 54, 75, 52)
+      ..close();
+    canvas.drawPath(play, Paint()..color = const Color(0xFF168C80));
+
+    final cameraBody = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(87, 72, 24, 17),
+      const Radius.circular(4),
+    );
+    canvas.drawRRect(cameraBody, Paint()..color = const Color(0xFFE2FFF8));
+    final lens = Path()
+      ..moveTo(111, 76)
+      ..lineTo(120, 72)
+      ..lineTo(120, 88)
+      ..lineTo(111, 84)
+      ..close();
+    canvas.drawPath(lens, Paint()..color = const Color(0xFFE2FFF8));
+  }
+
+  @override
+  bool shouldRepaint(covariant _FeatureArtworkPainter oldDelegate) =>
+      kind != oldDelegate.kind;
 }
 
 class _IconBubble extends StatelessWidget {
@@ -811,29 +1103,46 @@ class _LiquidConnectorPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.width / 2;
-    final top = Path()
+    final leftRibbon = Path()
       ..moveTo(center - 8, 0)
-      ..cubicTo(center - 8, size.height * 0.30, center - 18, size.height * 0.36, center - 9, size.height * 0.52)
-      ..cubicTo(center - 2, size.height * 0.66, center + 7, size.height * 0.70, center + 7, size.height);
-    final bottom = Path()
+      ..cubicTo(center - 8, size.height * 0.25, center - 18, size.height * 0.34, center - 9, size.height * 0.52)
+      ..cubicTo(center - 2, size.height * 0.67, center - 1, size.height * 0.78, center - 1, size.height);
+    final rightRibbon = Path()
       ..moveTo(center + 8, 0)
-      ..cubicTo(center + 8, size.height * 0.30, center + 18, size.height * 0.36, center + 9, size.height * 0.52)
-      ..cubicTo(center + 2, size.height * 0.66, center - 7, size.height * 0.70, center - 7, size.height);
-    final paint = Paint()
+      ..cubicTo(center + 8, size.height * 0.25, center + 18, size.height * 0.34, center + 9, size.height * 0.52)
+      ..cubicTo(center + 2, size.height * 0.67, center + 1, size.height * 0.78, center + 1, size.height);
+
+    final glow = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = 5
-      ..shader = const LinearGradient(
-        colors: [
+      ..strokeWidth = 9
+      ..color = const Color(0x66FFFFFF)
+      ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 4);
+    final glass = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 4.5
+      ..shader = ui.Gradient.linear(
+        Offset.zero,
+        Offset(0, size.height),
+        const [
           Color(0x00FFFFFF),
-          Color(0xCCFFFFFF),
-          Color(0x66DDFBFF),
-          Color(0x00FFFFFF),
+          Color(0xDDFFFFFF),
+          Color(0x88E7FDFF),
+          Color(0x22FFFFFF),
         ],
-      ).createShader(Offset.zero & size)
-      ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 1.8);
-    canvas.drawPath(top, paint);
-    canvas.drawPath(bottom, paint..strokeWidth = 3);
+      );
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 1.1
+      ..color = const Color(0x99FFFFFF);
+
+    for (final path in [leftRibbon, rightRibbon]) {
+      canvas.drawPath(path, glow);
+      canvas.drawPath(path, glass);
+      canvas.drawPath(path, edge);
+    }
   }
 
   @override
