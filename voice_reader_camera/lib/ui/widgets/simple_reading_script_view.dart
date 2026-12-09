@@ -353,9 +353,16 @@ class _SimpleReadingScriptViewState extends State<SimpleReadingScriptView> {
         : _activeWordKey.currentContext ?? _lineKeys[activeLine].currentContext;
     if (target == null) return;
 
+    final renderObject = target.findRenderObject();
+    final innerScrollable = Scrollable.maybeOf(target);
+    if (renderObject == null || innerScrollable == null) return;
+
+    // Reveal only inside this script ListView. Scrollable.ensureVisible()
+    // walks every ancestor Scrollable, which would otherwise move the outer
+    // screen and hide the editor/style controls while Auto Play advances.
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    Scrollable.ensureVisible(
-      target,
+    innerScrollable.position.ensureVisible(
+      renderObject,
       alignment: 0.5,
       duration:
           reduceMotion ? Duration.zero : const Duration(milliseconds: 230),
