@@ -25,12 +25,14 @@ const sampleTokens = <ScriptToken>[
     normalized: 'है',
     lineBreaksBefore: 1,
   ),
-  ScriptToken(index: 10, rawText: 'धन्यवाद', normalized: 'धन्यवाद'),
+  ScriptToken(index: 10, rawText: 'Thank', normalized: 'thank'),
+  ScriptToken(index: 11, rawText: 'you.', normalized: 'you'),
 ];
 
 Widget buildView({
   required SimpleReadingHighlightStyle style,
   int currentIndex = 5,
+  List<ScriptToken> tokens = sampleTokens,
   double width = 360,
   double height = 620,
   double textScale = 1,
@@ -50,7 +52,7 @@ Widget buildView({
           height: height,
           child: SimpleReadingScriptView(
             key: const ValueKey('test-simple-reading-viewport'),
-            tokens: sampleTokens,
+            tokens: tokens,
             currentIndex: currentIndex,
             settings: const ReaderSettings(
               fontSize: 24,
@@ -185,6 +187,34 @@ void main() {
     expect(selected, SimpleReadingHighlightStyle.wordHighlight);
     expect(find.byKey(const ValueKey('simple-reading-active-word')),
         findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('long scripts stay lazy-rendered on the small-device viewport',
+      (tester) async {
+    final longTokens = List<ScriptToken>.generate(
+      900,
+      (index) => ScriptToken(
+        index: index,
+        rawText: index % 2 == 0 ? 'शब्द' : 'word-$index',
+        normalized: index % 2 == 0 ? 'शब्द' : 'word-$index',
+        lineBreaksBefore: index > 0 && index % 6 == 0 ? 1 : 0,
+      ),
+    );
+
+    await tester.pumpWidget(
+      buildView(
+        style: SimpleReadingHighlightStyle.wordHighlight,
+        tokens: longTokens,
+        currentIndex: 0,
+        width: 320,
+        height: 600,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Text).evaluate().length, lessThan(150));
+    expect(find.text('word-899'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
