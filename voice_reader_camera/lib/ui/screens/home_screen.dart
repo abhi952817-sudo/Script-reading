@@ -573,7 +573,7 @@ class _HomeFeatureCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(23),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(27),
+          borderRadius: BorderRadius.circular(23),
           child: Ink(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -582,7 +582,7 @@ class _HomeFeatureCard extends StatelessWidget {
                 colors: colors,
                 stops: const [0.02, 1],
               ),
-              borderRadius: BorderRadius.circular(27),
+              borderRadius: BorderRadius.circular(23),
               border: Border.all(
                 color: const Color(0xBFFFFFFF),
                 width: 1.25,
@@ -1261,14 +1261,19 @@ class _SponsoredAdPanel extends StatelessWidget {
                             ),
                           ),
                           SizedBox(height: 3),
-                          Text(
-                            'Neat, tidy ad graphic and call-to-action badge',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Color(0xFF68727D),
-                              fontSize: 11.5,
-                              height: 1.2,
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              'Neat, tidy ad graphic and call-to-action badge',
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.clip,
+                              style: TextStyle(
+                                color: Color(0xFF68727D),
+                                fontSize: 11.5,
+                                height: 1.2,
+                              ),
                             ),
                           ),
                         ],
