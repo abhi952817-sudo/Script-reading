@@ -555,10 +555,10 @@ class _HomeFeatureCard extends StatelessWidget {
   final VoidCallback onTap;
 
   List<Color> get _colors => switch (kind) {
-        _FeatureKind.simple => const [Color(0xFF5960B8), Color(0xFF3D4392)],
-        _FeatureKind.camera => const [Color(0xFFF18D6F), Color(0xFFE06652)],
-        _FeatureKind.audio => const [Color(0xFF9655B8), Color(0xFF643394)],
-        _FeatureKind.library => const [Color(0xFF3AAB99), Color(0xFF167A75)]
+        _FeatureKind.simple => const [Color(0xFF585EB5), Color(0xFF3D4391)],
+        _FeatureKind.camera => const [Color(0xFFEF8A6D), Color(0xFFE26E59)],
+        _FeatureKind.audio => const [Color(0xFF8B52B0), Color(0xFF663893)],
+        _FeatureKind.library => const [Color(0xFF32AA97), Color(0xFF1B7D77)],
       };
 
   @override
