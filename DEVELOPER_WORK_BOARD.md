@@ -132,7 +132,7 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 ## Task SR-2026-12-09-SIMPLE-READING-UI-01 — Simple Reading dual scroll/highlight UI
 
 - **Owner:** Developer A — current ChatGPT session.
-- **Status:** IMPLEMENTED IN TASK BRANCH / 75%; exact-head CI and physical device QA pending.
+- **Status:** IMPLEMENTED IN TASK BRANCH / 82%; CI failure corrections committed; exact-head CI and physical device QA pending.
 - **Branch:** `task/SR-2026-12-09-SIMPLE-READING-UI-01-dual-highlight-scroll`.
 - **Base Integration:** `27e3491001da36f8d2794dab9317767bd1d81d81`.
 - **References:** `31145(1).webp` = Style 2 Word Highlight; `31146(1).webp` = Style 1 Fade / Fixed Focus Line. Their camera preview/video controls are not part of Simple Reading; only the reading viewport and two distinct scroll/highlight behaviors are adapted.
@@ -154,3 +154,6 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Tests added:** two visual modes; active word/line indicators; style changes preserve current index; word tap callback; horizontal swipe; 900-token lazy rendering; 320/360/393dp widths at 1×/1.5×/2×; screen selectors/48dp hit areas; settings; editor load; style switch during active Auto Play; screen responsive cases.
 - **Latest task head before tracking update:** `10f000f6997eccab405d089f44a4138046e4fd68`; Integration compare: 23 commits ahead, 0 behind, six in-scope paths only. Exact-head CI not yet verified. Next: create Draft PR, fix failures by root cause, verify all CI stages, then physical POCO M6 checks.
 - **Status:** 75% code/tests. Do not claim full CI or pixel-perfect device match until verified. PR to remain DRAFT and unmerged; no merge to Integration/main without coordinator review and explicit user approval.
+
+
+- **CI #919 (`48360386096`) findings and corrections:** Analyze passed; tests found stale `धन्यवाद` test text vs the English context token (updated to `Thank`), 82px RenderFlex overflow at 320×700/1.5x scale (replaced fixed Expanded body with scrollable adaptive viewport) and a swipe test that relied on release velocity (replaced with raw horizontal PointerListener movement, 56dp threshold and vertical-dominance guard). Fix commits: `8725727685b96383fe5c0d4e1f2279a6072f8caa`, `d20833ef2a37293374f81b663f1b9eb91153e842`, `e5175747dd06fbd3962f99d65e600733afa0ae1d`.
