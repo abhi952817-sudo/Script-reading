@@ -118,7 +118,7 @@ class _HomeScreenState extends State<HomeScreen> {
         final compact = width < 380;
         final horizontal = compact ? 14.0 : 18.0;
         return SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(horizontal, 58, horizontal, 10),
+          padding: EdgeInsets.fromLTRB(horizontal, 82, horizontal, 10),
           child: Column(
             children: [
               const Text(
@@ -136,7 +136,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 22),
               _GoldSettingsControl(onTap: _showSettings),
-              const SizedBox(height: 28),
+              const SizedBox(height: 7),
               _HomeFeatureGrid(
                 compact: compact,
                 onSimple: () => unawaited(
@@ -160,7 +160,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 34),
+              const SizedBox(height: 36),
               const _SponsoredAdPanel(),
             ],
           ),
@@ -442,11 +442,11 @@ class _HomeFeatureGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final horizontalGap = compact ? 12.0 : 16.0;
-    final verticalGap = compact ? 20.0 : 25.0;
+    final verticalGap = compact ? 22.0 : 27.0;
     return LayoutBuilder(
       builder: (context, constraints) {
         final cardWidth = (constraints.maxWidth - horizontalGap) / 2;
-        final cardHeight = cardWidth;
+        final cardHeight = cardWidth * 1.003;
         return SizedBox(
           height: cardHeight * 2 + verticalGap,
           child: Stack(
@@ -510,9 +510,9 @@ class _HomeFeatureGrid extends StatelessWidget {
                   children: [
                     Positioned(
                       left: (cardWidth - 64) / 2,
-                      top: cardHeight - 17,
+                      top: cardHeight - 15,
                       width: 64,
-                      height: verticalGap + 34,
+                      height: verticalGap + 30,
                       child: const CustomPaint(
                         key: ValueKey('home-liquid-connector-left'),
                         painter: _LiquidConnectorPainter(),
