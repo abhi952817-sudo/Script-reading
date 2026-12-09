@@ -195,3 +195,8 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 
 
 - **Latest Analyze defect:** run `48267759345` / #865 identified a non-const `Rect.fromCircle` call and unused `_gold` field in Home painter code. Corrected both in commit `da442cc26aac960fbcca0b37540390d6b4ea6383`. Await the new exact-head CI; do not mark success until full workflow completes.
+
+
+- **Latest validation root causes:** run `48268072633` / #868 passed Analyze but failed Flutter tests because `_LiquidConnectorPainter`'s four-color gradient lacked stops and Splash expectations still named the previous cards. Fixed in `home_screen.dart` (explicit 0/0.35/0.7/1 stops) and existing `splash_screen_test.dart` (Simple Reading, Camera Reading, Audio Only, Final Library and their reference subtitles). Regression test in existing `home_screen_test.dart` now also checks nine custom-painted Home artwork elements.
+- **Commits:** `7477ea56107fc1273d177f934a3dc4cb19d026b2` (custom-paint regression assertion), `9495b852ab4b64a31870e11525081ea0c3ef211b` (gradient stops), `63f78bd76d1d7d3530781637a21cbe9e30169230` (Splash test update); `PROJECT_MASTER.md` tracking update `c6cfcd8e0175e10d82de54d2e1872375df47f718`.
+- **Current exact-head validation:** run `48268485656` / #871 is in progress on `63f78bd76d1d7d3530781637a21cbe9e30169230`; full test/build/artifact status is pending. No physical POCO screenshot verification yet. PR #18 remains Draft; no merge.
