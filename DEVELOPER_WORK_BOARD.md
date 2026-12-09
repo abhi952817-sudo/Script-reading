@@ -144,3 +144,6 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Progress:** 0% code, task registered. Next: implement UI-only widget, integrate existing screen shell, write isolated tests. No merge/PR yet.
 - **Risks:** source file is large (2,789 lines); avoid broad rewrite. Existing PR #12 and #6 contain old/conflicting visual candidates; do not merge or port wholesale. Keep camera hardware capability checks and Normal Video fallback.
 - **Approval:** Draft PR to Integration only after tests. No Integration or main merge without review and explicit user approval.
+
+
+- **Scope correction:** task `SR-2026-12-09-TELEPROMPTER-UI-01-style1-style2` marked SUPERSEDED/CANCELLED BEFORE IMPLEMENTATION. User's intended scope is Simple Reading with two scrolling/highlight styles. No app source/test change was made on this branch; do not open a PR. Replaced by `SR-2026-12-09-SIMPLE-READING-UI-01` on its own task branch.
