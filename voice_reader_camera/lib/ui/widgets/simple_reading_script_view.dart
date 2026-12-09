@@ -201,11 +201,6 @@ class _SimpleReadingScriptViewState extends State<SimpleReadingScriptView> {
       };
 
   @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
   void didUpdateWidget(covariant SimpleReadingScriptView oldWidget) {
     super.didUpdateWidget(oldWidget);
     final tokenChanged = !identical(oldWidget.tokens, widget.tokens);
