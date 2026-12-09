@@ -182,6 +182,8 @@ class _ReadingLine {
 
 class _SimpleReadingScriptViewState extends State<SimpleReadingScriptView> {
   final ScrollController _scrollController = ScrollController();
+  double _horizontalDragDistance = 0;
+  bool _styleChangedDuringDrag = false;
   List<_ReadingLine> _lines = const [];
   List<GlobalKey> _lineKeys = const [];
   final GlobalKey _activeWordKey = GlobalKey();
@@ -362,18 +364,28 @@ class _SimpleReadingScriptViewState extends State<SimpleReadingScriptView> {
     );
   }
 
-  void _handleHorizontalSwipe(DragEndDetails details) {
-    final velocity = details.primaryVelocity ?? 0;
-    final callback = widget.onSwipeStyle;
-    if (callback == null || velocity.abs() < 260) return;
+  void _handleHorizontalSwipeStart(DragStartDetails details) {
+    _horizontalDragDistance = 0;
+    _styleChangedDuringDrag = false;
+  }
 
-    if (velocity < 0 &&
-        widget.highlightStyle == SimpleReadingHighlightStyle.fadeLine) {
-      callback(SimpleReadingHighlightStyle.wordHighlight);
-    } else if (velocity > 0 &&
-        widget.highlightStyle == SimpleReadingHighlightStyle.wordHighlight) {
-      callback(SimpleReadingHighlightStyle.fadeLine);
+  void _handleHorizontalSwipeUpdate(DragUpdateDetails details) {
+    if (_styleChangedDuringDrag || widget.onSwipeStyle == null) return;
+    _horizontalDragDistance += details.delta.dx;
+    if (_horizontalDragDistance.abs() < 56) return;
+
+    final nextStyle = _horizontalDragDistance < 0
+        ? SimpleReadingHighlightStyle.wordHighlight
+        : SimpleReadingHighlightStyle.fadeLine;
+    if (nextStyle != widget.highlightStyle) {
+      widget.onSwipeStyle!(nextStyle);
+      _styleChangedDuringDrag = true;
     }
+  }
+
+  void _handleHorizontalSwipeEnd(DragEndDetails details) {
+    _horizontalDragDistance = 0;
+    _styleChangedDuringDrag = false;
   }
 
   Widget _buildWord({
@@ -572,7 +584,9 @@ class _SimpleReadingScriptViewState extends State<SimpleReadingScriptView> {
         final edgeSpace = constraints.maxHeight * 0.42;
         return GestureDetector(
           behavior: HitTestBehavior.translucent,
-          onHorizontalDragEnd: _handleHorizontalSwipe,
+          onHorizontalDragStart: _handleHorizontalSwipeStart,
+          onHorizontalDragUpdate: _handleHorizontalSwipeUpdate,
+          onHorizontalDragEnd: _handleHorizontalSwipeEnd,
           child: ListView.builder(
             key: const ValueKey('simple-reading-scroll-list'),
             controller: _scrollController,
