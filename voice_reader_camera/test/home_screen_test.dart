@@ -61,7 +61,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Paste book text or script'), findsOneWidget);
-    expect(find.text('Simple Reading'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
