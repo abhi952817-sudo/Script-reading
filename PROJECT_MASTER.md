@@ -1051,3 +1051,18 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - **Status:** 0% — task ownership recorded; implementation not started at this checkpoint.
 - **Remaining work:** implement the in-place UI/navigation changes, extend existing widget tests, run Flutter Analyze/full tests/ARM64 release build and exact-head CI, inspect PR diff and report any device-only checks.
 - **Test plan:** focused Home navigation/script/settings tests; existing saved-recording/service/widget tests; `flutter analyze`; `flutter test`; Android ARM64 release build; merged manifest permission audit; verify the new task branch CI. POCO M6 5G physical acceptance remains separately identified and will not be claimed from CI alone.
+
+
+### Implementation progress — 2026-12-09
+
+- Source implementation is now present on the task branch; current source scope remains limited to the two pre-existing screen files and the existing Home widget test file. No source file, dependency, duplicate manager or additional icon asset was added.
+- `HomeScreen` now has four separate cards, a gold Settings entry point and exactly three bottom destinations (Home / Script / Updates). The Simple Reading card opens the existing `SimpleReadingScreen` directly; Camera Reading opens the existing `TeleprompterCameraScreen`.
+- Script tab reads `last_script_text` lazily from the existing `LocalAppStorage` only when selected. That avoids a second script store and avoids platform storage initialization during routes that do not need the script view.
+- Voice and video library launchers reuse `SavedRecordingsScreen` with filters. The default `all` mode is retained for existing callers.
+- Updates has truthful empty-state content; no website URL or release announcement has been fabricated. Settings exposes the reserved profile placeholder and keeps the existing privacy-options action. Profile behavior remains deferred pending user-provided requirements.
+- Widget tests now cover four cards / three tabs, the existing shared local script, and the Updates empty state. Splash test expectations now target the replacement Home UI.
+- **Test failure and correction:** the first CI attempt found `SharedPreferencesAsyncPlatform instance must be set` in tests, because the existing mock initialized only the legacy preferences platform. Home now creates `LocalAppStorage` only on Script-tab selection, and Home tests initialize the in-memory async preferences adapter. The same first attempt also found stale splash assertions for the former logo/cards; those assertions were updated to the current Home design.
+- **Test evidence:** on source checkpoint `a413e6f67ca5f8d56e0a5e631d0eab5105b61f04`, GitHub Actions `48252173438` passed setup, generated Android platform, dependency install, Flutter Analyze and the full Flutter test step. Native app JVM checks were still running when this progress note was written; ARM64 APK build, manifest audit and artifact upload were not yet verified on that checkpoint.
+- Latest source checkpoint: `ee2b66cd4b791ab43430f32d5701d753a821e9c0`. Exact-head PR CI run `48252340242` was queued at the time of this note. Do not claim the latest source checkpoint CI is green until all required steps complete.
+- **Status:** implementation complete; validation in progress (approximately 80%).
+- **Remaining:** verify the exact-head CI for `ee2b66c` including native app JVM tests, ARM64 release APK, merged permission audit and artifact upload; inspect final PR diff; record the final verification result. POCO M6 physical acceptance is still outside CI and has not been run.
