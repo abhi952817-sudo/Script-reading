@@ -206,3 +206,6 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Files:** existing `home_screen.dart` and `home_screen_test.dart` only for these refinements; no new assets/dependencies/source files. Test now asserts ten `CustomPaint` elements including the ad thumbnail.
 - **Commits:** `034d64b56b2fa6b80814e4c37fdec51560d0f34a`, `2b377ba70aa764e4df5a63e712345efbfae44dd2`, `1859c4864c5a4a3d811d773177cb86b248f28382`; Master tracking update `d2fc7d8a2963c05db7e10b1bdfad6ff7e90295b8`.
 - **CI:** prior run #871 (`48268485656`) passed Analyze but test failures were subsequently corrected (explicit liquid connector gradient stops; Splash tests updated to Audio Only / Final Library labels). Await latest-head CI for the proportion/test refinements and all APK/manifest/artifact steps.
+
+
+- **Latest spacing-split analyzer fix:** run #876 (`48269148772`) caught one remaining `SizedBox(width: gap)` in the second card row after introducing separate horizontal/vertical gaps. Corrected to `horizontalGap` in `be201b04d531defe7843f594b66f6749347a8261`. Latest exact-head Analyze/tests/ARM64 APK/manifest/artifact verification remains pending.
