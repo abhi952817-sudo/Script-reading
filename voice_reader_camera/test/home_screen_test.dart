@@ -1,11 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:voice_reader_camera/ui/screens/home_screen.dart';
 
 void main() {
+  void setMockPreferences([Map<String, Object> values = const {}]) {
+    SharedPreferences.setMockInitialValues(values);
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.withData(values);
+  }
+
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    setMockPreferences();
   });
 
   testWidgets('home shows four distinct launch cards and three main tabs',
@@ -28,7 +36,7 @@ void main() {
 
   testWidgets('Script tab displays the existing locally saved shared script',
       (tester) async {
-    SharedPreferences.setMockInitialValues({
+    setMockPreferences({
       'last_script_text': 'This is the shared script saved by a reading workflow.',
     });
 
