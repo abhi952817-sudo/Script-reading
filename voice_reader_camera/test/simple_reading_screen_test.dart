@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:voice_reader_camera/ui/screens/simple_reading_screen.dart';
+import 'package:voice_reader_camera/ui/widgets/simple_reading_script_view.dart';
 
 void main() {
   setUp(() {
@@ -48,6 +49,20 @@ void main() {
     expect(find.text('Load to Screen'), findsOneWidget);
     expect(find.text('Auto Play'), findsOneWidget);
     expect(find.text('Record Voice'), findsOneWidget);
+    expect(
+      tester.getSize(
+        find.byKey(const ValueKey('simple-reading-fadeLine-selector')),
+      ).height,
+      greaterThanOrEqualTo(48),
+    );
+    expect(
+      tester.getSize(
+        find.byKey(const ValueKey('simple-reading-wordHighlight-selector')),
+      ).height,
+      greaterThanOrEqualTo(48),
+    );
+    expect(find.byType(SimpleReadingScriptView), findsOneWidget);
+    expect(find.text('Camera'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -102,6 +117,38 @@ void main() {
       find.byKey(const ValueKey('simple-reading-active-line')),
       findsOneWidget,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('switching styles while auto-play runs preserves the active cursor',
+      (tester) async {
+    await pumpScreen(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('simple-reading-script-editor')),
+      'आज हम एक सरल कहानी पढ़ेंगे। अगली पंक्ति यहाँ है।',
+    );
+    await tester.tap(find.byKey(const ValueKey('simple-reading-load')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+
+    expect(find.text('Pause'), findsOneWidget);
+    final before = tester.widget<SimpleReadingScriptView>(
+      find.byType(SimpleReadingScriptView),
+    );
+    final cursorBefore = before.currentIndex;
+
+    await tester.tap(
+      find.byKey(const ValueKey('simple-reading-wordHighlight-selector')),
+    );
+    await tester.pump(const Duration(milliseconds: 80));
+
+    final after = tester.widget<SimpleReadingScriptView>(
+      find.byType(SimpleReadingScriptView),
+    );
+    expect(after.currentIndex, cursorBefore);
+    expect(after.highlightStyle, SimpleReadingHighlightStyle.wordHighlight);
+    expect(find.text('Pause'), findsOneWidget);
+    expect(find.text('Auto Play'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
