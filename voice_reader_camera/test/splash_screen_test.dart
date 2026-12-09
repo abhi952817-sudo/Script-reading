@@ -8,23 +8,20 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
 
     expect(find.byKey(const ValueKey<String>('splash-brand-logo')), findsOneWidget);
-    expect(find.text('Your reading studio'), findsNothing);
+    expect(find.text('AK Teleprompt Recorder'), findsNothing);
 
     await tester.pump(const Duration(milliseconds: 3500));
-    await tester.pump(const Duration(milliseconds: 420));
-    expect(
-      find.byKey(const ValueKey<String>('script-reader-particle-flight')),
-      findsOneWidget,
-    );
-
-    await tester.pump(const Duration(milliseconds: 520));
+    await tester.pump(const Duration(milliseconds: 900));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey<String>('home-brand-logo')), findsOneWidget);
-    expect(find.text('Your reading studio'), findsOneWidget);
-    expect(find.text('Reading workspace'), findsOneWidget);
-    expect(find.text('Camera recording'), findsOneWidget);
-    expect(find.text('Saved library'), findsOneWidget);
+    expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
+    expect(find.text('Simple Reading'), findsOneWidget);
+    expect(find.text('Voice Recording Library'), findsOneWidget);
+    expect(find.text('Camera Reading'), findsOneWidget);
+    expect(find.text('Video Recording Library'), findsOneWidget);
+    expect(find.byTooltip('Home'), findsOneWidget);
+    expect(find.byTooltip('Script'), findsOneWidget);
+    expect(find.byTooltip('Updates'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
