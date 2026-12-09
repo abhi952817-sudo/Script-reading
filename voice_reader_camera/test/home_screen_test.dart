@@ -65,8 +65,23 @@ void main() {
       greaterThanOrEqualTo(11),
     );
 
-    expect(find.byKey(const ValueKey('home-liquid-connector-left')), findsOneWidget);
-    expect(find.byKey(const ValueKey('home-liquid-connector-right')), findsOneWidget);
+    final leftConnector = find.byKey(
+      const ValueKey('home-liquid-connector-left'),
+    );
+    final rightConnector = find.byKey(
+      const ValueKey('home-liquid-connector-right'),
+    );
+    expect(leftConnector, findsOneWidget);
+    expect(rightConnector, findsOneWidget);
+    expect(tester.getSize(leftConnector).width, closeTo(40, 0.1));
+    expect(tester.getSize(leftConnector).height, closeTo(54, 0.1));
+    expect(tester.getSize(rightConnector), tester.getSize(leftConnector));
+
+    final sponsoredSubtitle = tester.widget<Text>(
+      find.text('Neat, tidy ad graphic and call-to-action badge'),
+    );
+    expect(sponsoredSubtitle.maxLines, 1);
+    expect(sponsoredSubtitle.softWrap, isFalse);
 
     final simpleCard = find.byKey(const ValueKey('home-card-simple'));
     final cameraCard = find.byKey(const ValueKey('home-card-camera'));
