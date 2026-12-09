@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -728,12 +729,16 @@ class _FeatureArtworkPainter extends CustomPainter {
     switch (kind) {
       case _FeatureKind.simple:
         _paintOpenBook(canvas);
+        break;
       case _FeatureKind.camera:
         _paintCameraEye(canvas);
+        break;
       case _FeatureKind.audio:
         _paintAudioMicrophone(canvas);
+        break;
       case _FeatureKind.library:
         _paintVideoFolder(canvas);
+        break;
     }
     canvas.restore();
   }
@@ -893,7 +898,7 @@ class _FeatureArtworkPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     for (var i = 0; i < 4; i++) {
       final y = 41.0 + i * 7.0;
-      canvas.drawLine(52 as dynamic, Offset(52, y), Offset(i == 3 ? 64 : 69, y), script);
+      canvas.drawLine(Offset(52, y), Offset(i == 3 ? 64 : 69, y), script);
     }
 
     // Eye-shaped overlay at the lower-right corner of the camera body.
@@ -942,7 +947,7 @@ class _FeatureArtworkPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     for (var i = 0; i < 4; i++) {
       final y = 25.0 + i * 8.0;
-      canvas.drawLine(31 as dynamic, Offset(31, y), Offset(46, y), grille);
+      canvas.drawLine(Offset(31, y), Offset(46, y), grille);
     }
     final stand = Paint()
       ..color = const Color(0xFFE5DDF7)
@@ -1047,56 +1052,6 @@ class _FeatureArtworkPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _FeatureArtworkPainter oldDelegate) =>
       kind != oldDelegate.kind;
-}
-
-class _IconBubble extends StatelessWidget {
-  const _IconBubble({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 43,
-      height: 43,
-      decoration: BoxDecoration(
-        color: const Color(0xFFE9F0FF),
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 1.5),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x550D1740),
-            blurRadius: 7,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Center(child: child),
-    );
-  }
-}
-
-class _SoundLine extends StatelessWidget {
-  const _SoundLine({required this.width});
-
-  final double width;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: width,
-        height: 4,
-        decoration: BoxDecoration(
-          color: const Color(0xFFF4E8FF),
-          borderRadius: BorderRadius.circular(5),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x55702A91),
-              blurRadius: 2,
-              offset: Offset(0, 1),
-            ),
-          ],
-        ),
-      );
 }
 
 class _LiquidConnectorPainter extends CustomPainter {
