@@ -383,7 +383,11 @@ class _HomeScreenState extends State<HomeScreen> {
         bottomNavigationBar: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const ConsentedBannerAd(),
+            MediaQuery.removePadding(
+              context: context,
+              removeBottom: true,
+              child: const ConsentedBannerAd(),
+            ),
             _HomeNavigationBar(
               selectedIndex: _selectedTab,
               onSelected: _selectTab,
