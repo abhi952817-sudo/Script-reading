@@ -1139,3 +1139,6 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Source/test commits: `034d64b56b2fa6b80814e4c37fdec51560d0f34a` (proportions and thumbnail), `2b377ba70aa764e4df5a63e712345efbfae44dd2` (palette/radius/nav scaling), `1859c4864c5a4a3d811d773177cb86b248f28382` (artwork count assertion). These refine rather than replace the previously recorded exact card order, custom painter artwork, glass/shadow and connector work.
 - Previous exact-head run `48268485656` (#871) passed Flutter Analyze but failed tests on the version before explicit connector color stops and Splash assertion corrections were included. The latest code/test head must be validated by the subsequent CI run; no success is claimed here.
 - POCO M6 physical screenshot comparison remains NOT RUN. PR #18 remains DRAFT; no merge performed.
+
+
+- **Latest layout-adjustment Analyze finding:** run `48269148772` (#876) failed Analyze because the second card row retained one reference to the removed shared `gap` variable after horizontal/vertical spacing were separated. Corrected to `horizontalGap` in commit `be201b04d531defe7843f594b66f6749347a8261`. Other prior code/test findings remain corrected; verify the new exact-head CI before declaring validation complete.
