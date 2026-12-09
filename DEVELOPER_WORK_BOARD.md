@@ -127,3 +127,20 @@ Both are two commits behind the current Integration and have no report commits v
 ## GitHub protection note
 
 Current branch metadata reports `main.protected=false`; repository rulesets query returned an empty list. The classic branch-protection endpoint was inaccessible to this connector (403), so verify settings in GitHub UI and enable PR-only protection, required CI checks and review requirements before release merges.
+
+
+## Task SR-2026-12-09-TELEPROMPTER-UI-01 — Teleprompter Recorder Style 1 / Style 2
+
+- **Owner:** Developer A — current ChatGPT session.
+- **Status:** REGISTERED / 0% implementation; UI references and Integration source reviewed.
+- **Branch:** \`task/SR-2026-12-09-TELEPROMPTER-UI-01-style1-style2\`.
+- **Base:** Integration \`27e3491001da36f8d2794dab9317767bd1d81d81\`.
+- **Writable source/tests:** \`voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart\`, new \`voice_reader_camera/lib/ui/widgets/teleprompter_reader_workspace.dart\`, new \`voice_reader_camera/test/teleprompter_reader_workspace_test.dart\`; task tracking files only otherwise.
+- **Ownership boundary:** do not edit Home screen/cards, saved-library screen or Home/Splash tests owned by Home PR #18. Do not edit shared ReaderSettings/controller, ScrollingScriptView, camera/speech/recording services, common session controls or settings widgets. If unavoidable, stop and create an explicit follow-up Task ID/ownership update first.
+- **Reference interpretation:** overview image lists Teleprompter Recorder Style 1 and Style 2 as screens 04 and 05; detailed \`31145(1).webp\` is Style 1 (Fade), detailed \`31146(1).webp\` is Style 2 (centered focus/highlight). Build these as two view styles within the same camera teleprompter route; don't duplicate recorder routes/services.
+- **Dependencies:** existing ReaderSessionController/ReaderSettings, ScriptLoaderService, CameraBackgroundView, ScrollingScriptView, CameraRecorderService, SpeechControllerService, QuickReaderControlsSheet and SettingsFilterSheet; no added dependency.
+- **Acceptance:** safe Android camera screen, timer, expandable/collapsible script editor, local text-file paste/load/format actions, explicit Style 1/2 toggle/swipe, large unobstructed reading viewport, word-highlight/fade behavior mapped to existing settings, thumb-reachable Record/Voice Match/Auto Play/speed actions, all advanced camera controls retained contextually; no false Gallery OCR/VAD/AI functionality.
+- **Tests:** both styles render; changing style preserves reader cursor/voice/recording/progression state; collapsed loader removes panel and reserved height; buttons route through callbacks; 48dp hit targets; 320/360/393 dp + 1×/2× text scale + orientation layout checks; existing camera/scroll/speech/recording tests; full CI through ARM64 APK, merged permission audit and artifact upload; physical POCO M6 checks separate.
+- **Progress:** 0% code, task registered. Next: implement UI-only widget, integrate existing screen shell, write isolated tests. No merge/PR yet.
+- **Risks:** source file is large (2,789 lines); avoid broad rewrite. Existing PR #12 and #6 contain old/conflicting visual candidates; do not merge or port wholesale. Keep camera hardware capability checks and Normal Video fallback.
+- **Approval:** Draft PR to Integration only after tests. No Integration or main merge without review and explicit user approval.
