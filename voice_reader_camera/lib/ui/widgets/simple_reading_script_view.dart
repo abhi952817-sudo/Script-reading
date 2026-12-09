@@ -323,11 +323,9 @@ class _SimpleReadingScriptViewState extends State<SimpleReadingScriptView> {
     final activeWord = token.index == widget.currentIndex;
     final lineFade =
         widget.highlightStyle == SimpleReadingHighlightStyle.fadeLine;
-    final opacity = lineFade
-        ? activeLine
-            ? 1.0
-            : 0.34
-        : 0.94;
+    // Fade is applied once at the complete-line level below. Applying a
+    // second per-word opacity would make surrounding context nearly vanish.
+    final opacity = lineFade ? 1.0 : 0.94;
 
     return GestureDetector(
       key: _wordKeys[tokenOffset],
