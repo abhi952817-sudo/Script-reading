@@ -16,17 +16,36 @@ void main() {
     setMockPreferences();
   });
 
-  testWidgets('home shows four distinct launch cards and three main tabs',
+  testWidgets('home matches the four-card reference order and three tabs',
       (tester) async {
+    await tester.view.setPhysicalSize(const Size(432, 768));
+    await tester.view.setDevicePixelRatio(1);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
     await tester.pumpAndSettle();
 
     expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
     expect(find.text('Simple Reading'), findsOneWidget);
-    expect(find.text('Voice Recording Library'), findsOneWidget);
     expect(find.text('Camera Reading'), findsOneWidget);
-    expect(find.text('Video Recording Library'), findsOneWidget);
+    expect(find.text('Audio Only'), findsOneWidget);
+    expect(find.text('Final Library'), findsOneWidget);
+    expect(find.text('Script + Voice Match'), findsOneWidget);
+    expect(find.text('Script on Camera'), findsOneWidget);
+    expect(find.text('Voice + Scrolling'), findsOneWidget);
+    expect(find.text('Saved Videos'), findsOneWidget);
+    expect(find.text('Sponsored Ad'), findsOneWidget);
+
+    final simple = tester.getTopLeft(find.text('Simple Reading'));
+    final camera = tester.getTopLeft(find.text('Camera Reading'));
+    final audio = tester.getTopLeft(find.text('Audio Only'));
+    final library = tester.getTopLeft(find.text('Final Library'));
+    expect(simple.dx, lessThan(camera.dx));
+    expect(audio.dx, lessThan(library.dx));
+    expect(simple.dy, lessThan(audio.dy));
+    expect(camera.dy, lessThan(library.dy));
 
     expect(find.byTooltip('Home'), findsOneWidget);
     expect(find.byTooltip('Script'), findsOneWidget);
