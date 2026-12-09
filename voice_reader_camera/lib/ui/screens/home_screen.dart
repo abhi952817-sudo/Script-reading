@@ -553,10 +553,10 @@ class _HomeFeatureCard extends StatelessWidget {
   final VoidCallback onTap;
 
   List<Color> get _colors => switch (kind) {
-        _FeatureKind.simple => const [Color(0xFF6876D4), Color(0xFF263C91)],
-        _FeatureKind.camera => const [Color(0xFFFFA184), Color(0xFFE65F4E)],
-        _FeatureKind.audio => const [Color(0xFFB75AD0), Color(0xFF71319A)],
-        _FeatureKind.library => const [Color(0xFF39BDAA), Color(0xFF087F78)],
+        _FeatureKind.simple => const [Color(0xFF5964C0), Color(0xFF303E91)],
+        _FeatureKind.camera => const [Color(0xFFF38D71), Color(0xFFDC5B4D)],
+        _FeatureKind.audio => const [Color(0xFFAA4FC0), Color(0xFF74329B)],
+        _FeatureKind.library => const [Color(0xFF31B6A6), Color(0xFF087E76)],
       };
 
   @override
@@ -570,7 +570,7 @@ class _HomeFeatureCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(27),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(29),
+          borderRadius: BorderRadius.circular(27),
           child: Ink(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -579,7 +579,7 @@ class _HomeFeatureCard extends StatelessWidget {
                 colors: colors,
                 stops: const [0.02, 1],
               ),
-              borderRadius: BorderRadius.circular(29),
+              borderRadius: BorderRadius.circular(27),
               border: Border.all(
                 color: const Color(0xBFFFFFFF),
                 width: 1.25,
@@ -1152,7 +1152,7 @@ class _SponsoredAdPanel extends StatelessWidget {
           width: double.infinity,
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.82),
-            borderRadius: BorderRadius.circular(19),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: const Color(0xBFFFFFFF), width: 1.2),
             boxShadow: const [
               BoxShadow(
@@ -1369,7 +1369,7 @@ class _NavScriptGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const CustomPaint(
-        size: Size(48, 48),
+        size: Size(42, 42),
         painter: _NavGlyphPainter(_NavGlyph.script),
       );
 }
@@ -1379,7 +1379,7 @@ class _NavUpdatesGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const CustomPaint(
-        size: Size(48, 48),
+        size: Size(42, 42),
         painter: _NavGlyphPainter(_NavGlyph.updates),
       );
 }
