@@ -127,3 +127,18 @@ Both are two commits behind the current Integration and have no report commits v
 ## GitHub protection note
 
 Current branch metadata reports `main.protected=false`; repository rulesets query returned an empty list. The classic branch-protection endpoint was inaccessible to this connector (403), so verify settings in GitHub UI and enable PR-only protection, required CI checks and review requirements before release merges.
+
+
+## Task SR-2026-12-09-SIMPLE-READING-UI-01 — Simple Reading dual scroll/highlight UI
+
+- **Owner:** Developer A — current ChatGPT session.
+- **Status:** REGISTERED / 0% implementation; reference and source audit complete.
+- **Branch:** `task/SR-2026-12-09-SIMPLE-READING-UI-01-dual-highlight-scroll`.
+- **Base Integration:** `27e3491001da36f8d2794dab9317767bd1d81d81`.
+- **References:** `31145(1).webp` = Style 2 Word Highlight; `31146(1).webp` = Style 1 Fade / Fixed Focus Line. Their camera preview/video controls are not part of Simple Reading; only the reading viewport and two distinct scroll/highlight behaviors are adapted.
+- **Writable files:** existing `voice_reader_camera/lib/ui/screens/simple_reading_screen.dart`; new `voice_reader_camera/lib/ui/widgets/simple_reading_script_view.dart`; new `voice_reader_camera/test/simple_reading_script_view_test.dart`; new `voice_reader_camera/test/simple_reading_screen_test.dart`; task tracking files only otherwise.
+- **Read-only:** shared `scrolling_script_view.dart` (also present in PR #6), `ReaderSessionController`, `ReaderSettings`, `ScriptToken`, parser, timing service, local storage, voice recorder, Settings sheet, ad component. Reuse their contracts; do not rewrite them.
+- **Behavior:** Style 1 = focus-line anchoring + faded surrounding lines; Style 2 = active-word highlight with visible script context. Both share the existing timed progression engine, allow tap-to-jump, switch without cursor reset, and keep voice recording separate from voice matching. Screen remains camera-free.
+- **Keep:** local restore/save/import, speaking format, speed control, Auto Play/Pause, background pause/resume, remaining duration, mic lifecycle, local voice-recording save, Settings and existing ad policy.
+- **Tests:** style rendering and state preservation; selector/swipe; current line/word auto-reveal; manual jump; Hindi/English line wrap; short/long scripts and 320/360/393dp with text scale 1×/1.5×/2×; reduced motion; existing recorder/import flows; complete CI through ARM64 APK/manifest/artifact; POCO M6 physical verification.
+- **Risk/boundary:** do not modify `scrolling_script_view.dart`; no new cloud/AI/OCR/camera/speech services. Home PR #18 files remain untouched. No Integration or main merge without review and explicit approval.
