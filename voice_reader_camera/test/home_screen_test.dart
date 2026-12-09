@@ -18,8 +18,8 @@ void main() {
 
   testWidgets('home matches the four-card reference order and three tabs',
       (tester) async {
-    await tester.view.setPhysicalSize(const Size(432, 768));
-    await tester.view.setDevicePixelRatio(1);
+    await tester.view.physicalSize = const Size(432, 768);
+    await tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
