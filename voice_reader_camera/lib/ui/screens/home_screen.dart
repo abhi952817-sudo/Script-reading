@@ -506,9 +506,9 @@ class _HomeFeatureGrid extends StatelessWidget {
                 child: Stack(
                   children: [
                     Positioned(
-                      left: (cardWidth - 40) / 2,
+                      left: (cardWidth - 64) / 2,
                       top: cardHeight - 17,
-                      width: 40,
+                      width: 64,
                       height: verticalGap + 34,
                       child: const CustomPaint(
                         key: ValueKey('home-liquid-connector-left'),
@@ -516,7 +516,7 @@ class _HomeFeatureGrid extends StatelessWidget {
                       ),
                     ),
                     Positioned(
-                      left: cardWidth + horizontalGap + (cardWidth - 40) / 2,
+                      left: cardWidth + horizontalGap + (cardWidth - 64) / 2,
                       top: cardHeight - 17,
                       width: 40,
                       height: verticalGap + 34,
@@ -1059,47 +1059,96 @@ class _LiquidConnectorPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.width / 2;
-    final leftRibbon = Path()
-      ..moveTo(center - 8, 0)
-      ..cubicTo(center - 8, size.height * 0.25, center - 18, size.height * 0.34, center - 9, size.height * 0.52)
-      ..cubicTo(center - 2, size.height * 0.67, center - 1, size.height * 0.78, center - 1, size.height);
-    final rightRibbon = Path()
-      ..moveTo(center + 8, 0)
-      ..cubicTo(center + 8, size.height * 0.25, center + 18, size.height * 0.34, center + 9, size.height * 0.52)
-      ..cubicTo(center + 2, size.height * 0.67, center + 1, size.height * 0.78, center + 1, size.height);
+    final height = size.height;
 
-    final glow = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 9
+    // Filled hourglass-shaped translucent ribbon. The source image has a
+    // wide glass flare where it leaves/enters each card and a narrow waist.
+    final liquid = Path()
+      ..moveTo(2, 0)
+      ..cubicTo(8, height * 0.14, 22, height * 0.23, center - 7, height * 0.43)
+      ..cubicTo(center - 11, height * 0.60, 10, height * 0.82, 2, height)
+      ..lineTo(size.width - 2, height)
+      ..cubicTo(size.width - 10, height * 0.82, center + 11, height * 0.60, center + 7, height * 0.43)
+      ..cubicTo(size.width - 22, height * 0.23, size.width - 8, height * 0.14, size.width - 2, 0)
+      ..close();
+
+    final softGlow = Paint()
       ..color = const Color(0x66FFFFFF)
-      ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, 4);
-    final glass = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 4.5
-      ..shader = ui.Gradient.linear(
-        Offset.zero,
-        Offset(0, size.height),
-        const [
-          Color(0x00FFFFFF),
-          Color(0xDDFFFFFF),
-          Color(0x88E7FDFF),
-          Color(0x22FFFFFF),
-        ],
-        const [0.0, 0.35, 0.7, 1.0],
-      );
-    final edge = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 1.1
-      ..color = const Color(0x99FFFFFF);
+      ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, 4.5);
+    canvas.drawPath(liquid, softGlow);
 
-    for (final path in [leftRibbon, rightRibbon]) {
-      canvas.drawPath(path, glow);
-      canvas.drawPath(path, glass);
-      canvas.drawPath(path, edge);
-    }
+    final glassFill = Paint()
+      ..shader = ui.Gradient.linear(
+        Offset(0, 0),
+        Offset(0, height),
+        const [
+          Color(0x28FFFFFF),
+          Color(0xA6FFFFFF),
+          Color(0x70EAFBFF),
+          Color(0x9CFFFFFF),
+          Color(0x24FFFFFF),
+        ],
+        const [0.0, 0.18, 0.48, 0.82, 1.0],
+      );
+    canvas.drawPath(liquid, glassFill);
+
+    final outerEdge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.35
+      ..strokeJoin = StrokeJoin.round
+      ..color = const Color(0xAFFFFFFF);
+    canvas.drawPath(liquid, outerEdge);
+
+    // Two brighter edge reflections give the connector a curved, wet-glass
+    // appearance rather than the look of a thin white line.
+    final leftHighlight = Path()
+      ..moveTo(3, 1)
+      ..cubicTo(9, height * 0.18, 24, height * 0.27, center - 8, height * 0.45)
+      ..cubicTo(center - 12, height * 0.61, 12, height * 0.82, 3, height - 1);
+    final rightHighlight = Path()
+      ..moveTo(size.width - 3, 1)
+      ..cubicTo(size.width - 9, height * 0.18, size.width - 24, height * 0.27, center + 8, height * 0.45)
+      ..cubicTo(center + 12, height * 0.61, size.width - 12, height * 0.82, size.width - 3, height - 1);
+
+    final highlightPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 2.3
+      ..color = const Color(0xBFFFFFFF)
+      ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, 1.1);
+    canvas.drawPath(leftHighlight, highlightPaint);
+    canvas.drawPath(rightHighlight, highlightPaint);
+
+    // A fine central glint follows the narrowed waist and fades toward both
+    // cards, matching the glossy reflections in the reference artwork.
+    final centerGlint = Path()
+      ..moveTo(center - 1, height * 0.06)
+      ..cubicTo(center + 2, height * 0.28, center - 2, height * 0.45, center, height * 0.56)
+      ..cubicTo(center + 2, height * 0.73, center - 1, height * 0.86, center + 1, height * 0.98);
+    final glintPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 1.5
+      ..color = const Color(0x88FFFFFF);
+    canvas.drawPath(centerGlint, glintPaint);
+
+    // Tiny translucent droplet at the end of the right-hand connector.
+    final drop = Path()
+      ..moveTo(center + 8, height * 0.70)
+      ..cubicTo(center + 14, height * 0.80, center + 12, height * 0.89, center + 8, height * 0.92)
+      ..cubicTo(center + 4, height * 0.88, center + 3, height * 0.80, center + 8, height * 0.70)
+      ..close();
+    canvas.drawPath(
+      drop,
+      Paint()..color = const Color(0x44FFFFFF),
+    );
+    canvas.drawPath(
+      drop,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8
+        ..color = const Color(0x88FFFFFF),
+    );
   }
 
   @override
