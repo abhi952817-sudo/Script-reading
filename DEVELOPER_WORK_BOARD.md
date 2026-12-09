@@ -145,3 +145,13 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Dependencies:** `ReaderSessionController`, `LocalAppStorage`, `RecordingLibraryService`, existing screens, `PrivacyOptionsButton`, and `ConsentedBannerAd`.
 - **Test plan:** extend existing Home widget tests; focused voice/video library mode checks if existing harness permits; full `flutter analyze`, `flutter test`, ARM64 release build, merged manifest audit and exact-head GitHub Actions CI. Device acceptance is separate.
 - **Remaining work:** implementation, tests, CI, PR review. No changes to `main`; no merge without explicit approval.
+
+
+### Progress — SR-2026-12-09-HOME-NAV-01 — 2026-12-09
+
+- **Implementation:** source changes complete on task branch. Home now has four cards and three bottom tabs; Simple Reading opens the existing SimpleReadingScreen, Camera Reading opens TeleprompterCameraScreen, Script uses existing `last_script_text`, Updates shows no fabricated entries, and the two separate recording cards reuse the existing library with filters. Existing combined-library behavior remains default.
+- **Source files:** `home_screen.dart`, `saved_recordings_screen.dart`; existing tests: `home_screen_test.dart`, `splash_screen_test.dart`; tracking: `PROJECT_MASTER.md` and this board. No new source files or dependencies.
+- **Failure fixed:** CI surfaced missing `SharedPreferencesAsyncPlatform` initialization and stale splash assertions. Async in-memory test adapter added to existing Home test; script persistence is loaded lazily on Script-tab selection; splash assertions updated to the four-card / three-tab Home.
+- **Verification:** exact-head commit `a413e6f67ca5f8d56e0a5e631d0eab5105b61f04` run `48252173438` passed Analyze and full Flutter tests; native app JVM test step had not finished at last check. Latest head `ee2b66cd4b791ab43430f32d5701d753a821e9c0` run `48252340242` was queued. This is not yet a complete CI pass.
+- **Status:** implementation complete; validation in progress (~80%).
+- **Remaining:** latest-head CI native tests / ARM64 build / manifest audit / artifact; final PR review; physical POCO acceptance separately. Keep PR draft until validation and coordinator review; no main merge.
