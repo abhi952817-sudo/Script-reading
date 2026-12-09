@@ -1,17 +1,63 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:voice_reader_camera/ui/screens/home_screen.dart';
 
 void main() {
-  testWidgets('home shows its logo and preserves all three feature cards',
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  testWidgets('home shows four distinct launch cards and three main tabs',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey<String>('home-brand-logo')), findsOneWidget);
-    expect(find.text('Your reading studio'), findsOneWidget);
-    expect(find.text('Reading workspace'), findsOneWidget);
-    expect(find.text('Camera recording'), findsOneWidget);
-    expect(find.text('Saved library'), findsOneWidget);
+    expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Simple Reading'), findsOneWidget);
+    expect(find.text('Voice Recording Library'), findsOneWidget);
+    expect(find.text('Camera Reading'), findsOneWidget);
+    expect(find.text('Video Recording Library'), findsOneWidget);
+
+    expect(find.byTooltip('Home'), findsOneWidget);
+    expect(find.byTooltip('Script'), findsOneWidget);
+    expect(find.byTooltip('Updates'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Script tab displays the existing locally saved shared script',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'last_script_text': 'This is the shared script saved by a reading workflow.',
+    });
+
+    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Script'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('This is the shared script saved by a reading workflow.'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Updates tab explains where future releases and links will appear',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Updates'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('App Updates'), findsOneWidget);
+    expect(find.text('Latest updates'), findsOneWidget);
+    expect(find.text('App information'), findsOneWidget);
+    expect(
+      find.textContaining('There are no published updates yet.'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 }
