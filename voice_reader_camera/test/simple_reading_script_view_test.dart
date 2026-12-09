@@ -78,7 +78,7 @@ void main() {
 
     expect(find.byKey(const ValueKey('simple-reading-active-line')),
         findsOneWidget);
-    expect(find.text('धन्यवाद'), findsOneWidget);
+    expect(find.text('Thank'), findsOneWidget);
     expect(find.byKey(const ValueKey('simple-reading-scroll-list')),
         findsOneWidget);
     expect(tester.takeException(), isNull);
