@@ -1028,3 +1028,26 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - **Branch protection warning:** GitHub branch-list metadata currently reports `main.protected=false`, and repository rulesets query returned an empty list. Reading the classic branch-protection endpoint was denied to this connector (403), so the exact settings could not be inspected. Before release merges, enable PR-only protection, required CI checks and review requirements in GitHub settings. Do not rely only on process instructions.
 - **Next order:** (1) refresh B/C report branches from latest Integration; (2) complete Strict Live/recovery audits; (3) build the branch-to-feature dependency matrix and identify the first main-release vertical slice; (4) complete that feature with only minimal functional UI; (5) test on POCO; (6) release through a narrowly scoped PR to main.
 - **Status:** branch inventory and two-lane workflow documented; no merge or application code change performed.
+
+
+## 2026-12-09 — Home navigation, shared Script tab and Updates tab
+
+- **Task ID:** `SR-2026-12-09-HOME-NAV-01`
+- **Owner:** Implementation Developer — current ChatGPT session.
+- **Branch:** `task/SR-2026-12-09-HOME-NAV-01-home-script-updates` → target `integration/merge-readiness-fixes`.
+- **Base Integration HEAD:** `27e3491001da36f8d2794dab9317767bd1d81d81` (exact-head push and PR workflow runs completed successfully before this task branch was created).
+- **Scope:** Improve the existing app shell and Home screen in place. Keep the existing local script storage, reading/camera workflows and recording services. No new source files, no new dependency, no duplicate script manager and no extra navigation icons.
+- **Home content:** four separate launch cards remain distinct: Simple Reading + voice recording; Voice Recording Library; Camera video + script reading; Video Recording Library. Use the existing reading and recording screens/services rather than creating replacements.
+- **Navigation:** retain exactly three bottom tabs in the existing Home screen file: Home, Script, Updates. The Script tab reads the existing locally saved `last_script_text` shared by Simple Reading and Camera Reading. Updates is a low-cost information surface for future app updates, website links and product announcements; do not invent a URL or release entry.
+- **Settings:** retain the gold gear control on Home. Profile configuration itself is deferred until the user supplies its fields/behavior; do not invent profile data or a new profile system. Existing privacy options must remain accessible.
+- **File ownership:**
+  - `voice_reader_camera/lib/ui/screens/home_screen.dart` — this task only; Home layout, three-tab shell, Script and Updates tab content.
+  - `voice_reader_camera/lib/ui/screens/saved_recordings_screen.dart` — this task only; reuse the existing library with separate voice-only and video-only entry modes while preserving the default combined library.
+  - `voice_reader_camera/test/home_screen_test.dart` — this task only; extend existing widget coverage for four cards, tab navigation, shared script and settings/updates empty states.
+  - `PROJECT_MASTER.md` and `DEVELOPER_WORK_BOARD.md` — this task's tracking entry only; preserve all other task records.
+- **Dependencies:** existing `ReaderSessionController` / `LocalAppStorage.loadLastScript()`; existing `RecordingLibraryService.listVoiceRecordings()` and `listRecordings()`; existing `PrivacyOptionsButton` and `ConsentedBannerAd`.
+- **Priority:** High — user-approved primary navigation and Home change.
+- **Acceptance criteria:** (1) exactly three bottom navigation destinations Home/Script/Updates; (2) Home displays four separate cards with the approved destinations; (3) Script tab displays the same last loaded/pasted script stored by the existing workflows and refreshes when revisited; (4) voice library entry shows voice recordings only, video library entry shows videos only, while other existing callers still see the combined library; (5) gold gear does not fabricate profile setup and existing privacy access remains; (6) Updates does not display invented news/links; (7) no extra icons, source files, dependencies or duplicate storage; (8) nested reader/camera/library workflows continue to open and return safely.
+- **Status:** 0% — task ownership recorded; implementation not started at this checkpoint.
+- **Remaining work:** implement the in-place UI/navigation changes, extend existing widget tests, run Flutter Analyze/full tests/ARM64 release build and exact-head CI, inspect PR diff and report any device-only checks.
+- **Test plan:** focused Home navigation/script/settings tests; existing saved-recording/service/widget tests; `flutter analyze`; `flutter test`; Android ARM64 release build; merged manifest permission audit; verify the new task branch CI. POCO M6 5G physical acceptance remains separately identified and will not be claimed from CI alone.
