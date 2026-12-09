@@ -82,14 +82,14 @@ void main() {
     // 27 dp row gap, and first card top at 266 dp.
     expect(simple.left, closeTo(18, 1));
     expect(simple.top, closeTo(266, 1.5));
-    expect(simple.width, closeTo(171, 1));
-    expect(simple.height, closeTo(170.5, 1));
+    expect(simple.width, closeTo(170.5, 1));
+    expect(simple.height, closeTo(171, 1));
     expect(camera.left, closeTo(204.5, 1));
-    expect(camera.top, closeTo(263, 1.5));
+    expect(camera.top, closeTo(266, 1.5));
     expect(audio.left, closeTo(18, 1));
     expect(audio.top, closeTo(464, 1.5));
     expect(library.left, closeTo(204.5, 1));
-    expect(library.top, closeTo(458.5, 1.5));
+    expect(library.top, closeTo(464, 1.5));
 
     final title = tester.getRect(find.byKey(const ValueKey('home-title')));
     final settings = tester.getRect(
