@@ -1179,3 +1179,8 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 
 - **Final centering regression coverage:** existing `home_screen_test.dart` now verifies that title, Settings gear, Sponsored Ad panel and bottom navigation share the 196.5 dp center axis, and each glass connector is centered on its corresponding card. Added in commit `53efa2acc6cacf4a93a7579a8de5e9059b61cfbe`.
 - **Latest source/test verification status:** final code and tracking head is awaiting an exact-head Android workflow after this regression assertion and tracking-file updates. Previous run #902 passed Analyze, all Flutter tests and Android JVM tests but was still building an APK for the preceding source checkpoint; it does not validate this final head. Keep task validation open until the latest exact-head run passes APK build, manifest audit and artifact upload.
+
+
+- **Per-illustration pixel-bound pass:** sampled the reference artwork silhouettes separately and set canvas sizes to approximate their visible bounds at the reference density: book+mic 114×96 dp, camera+eye 97×87 dp, audio mic+sound lines 100×89 dp, video folder+camcorder 91×89 dp. Added stable keys and a widget regression table so each art canvas keeps its measured size; commits `c36abac99023c6f7a59e169d6bc6db925e2a9eb6` and `be27138da25885787e14b9b9ff228744cfd9e107`.
+- **CI:** run #902 still passed Analyze, full Flutter tests and Android JVM policy tests on an earlier code checkpoint; ARM64 APK build was in progress. Latest branch source/test and documentation commits require a fresh exact-head workflow; do not use #902 as final verification.
+- No POCO M6 screenshot/diff is available. Exact raster parity remains unverified; PR #18 is still Draft/unmerged.
