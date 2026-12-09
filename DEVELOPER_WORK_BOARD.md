@@ -160,3 +160,6 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 
 
 - **Analyze-only correction after #925:** analyzer flagged `_StyleChoice`'s now-unused private `super.key` optional parameter (`unused_element_parameter`). The stable key already resides on the inner animated tappable control; removed the unused constructor parameter in `98059d6880ef07a56e73bebaaf7fc14b32305210`. Exact current-head CI #926 (`48361959790`) started on this checkpoint; all later test/build stages are pending.
+
+
+- **Auto Play selector hit-test failure:** #926 passed Analyze and all other tests, but the style-switch-during-playback integration test failed: the outer page was scrolled by `Scrollable.ensureVisible()` while the inner script's active word advanced, moving the Style selector out of view. Fixed in `9d46b84c012a2d6e57a7380d40292d630ced73c6` by revealing only with the nearest inner `ScrollableState.position.ensureVisible()`, preserving the outer screen position. #927 (`48362077536`) targets the older code checkpoint; latest-head CI after this fix remains required.
