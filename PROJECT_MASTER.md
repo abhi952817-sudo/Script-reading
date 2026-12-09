@@ -1054,3 +1054,10 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - **File conflict audit:** Home PR #18 owns \`home_screen.dart\`, \`saved_recordings_screen.dart\`, Home/Splash tests and task tracking on its own branch. This task will not touch those files. Parallel Developer B/C tasks own only their isolated audit-report files. PR #12 is an old unmergeable camera/Script Loader candidate and PR #6 is a stale shared-icon candidate; their source is not an active file owner and will not be ported.
 - **Progress:** 0% implementation; source/reference audit complete. Remaining: implement presentation widget; integrate screen shell; add tests; run exact-head CI; create Draft PR to Integration; obtain review and user approval before merge.
 - **Merge boundary:** no direct Integration/main edits. No merge performed or authorized.
+
+
+### Scope correction — 2026-12-09
+
+- **Task disposition:** SUPERSEDED / CANCELLED BEFORE IMPLEMENTATION. User clarified that the next requested work is Simple Reading with two scrolling/highlight presentations, not Camera Teleprompter Style 1/2.
+- No application source or test files were changed on this branch. Do not create a PR from this task.
+- Replaced by `SR-2026-12-09-SIMPLE-READING-UI-01` on `task/SR-2026-12-09-SIMPLE-READING-UI-01-dual-highlight-scroll`.
