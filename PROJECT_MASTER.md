@@ -1097,3 +1097,16 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - **Release branch state:** `main` remains `773cd175b8aa70dd055c72556808c5de3c894eb7`; Integration remains `27e3491001da36f8d2794dab9317767bd1d81d81`. No merge or push to either branch occurred.
 - **Remaining acceptance:** POCO M6 5G physical-device QA has NOT BEEN RUN; this is separate from the successful GitHub CI evidence. User/coordinator review and merge authorization are still pending.
 - **Status:** implementation and CI validation complete (100% code/CI); physical-device acceptance and review/merge gates remain open.
+
+
+### Home reference-fidelity refinement — 2026-12-09
+
+- User rejected the earlier generic preview as insufficiently faithful to the supplied 864×1536 reference. Acceptance is now more specific: reproduce the original card order, exact labels/subtitles, relative layout, custom composite icon silhouettes, glossy raised card finish, translucent/glass highlights, central liquid connector, compact sponsored panel, and three custom bottom-navigation glyphs.
+- Updated the existing voice_reader_camera/lib/ui/screens/home_screen.dart in place on this task branch. No new source file, package, icon asset, cloud dependency, or replacement navigation system was added.
+- Replaced the former incorrect card sequence with: top-left Simple Reading / Script + Voice Match; top-right Camera Reading / Script on Camera; bottom-left Audio Only / Voice + Scrolling; bottom-right Final Library / Saved Videos.
+- Added lightweight Flutter-native gradients, border highlights, shadows, layered composite Material glyphs, a small custom-painted connector, and a translucent blurred ad panel/navigation surface. These are vector approximations of the supplied screenshot, not a claim of pixel-identical rendering; device font metrics, status/navigation bars, and actual ad creative still vary by Android device.
+- Existing destinations remain wired to SimpleReadingScreen, TeleprompterCameraScreen, and filtered SavedRecordingsScreen; Script and Updates tabs, local storage, Settings privacy entry, and consent-gated banner widget are retained.
+- Updated the existing voice_reader_camera/test/home_screen_test.dart to assert all four exact labels/subtitles, card spatial order, three navigation tabs, shared script behavior and existing destinations.
+- Commits: Home implementation 0882d98645e18012077d5d115bef6d2ff140a11a; Home widget test 2f2c0888832a35566651c564061c874bd2278269.
+- Exact-head PR CI run 48263131926 for 2f2c0888832a35566651c564061c874bd2278269 was pending at this update. Analyze, tests, Android build, and final artifact must be checked before marking validated. Physical-device visual QA on POCO M6 remains NOT RUN.
+- PR #18 remains DRAFT and unmerged. Do not merge to Integration or main without the coordinator/user's required review and approval.
