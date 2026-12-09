@@ -6,8 +6,15 @@ import '../../services/recording_library_service.dart';
 import '../widgets/consented_banner_ad.dart';
 import '../../services/recording_share_service.dart';
 
+enum SavedRecordingsFilter { all, voice, video }
+
 class SavedRecordingsScreen extends StatefulWidget {
-  const SavedRecordingsScreen({super.key});
+  const SavedRecordingsScreen({
+    super.key,
+    this.filter = SavedRecordingsFilter.all,
+  });
+
+  final SavedRecordingsFilter filter;
 
   @override
   State<SavedRecordingsScreen> createState() => _SavedRecordingsScreenState();
@@ -33,9 +40,15 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
       _error = null;
     });
     try {
-      final recordings = await _library.listRecordings();
-      final voiceRecordings = await _library.listVoiceRecordings();
-      final audioRecordings = await _library.listAudioRecordings();
+      final recordings = widget.filter == SavedRecordingsFilter.voice
+          ? const <File>[]
+          : await _library.listRecordings();
+      final voiceRecordings = widget.filter == SavedRecordingsFilter.video
+          ? const <File>[]
+          : await _library.listVoiceRecordings();
+      final audioRecordings = widget.filter == SavedRecordingsFilter.all
+          ? await _library.listAudioRecordings()
+          : const <File>[];
       if (!mounted) return;
       setState(() {
         _recordings = recordings;
@@ -174,9 +187,19 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final title = switch (widget.filter) {
+      SavedRecordingsFilter.all => 'Saved Recordings',
+      SavedRecordingsFilter.voice => 'Voice Recording Library',
+      SavedRecordingsFilter.video => 'Video Recording Library',
+    };
+    final emptyMessage = switch (widget.filter) {
+      SavedRecordingsFilter.all => 'No saved recordings yet.',
+      SavedRecordingsFilter.voice => 'No saved voice recordings yet.',
+      SavedRecordingsFilter.video => 'No saved videos yet.',
+    };
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Saved Recordings'),
+        title: Text(title),
         actions: [
           IconButton(
             onPressed: _loadRecordings,
@@ -210,7 +233,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
               : _recordings.isEmpty &&
                       _voiceRecordings.isEmpty &&
                       _audioRecordings.isEmpty
-                  ? const Center(child: Text('No saved recordings yet.'))
+                  ? Center(child: Text(emptyMessage))
                   : RefreshIndicator(
                       onRefresh: _loadRecordings,
                       child: ListView.separated(
