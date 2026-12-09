@@ -127,3 +127,21 @@ Both are two commits behind the current Integration and have no report commits v
 ## GitHub protection note
 
 Current branch metadata reports `main.protected=false`; repository rulesets query returned an empty list. The classic branch-protection endpoint was inaccessible to this connector (403), so verify settings in GitHub UI and enable PR-only protection, required CI checks and review requirements before release merges.
+
+
+## Task SR-2026-12-09-HOME-NAV-01 — Home navigation and shared Script/Updates tabs
+
+- **Owner:** Implementation Developer — current ChatGPT session.
+- **Status:** TASK RECORDED; implementation not started (0%).
+- **Branch:** `task/SR-2026-12-09-HOME-NAV-01-home-script-updates`, created from Integration HEAD `27e3491001da36f8d2794dab9317767bd1d81d81`; PR target is `integration/merge-readiness-fixes`.
+- **Writable source files:** `voice_reader_camera/lib/ui/screens/home_screen.dart`, `voice_reader_camera/lib/ui/screens/saved_recordings_screen.dart`, and the existing `voice_reader_camera/test/home_screen_test.dart` only.
+- **Tracking files:** this task's append-only entries in `PROJECT_MASTER.md` and `DEVELOPER_WORK_BOARD.md`; all existing task records remain untouched.
+- **Objective:** replace the current three-card Home layout with the approved four-card Home arrangement, and implement exactly three bottom tabs (Home, Script, Updates) in the existing Home screen file. Reuse current workflows and storage. No new source files, icons beyond the approved reference navigation, dependency, profile system or duplicate script state.
+- **Shared Script behavior:** read `last_script_text` through existing `LocalAppStorage`; the current Simple Reading and Camera Reading flows already save to this same key via `ReaderSessionController`. Refresh the tab on selection/return rather than introducing another persistence layer.
+- **Card destinations:** Simple Reading + voice recording → existing `SimpleReadingScreen`; Voice Recording Library → existing `SavedRecordingsScreen` in voice-only mode; Camera video + script reading → existing `TeleprompterCameraScreen`; Video Recording Library → existing `SavedRecordingsScreen` in video-only mode. Default library behavior for existing in-app callers remains combined.
+- **Updates:** initially show a neutral no-updates state and reserved content for app release notes, new features and official website links; no unverified URLs or fake updates.
+- **Settings:** retain the gold gear on Home and preserve privacy options. Profile configuration is deferred until product fields/behavior are supplied by the user.
+- **Acceptance criteria:** exactly three navigation icons; four distinct Home cards; shared persisted script display; separate library filtering; privacy option remains reachable; Updates has no fabricated content; nested workflows still work; no new files/dependencies/duplicate services.
+- **Dependencies:** `ReaderSessionController`, `LocalAppStorage`, `RecordingLibraryService`, existing screens, `PrivacyOptionsButton`, and `ConsentedBannerAd`.
+- **Test plan:** extend existing Home widget tests; focused voice/video library mode checks if existing harness permits; full `flutter analyze`, `flutter test`, ARM64 release build, merged manifest audit and exact-head GitHub Actions CI. Device acceptance is separate.
+- **Remaining work:** implementation, tests, CI, PR review. No changes to `main`; no merge without explicit approval.
