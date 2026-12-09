@@ -192,3 +192,6 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Latest commit:** `a41075c994c8294946e79f45e19c7e61a8b3c008`.
 - **Latest exact-head CI:** run `48267759345` / #865 was PENDING at this update. Required gates remain Analyze, full Flutter tests, native JVM tests, ARM64 APK, manifest audit and artifact upload.
 - **Status:** visual implementation in progress; CI currently pending, prior attempts failed and have code/test fixes. Physical POCO M6 screenshot comparison NOT RUN. Pixel-perfect parity not yet claimed. PR remains DRAFT / unmerged; no Integration or main changes.
+
+
+- **Latest Analyze defect:** run `48267759345` / #865 identified a non-const `Rect.fromCircle` call and unused `_gold` field in Home painter code. Corrected both in commit `da442cc26aac960fbcca0b37540390d6b4ea6383`. Await the new exact-head CI; do not mark success until full workflow completes.
