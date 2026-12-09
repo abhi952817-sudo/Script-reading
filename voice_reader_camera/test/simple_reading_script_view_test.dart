@@ -111,7 +111,7 @@ void main() {
               child: SimpleReadingScriptView(
                 key: const ValueKey('stable-reader'),
                 tokens: sampleTokens,
-                currentIndex: 8,
+                currentIndex: 5,
                 settings: const ReaderSettings(fontSize: 24),
                 highlightStyle: style,
               ),
@@ -130,11 +130,11 @@ void main() {
     final currentView = tester.widget<SimpleReadingScriptView>(
       find.byKey(const ValueKey('stable-reader')),
     );
-    expect(currentView.currentIndex, 8);
+    expect(currentView.currentIndex, 5);
     final activeWord =
         find.byKey(const ValueKey('simple-reading-active-word'));
     expect(
-      find.descendant(of: activeWord, matching: find.text('यहाँ')),
+      find.descendant(of: activeWord, matching: find.text('पढ़ेंगे।')),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
