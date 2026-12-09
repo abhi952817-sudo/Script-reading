@@ -715,17 +715,18 @@ class _FeatureArtwork extends StatelessWidget {
         size: Size(
           switch (kind) {
             _FeatureKind.simple => 114,
-            _FeatureKind.camera => 100,
-            _FeatureKind.audio => 98,
-            _FeatureKind.library => 96,
+            _FeatureKind.camera => 97,
+            _FeatureKind.audio => 100,
+            _FeatureKind.library => 91,
           },
           switch (kind) {
             _FeatureKind.simple => 96,
-            _FeatureKind.camera => 84,
-            _FeatureKind.audio => 82,
-            _FeatureKind.library => 80,
+            _FeatureKind.camera => 87,
+            _FeatureKind.audio => 89,
+            _FeatureKind.library => 89,
           },
         ),
+        key: ValueKey('home-artwork-${kind.name}'),
         painter: _FeatureArtworkPainter(kind),
       );
 }
