@@ -42,7 +42,6 @@ class SimpleReadingStyleSelector extends StatelessWidget {
               const SizedBox(width: 8),
             Expanded(
               child: _StyleChoice(
-                key: ValueKey('simple-reading-${style.name}-selector'),
                 style: style,
                 selected: selectedStyle == style,
                 onTap: () => onChanged(style),
@@ -81,6 +80,7 @@ class _StyleChoice extends StatelessWidget {
             onTap: onTap,
             borderRadius: BorderRadius.circular(14),
             child: AnimatedContainer(
+              key: ValueKey('simple-reading-${style.name}-selector'),
               duration: const Duration(milliseconds: 170),
               curve: Curves.easeOutCubic,
               constraints: const BoxConstraints(minHeight: 50),
