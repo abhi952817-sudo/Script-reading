@@ -182,8 +182,8 @@ class _ReadingLine {
 
 class _SimpleReadingScriptViewState extends State<SimpleReadingScriptView> {
   final ScrollController _scrollController = ScrollController();
-  double _horizontalDragDistance = 0;
-  bool _styleChangedDuringDrag = false;
+  Offset? _swipeStartPosition;
+  bool _swipeTriggered = false;
   List<_ReadingLine> _lines = const [];
   List<GlobalKey> _lineKeys = const [];
   final GlobalKey _activeWordKey = GlobalKey();
@@ -364,28 +364,33 @@ class _SimpleReadingScriptViewState extends State<SimpleReadingScriptView> {
     );
   }
 
-  void _handleHorizontalSwipeStart(DragStartDetails details) {
-    _horizontalDragDistance = 0;
-    _styleChangedDuringDrag = false;
+  void _handlePointerDown(PointerDownEvent event) {
+    _swipeStartPosition = event.localPosition;
+    _swipeTriggered = false;
   }
 
-  void _handleHorizontalSwipeUpdate(DragUpdateDetails details) {
-    if (_styleChangedDuringDrag || widget.onSwipeStyle == null) return;
-    _horizontalDragDistance += details.delta.dx;
-    if (_horizontalDragDistance.abs() < 56) return;
+  void _handlePointerMove(PointerMoveEvent event) {
+    final start = _swipeStartPosition;
+    final callback = widget.onSwipeStyle;
+    if (start == null || callback == null || _swipeTriggered) return;
 
-    final nextStyle = _horizontalDragDistance < 0
+    final delta = event.localPosition - start;
+    if (delta.dx.abs() < 56 || delta.dx.abs() < delta.dy.abs() * 1.3) {
+      return;
+    }
+
+    final nextStyle = delta.dx < 0
         ? SimpleReadingHighlightStyle.wordHighlight
         : SimpleReadingHighlightStyle.fadeLine;
     if (nextStyle != widget.highlightStyle) {
-      widget.onSwipeStyle!(nextStyle);
-      _styleChangedDuringDrag = true;
+      callback(nextStyle);
+      _swipeTriggered = true;
     }
   }
 
-  void _handleHorizontalSwipeEnd(DragEndDetails details) {
-    _horizontalDragDistance = 0;
-    _styleChangedDuringDrag = false;
+  void _handlePointerEnd(PointerEvent event) {
+    _swipeStartPosition = null;
+    _swipeTriggered = false;
   }
 
   Widget _buildWord({
@@ -582,11 +587,12 @@ class _SimpleReadingScriptViewState extends State<SimpleReadingScriptView> {
           textDirection: Directionality.of(context),
         );
         final edgeSpace = constraints.maxHeight * 0.42;
-        return GestureDetector(
+        return Listener(
           behavior: HitTestBehavior.translucent,
-          onHorizontalDragStart: _handleHorizontalSwipeStart,
-          onHorizontalDragUpdate: _handleHorizontalSwipeUpdate,
-          onHorizontalDragEnd: _handleHorizontalSwipeEnd,
+          onPointerDown: _handlePointerDown,
+          onPointerMove: _handlePointerMove,
+          onPointerUp: _handlePointerEnd,
+          onPointerCancel: _handlePointerEnd,
           child: ListView.builder(
             key: const ValueKey('simple-reading-scroll-list'),
             controller: _scrollController,
