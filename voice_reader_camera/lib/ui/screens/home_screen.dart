@@ -119,11 +119,12 @@ class _HomeScreenState extends State<HomeScreen> {
         final compact = width < 380;
         final horizontal = compact ? 14.0 : 18.0;
         return SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(horizontal, 18, horizontal, 10),
+          padding: EdgeInsets.fromLTRB(horizontal, 58, horizontal, 10),
           child: Column(
             children: [
               const Text(
                 'AK Teleprompt Recorder',
+                key: const ValueKey('home-title'),
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 style: TextStyle(
@@ -134,9 +135,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   height: 1.18,
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
               _GoldSettingsControl(onTap: _showSettings),
-              const SizedBox(height: 30),
+              const SizedBox(height: 24),
               _HomeFeatureGrid(
                 compact: compact,
                 onSimple: () => unawaited(
@@ -160,7 +161,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 34),
               const _SponsoredAdPanel(),
             ],
           ),
@@ -269,12 +270,13 @@ class _HomeScreenState extends State<HomeScreen> {
               colors: [
                 Color(0xFFFCFDFE),
                 Color(0xFFF4F8FC),
-                Color(0xFFEAF1F7),
+                Color(0xFFE6ECF3),
               ],
               stops: [0, 0.58, 1],
             ),
           ),
           child: SafeArea(
+            bottom: false,
             child: IndexedStack(
               index: _selectedTab,
               children: [
@@ -313,43 +315,22 @@ class _GoldSettingsControl extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 82,
-                height: 82,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Color(0xFFFFF4C9),
-                      Color(0xFFE6C46E),
-                      Color(0xFFB9852E),
-                    ],
+                width: 112,
+                height: 78,
+                key: const ValueKey('home-settings-gear'),
+                child: const Center(
+                  child: CustomPaint(
+                    size: Size(78, 78),
+                    painter: _GoldGearPainter(),
                   ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x55A77B25),
-                      blurRadius: 12,
-                      offset: Offset(0, 6),
-                    ),
-                    BoxShadow(
-                      color: Color(0xBFFFFFF0),
-                      blurRadius: 2,
-                      offset: Offset(-2, -2),
-                    ),
-                  ],
-                ),
-                child: CustomPaint(
-                  size: const Size(70, 70),
-                  painter: _GoldGearPainter(),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               const Text(
                 'Settings',
                 style: TextStyle(
                   color: Color(0xFF9B7B35),
-                  fontSize: 16,
+                  fontSize: 15,
                   fontWeight: FontWeight.w600,
                   letterSpacing: -0.2,
                 ),
@@ -456,12 +437,12 @@ class _HomeFeatureGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final horizontalGap = compact ? 13.0 : 17.0;
+    final horizontalGap = compact ? 12.0 : 16.0;
     final verticalGap = compact ? 20.0 : 25.0;
     return LayoutBuilder(
       builder: (context, constraints) {
         final cardWidth = (constraints.maxWidth - horizontalGap) / 2;
-        final cardHeight = cardWidth * 1.02;
+        final cardHeight = cardWidth;
         return SizedBox(
           height: cardHeight * 2 + verticalGap,
           child: Stack(
@@ -521,12 +502,27 @@ class _HomeFeatureGrid extends StatelessWidget {
                 ),
               ),
               IgnorePointer(
-                child: Center(
-                  child: SizedBox(
-                    width: horizontalGap + 34,
-                    height: verticalGap + 34,
-                    child: CustomPaint(painter: _LiquidConnectorPainter()),
-                  ),
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: (cardWidth - 40) / 2,
+                      top: cardHeight - 17,
+                      width: 40,
+                      height: verticalGap + 34,
+                      child: const CustomPaint(
+                        painter: _LiquidConnectorPainter(),
+                      ),
+                    ),
+                    Positioned(
+                      left: cardWidth + horizontalGap + (cardWidth - 40) / 2,
+                      top: cardHeight - 17,
+                      width: 40,
+                      height: verticalGap + 34,
+                      child: const CustomPaint(
+                        painter: _LiquidConnectorPainter(),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -553,16 +549,17 @@ class _HomeFeatureCard extends StatelessWidget {
   final VoidCallback onTap;
 
   List<Color> get _colors => switch (kind) {
-        _FeatureKind.simple => const [Color(0xFF5964C0), Color(0xFF303E91)],
-        _FeatureKind.camera => const [Color(0xFFF38D71), Color(0xFFDC5B4D)],
-        _FeatureKind.audio => const [Color(0xFFAA4FC0), Color(0xFF74329B)],
-        _FeatureKind.library => const [Color(0xFF31B6A6), Color(0xFF087E76)],
+        _FeatureKind.simple => const [Color(0xFF5960B8), Color(0xFF3D4392)],
+        _FeatureKind.camera => const [Color(0xFFF18D6F), Color(0xFFE06652)],
+        _FeatureKind.audio => const [Color(0xFF9655B8), Color(0xFF643394)],
+        _FeatureKind.library => const [Color(0xFF3AAB99), Color(0xFF167A75)]
       };
 
   @override
   Widget build(BuildContext context) {
     final colors = _colors;
     return Semantics(
+      key: ValueKey('home-card-${kind.name}'),
       button: true,
       label: '$title. $subtitle',
       child: Material(
@@ -1145,6 +1142,7 @@ class _SponsoredAdPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
+      key: const ValueKey('home-sponsored-ad'),
       borderRadius: BorderRadius.circular(16),
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
@@ -1169,8 +1167,8 @@ class _SponsoredAdPanel extends StatelessWidget {
                 child: Row(
                   children: [
                     Container(
-                      width: 44,
-                      height: 44,
+                      width: 40,
+                      height: 40,
                       decoration: BoxDecoration(
                         color: const Color(0xFFE8EEF2),
                         borderRadius: BorderRadius.circular(9),
@@ -1209,7 +1207,6 @@ class _SponsoredAdPanel extends StatelessWidget {
                   ],
                 ),
               ),
-              const ConsentedBannerAd(),
             ],
           ),
         ),
@@ -1232,13 +1229,14 @@ class _HomeNavigationBar extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(17, 8, 17, 8),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(40),
           child: BackdropFilter(
             filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
             child: Container(
-              height: 70,
+              key: const ValueKey('home-bottom-navigation'),
+              height: 66,
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.78),
                 borderRadius: BorderRadius.circular(40),
