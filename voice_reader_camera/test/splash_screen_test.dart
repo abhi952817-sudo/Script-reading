@@ -16,9 +16,13 @@ void main() {
 
     expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
     expect(find.text('Simple Reading'), findsOneWidget);
-    expect(find.text('Voice Recording Library'), findsOneWidget);
     expect(find.text('Camera Reading'), findsOneWidget);
-    expect(find.text('Video Recording Library'), findsOneWidget);
+    expect(find.text('Script + Voice Match'), findsOneWidget);
+    expect(find.text('Script on Camera'), findsOneWidget);
+    expect(find.text('Voice + Scrolling'), findsOneWidget);
+    expect(find.text('Saved Videos'), findsOneWidget);
+    expect(find.text('Audio Only'), findsOneWidget);
+    expect(find.text('Final Library'), findsOneWidget);
     expect(find.byTooltip('Home'), findsOneWidget);
     expect(find.byTooltip('Script'), findsOneWidget);
     expect(find.byTooltip('Updates'), findsOneWidget);
