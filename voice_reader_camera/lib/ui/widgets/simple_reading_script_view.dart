@@ -42,7 +42,7 @@ class SimpleReadingStyleSelector extends StatelessWidget {
               const SizedBox(width: 8),
             Expanded(
               child: _StyleChoice(
-                key: ValueKey('simple-reading-\${style.name}-selector'),
+                key: ValueKey('simple-reading-${style.name}-selector'),
                 style: style,
                 selected: selectedStyle == style,
                 onTap: () => onChanged(style),
