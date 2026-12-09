@@ -1123,3 +1123,8 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 
 
 - **Further exact-head CI finding (run `48267759345`, #865):** Analyze then exposed one remaining non-const `Rect.fromCircle` constructor and an unused `_gold` field in `home_screen.dart`. Both were corrected in commit `da442cc26aac960fbcca0b37540390d6b4ea6383` (use non-const `Rect.fromCircle` with a const center; remove unused field). Run #865 is failed at Analyze; the next exact-head run must re-verify all later steps.
+
+
+- **Latest widget-test root causes and fixes:** run `48268072633` (#868) passed Flutter Analyze but Flutter tests found (1) a four-color `ui.Gradient.linear` missing explicit stops in `_LiquidConnectorPainter`, and (2) `splash_screen_test.dart` still expected the obsolete “Voice Recording Library” / “Video Recording Library” labels. Added four explicit stops `[0.0, 0.35, 0.7, 1.0]` in `home_screen.dart` and updated the existing Splash test to the exact four reference card labels/subtitles. Commits: `9495b852ab4b64a31870e11525081ea0c3ef211b` and `63f78bd76d1d7d3530781637a21cbe9e30169230`.
+- Added a regression assertion that Home mounts all nine custom-painted elements (Settings gear, four feature illustrations, liquid connector and three navigation glyphs) in `home_screen_test.dart` (`7477ea56107fc1273d177f934a3dc4cb19d026b2`).
+- Latest exact-head PR CI for `63f78bd76d1d7d3530781637a21cbe9e30169230`: run `48268485656` (#871) was **IN PROGRESS** at this update. Do not mark Analyze/tests/build as passing until the workflow finishes; physical POCO screenshot QA remains NOT RUN.
