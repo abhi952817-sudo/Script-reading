@@ -18,7 +18,6 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   static const _homeBackground = Color(0xFFF5F7FB);
-  static const _navForeground = Color(0xFF5E687A);
   static const _navSelected = Color(0xFF263B60);
   static const _gold = Color(0xFFC59A3B);
 
@@ -83,7 +82,7 @@ class _HomeScreenState extends State<HomeScreen> {
       useSafeArea: true,
       showDragHandle: true,
       backgroundColor: Colors.white,
-      builder: (sheetContext) => Theme(
+      builder: (_) => Theme(
         data: _homeTheme,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(22, 8, 22, 28),
