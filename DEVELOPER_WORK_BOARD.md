@@ -155,3 +155,16 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Verification:** exact-head commit `a413e6f67ca5f8d56e0a5e631d0eab5105b61f04` run `48252173438` passed Analyze and full Flutter tests; native app JVM test step had not finished at last check. Latest head `ee2b66cd4b791ab43430f32d5701d753a821e9c0` run `48252340242` was queued. This is not yet a complete CI pass.
 - **Status:** implementation complete; validation in progress (~80%).
 - **Remaining:** latest-head CI native tests / ARM64 build / manifest audit / artifact; final PR review; physical POCO acceptance separately. Keep PR draft until validation and coordinator review; no main merge.
+
+
+### Final implementation checkpoint — SR-2026-12-09-HOME-NAV-01 — 2026-12-09
+
+- **Latest implementation checkpoint:** `2817ace5998c98d00b557d5f69d789796d7c80ab` (task branch).
+- **Implementation:** complete. Four distinct Home cards, exactly three bottom tabs, Script from shared `last_script_text`, truthful Updates empty state, gold Settings/Profile placeholder, direct SimpleReadingScreen route, and voice/video filtered views using existing recording service methods.
+- **Responsive:** taller two-column cards and corrected ad/navigation safe-area inset; no new assets/icons beyond the approved four card icons, gold Settings gear and three bottom tabs from the reference. Home-only theme does not modify pushed reader/camera screen themes.
+- **Writable paths now owned by this task:** `home_screen.dart`, `saved_recordings_screen.dart`, existing `home_screen_test.dart`, existing `splash_screen_test.dart`; append-only updates in the two tracking documents. No new source/test files.
+- **Test failure root cause:** Home previously initialized `SharedPreferencesAsync` before the test platform adapter was set, and Splash tests asserted the old static Home logo/card layout. Fix: defer `LocalAppStorage` creation until Script selection, initialize the in-memory async platform in Home widget tests, and align existing Splash expectations with the new Home screen.
+- **Verified checkpoint:** Actions run `48252173438` on `a413e6f` passed Flutter Analyze, full Flutter tests and four native app JVM tests; ARM64 build was in progress, so no APK/permission audit success is claimed for that older checkpoint.
+- **Current exact-head CI:** `48253015473` was queued against `2817ace5998c98d00b557d5f69d789796d7c80ab` before this documentation update. Verify the new workflow created for the resulting latest head; all steps must pass before task closure.
+- **PR:** #18 OPEN / DRAFT / not merged, base Integration. Main unchanged. Do not merge without coordinator review/user approval.
+- **Status:** implementation complete (~95%); exact-head CI and review remain pending. POCO M6 physical acceptance NOT RUN.
