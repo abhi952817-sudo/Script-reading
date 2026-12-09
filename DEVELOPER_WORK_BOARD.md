@@ -232,3 +232,8 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Latest commits:** `8bfa5039cc6496ebeb0c836dee20c67f943cea7e` (layout); `87b6c5c581a603dce0b6239c8b7ae2fc3af912cd` and `1aa48bcaa2eca926785b5313bfa5977f16b65618` (geometry/connector tests); Master tracking `10f8c1e2689e5c1effc43e3f3e97417edccec1cb`.
 - **CI:** run #906 (`48341021099`) was PENDING for code/test head `1aa48bcaa2eca926785b5313bfa5977f16b65618` at checkpoint. This tracking commit also needs its own latest-head workflow verification.
 - **Unfinished acceptance:** no POCO M6 screenshot of this exact APK exists yet for pixel diff, so raster-level/pixel-perfect acceptance remains NOT VERIFIED. PR #18 stays OPEN/DRAFT; do not merge.
+
+
+- **Final test-file cleanup:** removed temporary geometry `print()` diagnostic from `home_screen_test.dart`; exact keyed position/size assertions remain. Latest source geometry is in `8bfa5039cc6496ebeb0c836dee20c67f943cea7e`; test assertions in `87b6c5c581a603dce0b6239c8b7ae2fc3af912cd` and `1aa48bcaa2eca926785b5313bfa5977f16b65618`; diagnostic cleanup `ec3b209d59c81c00324b62f88dd0112bd0c9ce16`.
+- **Current validation evidence:** run #902 (`48340501993`) passed Flutter Analyze and full Flutter tests on the previous `0cb8fc0` source checkpoint; Android JVM tests were still running. Do not mark final validation complete from that run. A new exact-head run for the current branch plus the new tracking docs must pass Android JVM tests, ARM64 APK build, merged permissions audit and upload.
+- **Device:** physical POCO M6 screenshot and pixel-diff remains NOT RUN. PR #18 stays OPEN/DRAFT; no merge.
