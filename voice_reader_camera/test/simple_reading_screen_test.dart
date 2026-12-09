@@ -76,7 +76,8 @@ void main() {
     await tester.tap(
       find.byKey(const ValueKey('simple-reading-load')),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 320));
 
     expect(find.text('आज'), findsOneWidget);
     expect(find.text('पढ़ेंगे।'), findsOneWidget);
