@@ -168,3 +168,14 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Current exact-head CI:** `48253015473` was queued against `2817ace5998c98d00b557d5f69d789796d7c80ab` before this documentation update. Verify the new workflow created for the resulting latest head; all steps must pass before task closure.
 - **PR:** #18 OPEN / DRAFT / not merged, base Integration. Main unchanged. Do not merge without coordinator review/user approval.
 - **Status:** implementation complete (~95%); exact-head CI and review remain pending. POCO M6 physical acceptance NOT RUN.
+
+
+### Final exact-head verification — SR-2026-12-09-HOME-NAV-01 — 2026-12-09
+
+- **Latest verified HEAD:** `32568635b04f38e6b221f84bf6a473a12e510014`.
+- **Exact-head PR CI:** Actions run [`48253494203`](https://github.com/abhi952817-sudo/Script-reading/actions/runs/48253494203), run #855 — **SUCCESS**.
+- **Verified:** Flutter Analyze, complete Flutter tests, four native Android app JVM policy tests, ARM64 release APK, merged manifest permission audit and artifact upload all completed successfully.
+- **Artifact:** `voice-reader-camera-arm64-apk` (ID `16259304069`, 14,801,541 bytes; expires 2026-12-23).
+- **PR #18:** OPEN / DRAFT / NOT MERGED → Integration. No merge to `main`; main and Integration refs remained unchanged.
+- **Implementation:** COMPLETE. Only existing source/test/tracking files changed; no new source files, dependencies or duplicate code managers.
+- **Not yet accepted:** POCO M6 5G physical-device UI verification and coordinator/user PR review. Do not claim device acceptance from CI.
