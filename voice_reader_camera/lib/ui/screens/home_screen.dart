@@ -1319,23 +1319,15 @@ class _HomeNavigationItem extends StatelessWidget {
   }
 }
 
+enum _NavGlyph { home, script, updates }
+
 class _NavHomeGlyph extends StatelessWidget {
   const _NavHomeGlyph();
 
   @override
-  Widget build(BuildContext context) => const SizedBox(
-        width: 48,
-        height: 48,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(Icons.home_rounded, size: 43, color: Color(0xFF263B60)),
-            Positioned(
-              bottom: 8,
-              child: Icon(Icons.menu_book_rounded, size: 18, color: Color(0xFF263B60)),
-            ),
-          ],
-        ),
+  Widget build(BuildContext context) => const CustomPaint(
+        size: Size(48, 48),
+        painter: _NavGlyphPainter(_NavGlyph.home),
       );
 }
 
@@ -1343,24 +1335,9 @@ class _NavScriptGlyph extends StatelessWidget {
   const _NavScriptGlyph();
 
   @override
-  Widget build(BuildContext context) => const SizedBox(
-        width: 48,
-        height: 48,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(Icons.menu_book_rounded, size: 42, color: Color(0xFF73818C)),
-            Positioned(
-              top: 1,
-              child: Icon(Icons.account_circle_rounded, size: 18, color: Color(0xFF73818C)),
-            ),
-            Positioned(
-              right: 0,
-              bottom: 0,
-              child: Icon(Icons.refresh_rounded, size: 18, color: Color(0xFF73818C)),
-            ),
-          ],
-        ),
+  Widget build(BuildContext context) => const CustomPaint(
+        size: Size(48, 48),
+        painter: _NavGlyphPainter(_NavGlyph.script),
       );
 }
 
@@ -1368,26 +1345,173 @@ class _NavUpdatesGlyph extends StatelessWidget {
   const _NavUpdatesGlyph();
 
   @override
-  Widget build(BuildContext context) => const SizedBox(
-        width: 48,
-        height: 48,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(Icons.info_outline_rounded, size: 40, color: Color(0xFF73818C)),
-            Positioned(
-              top: 0,
-              right: 0,
-              child: Icon(Icons.refresh_rounded, size: 17, color: Color(0xFF73818C)),
-            ),
-            Positioned(
-              bottom: 0,
-              right: 0,
-              child: Icon(Icons.play_circle_fill_rounded, size: 19, color: Color(0xFF73818C)),
-            ),
-          ],
-        ),
+  Widget build(BuildContext context) => const CustomPaint(
+        size: Size(48, 48),
+        painter: _NavGlyphPainter(_NavGlyph.updates),
       );
+}
+
+class _NavGlyphPainter extends CustomPainter {
+  const _NavGlyphPainter(this.kind);
+
+  final _NavGlyph kind;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 48, size.height / 48);
+    switch (kind) {
+      case _NavGlyph.home:
+        _paintHome(canvas);
+        break;
+      case _NavGlyph.script:
+        _paintScript(canvas);
+        break;
+      case _NavGlyph.updates:
+        _paintUpdates(canvas);
+        break;
+    }
+    canvas.restore();
+  }
+
+  void _paintHome(Canvas canvas) {
+    final ink = Paint()
+      ..color = const Color(0xFF263B60)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final roof = Path()
+      ..moveTo(5, 22)
+      ..lineTo(23.5, 7)
+      ..lineTo(43, 22);
+    canvas.drawPath(roof, ink);
+    final house = Path()
+      ..moveTo(10, 20)
+      ..lineTo(10, 42)
+      ..lineTo(37, 42)
+      ..lineTo(37, 20);
+    canvas.drawPath(house, ink);
+    canvas.drawLine(const Offset(34, 15), const Offset(40, 20), ink);
+    final book = Path()
+      ..moveTo(14, 29)
+      ..quadraticBezierTo(19, 26, 23.5, 30)
+      ..quadraticBezierTo(28, 26, 33, 29)
+      ..lineTo(33, 39)
+      ..quadraticBezierTo(28, 36, 23.5, 40)
+      ..quadraticBezierTo(19, 36, 14, 39)
+      ..close();
+    canvas.drawPath(book, Paint()..color = const Color(0xFFEAF0F7));
+    canvas.drawPath(book, ink..strokeWidth = 1.8);
+    canvas.drawLine(const Offset(23.5, 30), const Offset(23.5, 39), ink..strokeWidth = 1.5);
+  }
+
+  void _paintScript(Canvas canvas) {
+    final ink = Paint()
+      ..color = const Color(0xFF75828C)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.1
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final left = Path()
+      ..moveTo(5, 17)
+      ..lineTo(11, 19)
+      ..lineTo(11, 40)
+      ..quadraticBezierTo(18, 37, 23.5, 43)
+      ..lineTo(23.5, 22)
+      ..quadraticBezierTo(16, 16, 5, 17)
+      ..close();
+    final right = Path()
+      ..moveTo(42, 17)
+      ..lineTo(36, 19)
+      ..lineTo(36, 40)
+      ..quadraticBezierTo(29, 37, 24.5, 43)
+      ..lineTo(24.5, 22)
+      ..quadraticBezierTo(31, 16, 42, 17)
+      ..close();
+    canvas.drawPath(left, ink);
+    canvas.drawPath(right, ink);
+    for (var line = 0; line < 3; line++) {
+      final y = 25.0 + line * 5.0;
+      canvas.drawLine(Offset(13, y), Offset(20, y + 1), ink..strokeWidth = 1.45);
+      canvas.drawLine(Offset(29, y + 1), Offset(35, y), ink..strokeWidth = 1.45);
+    }
+    // Presenter head above the book.
+    canvas.drawCircle(const Offset(24, 10), 7, Paint()..color = const Color(0xFFE6ECEF));
+    canvas.drawCircle(const Offset(24, 10), 7, ink..style = PaintingStyle.stroke);
+    canvas.drawCircle(const Offset(21.5, 9), 0.8, Paint()..color = const Color(0xFF697781));
+    canvas.drawCircle(const Offset(26.5, 9), 0.8, Paint()..color = const Color(0xFF697781));
+    canvas.drawArc(
+      const Rect.fromLTWH(21, 9, 6, 4),
+      0.2,
+      2.7,
+      false,
+      Paint()
+        ..color = const Color(0xFF697781)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8,
+    );
+    // Curved refresh arrow overlays the lower outside page corner.
+    final refresh = Path()
+      ..moveTo(29, 43)
+      ..quadraticBezierTo(35, 47, 41, 42)
+      ..quadraticBezierTo(44, 38, 41, 35);
+    canvas.drawPath(refresh, ink..strokeWidth = 1.9);
+    final arrow = Path()
+      ..moveTo(38, 35)
+      ..lineTo(42, 34)
+      ..lineTo(42, 39);
+    canvas.drawPath(arrow, ink..strokeWidth = 1.9);
+  }
+
+  void _paintUpdates(Canvas canvas) {
+    final ink = Paint()
+      ..color = const Color(0xFF78858E)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawCircle(const Offset(21, 27), 16, ink);
+    canvas.drawCircle(const Offset(21, 19), 1.6, Paint()..color = const Color(0xFF78858E));
+    canvas.drawLine(const Offset(21, 24), const Offset(21, 34), ink);
+    canvas.drawLine(const Offset(18, 34), const Offset(24, 34), ink);
+    // Update/refresh arrow above the information ring.
+    final refresh = Path()
+      ..moveTo(29, 8)
+      ..quadraticBezierTo(38, 3, 42, 12);
+    canvas.drawPath(refresh, ink..strokeWidth = 2.2);
+    canvas.drawPath(
+      Path()
+        ..moveTo(38, 6)
+        ..lineTo(43, 11)
+        ..lineTo(37, 13),
+      ink..strokeWidth = 2.2,
+    );
+    // Small play marker over the lower-right edge of the information ring.
+    canvas.drawCircle(
+      const Offset(37, 37),
+      9,
+      Paint()..color = const Color(0xFFEAF0F3),
+    );
+    canvas.drawCircle(
+      const Offset(37, 37),
+      8,
+      Paint()
+        ..color = const Color(0xFF78858E)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+    final play = Path()
+      ..moveTo(35, 32)
+      ..lineTo(42, 37)
+      ..lineTo(35, 42)
+      ..close();
+    canvas.drawPath(play, Paint()..color = const Color(0xFF78858E));
+  }
+
+  @override
+  bool shouldRepaint(covariant _NavGlyphPainter oldDelegate) =>
+      kind != oldDelegate.kind;
 }
 
 class _InfoCard extends StatelessWidget {
