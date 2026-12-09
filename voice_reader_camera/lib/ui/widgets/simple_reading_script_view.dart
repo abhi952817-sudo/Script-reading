@@ -184,7 +184,14 @@ class _SimpleReadingScriptViewState extends State<SimpleReadingScriptView> {
   final ScrollController _scrollController = ScrollController();
   List<_ReadingLine> _lines = const [];
   List<GlobalKey> _lineKeys = const [];
-  List<GlobalKey> _wordKeys = const [];
+  final GlobalKey _activeWordKey = GlobalKey();
+  List<ScriptToken>? _cachedTokens;
+  double? _cachedWidth;
+  double? _cachedFontSize;
+  double? _cachedScaledFontSize;
+  double? _cachedLineHeight;
+  TextDirection? _cachedTextDirection;
+  ReaderFontWeight? _cachedFontWeight;
 
   FontWeight _fontWeight(ReaderFontWeight weight) => switch (weight) {
         ReaderFontWeight.light => FontWeight.w300,
@@ -196,17 +203,24 @@ class _SimpleReadingScriptViewState extends State<SimpleReadingScriptView> {
   @override
   void initState() {
     super.initState();
-    _rebuildLines();
   }
 
   @override
   void didUpdateWidget(covariant SimpleReadingScriptView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.tokens, widget.tokens)) {
-      _rebuildLines();
+    final tokenChanged = !identical(oldWidget.tokens, widget.tokens);
+    final layoutChanged =
+        oldWidget.settings.fontSize != widget.settings.fontSize ||
+        oldWidget.settings.lineHeight != widget.settings.lineHeight ||
+        oldWidget.settings.fontWeight != widget.settings.fontWeight;
+
+    if (tokenChanged || layoutChanged) {
+      _cachedTokens = null;
+      _lines = const [];
+      _lineKeys = const [];
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        if (_scrollController.hasClients) {
+        if (tokenChanged && _scrollController.hasClients) {
           _scrollController.jumpTo(_scrollController.position.minScrollExtent);
         }
         _revealCurrent();
@@ -215,48 +229,104 @@ class _SimpleReadingScriptViewState extends State<SimpleReadingScriptView> {
     }
 
     if (oldWidget.currentIndex != widget.currentIndex ||
-        oldWidget.highlightStyle != widget.highlightStyle ||
-        oldWidget.settings.fontSize != widget.settings.fontSize ||
-        oldWidget.settings.lineHeight != widget.settings.lineHeight ||
-        oldWidget.settings.fontWeight != widget.settings.fontWeight) {
+        oldWidget.highlightStyle != widget.highlightStyle) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _revealCurrent();
       });
     }
   }
 
-  void _rebuildLines() {
+  void _ensureLines({
+    required double maxWidth,
+    required TextScaler textScaler,
+    required TextDirection textDirection,
+  }) {
+    final scaledFontSize = textScaler.scale(widget.settings.fontSize);
+    if (identical(_cachedTokens, widget.tokens) &&
+        _cachedWidth == maxWidth &&
+        _cachedFontSize == widget.settings.fontSize &&
+        _cachedScaledFontSize == scaledFontSize &&
+        _cachedLineHeight == widget.settings.lineHeight &&
+        _cachedTextDirection == textDirection &&
+        _cachedFontWeight == widget.settings.fontWeight) {
+      return;
+    }
+
+    final style = TextStyle(
+      fontFamily: 'sans-serif',
+      fontSize: widget.settings.fontSize,
+      fontWeight: _fontWeight(widget.settings.fontWeight),
+    );
+
+    double measure(List<String> words) {
+      final painter = TextPainter(
+        text: TextSpan(text: words.join(' '), style: style),
+        textDirection: textDirection,
+        textScaler: textScaler,
+        maxLines: 1,
+      )..layout();
+      final width = painter.width + words.length * 10 + (words.length - 1) * 2;
+      painter.dispose();
+      return width;
+    }
+
     final lines = <_ReadingLine>[];
     if (widget.tokens.isNotEmpty) {
       var start = 0;
-      var blankRows = 0;
+      var blankRowsBefore = 0;
+      var words = <String>[widget.tokens.first.rawText];
+
       for (var i = 1; i < widget.tokens.length; i++) {
-        final breaks = widget.tokens[i].lineBreaksBefore;
-        if (breaks > 0) {
+        final token = widget.tokens[i];
+        if (token.lineBreaksBefore > 0) {
           lines.add(
             _ReadingLine(
               start: start,
               end: i,
-              blankRowsBefore: blankRows,
+              blankRowsBefore: blankRowsBefore,
             ),
           );
           start = i;
-          blankRows = breaks - 1;
+          blankRowsBefore = token.lineBreaksBefore - 1;
+          words = [token.rawText];
+          continue;
+        }
+
+        final proposed = [...words, token.rawText];
+        if (words.isNotEmpty && measure(proposed) > maxWidth) {
+          lines.add(
+            _ReadingLine(
+              start: start,
+              end: i,
+              blankRowsBefore: blankRowsBefore,
+            ),
+          );
+          start = i;
+          blankRowsBefore = 0;
+          words = [token.rawText];
+        } else {
+          words = proposed;
         }
       }
+
       lines.add(
         _ReadingLine(
           start: start,
           end: widget.tokens.length,
-          blankRowsBefore: blankRows,
+          blankRowsBefore: blankRowsBefore,
         ),
       );
     }
 
     _lines = lines;
     _lineKeys = List<GlobalKey>.generate(_lines.length, (_) => GlobalKey());
-    _wordKeys =
-        List<GlobalKey>.generate(widget.tokens.length, (_) => GlobalKey());
+    _cachedTokens = widget.tokens;
+    _cachedWidth = maxWidth;
+    _cachedFontSize = widget.settings.fontSize;
+    _cachedScaledFontSize = scaledFontSize;
+    _cachedLineHeight = widget.settings.lineHeight;
+    _cachedTextDirection = textDirection;
+    _cachedFontWeight = widget.settings.fontWeight;
   }
 
   int _activeLineIndex() {
@@ -281,12 +351,10 @@ class _SimpleReadingScriptViewState extends State<SimpleReadingScriptView> {
   void _revealCurrent() {
     if (!mounted || _lines.isEmpty) return;
     final activeLine = _activeLineIndex();
-    final key = widget.highlightStyle == SimpleReadingHighlightStyle.fadeLine
-        ? _lineKeys[activeLine]
-        : _wordKeys[
-            widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt()
-          ];
-    final target = key.currentContext;
+    final target = widget.highlightStyle ==
+            SimpleReadingHighlightStyle.fadeLine
+        ? _lineKeys[activeLine].currentContext
+        : _activeWordKey.currentContext ?? _lineKeys[activeLine].currentContext;
     if (target == null) return;
 
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
@@ -314,7 +382,6 @@ class _SimpleReadingScriptViewState extends State<SimpleReadingScriptView> {
   }
 
   Widget _buildWord({
-    required int tokenOffset,
     required ScriptToken token,
     required bool activeLine,
   }) {
@@ -328,7 +395,9 @@ class _SimpleReadingScriptViewState extends State<SimpleReadingScriptView> {
     final opacity = lineFade ? 1.0 : 0.94;
 
     return GestureDetector(
-      key: _wordKeys[tokenOffset],
+      key: activeWord
+          ? _activeWordKey
+          : ValueKey('simple-reading-word-${token.index}'),
       behavior: HitTestBehavior.opaque,
       onTap: widget.onTapWord == null
           ? null
@@ -405,7 +474,6 @@ class _SimpleReadingScriptViewState extends State<SimpleReadingScriptView> {
     final words = <Widget>[
       for (var i = line.start; i < line.end; i++)
         _buildWord(
-          tokenOffset: i,
           token: widget.tokens[i],
           activeLine: activeLine,
         ),
@@ -499,6 +567,13 @@ class _SimpleReadingScriptViewState extends State<SimpleReadingScriptView> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        _ensureLines(
+          maxWidth: (constraints.maxWidth - 24)
+              .clamp(1.0, double.infinity)
+              .toDouble(),
+          textScaler: MediaQuery.textScalerOf(context),
+          textDirection: Directionality.of(context),
+        );
         final edgeSpace = constraints.maxHeight * 0.42;
         return GestureDetector(
           behavior: HitTestBehavior.translucent,
