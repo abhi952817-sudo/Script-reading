@@ -869,6 +869,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
           : const ConsentedBannerAd(),
     ),
   );
+}
 
 class _SimpleReadingSettingsSheet extends StatelessWidget {
   const _SimpleReadingSettingsSheet({
@@ -878,13 +879,6 @@ class _SimpleReadingSettingsSheet extends StatelessWidget {
 
   final ReaderSettings settings;
   final ValueChanged<ReaderSettings> onChanged;
-
-  FontWeight _fontWeight(ReaderFontWeight value) => switch (value) {
-        ReaderFontWeight.light => FontWeight.w300,
-        ReaderFontWeight.normal => FontWeight.w400,
-        ReaderFontWeight.medium => FontWeight.w500,
-        ReaderFontWeight.bold => FontWeight.w700,
-      };
 
   @override
   Widget build(BuildContext context) {
@@ -1041,6 +1035,4 @@ class _SimpleReadingSettingsSheet extends StatelessWidget {
       ),
     );
   }
-}
-
 }
