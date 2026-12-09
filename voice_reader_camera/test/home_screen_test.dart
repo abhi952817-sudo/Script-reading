@@ -24,17 +24,18 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        builder: (context, child) {
-          final media = MediaQuery.of(context);
-          return MediaQuery(
-            data: media.copyWith(
-              padding: const EdgeInsets.only(top: 24, bottom: 24),
-              viewPadding: const EdgeInsets.only(top: 24, bottom: 24),
-            ),
-            child: child!,
-          );
-        },
-        home: const HomeScreen(),
+        home: Builder(
+          builder: (context) {
+            final media = MediaQuery.of(context);
+            return MediaQuery(
+              data: media.copyWith(
+                padding: const EdgeInsets.only(top: 24, bottom: 24),
+                viewPadding: const EdgeInsets.only(top: 24, bottom: 24),
+              ),
+              child: const HomeScreen(),
+            );
+          },
+        ),
       ),
     );
     await tester.pumpAndSettle();
