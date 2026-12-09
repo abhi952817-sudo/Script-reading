@@ -52,6 +52,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Simple Reading card opens the existing Simple Reading screen',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Simple Reading').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Paste book text or script'), findsOneWidget);
+    expect(find.text('Simple Reading'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Updates tab explains where future releases and links will appear',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
