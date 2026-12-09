@@ -136,7 +136,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 22),
               _GoldSettingsControl(onTap: _showSettings),
-              const SizedBox(height: 5),
+              const SizedBox(height: 6),
               _HomeFeatureGrid(
                 compact: compact,
                 onSimple: () => unawaited(
@@ -160,7 +160,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 31),
+              const SizedBox(height: 33),
               const _SponsoredAdPanel(),
             ],
           ),
@@ -442,11 +442,11 @@ class _HomeFeatureGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final horizontalGap = compact ? 12.0 : 16.0;
-    final verticalGap = compact ? 22.0 : 24.0;
+    final verticalGap = compact ? 22.0 : 24.3;
     return LayoutBuilder(
       builder: (context, constraints) {
         final cardWidth = (constraints.maxWidth - horizontalGap) / 2;
-        final cardHeight = cardWidth * 1.015;
+        final cardHeight = cardWidth * 1.02;
         return SizedBox(
           height: cardHeight * 2 + verticalGap,
           child: Stack(
@@ -1304,7 +1304,7 @@ class _HomeNavigationBar extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(40),
           child: BackdropFilter(
