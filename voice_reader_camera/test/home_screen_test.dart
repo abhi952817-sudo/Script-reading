@@ -77,6 +77,22 @@ void main() {
     expect(tester.getSize(leftConnector).height, closeTo(54.3, 0.1));
     expect(tester.getSize(rightConnector), tester.getSize(leftConnector));
 
+    const artworkSizes = <String, Size>{
+      'simple': Size(114, 96),
+      'camera': Size(97, 87),
+      'audio': Size(100, 89),
+      'library': Size(91, 89),
+    };
+    for (final entry in artworkSizes.entries) {
+      expect(
+        tester.getSize(
+          find.byKey(ValueKey('home-artwork-${entry.key}')),
+        ),
+        entry.value,
+        reason: '${entry.key} illustration must retain its reference scale',
+      );
+    }
+
     final sponsoredSubtitle = tester.widget<Text>(
       find.text('Neat, tidy ad graphic and call-to-action badge'),
     );
