@@ -157,3 +157,6 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 
 
 - **CI #919 (`48360386096`) findings and corrections:** Analyze passed; tests found stale `धन्यवाद` test text vs the English context token (updated to `Thank`), 82px RenderFlex overflow at 320×700/1.5x scale (replaced fixed Expanded body with scrollable adaptive viewport) and a swipe test that relied on release velocity (replaced with raw horizontal PointerListener movement, 56dp threshold and vertical-dominance guard). Fix commits: `8725727685b96383fe5c0d4e1f2279a6072f8caa`, `d20833ef2a37293374f81b663f1b9eb91153e842`, `e5175747dd06fbd3962f99d65e600733afa0ae1d`.
+
+
+- **Analyze-only correction after #925:** analyzer flagged `_StyleChoice`'s now-unused private `super.key` optional parameter (`unused_element_parameter`). The stable key already resides on the inner animated tappable control; removed the unused constructor parameter in `98059d6880ef07a56e73bebaaf7fc14b32305210`. Exact current-head CI #926 (`48361959790`) started on this checkpoint; all later test/build stages are pending.
