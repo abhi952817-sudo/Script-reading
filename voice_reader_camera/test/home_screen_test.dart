@@ -121,6 +121,18 @@ void main() {
     expect(nav.top, closeTo(749, 1.5));
     expect(nav.height, closeTo(66, 1));
 
+    // Main screenshot elements share one vertical center axis.
+    const screenCenterX = 196.5;
+    expect(title.center.dx, closeTo(screenCenterX, 0.5));
+    expect(settings.center.dx, closeTo(screenCenterX, 0.5));
+    expect(ad.center.dx, closeTo(screenCenterX, 0.5));
+    expect(nav.center.dx, closeTo(screenCenterX, 0.5));
+
+    final leftConnectorRect = tester.getRect(leftConnector);
+    final rightConnectorRect = tester.getRect(rightConnector);
+    expect(leftConnectorRect.center.dx, closeTo(simple.center.dx, 0.1));
+    expect(rightConnectorRect.center.dx, closeTo(camera.center.dx, 0.1));
+
     expect(find.byTooltip('Home'), findsOneWidget);
     expect(find.byTooltip('Script'), findsOneWidget);
     expect(find.byTooltip('Updates'), findsOneWidget);
