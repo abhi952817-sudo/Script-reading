@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../services/local_app_storage.dart';
 import '../widgets/consented_banner_ad.dart';
 import '../widgets/privacy_options_button.dart';
-import 'reading_modes_screen.dart';
+import 'simple_reading_screen.dart';
 import 'saved_recordings_screen.dart';
 import 'teleprompter_camera_screen.dart';
 
@@ -174,7 +174,7 @@ class _HomeScreenState extends State<HomeScreen> {
               subtitle: 'Script + Voice Recording',
               colors: const [Color(0xFF5368C7), Color(0xFF344A9E)],
               onTap: () => unawaited(
-                _openScreen(const ReadingModesScreen()),
+                _openScreen(const SimpleReadingScreen()),
               ),
             ),
             _HomeFeatureCard(
