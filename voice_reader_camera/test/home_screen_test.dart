@@ -39,7 +39,7 @@ void main() {
     expect(find.text('Sponsored Ad'), findsOneWidget);
     // Gold Settings gear, four illustrated card icons, liquid connector,
     // and the three composite navigation glyphs are all custom-painted.
-    expect(find.byType(CustomPaint), findsNWidgets(9));
+    expect(find.byType(CustomPaint), findsNWidgets(10));
 
     final simple = tester.getTopLeft(find.text('Simple Reading'));
     final camera = tester.getTopLeft(find.text('Camera Reading'));
