@@ -117,9 +117,9 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final compact = width < 380;
-        final horizontal = compact ? 15.0 : 20.0;
+        final horizontal = compact ? 14.0 : 18.0;
         return SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(horizontal, 18, horizontal, 18),
+          padding: EdgeInsets.fromLTRB(horizontal, 18, horizontal, 10),
           child: Column(
             children: [
               const Text(
@@ -134,9 +134,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   height: 1.18,
                 ),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 24),
               _GoldSettingsControl(onTap: _showSettings),
-              const SizedBox(height: 27),
+              const SizedBox(height: 30),
               _HomeFeatureGrid(
                 compact: compact,
                 onSimple: () => unawaited(
@@ -160,9 +160,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 32),
               const _SponsoredAdPanel(),
-              const SizedBox(height: 4),
             ],
           ),
         );
@@ -457,13 +456,14 @@ class _HomeFeatureGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gap = compact ? 12.0 : 15.0;
+    final horizontalGap = compact ? 13.0 : 17.0;
+    final verticalGap = compact ? 20.0 : 25.0;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cardWidth = (constraints.maxWidth - gap) / 2;
+        final cardWidth = (constraints.maxWidth - horizontalGap) / 2;
         final cardHeight = cardWidth * 1.02;
         return SizedBox(
-          height: cardHeight * 2 + gap,
+          height: cardHeight * 2 + verticalGap,
           child: Stack(
             clipBehavior: Clip.none,
             children: [
@@ -481,7 +481,7 @@ class _HomeFeatureGrid extends StatelessWidget {
                               onTap: onSimple,
                             ),
                           ),
-                          SizedBox(width: gap),
+                          SizedBox(width: horizontalGap),
                           Expanded(
                             child: _HomeFeatureCard(
                               kind: _FeatureKind.camera,
@@ -493,7 +493,7 @@ class _HomeFeatureGrid extends StatelessWidget {
                         ],
                       ),
                     ),
-                    SizedBox(height: gap),
+                    SizedBox(height: verticalGap),
                     Expanded(
                       child: Row(
                         children: [
@@ -523,8 +523,8 @@ class _HomeFeatureGrid extends StatelessWidget {
               IgnorePointer(
                 child: Center(
                   child: SizedBox(
-                    width: gap + 34,
-                    height: gap + 34,
+                    width: horizontalGap + 34,
+                    height: verticalGap + 34,
                     child: CustomPaint(painter: _LiquidConnectorPainter()),
                   ),
                 ),
@@ -567,7 +567,7 @@ class _HomeFeatureCard extends StatelessWidget {
       label: '$title. $subtitle',
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(29),
+        borderRadius: BorderRadius.circular(27),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(29),
@@ -604,7 +604,7 @@ class _HomeFeatureCard extends StatelessWidget {
               ],
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(28),
+              borderRadius: BorderRadius.circular(26),
               child: Stack(
                 children: [
                   Positioned.fill(
@@ -709,7 +709,7 @@ class _FeatureArtwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-        size: const Size(124, 104),
+        size: const Size(96, 80),
         painter: _FeatureArtworkPainter(kind),
       );
 }
@@ -1104,13 +1104,48 @@ class _LiquidConnectorPainter extends CustomPainter {
   bool shouldRepaint(covariant _LiquidConnectorPainter oldDelegate) => false;
 }
 
+class _AdImagePlaceholderPainter extends CustomPainter {
+  const _AdImagePlaceholderPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final shape = RRect.fromRectAndRadius(rect, const Radius.circular(9));
+    canvas.drawRRect(shape, Paint()..color = const Color(0xFFE8EEF2));
+    canvas.drawCircle(
+      Offset(size.width * 0.68, size.height * 0.30),
+      size.width * 0.10,
+      Paint()..color = const Color(0xFFAFBCC6),
+    );
+    final mountain = Path()
+      ..moveTo(size.width * 0.08, size.height * 0.76)
+      ..lineTo(size.width * 0.39, size.height * 0.42)
+      ..quadraticBezierTo(size.width * 0.44, size.height * 0.37, size.width * 0.50, size.height * 0.44)
+      ..lineTo(size.width * 0.91, size.height * 0.82)
+      ..lineTo(size.width * 0.12, size.height * 0.82)
+      ..close();
+    canvas.drawPath(mountain, Paint()..color = const Color(0xFFAAB7C0));
+    final nearMountain = Path()
+      ..moveTo(size.width * 0.03, size.height * 0.82)
+      ..lineTo(size.width * 0.31, size.height * 0.58)
+      ..quadraticBezierTo(size.width * 0.36, size.height * 0.53, size.width * 0.42, size.height * 0.60)
+      ..lineTo(size.width * 0.66, size.height * 0.86)
+      ..lineTo(size.width * 0.03, size.height * 0.86)
+      ..close();
+    canvas.drawPath(nearMountain, Paint()..color = const Color(0xFF9DAEB9));
+  }
+
+  @override
+  bool shouldRepaint(covariant _AdImagePlaceholderPainter oldDelegate) => false;
+}
+
 class _SponsoredAdPanel extends StatelessWidget {
   const _SponsoredAdPanel();
 
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(19),
+      borderRadius: BorderRadius.circular(16),
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
         child: Container(
@@ -1130,20 +1165,18 @@ class _SponsoredAdPanel extends StatelessWidget {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(13, 11, 13, 10),
+                padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
                 child: Row(
                   children: [
                     Container(
-                      width: 54,
-                      height: 54,
+                      width: 44,
+                      height: 44,
                       decoration: BoxDecoration(
                         color: const Color(0xFFE8EEF2),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(9),
                       ),
-                      child: const Icon(
-                        Icons.image_rounded,
-                        color: Color(0xFFA6B2BC),
-                        size: 34,
+                      child: const CustomPaint(
+                        painter: _AdImagePlaceholderPainter(),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -1284,8 +1317,8 @@ class _HomeNavigationItem extends StatelessWidget {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOutCubic,
-                width: 94,
-                height: 56,
+                width: 116,
+                height: 54,
                 decoration: BoxDecoration(
                   color: selected
                       ? const Color(0xFFDDE4E9).withValues(alpha: 0.88)
@@ -1326,7 +1359,7 @@ class _NavHomeGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const CustomPaint(
-        size: Size(48, 48),
+        size: Size(42, 42),
         painter: _NavGlyphPainter(_NavGlyph.home),
       );
 }
