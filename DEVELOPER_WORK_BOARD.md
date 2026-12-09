@@ -132,7 +132,7 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 ## Task SR-2026-12-09-SIMPLE-READING-UI-01 — Simple Reading dual scroll/highlight UI
 
 - **Owner:** Developer A — current ChatGPT session.
-- **Status:** REGISTERED / 0% implementation; reference and source audit complete.
+- **Status:** IMPLEMENTED IN TASK BRANCH / 75%; exact-head CI and physical device QA pending.
 - **Branch:** `task/SR-2026-12-09-SIMPLE-READING-UI-01-dual-highlight-scroll`.
 - **Base Integration:** `27e3491001da36f8d2794dab9317767bd1d81d81`.
 - **References:** `31145(1).webp` = Style 2 Word Highlight; `31146(1).webp` = Style 1 Fade / Fixed Focus Line. Their camera preview/video controls are not part of Simple Reading; only the reading viewport and two distinct scroll/highlight behaviors are adapted.
@@ -142,3 +142,15 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Keep:** local restore/save/import, speaking format, speed control, Auto Play/Pause, background pause/resume, remaining duration, mic lifecycle, local voice-recording save, Settings and existing ad policy.
 - **Tests:** style rendering and state preservation; selector/swipe; current line/word auto-reveal; manual jump; Hindi/English line wrap; short/long scripts and 320/360/393dp with text scale 1×/1.5×/2×; reduced motion; existing recorder/import flows; complete CI through ARM64 APK/manifest/artifact; POCO M6 physical verification.
 - **Risk/boundary:** do not modify `scrolling_script_view.dart`; no new cloud/AI/OCR/camera/speech services. Home PR #18 files remain untouched. No Integration or main merge without review and explicit approval.
+
+
+### Implementation checkpoint — SR-2026-12-09-SIMPLE-READING-UI-01 — 2026-12-09
+
+- **Branch:** `task/SR-2026-12-09-SIMPLE-READING-UI-01-dual-highlight-scroll`; base Integration `27e3491001da36f8d2794dab9317767bd1d81d81`.
+- **Actual changed paths (six):** `simple_reading_screen.dart`, new `simple_reading_script_view.dart`, new `simple_reading_script_view_test.dart`, new `simple_reading_screen_test.dart`, `PROJECT_MASTER.md`, `DEVELOPER_WORK_BOARD.md`. PR #18/Home paths and the shared scrolling renderer are untouched.
+- **Style 1:** active visual line is centered and receives a restrained gold focus lane; adjacent/distant visual lines fade but remain readable. **Style 2:** the current word alone receives a gold highlight; neighboring script remains full-opacity. Both support tap-to-jump, center reveal, swipe switching and the same WPM/timing progression.
+- **Performance:** paragraphs are measured into viewport-width visual lines; a lazy `ListView.builder` renders visible lines; only the active word uses a GlobalKey instead of allocating one per token. No package/cloud/AI/OCR/camera dependency was added.
+- **Preserved:** local restore/import/format/load; timer pause/resume with remaining duration; timing profile; speed changes; local audio recording and lifecycle; ad policy. New dedicated settings sheet replaces the obsolete shared focus-line switch on this screen only.
+- **Tests added:** two visual modes; active word/line indicators; style changes preserve current index; word tap callback; horizontal swipe; 900-token lazy rendering; 320/360/393dp widths at 1×/1.5×/2×; screen selectors/48dp hit areas; settings; editor load; style switch during active Auto Play; screen responsive cases.
+- **Latest task head before tracking update:** `10f000f6997eccab405d089f44a4138046e4fd68`; Integration compare: 23 commits ahead, 0 behind, six in-scope paths only. Exact-head CI not yet verified. Next: create Draft PR, fix failures by root cause, verify all CI stages, then physical POCO M6 checks.
+- **Status:** 75% code/tests. Do not claim full CI or pixel-perfect device match until verified. PR to remain DRAFT and unmerged; no merge to Integration/main without coordinator review and explicit user approval.
