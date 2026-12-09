@@ -17,12 +17,26 @@ void main() {
   });
 
   Future<void> pumpHome(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(432, 768);
+    tester.view.physicalSize = const Size(393, 845);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) {
+          final media = MediaQuery.of(context);
+          return MediaQuery(
+            data: media.copyWith(
+              padding: const EdgeInsets.only(top: 24, bottom: 24),
+              viewPadding: const EdgeInsets.only(top: 24, bottom: 24),
+            ),
+            child: child!,
+          );
+        },
+        home: const HomeScreen(),
+      ),
+    );
     await tester.pumpAndSettle();
   }
 
@@ -50,14 +64,42 @@ void main() {
       greaterThanOrEqualTo(10),
     );
 
-    final simple = tester.getTopLeft(find.text('Simple Reading'));
-    final camera = tester.getTopLeft(find.text('Camera Reading'));
-    final audio = tester.getTopLeft(find.text('Audio Only'));
-    final library = tester.getTopLeft(find.text('Final Library'));
-    expect(simple.dx, lessThan(camera.dx));
-    expect(audio.dx, lessThan(library.dx));
-    expect(simple.dy, lessThan(audio.dy));
-    expect(camera.dy, lessThan(library.dy));
+    final simpleCard = find.byKey(const ValueKey('home-card-simple'));
+    final cameraCard = find.byKey(const ValueKey('home-card-camera'));
+    final audioCard = find.byKey(const ValueKey('home-card-audio'));
+    final libraryCard = find.byKey(const ValueKey('home-card-library'));
+    final simple = tester.getRect(simpleCard);
+    final camera = tester.getRect(cameraCard);
+    final audio = tester.getRect(audioCard);
+    final library = tester.getRect(libraryCard);
+
+    // Reference geometry mapped to a 393 × 845 logical-pixel viewport:
+    // 18 dp side gutters, 16 dp column gap, square 170.5 dp tiles,
+    // 25 dp row gap, and first card top at 263 dp.
+    expect(simple.left, closeTo(18, 1));
+    expect(simple.top, closeTo(263, 1.5));
+    expect(simple.width, closeTo(170.5, 1));
+    expect(simple.height, closeTo(170.5, 1));
+    expect(camera.left, closeTo(204.5, 1));
+    expect(camera.top, closeTo(263, 1.5));
+    expect(audio.left, closeTo(18, 1));
+    expect(audio.top, closeTo(458.5, 1.5));
+    expect(library.left, closeTo(204.5, 1));
+    expect(library.top, closeTo(458.5, 1.5));
+
+    final title = tester.getRect(find.byKey(const ValueKey('home-title')));
+    final settings = tester.getRect(
+      find.byKey(const ValueKey('home-settings-gear')),
+    );
+    final ad = tester.getRect(find.byKey(const ValueKey('home-sponsored-ad')));
+    final nav = tester.getRect(
+      find.byKey(const ValueKey('home-bottom-navigation')),
+    );
+    expect(title.top, closeTo(82, 1));
+    expect(settings.top, closeTo(133.5, 1.5));
+    expect(ad.top, closeTo(663, 2));
+    expect(nav.top, closeTo(743, 1.5));
+    expect(nav.height, closeTo(66, 1));
 
     expect(find.byTooltip('Home'), findsOneWidget);
     expect(find.byTooltip('Script'), findsOneWidget);
