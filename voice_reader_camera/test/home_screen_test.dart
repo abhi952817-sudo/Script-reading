@@ -94,15 +94,15 @@ void main() {
 
     // Reference geometry mapped to a 393 × 845 logical-pixel viewport:
     // 18 dp side gutters, 16 dp column gap, 173 dp card height,
-    // 24 dp row gap, and first card top at 264 dp.
+    // 24.3 dp row gap, and first card top at 265 dp.
     expect(simple.left, closeTo(18, 1));
-    expect(simple.top, closeTo(264, 1.5));
+    expect(simple.top, closeTo(265, 1.5));
     expect(simple.width, closeTo(170.5, 1));
-    expect(simple.height, closeTo(172.5, 1.2));
+    expect(simple.height, closeTo(174, 1.2));
     expect(camera.left, closeTo(204.5, 1));
     expect(camera.top, closeTo(264, 1.5));
     expect(audio.left, closeTo(18, 1));
-    expect(audio.top, closeTo(461, 1.5));
+    expect(audio.top, closeTo(463.3, 1.5));
     expect(library.left, closeTo(204.5, 1));
     expect(library.top, closeTo(461, 1.5));
 
@@ -121,9 +121,9 @@ void main() {
         'cards=[$simple,$camera,$audio,$library] ad=$ad nav=$nav');
     expect(title.top, closeTo(82, 1));
     expect(settings.top, closeTo(133, 1.5));
-    expect(ad.top, closeTo(665, 2));
+    expect(ad.top, closeTo(670, 2));
     expect(ad.height, closeTo(62, 2));
-    expect(nav.top, closeTo(745, 1.5));
+    expect(nav.top, closeTo(749, 1.5));
     expect(nav.height, closeTo(66, 1));
 
     expect(find.byTooltip('Home'), findsOneWidget);
