@@ -164,7 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
           crossAxisCount: 2,
           crossAxisSpacing: 14,
           mainAxisSpacing: 14,
-          childAspectRatio: 0.98,
+          childAspectRatio: 0.9,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           children: [
@@ -557,7 +557,7 @@ class _HomeFeatureCard extends StatelessWidget {
                   color: Colors.white,
                   size: 38,
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
                 Text(
                   title,
                   textAlign: TextAlign.center,
