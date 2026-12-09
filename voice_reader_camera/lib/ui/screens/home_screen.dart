@@ -21,7 +21,6 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   static const _background = Color(0xFFF4F8FC);
   static const _navInk = Color(0xFF26364F);
-  static const _gold = Color(0xFFC69B43);
 
   static final ThemeData _homeTheme = ThemeData(
     useMaterial3: true,
@@ -814,7 +813,7 @@ class _FeatureArtworkPainter extends CustomPainter {
 
     // Small circular microphone badge overlapping the lower page corner.
     canvas.drawShadow(
-      Path()..addOval(const Rect.fromCircle(center: Offset(95, 77), radius: 17)),
+      Path()..addOval(Rect.fromCircle(center: const Offset(95, 77), radius: 17)),
       const Color(0x88303D83),
       5,
       true,
