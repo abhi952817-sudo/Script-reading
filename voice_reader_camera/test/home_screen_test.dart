@@ -61,8 +61,11 @@ void main() {
     // its own CustomPaint nodes, so assert a lower bound rather than equality.
     expect(
       find.byType(CustomPaint).evaluate().length,
-      greaterThanOrEqualTo(10),
+      greaterThanOrEqualTo(11),
     );
+
+    expect(find.byKey(const ValueKey('home-liquid-connector-left')), findsOneWidget);
+    expect(find.byKey(const ValueKey('home-liquid-connector-right')), findsOneWidget);
 
     final simpleCard = find.byKey(const ValueKey('home-card-simple'));
     final cameraCard = find.byKey(const ValueKey('home-card-camera'));
