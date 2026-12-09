@@ -530,6 +530,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                       ),
                       const SizedBox(height: 6),
                       TextField(
+                        key: const ValueKey('simple-reading-script-editor'),
                         readOnly: _voiceRecording || _voiceStarting,
                         controller: _editor,
                         minLines: 2,
@@ -627,6 +628,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           const SizedBox(width: 7),
                           Expanded(
                             child: FilledButton.icon(
+                              key: const ValueKey('simple-reading-load'),
                               onPressed: _voiceRecording || _voiceStarting
                                   ? null
                                   : _load,
