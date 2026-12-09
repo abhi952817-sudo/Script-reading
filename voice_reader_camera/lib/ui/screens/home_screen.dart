@@ -31,21 +31,14 @@ class _HomeScreenState extends State<HomeScreen> {
     textTheme: ThemeData.light().textTheme,
   );
 
-  final LocalAppStorage _storage = LocalAppStorage();
   int _selectedTab = 0;
   String _scriptText = '';
-  bool _scriptLoading = true;
+  bool _scriptLoading = false;
   String? _scriptLoadError;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_refreshScript());
-  }
 
   Future<void> _refreshScript() async {
     try {
-      final storedScript = await _storage.loadLastScript();
+      final storedScript = await LocalAppStorage().loadLastScript();
       if (!mounted) return;
       setState(() {
         _scriptText = storedScript ?? '';
@@ -63,17 +56,25 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _selectTab(int index) {
     if (index < 0 || index > 2) return;
+    if (index == 1) {
+      setState(() {
+        _selectedTab = index;
+        _scriptLoading = true;
+        _scriptLoadError = null;
+      });
+      unawaited(_refreshScript());
+      return;
+    }
     if (_selectedTab != index) {
       setState(() => _selectedTab = index);
     }
-    if (index == 1) unawaited(_refreshScript());
   }
 
   Future<void> _openScreen(Widget screen) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => screen),
     );
-    if (mounted) await _refreshScript();
+    if (mounted && _selectedTab == 1) await _refreshScript();
   }
 
   void _showSettings() {
