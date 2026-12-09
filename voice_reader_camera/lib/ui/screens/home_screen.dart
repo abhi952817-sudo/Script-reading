@@ -5,7 +5,6 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 
 import '../../services/local_app_storage.dart';
-import '../widgets/consented_banner_ad.dart';
 import '../widgets/privacy_options_button.dart';
 import 'simple_reading_screen.dart';
 import 'saved_recordings_screen.dart';
