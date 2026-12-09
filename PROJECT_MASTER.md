@@ -1142,3 +1142,11 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 
 
 - **Latest layout-adjustment Analyze finding:** run `48269148772` (#876) failed Analyze because the second card row retained one reference to the removed shared `gap` variable after horizontal/vertical spacing were separated. Corrected to `horizontalGap` in commit `be201b04d531defe7843f594b66f6749347a8261`. Other prior code/test findings remain corrected; verify the new exact-head CI before declaring validation complete.
+
+
+### Home widget test-harness stabilization — 2026-12-09
+
+- Exact-head CI run `48269400758` (#881) passed Flutter Analyze but exposed two test-harness assertions: Flutter's widget tree contains 15 `CustomPaint` widgets for the 10 authored vector elements, and the Simple Reading test tapped the card title while it was outside the current test viewport.
+- Updated the existing `voice_reader_camera/test/home_screen_test.dart` in commit `29d66fbaeac7ebfa3854b8ca52d971b16fa5237a`: shared `pumpHome` helper sets a 432×768 test viewport and DPR 1 for all Home tests; artwork assertion now checks at least 10 CustomPaint nodes (allowing framework-internal painters); Simple Reading title is scrolled into view before tapping.
+- Latest exact-head run `48269919861` (#882) for this test fix passed clean Android generation, Flutter Analyze and the complete Flutter test suite. Native Android JVM tests were still running at the time of this update; ARM64 build, merged permission audit and artifact upload remain unverified.
+- After this documentation commit, verify the new latest-head CI run as well. POCO M6 physical screenshot comparison remains NOT RUN. PR #18 remains DRAFT and unmerged.
