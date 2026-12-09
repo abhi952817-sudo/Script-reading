@@ -179,3 +179,16 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **PR #18:** OPEN / DRAFT / NOT MERGED → Integration. No merge to `main`; main and Integration refs remained unchanged.
 - **Implementation:** COMPLETE. Only existing source/test/tracking files changed; no new source files, dependencies or duplicate code managers.
 - **Not yet accepted:** POCO M6 5G physical-device UI verification and coordinator/user PR review. Do not claim device acceptance from CI.
+
+
+### Home UI reference-fidelity refinement — 2026-12-09
+
+- **Task:** `SR-2026-12-09-HOME-NAV-01` (continuation; same owner, same branch and existing file ownership). Do not overlap other tasks.
+- **Branch:** `task/SR-2026-12-09-HOME-NAV-01-home-script-updates`; PR #18 → `integration/merge-readiness-fixes`.
+- **Files changed:** existing `voice_reader_camera/lib/ui/screens/home_screen.dart` and `voice_reader_camera/test/home_screen_test.dart`; appended this task's progress to `PROJECT_MASTER.md` and `DEVELOPER_WORK_BOARD.md`. No new source files/dependencies/assets.
+- **Visual target:** exact uploaded 864×1536 screen composition, omitting only the non-app iPhone frame/status/home-indicator chrome. Four card locations/names/subtitles and colors are fixed to reference. Custom Canvas vector illustrations now replace standard feature/nav Material glyphs; metallic Settings gear, white glass navigation, card gloss/highlights/shadows and central liquid connector have been authored.
+- **Test changes:** exact card text and ordering plus responsive viewport layout, shared Script storage, three tabs and existing workflow entry point coverage.
+- **CI defects and root causes:** Analyzer runs identified an incorrect Flutter test API call first, then synchronous assignment lines incorrectly prefixed by `await`; custom painter compilation issues were also found (missing math import, non-const MaskFilter, malformed drawLine arguments). These are corrected in the current branch checkpoint; do not mark successful until latest-head run passes.
+- **Latest commit:** `a41075c994c8294946e79f45e19c7e61a8b3c008`.
+- **Latest exact-head CI:** run `48267759345` / #865 was PENDING at this update. Required gates remain Analyze, full Flutter tests, native JVM tests, ARM64 APK, manifest audit and artifact upload.
+- **Status:** visual implementation in progress; CI currently pending, prior attempts failed and have code/test fixes. Physical POCO M6 screenshot comparison NOT RUN. Pixel-perfect parity not yet claimed. PR remains DRAFT / unmerged; no Integration or main changes.
