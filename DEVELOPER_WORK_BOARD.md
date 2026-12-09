@@ -127,3 +127,39 @@ Both are two commits behind the current Integration and have no report commits v
 ## GitHub protection note
 
 Current branch metadata reports `main.protected=false`; repository rulesets query returned an empty list. The classic branch-protection endpoint was inaccessible to this connector (403), so verify settings in GitHub UI and enable PR-only protection, required CI checks and review requirements before release merges.
+
+
+## Task SR-2026-12-09-SIMPLE-READING-UI-01 — Simple Reading dual scroll/highlight UI
+
+- **Owner:** Developer A — current ChatGPT session.
+- **Status:** IMPLEMENTED IN TASK BRANCH / 82%; CI failure corrections committed; exact-head CI and physical device QA pending.
+- **Branch:** `task/SR-2026-12-09-SIMPLE-READING-UI-01-dual-highlight-scroll`.
+- **Base Integration:** `27e3491001da36f8d2794dab9317767bd1d81d81`.
+- **References:** `31145(1).webp` = Style 2 Word Highlight; `31146(1).webp` = Style 1 Fade / Fixed Focus Line. Their camera preview/video controls are not part of Simple Reading; only the reading viewport and two distinct scroll/highlight behaviors are adapted.
+- **Writable files:** existing `voice_reader_camera/lib/ui/screens/simple_reading_screen.dart`; new `voice_reader_camera/lib/ui/widgets/simple_reading_script_view.dart`; new `voice_reader_camera/test/simple_reading_script_view_test.dart`; new `voice_reader_camera/test/simple_reading_screen_test.dart`; task tracking files only otherwise.
+- **Read-only:** shared `scrolling_script_view.dart` (also present in PR #6), `ReaderSessionController`, `ReaderSettings`, `ScriptToken`, parser, timing service, local storage, voice recorder, Settings sheet, ad component. Reuse their contracts; do not rewrite them.
+- **Behavior:** Style 1 = focus-line anchoring + faded surrounding lines; Style 2 = active-word highlight with visible script context. Both share the existing timed progression engine, allow tap-to-jump, switch without cursor reset, and keep voice recording separate from voice matching. Screen remains camera-free.
+- **Keep:** local restore/save/import, speaking format, speed control, Auto Play/Pause, background pause/resume, remaining duration, mic lifecycle, local voice-recording save, Settings and existing ad policy.
+- **Tests:** style rendering and state preservation; selector/swipe; current line/word auto-reveal; manual jump; Hindi/English line wrap; short/long scripts and 320/360/393dp with text scale 1×/1.5×/2×; reduced motion; existing recorder/import flows; complete CI through ARM64 APK/manifest/artifact; POCO M6 physical verification.
+- **Risk/boundary:** do not modify `scrolling_script_view.dart`; no new cloud/AI/OCR/camera/speech services. Home PR #18 files remain untouched. No Integration or main merge without review and explicit approval.
+
+
+### Implementation checkpoint — SR-2026-12-09-SIMPLE-READING-UI-01 — 2026-12-09
+
+- **Branch:** `task/SR-2026-12-09-SIMPLE-READING-UI-01-dual-highlight-scroll`; base Integration `27e3491001da36f8d2794dab9317767bd1d81d81`.
+- **Actual changed paths (six):** `simple_reading_screen.dart`, new `simple_reading_script_view.dart`, new `simple_reading_script_view_test.dart`, new `simple_reading_screen_test.dart`, `PROJECT_MASTER.md`, `DEVELOPER_WORK_BOARD.md`. PR #18/Home paths and the shared scrolling renderer are untouched.
+- **Style 1:** active visual line is centered and receives a restrained gold focus lane; adjacent/distant visual lines fade but remain readable. **Style 2:** the current word alone receives a gold highlight; neighboring script remains full-opacity. Both support tap-to-jump, center reveal, swipe switching and the same WPM/timing progression.
+- **Performance:** paragraphs are measured into viewport-width visual lines; a lazy `ListView.builder` renders visible lines; only the active word uses a GlobalKey instead of allocating one per token. No package/cloud/AI/OCR/camera dependency was added.
+- **Preserved:** local restore/import/format/load; timer pause/resume with remaining duration; timing profile; speed changes; local audio recording and lifecycle; ad policy. New dedicated settings sheet replaces the obsolete shared focus-line switch on this screen only.
+- **Tests added:** two visual modes; active word/line indicators; style changes preserve current index; word tap callback; horizontal swipe; 900-token lazy rendering; 320/360/393dp widths at 1×/1.5×/2×; screen selectors/48dp hit areas; settings; editor load; style switch during active Auto Play; screen responsive cases.
+- **Latest task head before tracking update:** `10f000f6997eccab405d089f44a4138046e4fd68`; Integration compare: 23 commits ahead, 0 behind, six in-scope paths only. Exact-head CI not yet verified. Next: create Draft PR, fix failures by root cause, verify all CI stages, then physical POCO M6 checks.
+- **Status:** 75% code/tests. Do not claim full CI or pixel-perfect device match until verified. PR to remain DRAFT and unmerged; no merge to Integration/main without coordinator review and explicit user approval.
+
+
+- **CI #919 (`48360386096`) findings and corrections:** Analyze passed; tests found stale `धन्यवाद` test text vs the English context token (updated to `Thank`), 82px RenderFlex overflow at 320×700/1.5x scale (replaced fixed Expanded body with scrollable adaptive viewport) and a swipe test that relied on release velocity (replaced with raw horizontal PointerListener movement, 56dp threshold and vertical-dominance guard). Fix commits: `8725727685b96383fe5c0d4e1f2279a6072f8caa`, `d20833ef2a37293374f81b663f1b9eb91153e842`, `e5175747dd06fbd3962f99d65e600733afa0ae1d`.
+
+
+- **Analyze-only correction after #925:** analyzer flagged `_StyleChoice`'s now-unused private `super.key` optional parameter (`unused_element_parameter`). The stable key already resides on the inner animated tappable control; removed the unused constructor parameter in `98059d6880ef07a56e73bebaaf7fc14b32305210`. Exact current-head CI #926 (`48361959790`) started on this checkpoint; all later test/build stages are pending.
+
+
+- **Auto Play selector hit-test failure:** #926 passed Analyze and all other tests, but the style-switch-during-playback integration test failed: the outer page was scrolled by `Scrollable.ensureVisible()` while the inner script's active word advanced, moving the Style selector out of view. Fixed in `9d46b84c012a2d6e57a7380d40292d630ced73c6` by revealing only with the nearest inner `ScrollableState.position.ensureVisible()`, preserving the outer screen position. #927 (`48362077536`) targets the older code checkpoint; latest-head CI after this fix remains required.
