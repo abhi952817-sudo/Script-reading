@@ -136,7 +136,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 22),
               _GoldSettingsControl(onTap: _showSettings),
-              const SizedBox(height: 7),
+              const SizedBox(height: 5),
               _HomeFeatureGrid(
                 compact: compact,
                 onSimple: () => unawaited(
@@ -160,7 +160,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 36),
+              const SizedBox(height: 31),
               const _SponsoredAdPanel(),
             ],
           ),
@@ -442,11 +442,11 @@ class _HomeFeatureGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final horizontalGap = compact ? 12.0 : 16.0;
-    final verticalGap = compact ? 22.0 : 27.0;
+    final verticalGap = compact ? 22.0 : 24.0;
     return LayoutBuilder(
       builder: (context, constraints) {
         final cardWidth = (constraints.maxWidth - horizontalGap) / 2;
-        final cardHeight = cardWidth * 1.003;
+        final cardHeight = cardWidth * 1.015;
         return SizedBox(
           height: cardHeight * 2 + verticalGap,
           child: Stack(
@@ -509,9 +509,9 @@ class _HomeFeatureGrid extends StatelessWidget {
                 child: Stack(
                   children: [
                     Positioned(
-                      left: (cardWidth - 64) / 2,
-                      top: cardHeight - 15,
-                      width: 64,
+                      left: (cardWidth - 40) / 2,
+                      top: cardHeight - 10,
+                      width: 40,
                       height: verticalGap + 30,
                       child: const CustomPaint(
                         key: ValueKey('home-liquid-connector-left'),
@@ -519,10 +519,10 @@ class _HomeFeatureGrid extends StatelessWidget {
                       ),
                     ),
                     Positioned(
-                      left: cardWidth + horizontalGap + (cardWidth - 64) / 2,
-                      top: cardHeight - 17,
+                      left: cardWidth + horizontalGap + (cardWidth - 40) / 2,
+                      top: cardHeight - 10,
                       width: 40,
-                      height: verticalGap + 34,
+                      height: verticalGap + 30,
                       child: const CustomPaint(
                         key: ValueKey('home-liquid-connector-right'),
                         painter: _LiquidConnectorPainter(),
@@ -570,7 +570,7 @@ class _HomeFeatureCard extends StatelessWidget {
       label: '$title. $subtitle',
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(27),
+        borderRadius: BorderRadius.circular(23),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(27),
@@ -590,9 +590,9 @@ class _HomeFeatureCard extends StatelessWidget {
               boxShadow: [
                 BoxShadow(
                   color: colors.last.withValues(alpha: 0.29),
-                  blurRadius: 15,
-                  spreadRadius: 0.5,
-                  offset: const Offset(0, 8),
+                  blurRadius: 13,
+                  spreadRadius: 0.25,
+                  offset: const Offset(0, 6),
                 ),
                 const BoxShadow(
                   color: Color(0x88FFFFFF),
@@ -607,7 +607,7 @@ class _HomeFeatureCard extends StatelessWidget {
               ],
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(26),
+              borderRadius: BorderRadius.circular(22),
               child: Stack(
                 children: [
                   Positioned.fill(
@@ -712,7 +712,20 @@ class _FeatureArtwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-        size: const Size(96, 80),
+        size: Size(
+          switch (kind) {
+            _FeatureKind.simple => 114,
+            _FeatureKind.camera => 100,
+            _FeatureKind.audio => 98,
+            _FeatureKind.library => 96,
+          },
+          switch (kind) {
+            _FeatureKind.simple => 96,
+            _FeatureKind.camera => 84,
+            _FeatureKind.audio => 82,
+            _FeatureKind.library => 80,
+          },
+        ),
         painter: _FeatureArtworkPainter(kind),
       );
 }
@@ -1250,7 +1263,7 @@ class _SponsoredAdPanel extends StatelessWidget {
                           SizedBox(height: 3),
                           Text(
                             'Neat, tidy ad graphic and call-to-action badge',
-                            maxLines: 2,
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: Color(0xFF68727D),
@@ -1286,7 +1299,7 @@ class _HomeNavigationBar extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(40),
           child: BackdropFilter(
@@ -1372,7 +1385,7 @@ class _HomeNavigationItem extends StatelessWidget {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOutCubic,
-                width: 116,
+                width: 122,
                 height: 54,
                 decoration: BoxDecoration(
                   color: selected
