@@ -507,7 +507,7 @@ class _SimpleReadingScriptViewState extends State<SimpleReadingScriptView> {
                 : lineDistance == 1
                     ? 0.42
                     : 0.25
-            : 0.94,
+            : 1.0,
         child: AnimatedContainer(
           key: isFade && activeLine
               ? const ValueKey('simple-reading-active-line')
