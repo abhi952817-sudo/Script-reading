@@ -65,6 +65,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Simple Reading settings expose text and pacing options only',
+      (tester) async {
+    await pumpScreen(tester);
+
+    await tester.tap(find.byTooltip('Reading settings'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Simple Reading Settings'), findsOneWidget);
+    expect(find.text('Text size'), findsOneWidget);
+    expect(find.text('Line spacing'), findsOneWidget);
+    expect(find.text('Auto-play after loading'), findsOneWidget);
+    expect(find.text('Reading pace profile'), findsOneWidget);
+    expect(find.text('Fixed Highlight Scroll'), findsNothing);
+    expect(find.text('Voice Matching'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('loads local editor text into the two-style reading viewport',
       (tester) async {
     await pumpScreen(tester);
