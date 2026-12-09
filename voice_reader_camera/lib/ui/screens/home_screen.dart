@@ -136,7 +136,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 22),
               _GoldSettingsControl(onTap: _showSettings),
-              const SizedBox(height: 24),
+              const SizedBox(height: 28),
               _HomeFeatureGrid(
                 compact: compact,
                 onSimple: () => unawaited(
@@ -315,16 +315,16 @@ class _GoldSettingsControl extends StatelessWidget {
             children: [
               Container(
                 width: 112,
-                height: 78,
+                height: 76,
                 key: const ValueKey('home-settings-gear'),
                 child: const Center(
                   child: CustomPaint(
-                    size: Size(78, 78),
+                    size: Size(76, 76),
                     painter: _GoldGearPainter(),
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               const Text(
                 'Settings',
                 style: TextStyle(
@@ -509,6 +509,7 @@ class _HomeFeatureGrid extends StatelessWidget {
                       width: 40,
                       height: verticalGap + 34,
                       child: const CustomPaint(
+                        key: ValueKey('home-liquid-connector-left'),
                         painter: _LiquidConnectorPainter(),
                       ),
                     ),
@@ -518,6 +519,7 @@ class _HomeFeatureGrid extends StatelessWidget {
                       width: 40,
                       height: verticalGap + 34,
                       child: const CustomPaint(
+                        key: ValueKey('home-liquid-connector-right'),
                         painter: _LiquidConnectorPainter(),
                       ),
                     ),
@@ -1162,7 +1164,7 @@ class _SponsoredAdPanel extends StatelessWidget {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+                padding: const EdgeInsets.fromLTRB(12, 10.5, 12, 10.5),
                 child: Row(
                   children: [
                     Container(
