@@ -481,8 +481,15 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
           ),
         ),
         child: SafeArea(
-          child: Column(
-            children: [
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final readingHeight =
+                  (constraints.maxHeight * 0.42).clamp(210.0, 360.0).toDouble();
+              return SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: Column(
+                    children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                 child: Container(
@@ -672,7 +679,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   ],
                 ),
               ),
-              Expanded(
+              SizedBox(
+                height: readingHeight,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
                   child: ClipRRect(
@@ -860,7 +868,11 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   ],
                 ),
               ),
-            ],
+                    ],
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ),
