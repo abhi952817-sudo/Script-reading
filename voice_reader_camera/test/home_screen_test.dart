@@ -153,8 +153,11 @@ void main() {
     expect(rightConnectorRect.center.dx, closeTo(camera.center.dx, 0.1));
 
     expect(find.byTooltip('Home'), findsOneWidget);
-    expect(find.byTooltip('Script'), findsOneWidget);
-    expect(find.byTooltip('Updates'), findsOneWidget);
+    expect(find.byTooltip('Script Book'), findsOneWidget);
+    expect(find.byTooltip('Info'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Script Book'), findsOneWidget);
+    expect(find.text('Info'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
