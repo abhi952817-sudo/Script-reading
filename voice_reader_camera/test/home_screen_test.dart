@@ -5,6 +5,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:voice_reader_camera/ui/screens/home_screen.dart';
 import 'package:voice_reader_camera/ui/widgets/consented_banner_ad.dart';
+import 'package:voice_reader_camera/ui/screens/voice_reading_screen.dart';
 
 void main() {
   void setMockPreferences([Map<String, Object> values = const {}]) {
@@ -206,7 +207,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Audio Only opens the voice recordings library', (tester) async {
+  testWidgets('Audio Only opens the existing voice and scrolling screen',
+      (tester) async {
     await pumpHome(tester);
     final title = find.text('Audio Only');
     await tester.ensureVisible(title);
@@ -214,7 +216,7 @@ void main() {
     await tester.tap(title);
     await tester.pumpAndSettle();
 
-    expect(find.text('Voice Recording Library'), findsOneWidget);
+    expect(find.byType(VoiceReadingScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
