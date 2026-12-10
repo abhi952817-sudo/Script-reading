@@ -1270,13 +1270,13 @@ class _HomeNavigationBar extends StatelessWidget {
                     icon: const _NavHomeGlyph(),
                   ),
                   _HomeNavigationItem(
-                    label: 'Script',
+                    label: 'Script Book',
                     selected: selectedIndex == 1,
                     onTap: () => onSelected(1),
                     icon: const _NavScriptGlyph(),
                   ),
                   _HomeNavigationItem(
-                    label: 'Updates',
+                    label: 'Info',
                     selected: selectedIndex == 2,
                     onTap: () => onSelected(2),
                     icon: const _NavUpdatesGlyph(),
@@ -1344,7 +1344,28 @@ class _HomeNavigationItem extends StatelessWidget {
                         ]
                       : null,
                 ),
-                child: Center(child: icon),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    icon,
+                    const SizedBox(height: 1),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.clip,
+                      style: TextStyle(
+                        color: selected
+                            ? const Color(0xFF8A6B32)
+                            : const Color(0xFF68727C),
+                        fontSize: 10.5,
+                        height: 1,
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1361,7 +1382,7 @@ class _NavHomeGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const CustomPaint(
-        size: Size(42, 42),
+        size: Size(24, 24),
         painter: _NavGlyphPainter(_NavGlyph.home),
       );
 }
