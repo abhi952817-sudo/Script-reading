@@ -259,3 +259,12 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - Commits: `2222bd2eaaadc4b9c3b815531a4d98ac02442c73`, `5165346b07b800181e45cdc75cac3b233432b28d`, `5bd055bfb405d423e1664c69bc747b9a4490c4e9`, `af37e2881b1fa39eed6350a4728914bf535dd4f1`.
 - CI #947 revealed missing `dart:async` import for `unawaited`, an unused placeholder widget, duplicate Script Book heading in tests, and eager LocalAppStorage creation before Splash transition. These causes were corrected. Verify exact latest-head CI after this tracking update.
 - Physical POCO M6 APK launch/screenshot comparison and real test-banner display remain NOT RUN. Keep PR #18 DRAFT until CI, device acceptance and review. No main merge.
+
+
+### SR-2026-12-09-HOME-NAV-01 — route and test correction 2026-12-11
+
+- Restored the old working reading entry path: the PDF **Simple Reading** tile opens the existing `ReadingModesScreen` chooser, which offers the original Simple Reading and Voice Reading/Voice Match routes. No new screen or duplicate implementation.
+- Home routes now: Simple Reading → `ReadingModesScreen`; Camera Reading → `TeleprompterCameraScreen`; Audio Only → `VoiceReadingScreen`; Final Library → `SavedRecordingsScreen(video filter)`.
+- Existing Home test asserts the Simple Reading tile opens `ReadingModesScreen` and that Voice Reading remains available.
+- Source/test commits: `012598abf56efa99728e8f0b853856f16074c424`, `ada39b2f74f242aa04a463b00d03786edbb33d6b`. Keep the Home task on the current branch only.
+- Run #949 passed Analyze and full Flutter tests on the preceding test head; native Android JVM tests were still running. It is not evidence for the later route correction. Run exact newest CI through all gates. Camera screen overflow and POCO M6 physical launch/device verification remain open.
