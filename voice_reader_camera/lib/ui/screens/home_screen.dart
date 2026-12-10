@@ -249,9 +249,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 12),
                   FilledButton.icon(
                     onPressed: () =>
-                        unawaited(_openScreen(const SimpleReadingScreen())),
+                        unawaited(_openScreen(const ReadingModesScreen())),
                     icon: const Icon(Icons.add),
-                    label: const Text('Open Simple Reading'),
+                    label: const Text('Open Reading Modes'),
                   ),
                 ],
               ),
@@ -262,9 +262,9 @@ class _HomeScreenState extends State<HomeScreen> {
             alignment: Alignment.centerRight,
             child: TextButton.icon(
               onPressed: () =>
-                  unawaited(_openScreen(const SimpleReadingScreen())),
+                  unawaited(_openScreen(const ReadingModesScreen())),
               icon: const Icon(Icons.edit_outlined),
-              label: const Text('Open in Simple Reading'),
+              label: const Text('Open Reading Modes'),
             ),
           ),
           SelectableText(
