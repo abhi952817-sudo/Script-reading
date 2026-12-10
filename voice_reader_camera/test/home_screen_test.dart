@@ -6,6 +6,8 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import 'package:voice_reader_camera/ui/screens/home_screen.dart';
 import 'package:voice_reader_camera/ui/screens/reading_modes_screen.dart';
 import 'package:voice_reader_camera/ui/screens/saved_recordings_screen.dart';
+import 'package:voice_reader_camera/ui/screens/voice_reading_screen.dart';
+import 'package:voice_reader_camera/ui/screens/teleprompter_camera_screen.dart';
 import 'package:voice_reader_camera/services/local_app_storage.dart';
 import 'package:voice_reader_camera/ui/widgets/consented_banner_ad.dart';
 
@@ -228,9 +230,33 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  // Camera Reading is wired to the existing TeleprompterCameraScreen.
-  // That downstream screen currently reports a 147 px horizontal RenderFlex
-  // overflow at the 393 dp test viewport; keep its layout fix with its owner.
+  testWidgets('Audio Only opens Voice Reading without narrow-screen overflow',
+      (tester) async {
+    await pumpHome(tester);
+    final title = find.text('Audio Only');
+    await tester.ensureVisible(title);
+    await tester.pumpAndSettle();
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(VoiceReadingScreen), findsOneWidget);
+    expect(find.text('Voice Reading'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Camera Reading opens camera screen without narrow-screen overflow',
+      (tester) async {
+    await pumpHome(tester);
+    final title = find.text('Camera Reading');
+    await tester.ensureVisible(title);
+    await tester.pumpAndSettle();
+    await tester.tap(title);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(TeleprompterCameraScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Final Library opens the saved videos library', (tester) async {
     await pumpHome(tester);
