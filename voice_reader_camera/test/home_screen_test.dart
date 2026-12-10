@@ -255,7 +255,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.byType(TeleprompterCameraScreen), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    final cameraLayoutError = tester.takeException();
+    if (cameraLayoutError != null) {
+      debugDumpRenderTree();
+    }
+    expect(cameraLayoutError, isNull);
   });
 
   testWidgets('Audio Only remains responsive at 320 dp width', (tester) async {
@@ -282,7 +286,11 @@ void main() {
 
     expect(find.byType(TeleprompterCameraScreen), findsOneWidget);
     expect(find.byTooltip('Camera actions'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    final cameraLayoutError = tester.takeException();
+    if (cameraLayoutError != null) {
+      debugDumpRenderTree();
+    }
+    expect(cameraLayoutError, isNull);
   });
 
   testWidgets('Final Library opens the saved videos library', (tester) async {
