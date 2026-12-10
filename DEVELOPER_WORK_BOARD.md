@@ -246,3 +246,16 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Per-icon sizing:** reference image pixel bounds were measured by type; Home icon canvases now use Simple/book+mic 114×96 dp, Camera/camera+eye 97×87 dp, Audio/mic+sound 100×89 dp, Final Library/folder+video 91×89 dp. Stable keys and widget tests assert these exact canvas sizes. Commits `c36abac99023c6f7a59e169d6bc6db925e2a9eb6` and `be27138da25885787e14b9b9ff228744cfd9e107`.
 - **Latest CI evidence:** older run #902 passed Analyze, all Flutter tests and Android JVM tests; ARM64 build was still running. These new per-icon sizes and regression tests are not yet validated by a completed exact-head run; await current branch's next Actions workflow through build, permissions audit and artifact upload.
 - **Device pixel acceptance:** POCO M6 capture and raster diff remain outstanding; do not mark pixel-perfect. PR #18 remains OPEN/DRAFT and unmerged.
+
+
+## Task SR-2026-12-09-HOME-NAV-01 — continuation 2026-12-11
+
+- Continue on the existing branch `task/SR-2026-12-09-HOME-NAV-01-home-script-updates`; no new branch.
+- Extend this task's writable scope to the existing `voice_reader_camera/lib/ui/screens/app_startup_gate.dart`, only to stop waiting for network UMP/Google Mobile Ads startup before showing Splash/Home. Existing UMP `canRequestAds()` gating remains in force; this is not a consent bypass.
+- Home reuses existing routes: Simple Reading → `SimpleReadingScreen`; Camera Reading → `TeleprompterCameraScreen`; Audio Only → `VoiceReadingScreen`; Final Library → `SavedRecordingsScreen` with video filter. No duplicate screen/service/storage.
+- Settings gear now opens the existing `SettingsFilterSheet` backed by `ReaderSettings` and `LocalAppStorage`; changes persist. Camera/voice-only controls remain in their existing screens.
+- Script Book uses the locally stored script and returns to existing Simple Reading to edit/read. Info shows only app/version/local-storage information and existing privacy options; placeholder copy removed.
+- Existing files touched in this continuation: `home_screen.dart`, `app_startup_gate.dart`, `home_screen_test.dart`; task tracking appended to `PROJECT_MASTER.md` and this board. No new source file, asset, dependency or branch.
+- Commits: `2222bd2eaaadc4b9c3b815531a4d98ac02442c73`, `5165346b07b800181e45cdc75cac3b233432b28d`, `5bd055bfb405d423e1664c69bc747b9a4490c4e9`, `af37e2881b1fa39eed6350a4728914bf535dd4f1`.
+- CI #947 revealed missing `dart:async` import for `unawaited`, an unused placeholder widget, duplicate Script Book heading in tests, and eager LocalAppStorage creation before Splash transition. These causes were corrected. Verify exact latest-head CI after this tracking update.
+- Physical POCO M6 APK launch/screenshot comparison and real test-banner display remain NOT RUN. Keep PR #18 DRAFT until CI, device acceptance and review. No main merge.
