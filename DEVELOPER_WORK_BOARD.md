@@ -268,3 +268,14 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - Existing Home test asserts the Simple Reading tile opens `ReadingModesScreen` and that Voice Reading remains available.
 - Source/test commits: `012598abf56efa99728e8f0b853856f16074c424`, `ada39b2f74f242aa04a463b00d03786edbb33d6b`. Keep the Home task on the current branch only.
 - Run #949 passed Analyze and full Flutter tests on the preceding test head; native Android JVM tests were still running. It is not evidence for the later route correction. Run exact newest CI through all gates. Camera screen overflow and POCO M6 physical launch/device verification remain open.
+
+
+## Task SR-2026-12-09-HOME-NAV-01 — downstream destination overflow repair (2026-12-11)
+
+- Continue on existing branch `task/SR-2026-12-09-HOME-NAV-01-home-script-updates`; do not create a branch.
+- CI runs #940/#941 confirmed 130 px right overflow on the existing `VoiceReadingScreen` and 147 px right overflow on the existing `TeleprompterCameraScreen` at 393 dp.
+- File ownership audit: PR #19 does not edit either destination screen; it owns Simple Reading and its dedicated reading-style widget/tests only. The prior Teleprompter Style 1/2 task is explicitly superseded/cancelled before implementation and has no application-source changes. No active source owner was found for these two destinations.
+- Add current existing source files `voice_reading_screen.dart` and `teleprompter_camera_screen.dart`, plus test coverage in existing `home_screen_test.dart`, to this Home task's writable boundary.
+- Fix only layout/responsiveness: make Voice Reading's editor action buttons wrap at narrow width; collapse the Camera AppBar's action group into a compact menu when needed, preserving all existing handlers and services.
+- Re-add focused Home route tests for Audio Only and Camera Reading and ensure no RenderFlex exception at 393 dp. Do not edit PR #19's files, shared controller/model, camera or recording services, shared settings widgets or common session controls.
+- Run exact-head Flutter Analyze, full tests, native Android JVM tests, ARM64 APK, manifest permission audit and artifact upload. POCO M6 screenshot/launch acceptance remains separate and pending.
