@@ -172,6 +172,8 @@ void main() {
       find.text('This is the shared script saved by a reading workflow.'),
       findsOneWidget,
     );
+    // Home's native banner is unmounted while another tab is selected.
+    expect(find.byType(ConsentedBannerAd), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -186,6 +188,42 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Paste book text or script'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Settings control opens the existing settings sheet', (tester) async {
+    await pumpHome(tester);
+    await tester.tap(find.byKey(const ValueKey('home-settings-gear')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Profile settings will be added after the profile details and options are finalized.'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Audio Only opens the voice recordings library', (tester) async {
+    await pumpHome(tester);
+    final title = find.text('Audio Only');
+    await tester.ensureVisible(title);
+    await tester.pumpAndSettle();
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Voice Recording Library'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Final Library opens the saved videos library', (tester) async {
+    await pumpHome(tester);
+    final title = find.text('Final Library');
+    await tester.ensureVisible(title);
+    await tester.pumpAndSettle();
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Video Recording Library'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
