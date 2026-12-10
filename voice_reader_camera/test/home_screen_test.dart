@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:voice_reader_camera/ui/screens/home_screen.dart';
+import 'package:voice_reader_camera/ui/screens/reading_modes_screen.dart';
 import 'package:voice_reader_camera/ui/screens/saved_recordings_screen.dart';
 import 'package:voice_reader_camera/services/local_app_storage.dart';
 import 'package:voice_reader_camera/ui/widgets/consented_banner_ad.dart';
@@ -187,7 +188,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Simple Reading card opens the existing Simple Reading screen',
+  testWidgets('Simple Reading card opens the existing reading modes chooser',
       (tester) async {
     await pumpHome(tester);
 
@@ -197,7 +198,9 @@ void main() {
     await tester.tap(simpleCardTitle);
     await tester.pumpAndSettle();
 
-    expect(find.text('Paste book text or script'), findsOneWidget);
+    expect(find.byType(ReadingModesScreen), findsOneWidget);
+    expect(find.text('Choose your reading mode'), findsOneWidget);
+    expect(find.text('Voice Reading'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
