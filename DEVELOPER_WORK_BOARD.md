@@ -127,3 +127,16 @@ Both are two commits behind the current Integration and have no report commits v
 ## GitHub protection note
 
 Current branch metadata reports `main.protected=false`; repository rulesets query returned an empty list. The classic branch-protection endpoint was inaccessible to this connector (403), so verify settings in GitHub UI and enable PR-only protection, required CI checks and review requirements before release merges.
+
+
+## Task SR-2026-12-10-DOCS-UI-REF-GALLERY — UI Reference Image Upload Gallery
+
+- **Owner:** Implementation Developer session.
+- **Branch:** \`docs/ui-reference-gallery-2026-12-10\`; base Integration \`27e3491001da36f8d2794dab9317767bd1d81d81\`.
+- **Status:** Folder and upload instructions created; waiting for user screenshots.
+- **Writable files:** \`docs/ui-references/README.md\` and task tracking entries only. No application code.
+- **Purpose:** Canonical upload location for all app UI screenshots/mockups (Home, both Simple Reading scroll/highlight styles, Camera Teleprompter, Script Library, Settings/Remote and future screens).
+- **Upload URL:** \`https://github.com/abhi952817-sudo/Script-reading/tree/docs/ui-reference-gallery-2026-12-10/docs/ui-references\`.
+- **Acceptance/test:** GitHub web/mobile upload works for PNG/JPG/WEBP; preserve original resolution; after upload verify exact filenames and reference them in the relevant implementation task.
+- **Conflicts:** No overlap with PR #18 Home source or PR #19 Simple Reading source ownership.
+- **Remaining:** User uploads images; review and register image list. No merge without review and explicit approval.
