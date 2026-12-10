@@ -4,9 +4,11 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../models/reader_settings.dart';
 import '../../services/local_app_storage.dart';
 import '../widgets/privacy_options_button.dart';
 import '../widgets/consented_banner_ad.dart';
+import '../widgets/settings_filter_sheet.dart';
 import 'simple_reading_screen.dart';
 import 'saved_recordings_screen.dart';
 import 'voice_reading_screen.dart';
@@ -33,10 +35,47 @@ class _HomeScreenState extends State<HomeScreen> {
     textTheme: ThemeData.light().textTheme,
   );
 
+  final LocalAppStorage _storage = LocalAppStorage();
+  ReaderSettings _readerSettings = const ReaderSettings();
+  bool _settingsLoading = true;
+
   int _selectedTab = 0;
   String _scriptText = '';
   bool _scriptLoading = false;
   String? _scriptLoadError;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadReaderSettings());
+  }
+
+  Future<void> _loadReaderSettings() async {
+    try {
+      final settings = await _storage.loadSettings();
+      if (!mounted) return;
+      setState(() {
+        _readerSettings = settings;
+        _settingsLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _settingsLoading = false);
+    }
+  }
+
+  Future<void> _saveReaderSettings(ReaderSettings settings) async {
+    final safeSettings = settings.sanitized();
+    if (mounted) setState(() => _readerSettings = safeSettings);
+    try {
+      await _storage.saveSettings(safeSettings);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Settings could not be saved.')),
+      );
+    }
+  }
 
   Future<void> _refreshScript() async {
     try {
@@ -81,31 +120,32 @@ class _HomeScreenState extends State<HomeScreen> {
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
-      showDragHandle: true,
+      isScrollControlled: true,
       backgroundColor: Colors.white,
       builder: (_) => Theme(
         data: _homeTheme,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 8, 22, 28),
+        child: FractionallySizedBox(
+          heightFactor: 0.9,
           child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Settings',
-                style: TextStyle(
-                  color: _navInk,
-                  fontSize: 21,
-                  fontWeight: FontWeight.w700,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: const PrivacyOptionsButton(),
                 ),
               ),
-              const SizedBox(height: 10),
-              const Text(
-                'Profile settings will be added after the profile details and options are finalized.',
-                style: TextStyle(color: Color(0xFF596579), height: 1.45),
+              Expanded(
+                child: _settingsLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : SettingsFilterSheet(
+                        settings: _readerSettings,
+                        onChanged: (settings) =>
+                            unawaited(_saveReaderSettings(settings)),
+                        showCameraSettings: false,
+                        showVoiceSettings: false,
+                      ),
               ),
-              const SizedBox(height: 14),
-              const PrivacyOptionsButton(),
             ],
           ),
         ),
@@ -173,41 +213,55 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.fromLTRB(22, 26, 22, 28),
       children: [
         const Text(
-          'Script',
+          'Script Book',
           style: TextStyle(
             color: Color(0xFF1E2F50),
             fontSize: 26,
             fontWeight: FontWeight.w800,
           ),
         ),
-        const SizedBox(height: 8),
-        const Text(
-          'The latest script loaded in Simple Reading or Camera Reading appears here.',
-          style: TextStyle(color: Color(0xFF687386), height: 1.45),
-        ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 18),
         if (_scriptLoading)
-          const Center(
-            child: Padding(
-              padding: EdgeInsets.all(28),
-              child: CircularProgressIndicator(),
-            ),
-          )
+          const Center(child: CircularProgressIndicator())
         else if (_scriptLoadError != null)
           Text(
             _scriptLoadError!,
             style: const TextStyle(color: Color(0xFFB42318)),
           )
         else if (scriptIsEmpty)
-          const Text(
-            'No script has been loaded yet. Paste or open a script in Simple Reading or Camera Reading. It will appear here after you load it.',
-            style: TextStyle(
-              color: Color(0xFF687386),
-              height: 1.55,
-              fontSize: 16,
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.menu_book_outlined, size: 30),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'No saved script',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: () =>
+                        unawaited(_openScreen(const SimpleReadingScreen())),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Open Simple Reading'),
+                  ),
+                ],
+              ),
             ),
           )
-        else
+        else ...[
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () =>
+                  unawaited(_openScreen(const SimpleReadingScreen())),
+              icon: const Icon(Icons.edit_outlined),
+              label: const Text('Open in Simple Reading'),
+            ),
+          ),
           SelectableText(
             _scriptText,
             style: const TextStyle(
@@ -216,6 +270,7 @@ class _HomeScreenState extends State<HomeScreen> {
               height: 1.65,
             ),
           ),
+        ],
       ],
     );
   }
@@ -225,29 +280,38 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.fromLTRB(22, 26, 22, 28),
       children: [
         const Text(
-          'App Updates',
+          'Info',
           style: TextStyle(
             color: Color(0xFF1E2F50),
             fontSize: 26,
             fontWeight: FontWeight.w800,
           ),
         ),
-        const SizedBox(height: 8),
-        const Text(
-          'App information, release notes and announcements.',
-          style: TextStyle(color: Color(0xFF687386), height: 1.45),
-        ),
-        const SizedBox(height: 20),
-        const _InfoCard(
-          title: 'Latest updates',
-          description:
-              'There are no published updates yet. New releases and feature announcements will appear here.',
+        const SizedBox(height: 18),
+        const Card(
+          child: Column(
+            children: [
+              ListTile(
+                leading: Icon(Icons.apps_outlined),
+                title: Text('AK Teleprompt Recorder'),
+                subtitle: Text('Version 1.0.0'),
+              ),
+              Divider(height: 1),
+              ListTile(
+                leading: Icon(Icons.storage_outlined),
+                title: Text('Local storage'),
+                subtitle: Text('Scripts and recordings are stored on this device.'),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
-        const _InfoCard(
-          title: 'App information',
-          description:
-              'This section will contain app details, official website links, important notices and announcements about other apps. Links will be shown here when they are provided and verified.',
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: const Text('Privacy options'),
+            trailing: const PrivacyOptionsButton(),
+          ),
         ),
       ],
     );
