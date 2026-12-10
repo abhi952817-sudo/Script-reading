@@ -211,7 +211,9 @@ void main() {
       findsNothing,
     );
 
-    await tester.tap(find.text('Auto-scroll by default'));
+    final autoScrollSetting = find.text('Auto-scroll by default');
+    await tester.ensureVisible(autoScrollSetting);
+    await tester.tap(autoScrollSetting);
     await tester.pumpAndSettle();
     final savedSettings = await LocalAppStorage().loadSettings();
     expect(savedSettings.autoScrollEnabled, isFalse);
@@ -241,13 +243,13 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Updates tab explains where future releases and links will appear',
+  testWidgets('Info tab shows concise app details without placeholder copy',
       (tester) async {
     await pumpHome(tester);
     await tester.tap(find.byTooltip('Info'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Info'), findsOneWidget);
+    expect(find.text('App Info'), findsOneWidget);
     expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
     expect(find.text('Version 1.0.0'), findsOneWidget);
     expect(find.text('Latest updates'), findsNothing);
