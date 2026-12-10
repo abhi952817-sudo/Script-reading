@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../services/local_app_storage.dart';
 import '../widgets/privacy_options_button.dart';
+import '../widgets/consented_banner_ad.dart';
 import 'simple_reading_screen.dart';
 import 'saved_recordings_screen.dart';
 import 'teleprompter_camera_screen.dart';
@@ -1172,57 +1173,32 @@ class _LiquidConnectorPainter extends CustomPainter {
   bool shouldRepaint(covariant _LiquidConnectorPainter oldDelegate) => false;
 }
 
-class _AdImagePlaceholderPainter extends CustomPainter {
-  const _AdImagePlaceholderPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final shape = RRect.fromRectAndRadius(rect, const Radius.circular(9));
-    canvas.drawRRect(shape, Paint()..color = const Color(0xFFE8EEF2));
-    canvas.drawCircle(
-      Offset(size.width * 0.68, size.height * 0.30),
-      size.width * 0.10,
-      Paint()..color = const Color(0xFFAFBCC6),
-    );
-    final mountain = Path()
-      ..moveTo(size.width * 0.08, size.height * 0.76)
-      ..lineTo(size.width * 0.39, size.height * 0.42)
-      ..quadraticBezierTo(size.width * 0.44, size.height * 0.37, size.width * 0.50, size.height * 0.44)
-      ..lineTo(size.width * 0.91, size.height * 0.82)
-      ..lineTo(size.width * 0.12, size.height * 0.82)
-      ..close();
-    canvas.drawPath(mountain, Paint()..color = const Color(0xFFAAB7C0));
-    final nearMountain = Path()
-      ..moveTo(size.width * 0.03, size.height * 0.82)
-      ..lineTo(size.width * 0.31, size.height * 0.58)
-      ..quadraticBezierTo(size.width * 0.36, size.height * 0.53, size.width * 0.42, size.height * 0.60)
-      ..lineTo(size.width * 0.66, size.height * 0.86)
-      ..lineTo(size.width * 0.03, size.height * 0.86)
-      ..close();
-    canvas.drawPath(nearMountain, Paint()..color = const Color(0xFF9DAEB9));
-  }
-
-  @override
-  bool shouldRepaint(covariant _AdImagePlaceholderPainter oldDelegate) => false;
-}
-
 class _SponsoredAdPanel extends StatelessWidget {
   const _SponsoredAdPanel();
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      key: const ValueKey('home-sponsored-ad'),
-      borderRadius: BorderRadius.circular(16),
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: Container(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final screenSize = MediaQuery.sizeOf(context);
+        // ConsentedBannerAd sizes its adaptive request from MediaQuery width.
+        // Give it the actual Home panel width so the native ad cannot overflow
+        // the rounded sponsored tile.
+        final adMedia = MediaQuery.of(context).copyWith(
+          size: Size(constraints.maxWidth, screenSize.height),
+        );
+
+        return Container(
+          key: const ValueKey('home-sponsored-ad'),
           width: double.infinity,
+          constraints: const BoxConstraints(minHeight: 62),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.82),
+            color: Colors.white.withValues(alpha: 0.94),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xBFFFFFFF), width: 1.2),
+            border: Border.all(
+              color: const Color(0xBFFFFFFF),
+              width: 1.2,
+            ),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x160D2440),
@@ -1231,62 +1207,14 @@ class _SponsoredAdPanel extends StatelessWidget {
               ),
             ],
           ),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10.5, 12, 10.5),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE8EEF2),
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                      child: const CustomPaint(
-                        painter: _AdImagePlaceholderPainter(),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Sponsored Ad',
-                            style: TextStyle(
-                              color: Color(0xFF171B20),
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          SizedBox(height: 3),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              'Neat, tidy ad graphic and call-to-action badge',
-                              maxLines: 1,
-                              softWrap: false,
-                              overflow: TextOverflow.clip,
-                              style: TextStyle(
-                                color: Color(0xFF68727D),
-                                fontSize: 11.5,
-                                height: 1.2,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          clipBehavior: Clip.antiAlias,
+          alignment: Alignment.center,
+          child: MediaQuery(
+            data: adMedia,
+            child: const ConsentedBannerAd(),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
