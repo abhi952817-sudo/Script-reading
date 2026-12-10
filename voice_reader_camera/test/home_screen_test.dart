@@ -5,6 +5,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:voice_reader_camera/ui/screens/home_screen.dart';
 import 'package:voice_reader_camera/ui/screens/saved_recordings_screen.dart';
+import 'package:voice_reader_camera/ui/screens/teleprompter_camera_screen.dart';
 import 'package:voice_reader_camera/ui/widgets/consented_banner_ad.dart';
 import 'package:voice_reader_camera/ui/screens/voice_reading_screen.dart';
 
@@ -208,6 +209,20 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Camera Reading opens the existing camera recorder screen',
+      (tester) async {
+    await pumpHome(tester);
+    final title = find.text('Camera Reading');
+    await tester.ensureVisible(title);
+    await tester.pumpAndSettle();
+    await tester.tap(title);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(TeleprompterCameraScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
