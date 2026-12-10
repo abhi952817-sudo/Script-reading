@@ -5,6 +5,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:voice_reader_camera/ui/screens/home_screen.dart';
 import 'package:voice_reader_camera/ui/screens/saved_recordings_screen.dart';
+import 'package:voice_reader_camera/services/local_app_storage.dart';
 import 'package:voice_reader_camera/ui/widgets/consented_banner_ad.dart';
 
 void main() {
@@ -201,12 +202,19 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('home-settings-gear')));
     await tester.pumpAndSettle();
 
+    expect(find.text('Presenter profile'), findsOneWidget);
+    expect(find.text('Auto-scroll by default'), findsOneWidget);
     expect(
       find.text(
         'Profile settings will be added after the profile details and options are finalized.',
       ),
-      findsOneWidget,
+      findsNothing,
     );
+
+    await tester.tap(find.text('Auto-scroll by default'));
+    await tester.pumpAndSettle();
+    final savedSettings = await LocalAppStorage().loadSettings();
+    expect(savedSettings.autoScrollEnabled, isFalse);
     expect(tester.takeException(), isNull);
   });
 
@@ -239,13 +247,11 @@ void main() {
     await tester.tap(find.byTooltip('Info'));
     await tester.pumpAndSettle();
 
-    expect(find.text('App Updates'), findsOneWidget);
-    expect(find.text('Latest updates'), findsOneWidget);
-    expect(find.text('App information'), findsOneWidget);
-    expect(
-      find.textContaining('There are no published updates yet.'),
-      findsOneWidget,
-    );
+    expect(find.text('Info'), findsOneWidget);
+    expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
+    expect(find.text('Version 1.0.0'), findsOneWidget);
+    expect(find.text('Latest updates'), findsNothing);
+    expect(find.textContaining('will appear here'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
