@@ -279,3 +279,16 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - Fix only layout/responsiveness: make Voice Reading's editor action buttons wrap at narrow width; collapse the Camera AppBar's action group into a compact menu when needed, preserving all existing handlers and services.
 - Re-add focused Home route tests for Audio Only and Camera Reading and ensure no RenderFlex exception at 393 dp. Do not edit PR #19's files, shared controller/model, camera or recording services, shared settings widgets or common session controls.
 - Run exact-head Flutter Analyze, full tests, native Android JVM tests, ARM64 APK, manifest permission audit and artifact upload. POCO M6 screenshot/launch acceptance remains separate and pending.
+
+
+### SR-2026-12-09-HOME-NAV-01 — old destination layout repairs — 2026-12-11
+
+- Continue on existing Home task branch only; no new branch.
+- **Voice Reading:** replaced the old fixed-width action Row with a responsive Wrap. Existing callbacks/services unchanged.
+- **Camera Reading:** render-tree diagnosis isolated the overflow to AppBar title Row: icon 34 dp + gap 10 dp + “Voice Reader” text measured 264 dp, exceeding 257 dp at 393dp and 184dp at 320dp. Put title text in Expanded with one-line ellipsis; no camera action/service/recording behavior changed.
+- **Scope/ownership:** no overlap with PR #19 (Simple Reading source/widget/tests) or cancelled teleprompter task; two existing destination screens and Home regression test are within this task's approved layout-only scope.
+- **Tests:** Audio Only and Camera Reading route tests exercise 393dp and 320dp, asserting no Flutter layout exception. Temporary render-tree debug output removed.
+- **Commits:** `29bb8dad7bd61588192cdcc71afbe0277a75fa48`, `33bd15a71c0c007e8f3741e6909550b66a4bf325`, `dc26c9e76eb79f27cd02f7659cb0efbba3cfd86f`, `d7caff5ecfb5978b10ec6c0b9f51b190531808b7`, `c07e133f76a3b775b8f841c41436d51702cba708`.
+- **CI #959:** Analyze and full Flutter tests passed, including both Voice and Camera routes at 393dp/320dp. Native JVM step failed due external HTTP504 while downloading Kotlin compiler 2.3.20 from GitHub mirror; retry attempt queued.
+- **CI #960 exact HEAD:** Analyze and full Flutter tests passed; native Android JVM step is in progress. ARM64 APK, merged manifest and artifact steps remain pending.
+- **Physical POCO M6 acceptance:** NOT RUN. PR #18 stays OPEN/DRAFT; no merge.
