@@ -9,6 +9,7 @@ import '../widgets/privacy_options_button.dart';
 import '../widgets/consented_banner_ad.dart';
 import 'simple_reading_screen.dart';
 import 'saved_recordings_screen.dart';
+import 'voice_reading_screen.dart';
 import 'teleprompter_camera_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -147,11 +148,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   _openScreen(const TeleprompterCameraScreen()),
                 ),
                 onAudio: () => unawaited(
-                  _openScreen(
-                    const SavedRecordingsScreen(
-                      filter: SavedRecordingsFilter.voice,
-                    ),
-                  ),
+                  _openScreen(const VoiceReadingScreen()),
                 ),
                 onLibrary: () => unawaited(
                   _openScreen(
