@@ -2300,7 +2300,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                   ),
                 ),
                 const SizedBox(width: 10),
-                const Text('Voice Reader'),
+                const Expanded(
+                  child: Text(
+                    'Voice Reader',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ],
             ),
             backgroundColor: Colors.black54,
