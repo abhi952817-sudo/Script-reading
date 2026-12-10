@@ -61,11 +61,11 @@ void main() {
     expect(find.text('Sponsored Ad'), findsOneWidget);
 
     // Settings, four card illustrations, two connectors and three navigation
-    // glyphs are custom-painted; the native AdMob creative is not painted. Flutter may add
-    // its own CustomPaint nodes, so assert a lower bound rather than equality.
+    // glyphs are custom-painted; the native AdMob creative is not painted.
+    // Flutter may add internal CustomPaint nodes, so use a lower bound.
     expect(
       find.byType(CustomPaint).evaluate().length,
-      greaterThanOrEqualTo(11),
+      greaterThanOrEqualTo(10),
     );
 
     final leftConnector = find.byKey(
@@ -196,13 +196,16 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Settings control opens the existing settings sheet', (tester) async {
+  testWidgets('Settings control opens the existing settings sheet',
+      (tester) async {
     await pumpHome(tester);
     await tester.tap(find.byKey(const ValueKey('home-settings-gear')));
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Profile settings will be added after the profile details and options are finalized.'),
+      find.text(
+        'Profile settings will be added after the profile details and options are finalized.',
+      ),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
@@ -233,7 +236,9 @@ void main() {
 
     expect(find.byType(SavedRecordingsScreen), findsOneWidget);
     expect(
-      tester.widget<SavedRecordingsScreen>(find.byType(SavedRecordingsScreen)).filter,
+      tester
+          .widget<SavedRecordingsScreen>(find.byType(SavedRecordingsScreen))
+          .filter,
       SavedRecordingsFilter.video,
     );
     expect(tester.takeException(), isNull);
