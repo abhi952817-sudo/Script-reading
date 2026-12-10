@@ -1206,9 +1206,28 @@ class _SponsoredAdPanel extends StatelessWidget {
           ),
           clipBehavior: Clip.antiAlias,
           alignment: Alignment.center,
-          child: MediaQuery(
-            data: adMedia,
-            child: const ConsentedBannerAd(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(12, 6, 12, 2),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Sponsored Ad',
+                    style: TextStyle(
+                      color: Color(0xFF171B20),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              MediaQuery(
+                data: adMedia,
+                child: const ConsentedBannerAd(),
+              ),
+            ],
           ),
         );
       },
