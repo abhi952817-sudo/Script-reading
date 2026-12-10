@@ -173,6 +173,11 @@ void main() {
     await tester.tap(find.byTooltip('Script Book'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Script Book'), findsOneWidget);
+    expect(
+      find.text('The latest script loaded in Simple Reading or Camera Reading appears here.'),
+      findsNothing,
+    );
     expect(
       find.text('This is the shared script saved by a reading workflow.'),
       findsOneWidget,
