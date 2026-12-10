@@ -35,47 +35,10 @@ class _HomeScreenState extends State<HomeScreen> {
     textTheme: ThemeData.light().textTheme,
   );
 
-  final LocalAppStorage _storage = LocalAppStorage();
-  ReaderSettings _readerSettings = const ReaderSettings();
-  bool _settingsLoading = true;
-
   int _selectedTab = 0;
   String _scriptText = '';
   bool _scriptLoading = false;
   String? _scriptLoadError;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_loadReaderSettings());
-  }
-
-  Future<void> _loadReaderSettings() async {
-    try {
-      final settings = await _storage.loadSettings();
-      if (!mounted) return;
-      setState(() {
-        _readerSettings = settings;
-        _settingsLoading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _settingsLoading = false);
-    }
-  }
-
-  Future<void> _saveReaderSettings(ReaderSettings settings) async {
-    final safeSettings = settings.sanitized();
-    if (mounted) setState(() => _readerSettings = safeSettings);
-    try {
-      await _storage.saveSettings(safeSettings);
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Settings could not be saved.')),
-      );
-    }
-  }
 
   Future<void> _refreshScript() async {
     try {
@@ -117,6 +80,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _showSettings() {
+    // Load shared preferences only after the user opens Settings. Do not
+    // construct LocalAppStorage during Splash/Home creation.
+    final storage = LocalAppStorage();
+    final settingsFuture = storage.loadSettings();
+    ReaderSettings? currentSettings;
+
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
@@ -124,33 +93,69 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: Colors.white,
       builder: (_) => Theme(
         data: _homeTheme,
-        child: FractionallySizedBox(
-          heightFactor: 0.9,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: const PrivacyOptionsButton(),
-                ),
-              ),
-              Expanded(
-                child: _settingsLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : SettingsFilterSheet(
-                        settings: _readerSettings,
-                        onChanged: (settings) =>
-                            unawaited(_saveReaderSettings(settings)),
+        child: FutureBuilder<ReaderSettings>(
+          future: settingsFuture,
+          builder: (sheetContext, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const SizedBox(
+                height: 260,
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            if (snapshot.hasError || !snapshot.hasData) {
+              return const SizedBox(
+                height: 220,
+                child: Center(child: Text('Settings could not be loaded.')),
+              );
+            }
+            currentSettings ??= snapshot.data!;
+
+            return StatefulBuilder(
+              builder: (context, setSheetState) => FractionallySizedBox(
+                heightFactor: 0.9,
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: const PrivacyOptionsButton(),
+                      ),
+                    ),
+                    Expanded(
+                      child: SettingsFilterSheet(
+                        settings: currentSettings!,
+                        onChanged: (settings) {
+                          final safeSettings = settings.sanitized();
+                          setSheetState(() => currentSettings = safeSettings);
+                          unawaited(_persistReaderSettings(storage, safeSettings));
+                        },
                         showCameraSettings: false,
                         showVoiceSettings: false,
                       ),
+                    ),
+                  ],
+                ),
               ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
+  }
+
+  Future<void> _persistReaderSettings(
+    LocalAppStorage storage,
+    ReaderSettings settings,
+  ) async {
+    try {
+      await storage.saveSettings(settings);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Settings could not be saved.')),
+      );
+    }
   }
 
   Widget _buildHomeTab() {
@@ -213,7 +218,7 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.fromLTRB(22, 26, 22, 28),
       children: [
         const Text(
-          'Script Book',
+          'Saved Script',
           style: TextStyle(
             color: Color(0xFF1E2F50),
             fontSize: 26,
