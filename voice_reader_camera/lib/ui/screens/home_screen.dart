@@ -1438,86 +1438,41 @@ class _NavGlyphPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     final roof = Path()
-      ..moveTo(5, 22)
-      ..lineTo(23.5, 7)
-      ..lineTo(43, 22);
+      ..moveTo(7, 22)
+      ..lineTo(24, 8)
+      ..lineTo(41, 22);
     canvas.drawPath(roof, ink);
     final house = Path()
-      ..moveTo(10, 20)
-      ..lineTo(10, 42)
-      ..lineTo(37, 42)
-      ..lineTo(37, 20);
+      ..moveTo(12, 20)
+      ..lineTo(12, 40)
+      ..lineTo(36, 40)
+      ..lineTo(36, 20);
     canvas.drawPath(house, ink);
-    canvas.drawLine(const Offset(34, 15), const Offset(40, 20), ink);
-    final book = Path()
-      ..moveTo(14, 29)
-      ..quadraticBezierTo(19, 26, 23.5, 30)
-      ..quadraticBezierTo(28, 26, 33, 29)
-      ..lineTo(33, 39)
-      ..quadraticBezierTo(28, 36, 23.5, 40)
-      ..quadraticBezierTo(19, 36, 14, 39)
-      ..close();
-    canvas.drawPath(book, Paint()..color = const Color(0xFFEAF0F7));
-    canvas.drawPath(book, ink..strokeWidth = 1.8);
-    canvas.drawLine(const Offset(23.5, 30), const Offset(23.5, 39), ink..strokeWidth = 1.5);
+    canvas.drawLine(const Offset(21, 40), const Offset(21, 28), ink);
+    canvas.drawLine(const Offset(21, 28), const Offset(28, 28), ink);
+    canvas.drawLine(const Offset(28, 28), const Offset(28, 40), ink);
   }
 
   void _paintScript(Canvas canvas) {
     final ink = Paint()
       ..color = const Color(0xFF75828C)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.1
+      ..strokeWidth = 2.8
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    final left = Path()
-      ..moveTo(5, 17)
-      ..lineTo(11, 19)
-      ..lineTo(11, 40)
-      ..quadraticBezierTo(18, 37, 23.5, 43)
-      ..lineTo(23.5, 22)
-      ..quadraticBezierTo(16, 16, 5, 17)
+    final book = Path()
+      ..moveTo(7, 12)
+      ..quadraticBezierTo(16, 10, 23, 15)
+      ..lineTo(23, 39)
+      ..quadraticBezierTo(15, 34, 7, 37)
+      ..close()
+      ..moveTo(41, 12)
+      ..quadraticBezierTo(32, 10, 25, 15)
+      ..lineTo(25, 39)
+      ..quadraticBezierTo(33, 34, 41, 37)
       ..close();
-    final right = Path()
-      ..moveTo(42, 17)
-      ..lineTo(36, 19)
-      ..lineTo(36, 40)
-      ..quadraticBezierTo(29, 37, 24.5, 43)
-      ..lineTo(24.5, 22)
-      ..quadraticBezierTo(31, 16, 42, 17)
-      ..close();
-    canvas.drawPath(left, ink);
-    canvas.drawPath(right, ink);
-    for (var line = 0; line < 3; line++) {
-      final y = 25.0 + line * 5.0;
-      canvas.drawLine(Offset(13, y), Offset(20, y + 1), ink..strokeWidth = 1.45);
-      canvas.drawLine(Offset(29, y + 1), Offset(35, y), ink..strokeWidth = 1.45);
-    }
-    // Presenter head above the book.
-    canvas.drawCircle(const Offset(24, 10), 7, Paint()..color = const Color(0xFFE6ECEF));
-    canvas.drawCircle(const Offset(24, 10), 7, ink..style = PaintingStyle.stroke);
-    canvas.drawCircle(const Offset(21.5, 9), 0.8, Paint()..color = const Color(0xFF697781));
-    canvas.drawCircle(const Offset(26.5, 9), 0.8, Paint()..color = const Color(0xFF697781));
-    canvas.drawArc(
-      const Rect.fromLTWH(21, 9, 6, 4),
-      0.2,
-      2.7,
-      false,
-      Paint()
-        ..color = const Color(0xFF697781)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.8,
-    );
-    // Curved refresh arrow overlays the lower outside page corner.
-    final refresh = Path()
-      ..moveTo(29, 43)
-      ..quadraticBezierTo(35, 47, 41, 42)
-      ..quadraticBezierTo(44, 38, 41, 35);
-    canvas.drawPath(refresh, ink..strokeWidth = 1.9);
-    final arrow = Path()
-      ..moveTo(38, 35)
-      ..lineTo(42, 34)
-      ..lineTo(42, 39);
-    canvas.drawPath(arrow, ink..strokeWidth = 1.9);
+    canvas.drawPath(book, ink);
+    canvas.drawLine(const Offset(24, 15), const Offset(24, 39), ink..strokeWidth = 2.0);
   }
 
   void _paintUpdates(Canvas canvas) {
@@ -1525,44 +1480,14 @@ class _NavGlyphPainter extends CustomPainter {
       ..color = const Color(0xFF78858E)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.8
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawCircle(const Offset(21, 27), 16, ink);
-    canvas.drawCircle(const Offset(21, 19), 1.6, Paint()..color = const Color(0xFF78858E));
-    canvas.drawLine(const Offset(21, 24), const Offset(21, 34), ink);
-    canvas.drawLine(const Offset(18, 34), const Offset(24, 34), ink);
-    // Update/refresh arrow above the information ring.
-    final refresh = Path()
-      ..moveTo(29, 8)
-      ..quadraticBezierTo(38, 3, 42, 12);
-    canvas.drawPath(refresh, ink..strokeWidth = 2.2);
-    canvas.drawPath(
-      Path()
-        ..moveTo(38, 6)
-        ..lineTo(43, 11)
-        ..lineTo(37, 13),
-      ink..strokeWidth = 2.2,
-    );
-    // Small play marker over the lower-right edge of the information ring.
+      ..strokeCap = StrokeCap.round;
+    canvas.drawCircle(const Offset(24, 24), 16, ink);
     canvas.drawCircle(
-      const Offset(37, 37),
-      9,
-      Paint()..color = const Color(0xFFEAF0F3),
+      const Offset(24, 16),
+      1.6,
+      Paint()..color = const Color(0xFF78858E),
     );
-    canvas.drawCircle(
-      const Offset(37, 37),
-      8,
-      Paint()
-        ..color = const Color(0xFF78858E)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
-    );
-    final play = Path()
-      ..moveTo(35, 32)
-      ..lineTo(42, 37)
-      ..lineTo(35, 42)
-      ..close();
-    canvas.drawPath(play, Paint()..color = const Color(0xFF78858E));
+    canvas.drawLine(const Offset(24, 21), const Offset(24, 32), ink);
   }
 
   @override
