@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:voice_reader_camera/ui/screens/home_screen.dart';
+import 'package:voice_reader_camera/ui/widgets/consented_banner_ad.dart';
 
 void main() {
   void setMockPreferences([Map<String, Object> values = const {}]) {
@@ -93,11 +94,13 @@ void main() {
       );
     }
 
-    final sponsoredSubtitle = tester.widget<Text>(
+    // The Home slot must mount the existing consent-gated native AdMob
+    // banner; it must not present a decorative fake ad as if it were live.
+    expect(find.byType(ConsentedBannerAd), findsOneWidget);
+    expect(
       find.text('Neat, tidy ad graphic and call-to-action badge'),
+      findsNothing,
     );
-    expect(sponsoredSubtitle.maxLines, 1);
-    expect(sponsoredSubtitle.softWrap, isFalse);
 
     final simpleCard = find.byKey(const ValueKey('home-card-simple'));
     final cameraCard = find.byKey(const ValueKey('home-card-camera'));
