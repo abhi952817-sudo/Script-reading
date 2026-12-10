@@ -158,7 +158,7 @@ void main() {
     expect(find.byTooltip('Script Book'), findsOneWidget);
     expect(find.byTooltip('Info'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Saved Script'), findsOneWidget);
+    expect(find.text('Script Book'), findsOneWidget);
     expect(find.text('Info'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -173,7 +173,7 @@ void main() {
     await tester.tap(find.byTooltip('Script Book'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Script Book'), findsOneWidget);
+    expect(find.text('Saved Script'), findsOneWidget);
     expect(
       find.text('The latest script loaded in Simple Reading or Camera Reading appears here.'),
       findsNothing,
