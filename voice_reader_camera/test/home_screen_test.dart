@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:voice_reader_camera/ui/screens/home_screen.dart';
+import 'package:voice_reader_camera/ui/screens/saved_recordings_screen.dart';
 import 'package:voice_reader_camera/ui/widgets/consented_banner_ad.dart';
 import 'package:voice_reader_camera/ui/screens/voice_reading_screen.dart';
 
@@ -59,8 +60,8 @@ void main() {
     expect(find.text('Saved Videos'), findsOneWidget);
     expect(find.text('Sponsored Ad'), findsOneWidget);
 
-    // Settings, four card illustrations, connector, ad thumbnail and
-    // composite navigation glyphs are custom-painted. Flutter may add
+    // Settings, four card illustrations, two connectors and three navigation
+    // glyphs are custom-painted; the native AdMob creative is not painted. Flutter may add
     // its own CustomPaint nodes, so assert a lower bound rather than equality.
     expect(
       find.byType(CustomPaint).evaluate().length,
@@ -169,7 +170,7 @@ void main() {
     });
 
     await pumpHome(tester);
-    await tester.tap(find.byTooltip('Script'));
+    await tester.tap(find.byTooltip('Script Book'));
     await tester.pumpAndSettle();
 
     expect(
@@ -214,7 +215,8 @@ void main() {
     await tester.ensureVisible(title);
     await tester.pumpAndSettle();
     await tester.tap(title);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.byType(VoiceReadingScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -226,16 +228,21 @@ void main() {
     await tester.ensureVisible(title);
     await tester.pumpAndSettle();
     await tester.tap(title);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text('Video Recording Library'), findsOneWidget);
+    expect(find.byType(SavedRecordingsScreen), findsOneWidget);
+    expect(
+      tester.widget<SavedRecordingsScreen>(find.byType(SavedRecordingsScreen)).filter,
+      SavedRecordingsFilter.video,
+    );
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('Updates tab explains where future releases and links will appear',
       (tester) async {
     await pumpHome(tester);
-    await tester.tap(find.byTooltip('Updates'));
+    await tester.tap(find.byTooltip('Info'));
     await tester.pumpAndSettle();
 
     expect(find.text('App Updates'), findsOneWidget);
