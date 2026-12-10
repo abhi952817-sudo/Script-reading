@@ -2336,6 +2336,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                 MatchedRecordingMode.normalVideo)
                           PopupMenuItem(
                             value: 'dual',
+                            enabled: !_sessionController.isRecording &&
+                                !_isStartingRecording &&
+                                !_isFinalizingRecording,
                             child: Text(_dualCameraModeEnabled
                                 ? 'Use Normal Video'
                                 : 'Use Dual Camera'),
