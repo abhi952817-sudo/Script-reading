@@ -9,7 +9,7 @@ import '../../services/local_app_storage.dart';
 import '../widgets/privacy_options_button.dart';
 import '../widgets/consented_banner_ad.dart';
 import '../widgets/settings_filter_sheet.dart';
-import 'simple_reading_screen.dart';
+import 'reading_modes_screen.dart';
 import 'saved_recordings_screen.dart';
 import 'voice_reading_screen.dart';
 import 'teleprompter_camera_screen.dart';
@@ -187,7 +187,7 @@ class _HomeScreenState extends State<HomeScreen> {
               _HomeFeatureGrid(
                 compact: compact,
                 onSimple: () => unawaited(
-                  _openScreen(const SimpleReadingScreen()),
+                  _openScreen(const ReadingModesScreen()),
                 ),
                 onCamera: () => unawaited(
                   _openScreen(const TeleprompterCameraScreen()),
