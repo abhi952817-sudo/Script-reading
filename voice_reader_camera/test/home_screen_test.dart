@@ -22,8 +22,8 @@ void main() {
     setMockPreferences();
   });
 
-  Future<void> pumpHome(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(393, 845);
+  Future<void> pumpHome(WidgetTester tester, {double width = 393}) async {
+    tester.view.physicalSize = Size(width, 845);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -255,6 +255,33 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.byType(TeleprompterCameraScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Audio Only remains responsive at 320 dp width', (tester) async {
+    await pumpHome(tester, width: 320);
+    final title = find.text('Audio Only');
+    await tester.ensureVisible(title);
+    await tester.pumpAndSettle();
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(VoiceReadingScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Camera Reading remains responsive at 320 dp width',
+      (tester) async {
+    await pumpHome(tester, width: 320);
+    final title = find.text('Camera Reading');
+    await tester.ensureVisible(title);
+    await tester.pumpAndSettle();
+    await tester.tap(title);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(TeleprompterCameraScreen), findsOneWidget);
+    expect(find.byTooltip('Camera actions'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
