@@ -39,8 +39,11 @@ class _AppStartupGateState extends State<AppStartupGate> {
       setState(() {
         _checking = false;
         _showNotice = !acknowledged;
+        _ready = acknowledged;
       });
-      if (acknowledged) await _startAppServices();
+      // UMP and Mobile Ads initialize in the background. The UI never waits
+      // on a network consent update before opening the splash/home flow.
+      if (acknowledged) unawaited(_startAppServices());
     } catch (error) {
       debugPrint('Could not read privacy notice preference: $error');
       if (!mounted) return;
@@ -63,21 +66,20 @@ class _AppStartupGateState extends State<AppStartupGate> {
     } catch (error) {
       debugPrint('Could not save privacy notice acknowledgement: $error');
     }
-    await _startAppServices();
-  }
-
-  Future<void> _startAppServices() async {
-    if (!_starting && mounted) setState(() => _starting = true);
-    try {
-      await AppAdsService.instance.initializeForAppLaunch();
-    } catch (error) {
-      debugPrint('Ad services stayed disabled after startup error: $error');
-    }
     if (!mounted) return;
     setState(() {
       _starting = false;
       _ready = true;
     });
+    unawaited(_startAppServices());
+  }
+
+  Future<void> _startAppServices() async {
+    try {
+      await AppAdsService.instance.initializeForAppLaunch();
+    } catch (error) {
+      debugPrint('Ad services stayed disabled after startup error: $error');
+    }
   }
 
   @override
@@ -128,23 +130,15 @@ class _AppStartupGateState extends State<AppStartupGate> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '• When ads are enabled on Android, Google Mobile Ads may process technical information such as IP address, device or advertising identifiers, ad interactions and diagnostics to deliver and measure ads.',
+                                  'Google Mobile Ads may process device and ad-interaction data when ads are allowed.',
                                 ),
-                                SizedBox(height: 12),
+                                SizedBox(height: 10),
                                 Text(
-                                  '• The app does not intentionally attach your scripts, file names, photos, videos, recordings or reading history to ad requests. This is separate from speech recognition: when network recognition is enabled, the chosen speech service may process microphone audio over the network.',
+                                  'Scripts and recordings are not added to ad requests. Online speech recognition, when enabled, is a separate service.',
                                 ),
-                                SizedBox(height: 12),
+                                SizedBox(height: 10),
                                 Text(
-                                  '• Camera and microphone permissions are requested only when you open and use a feature that needs them. This notice does not grant Android permissions.',
-                                ),
-                                SizedBox(height: 12),
-                                Text(
-                                  '• Avoid entering passwords, bank details, confidential business information or private documents into features that may use an external service.',
-                                ),
-                                SizedBox(height: 12),
-                                Text(
-                                  '• Google UMP may show a separate consent form where required. This checkbox only confirms that you read this notice; it is not Google ad consent or a substitute for that form.',
+                                  'Google may show a separate ad-consent form where required. Camera and microphone permissions are requested only when their features are used.',
                                 ),
                               ],
                             ),
