@@ -1408,7 +1408,7 @@ class _NavScriptGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const CustomPaint(
-        size: Size(42, 42),
+        size: Size(24, 24),
         painter: _NavGlyphPainter(_NavGlyph.script),
       );
 }
@@ -1418,7 +1418,7 @@ class _NavUpdatesGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const CustomPaint(
-        size: Size(42, 42),
+        size: Size(24, 24),
         painter: _NavGlyphPainter(_NavGlyph.updates),
       );
 }
