@@ -162,7 +162,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const SizedBox(height: 33),
-              const _SponsoredAdPanel(),
+              if (_selectedTab == 0) const _SponsoredAdPanel(),
             ],
           ),
         );
