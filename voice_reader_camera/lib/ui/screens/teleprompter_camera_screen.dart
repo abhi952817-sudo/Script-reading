@@ -65,6 +65,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   String? _liveCameraSegmentDirectory;
   String? _cameraXSegmentDirectory;
   final List<String> _cameraXSegmentPaths = [];
+  final List<CameraFilterPreset> _cameraXSegmentFilterPresets = [];
   bool _cameraXHasSwitched = false;
   bool _isCameraSwitching = false;
   Completer<void>? _cameraSwitchCompletion;
@@ -774,16 +775,21 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               final currentSegment = await _cameraService.stopVideoRecordingSegment(
                 segmentDirectoryPath: directory,
               );
-              if (currentSegment != null) _cameraXSegmentPaths.add(currentSegment);
+              if (currentSegment != null) {
+                _cameraXSegmentPaths.add(currentSegment);
+                _cameraXSegmentFilterPresets.add(settings.filterPreset);
+              }
             }
             final savedPath = await _matchedRecordingProcessor.mergeCameraXSegments(
               segmentPaths: List<String>.unmodifiable(_cameraXSegmentPaths),
+              segmentFilterPresets: List<CameraFilterPreset>.unmodifiable(_cameraXSegmentFilterPresets),
               segmentDirectoryPath: directory,
               filterPreset: settings.filterPreset,
               aspectRatio: settings.cameraAspectRatio,
               cropMode: settings.cameraCropMode,
             );
             _cameraXSegmentPaths.clear();
+            _cameraXSegmentFilterPresets.clear();
             _cameraXSegmentDirectory = null;
             _cameraXHasSwitched = false;
             _sessionController.setRecordingState(
@@ -1933,6 +1939,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     final directory = _cameraXSegmentDirectory;
     if (directory == null || _cameraXSegmentPaths.isEmpty) {
       _cameraXSegmentPaths.clear();
+      _cameraXSegmentFilterPresets.clear();
       _cameraXSegmentDirectory = null;
       _cameraXHasSwitched = false;
       _sessionController.setRecordingState(
@@ -1950,12 +1957,14 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       }
       final savedPath = await _matchedRecordingProcessor.mergeCameraXSegments(
         segmentPaths: List<String>.unmodifiable(_cameraXSegmentPaths),
+        segmentFilterPresets: List<CameraFilterPreset>.unmodifiable(_cameraXSegmentFilterPresets),
         segmentDirectoryPath: directory,
         filterPreset: _sessionController.settings.filterPreset,
         aspectRatio: _sessionController.settings.cameraAspectRatio,
         cropMode: _sessionController.settings.cameraCropMode,
       );
       _cameraXSegmentPaths.clear();
+      _cameraXSegmentFilterPresets.clear();
       _cameraXSegmentDirectory = null;
       _cameraXHasSwitched = false;
       _sessionController.setRecordingState(
@@ -2086,6 +2095,70 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
+  Future<void> _applyCameraFilterPreset(ReaderSettings updated) async {
+    final previous = _sessionController.settings;
+    if (previous.filterPreset == updated.filterPreset) return;
+
+    final cameraXRecording = _sessionController.isRecording &&
+        _cameraService.isRecordingVideo &&
+        !_liveCamera2Service.isActive &&
+        !_dualCameraService.isActive;
+
+    if (!cameraXRecording) {
+      // In matched/dual-camera modes the current capture pipeline applies its
+      // selected preset during final export; preview still updates immediately.
+      await _applyQuickReaderSettings(updated);
+      return;
+    }
+
+    try {
+      final switchCompletion = _cameraSwitchCompletion;
+      if (switchCompletion != null) await switchCompletion.future;
+      if (!_cameraService.isRecordingVideo) {
+        await _applyQuickReaderSettings(updated);
+        return;
+      }
+
+      final directory = _cameraXSegmentDirectory ??
+          await _recordingFileStore.createProcessingDirectoryPath(
+            prefix: 'camera_filter',
+          );
+      final previousSegment = await _cameraService.stopVideoRecordingSegment(
+        segmentDirectoryPath: directory,
+      );
+      if (previousSegment == null) {
+        throw StateError('The current video segment could not be finalized for the filter change.');
+      }
+
+      _cameraXSegmentDirectory = directory;
+      _cameraXSegmentPaths.add(previousSegment);
+      _cameraXSegmentFilterPresets.add(previous.filterPreset);
+      _cameraXHasSwitched = true;
+
+      await _sessionController.updateSettings(updated);
+      await _cameraService.startVideoRecording();
+      if (!_cameraService.isRecordingVideo) {
+        throw StateError('Recording could not resume after applying the new filter.');
+      }
+      _sessionController.setStatusMessage(
+        'Filter changed to ${updated.filterPreset.name}. Recording continues with the new look.',
+      );
+    } catch (error) {
+      if (_cameraService.isRecordingVideo) {
+        _sessionController.setStatusMessage(
+          'Filter could not be changed; the current recording is still active. $error',
+        );
+      } else if (_cameraXSegmentPaths.isNotEmpty) {
+        await _finalizeCameraXSegmentsAfterSwitchFailure(
+          error,
+          StateError('Recording could not resume after the filter change.'),
+        );
+      } else {
+        _sessionController.setStatusMessage('Filter change failed: $error');
+      }
+    }
+  }
+
   void _openQuickControls() {
     showModalBottomSheet<void>(
       context: context,
@@ -2118,13 +2191,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
             settings: _sessionController.settings,
             isRecording: recordingActive,
             onChanged: (updated) {
-              if (recordingActive) {
-                _sessionController.setStatusMessage(
-                  'Stop recording before changing the camera filter.',
-                );
-                return;
-              }
-              _applyQuickReaderSettings(updated);
+              unawaited(_applyCameraFilterPreset(updated));
             },
           );
         },
