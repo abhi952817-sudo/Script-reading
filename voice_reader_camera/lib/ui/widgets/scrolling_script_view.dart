@@ -5,6 +5,8 @@ import '../../models/reader_settings.dart';
 import '../../models/script_token.dart';
 import '../../utils/focus_lane_layout.dart';
 
+enum ScrollingHighlightStyle { standard, fadeLine, wordHighlight }
+
 class ScrollingScriptView extends StatefulWidget {
   final List<ScriptToken> tokens;
   final int currentIndex;
@@ -14,6 +16,8 @@ class ScrollingScriptView extends StatefulWidget {
   /// Uses the gold active-word pill shown on the Camera Reading reference.
   /// Kept opt-in so Simple Reading retains its existing highlight treatment.
   final bool cameraWordHighlightStyle;
+  /// Optional Simple Reading visual style, rendered by this shared engine.
+  final ScrollingHighlightStyle highlightStyle;
 
   const ScrollingScriptView({
     super.key,
@@ -22,6 +26,7 @@ class ScrollingScriptView extends StatefulWidget {
     required this.settings,
     this.onTapWord,
     this.cameraWordHighlightStyle = false,
+    this.highlightStyle = ScrollingHighlightStyle.standard,
   });
 
   @override
@@ -377,6 +382,9 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     final isRead = token.index < widget.currentIndex;
     final isHighlighted = isCurrent || highlightGroup;
     final useCameraHighlight = widget.cameraWordHighlightStyle && isCurrent;
+    final useReadingWordHighlight =
+        widget.highlightStyle == ScrollingHighlightStyle.wordHighlight &&
+            isCurrent;
     return GestureDetector(
       onTap: () => widget.onTapWord?.call(token.index),
       child: AnimatedOpacity(
@@ -401,10 +409,12 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
                 height: widget.settings.lineHeight,
                 color: useCameraHighlight
                     ? const Color(0xFF171717)
-                    : isHighlighted
-                        ? Colors.lightBlueAccent
-                        : Colors.white,
-                fontWeight: useCameraHighlight
+                    : useReadingWordHighlight
+                        ? const Color(0xFFFFE8AE)
+                        : isHighlighted
+                            ? Colors.lightBlueAccent
+                            : Colors.white,
+                fontWeight: useCameraHighlight || useReadingWordHighlight
                     ? FontWeight.w700
                     : _fontWeightForSettings(widget.settings.fontWeight),
                 shadows: useCameraHighlight
@@ -423,7 +433,23 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
                       ),
                       child: Text(token.rawText, softWrap: true),
                     )
-                  : Text(token.rawText, softWrap: true),
+                  : useReadingWordHighlight
+                      ? Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0x66D7A83E),
+                            borderRadius: BorderRadius.circular(7),
+                            border: Border.all(
+                              color: const Color(0xFFFFD979),
+                              width: 1.1,
+                            ),
+                          ),
+                          child: Text(token.rawText, softWrap: true),
+                        )
+                      : Text(token.rawText, softWrap: true),
             ),
           ),
         ),
@@ -548,20 +574,64 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (final line in block.lines)
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  for (var i = line.start; i < line.end; i++)
-                    _wordWidget(
-                      widget.tokens[i],
-                      fontSize: baseSize,
-                      maxWidth: maxWordWidth,
-                      focusStyle: true,
-                      highlightGroup: false,
-                    ),
-                ],
+              AnimatedOpacity(
+                duration: const Duration(milliseconds: 190),
+                opacity: widget.highlightStyle == ScrollingHighlightStyle.fadeLine
+                    ? line.start <= widget.currentIndex &&
+                            widget.currentIndex < line.end
+                        ? 1.0
+                        : 0.32
+                    : 1.0,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 190),
+                  curve: Curves.easeOutCubic,
+                  width: double.infinity,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: widget.highlightStyle == ScrollingHighlightStyle.fadeLine &&
+                            line.start <= widget.currentIndex &&
+                            widget.currentIndex < line.end
+                        ? 8
+                        : 2,
+                    vertical: widget.highlightStyle == ScrollingHighlightStyle.fadeLine &&
+                            line.start <= widget.currentIndex &&
+                            widget.currentIndex < line.end
+                        ? 7
+                        : 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: widget.highlightStyle == ScrollingHighlightStyle.fadeLine &&
+                            line.start <= widget.currentIndex &&
+                            widget.currentIndex < line.end
+                        ? const Color(0x24D5A94F)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(11),
+                    border: widget.highlightStyle == ScrollingHighlightStyle.fadeLine &&
+                            line.start <= widget.currentIndex &&
+                            widget.currentIndex < line.end
+                        ? const Border.symmetric(
+                            vertical: BorderSide(
+                              color: Color(0xCCF3D27C),
+                              width: 2,
+                            ),
+                          )
+                        : null,
+                  ),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      for (var i = line.start; i < line.end; i++)
+                        _wordWidget(
+                          widget.tokens[i],
+                          fontSize: baseSize,
+                          maxWidth: maxWordWidth,
+                          focusStyle: true,
+                          highlightGroup: false,
+                        ),
+                    ],
+                  ),
+                ),
               ),
           ],
         ),
