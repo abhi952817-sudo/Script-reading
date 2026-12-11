@@ -2492,8 +2492,16 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         curve: Curves.easeInOut,
                         alignment: Alignment.topCenter,
                         child: _isScriptLoaderExpanded
-                            ? Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                            ? Container(
+                                margin: const EdgeInsets.symmetric(horizontal: 12),
+                                padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.62),
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.18),
+                                  ),
+                                ),
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
