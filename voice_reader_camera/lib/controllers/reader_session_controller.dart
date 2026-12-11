@@ -169,17 +169,22 @@ class ReaderSessionController extends ChangeNotifier {
         _displayIndex = _currentIndex;
         _isLiveMatchPreview = false;
         _statusMessage = 'Remote · Previous word';
+        break;
       case ReaderRemoteCommand.scrollDown:
         _currentIndex = (_currentIndex + 1).clamp(0, _tokens.length - 1).toInt();
         _displayIndex = _currentIndex;
         _isLiveMatchPreview = false;
         _statusMessage = 'Remote · Next word';
+        break;
       case ReaderRemoteCommand.togglePlayback:
         _statusMessage = 'Remote · Play/Pause';
+        break;
       case ReaderRemoteCommand.play:
         _statusMessage = 'Remote · Play';
+        break;
       case ReaderRemoteCommand.pause:
         _statusMessage = 'Remote · Pause';
+        break;
     }
     _notifyIfAlive();
   }
