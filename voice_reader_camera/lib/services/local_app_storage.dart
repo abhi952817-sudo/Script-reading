@@ -144,6 +144,8 @@ class LocalAppStorage {
     ).sanitized();
   }
 
+  Future<void> clearAll() => _preferences.clear();
+
   Future<void> saveSettings(ReaderSettings settings) async {
     await _preferences.setDouble(_fontSizeKey, settings.fontSize);
     await _preferences.setDouble(_lineHeightKey, settings.lineHeight);
