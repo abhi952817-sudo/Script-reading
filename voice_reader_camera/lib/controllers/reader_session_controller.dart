@@ -14,6 +14,10 @@ import '../services/script_language_detection_service.dart';
 import '../utils/speech_locale_resolver.dart';
 
 class ReaderSessionController extends ChangeNotifier {
+  /// One in-memory reading session shared by Simple Reading and Camera.
+  /// It keeps the loaded script, settings and reading cursor in one place.
+  static final ReaderSessionController shared = ReaderSessionController();
+
   ReaderSessionController({
     LocalAppStorage? localStorage,
     ScriptLanguageDetectionService? languageDetectionService,
@@ -39,6 +43,7 @@ class ReaderSessionController extends ChangeNotifier {
   ReaderSettings _settings = const ReaderSettings();
   RecordingSession? _activeSession;
   bool _disposed = false;
+  bool _initialized = false;
   int _speechProfileSampleCount = 0;
   String? _resolvedSpeechLocaleId;
   bool _speechLocaleDetectionPending = false;
@@ -137,7 +142,10 @@ class ReaderSessionController extends ChangeNotifier {
       _settings.matchedRecordingMode == MatchedRecordingMode.normalVideo;
 
   Future<void> initialize() async {
-    if (_disposed) return;
+    if (_disposed || _initialized) return;
+    // Set before the first await so two screens opening together cannot race
+    // and restore over a newer script or reading position.
+    _initialized = true;
     try {
       final storedSettings = await _localStorage.loadSettings();
       if (_disposed) return;
