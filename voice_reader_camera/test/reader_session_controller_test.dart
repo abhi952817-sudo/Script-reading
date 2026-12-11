@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:voice_reader_camera/controllers/reader_session_controller.dart';
 import 'package:voice_reader_camera/models/reader_settings.dart';
 import 'package:voice_reader_camera/services/local_app_storage.dart';
@@ -57,6 +59,13 @@ class DelayedSettingsStorage extends FakeLocalAppStorage {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+  });
+
   test('Simple Reading and Camera use one shared reader session', () {
     final simpleReadingSession = ReaderSessionController.shared;
     final cameraReadingSession = ReaderSessionController.shared;
