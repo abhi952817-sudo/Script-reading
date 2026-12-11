@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../lib/models/reader_settings.dart';
-import '../lib/ui/widgets/compact_camera_settings_sheet.dart';
+import 'package:voice_reader_camera/models/reader_settings.dart';
+import 'package:voice_reader_camera/ui/widgets/compact_camera_settings_sheet.dart';
 
 void main() {
   testWidgets('shows compact supported camera controls and More Settings',
