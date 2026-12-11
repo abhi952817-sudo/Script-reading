@@ -26,7 +26,7 @@ import '../widgets/camera_background_view.dart';
 import '../widgets/camera_filter_quick_sheet.dart';
 import '../widgets/scrolling_script_view.dart';
 import '../widgets/session_control_bar.dart';
-import '../widgets/settings_filter_sheet.dart';
+import '../widgets/compact_camera_settings_sheet.dart';
 import '../widgets/quick_reader_controls_sheet.dart';
 import '../widgets/script_format_dialog.dart';
 import 'saved_recordings_screen.dart';
@@ -2262,16 +2262,20 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   void _openSettingsSheet() {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xEE191A1F),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
       builder: (context) => AnimatedBuilder(
         animation: _sessionController,
-        builder: (context, _) => SettingsFilterSheet(
+        builder: (context, _) => CompactCameraSettingsSheet(
           settings: _sessionController.settings,
           dualCameraCapabilityFuture: _dualCameraCapabilityFuture,
           supportedFrameRates: _cameraService.supportedFrameRates,
           supportedStabilizationModes: _cameraService.supportedStabilizationModes,
-          previewStreamSizeLabel: _cameraService.previewStreamSizeLabel,
           onChanged: (updated) async {
             final previous = _sessionController.settings;
             final recordingActive = _sessionController.isRecording ||
