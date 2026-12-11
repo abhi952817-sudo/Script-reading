@@ -130,4 +130,98 @@ void main() {
     expect(fontChanges, [-1, 1]);
     expect(toggleCount, 1);
   });
+  testWidgets('Photo and Video modes route the shared shutter correctly',
+      (tester) async {
+    var photoMode = false;
+    var photoCount = 0;
+    var videoCount = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: SessionControlBar(
+              isListening: false,
+              isRecording: false,
+              isPhotoMode: photoMode,
+              canTakePhoto: true,
+              onCaptureModeChanged: (value) =>
+                  setState(() => photoMode = value),
+              onTakePhoto: () => photoCount++,
+              onPickFile: () {},
+              onToggleListen: () {},
+              onToggleRecord: () => videoCount++,
+              onOpenSettings: () {},
+              onOpenRecordings: () {},
+              onOpenQuickControls: () {},
+              onSwitchCamera: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('camera-capture-mode')), findsOneWidget);
+    expect(find.bySemanticsLabel('Start video recording'), findsOneWidget);
+
+    await tester.tap(find.text('Photo'));
+    await tester.pumpAndSettle();
+    expect(photoMode, isTrue);
+    expect(find.bySemanticsLabel('Take photo'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Take photo'));
+    expect(photoCount, 1);
+    expect(videoCount, 0);
+
+    await tester.tap(find.text('Video'));
+    await tester.pumpAndSettle();
+    expect(photoMode, isFalse);
+    await tester.tap(find.bySemanticsLabel('Start video recording'));
+    expect(videoCount, 1);
+    expect(photoCount, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Photo shutter stays disabled when the active camera cannot capture stills',
+      (tester) async {
+    var photoMode = false;
+    var photoCount = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: SessionControlBar(
+              isListening: false,
+              isRecording: false,
+              isPhotoMode: photoMode,
+              canTakePhoto: false,
+              onCaptureModeChanged: (value) =>
+                  setState(() => photoMode = value),
+              onTakePhoto: () => photoCount++,
+              onPickFile: () {},
+              onToggleListen: () {},
+              onToggleRecord: () {},
+              onOpenSettings: () {},
+              onOpenRecordings: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final photoSegment = find.descendant(
+      of: find.byKey(const ValueKey('camera-capture-mode')),
+      matching: find.text('Photo'),
+    );
+    expect(photoSegment, findsOneWidget);
+    await tester.tap(photoSegment, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(photoMode, isFalse);
+    expect(photoCount, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+
 }
