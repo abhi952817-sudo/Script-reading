@@ -1167,3 +1167,12 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 
 - **Alignment refinement (2026-12-11):** at normal phone widths the bottom control row now uses a centered Stack layout so the 70dp record button is horizontally aligned with the D-pad above it. At narrow widths it falls back to Wrap to avoid overflow. Added a widget test asserting the D-pad and record-button centers align within 1dp.
 - **Latest UI/test commits:** `645a74b8e4052a7ba76f5b6025974a0acb036583` (centered record row), `d8ffc12beee86762e169d65ccc3f507be6ff878f` (alignment test).
+
+
+## CI verification update — 2026-12-11
+
+- Exact PR head `a0eb741b145b85c83852663062a9c07197c43260` passed GitHub Actions run **#1004** (`48721194579`).
+- All 11 workflow steps succeeded: checkout, Flutter setup, clean Android project generation, dependency installation, Flutter analyze, unit tests, native Android JVM tests, lightweight ARM64 release APK build, merged APK permissions audit, artifact upload, and job completion.
+- Artifact: `voice-reader-camera-arm64-apk`; artifact ID `16490699936`; SHA-256 digest of uploaded artifact ZIP: `a3bd36126daa20ccd8cefb5b741aba129fbaad4b802e105bb94e051448de731c`; expires 2026-12-25.
+- **Still pending:** install and physical interaction test on POCO M6. CI success does not verify touch accuracy, real camera layout, recording start/stop, speed adjustment feel, font resizing, or Auto Scroll behavior on device.
+- PR #22 remains Draft/open/unmerged. No merge performed.
