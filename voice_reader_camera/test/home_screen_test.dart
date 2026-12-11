@@ -10,6 +10,14 @@ void main() {
     expect(find.text('Script Book'), findsOneWidget);
     expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-settings-gear')), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(const ValueKey<String>('home-settings-gear'))),
+      const Size(64, 64),
+    );
+    expect(find.byKey(const ValueKey<String>('home-artwork-simple')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-artwork-camera')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-artwork-audio')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-artwork-library')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-card-simple')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-card-camera')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-card-audio')), findsOneWidget);
