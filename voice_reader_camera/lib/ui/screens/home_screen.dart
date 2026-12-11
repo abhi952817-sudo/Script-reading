@@ -216,7 +216,7 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.fromLTRB(22, 26, 22, 28),
       children: [
         const Text(
-          'Script History',
+          'Script Book',
           style: TextStyle(
             color: Color(0xFF1E2F50),
             fontSize: 26,
