@@ -20,6 +20,9 @@ void main() {
               CameraStabilizationMode.off,
               CameraStabilizationMode.level1,
             ],
+            dualCameraAvailable: true,
+            dualCameraModeEnabled: false,
+            onDualCameraModeChanged: (_) {},
             onChanged: (updated) => setState(() => settings = updated),
           ),
         ),
@@ -40,6 +43,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Recording Limit'), findsOneWidget);
+    expect(find.text('Dual Camera recording'), findsOneWidget);
     expect(find.text('Dual Camera Layout'), findsNothing);
     expect(find.text('PiP Size'), findsNothing);
     expect(find.text('Recording Mode'), findsOneWidget);
