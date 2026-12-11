@@ -2784,6 +2784,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                       currentIndex: _sessionController.currentIndex,
                       settings: _sessionController.settings,
                       onTapWord: _jumpToTimingWord,
+                      cameraWordHighlightStyle: true,
                     ),
                   ),
                   SessionControlBar(
