@@ -2612,6 +2612,31 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                 ),
               Column(
                 children: [
+                  if (_recordingCountdownValue != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Center(
+                        child: Container(
+                          key: const ValueKey('recording-countdown-overlay'),
+                          width: 88,
+                          height: 88,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.72),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.amberAccent, width: 2),
+                          ),
+                          child: Text(
+                            '$_recordingCountdownValue',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 42,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 76),
                   Column(
                     mainAxisSize: MainAxisSize.min,
