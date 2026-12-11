@@ -108,6 +108,7 @@ class CompactCameraSettingsSheet extends StatelessWidget {
         stabilization.contains(settings.stabilizationMode)
             ? settings.stabilizationMode
             : CameraStabilizationMode.off;
+    var dualEnabled = dualCameraModeEnabled;
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -231,7 +232,6 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                   if (dualCameraAvailable)
                     StatefulBuilder(
                       builder: (context, setLocalState) {
-                        var dualEnabled = dualCameraModeEnabled;
                         return Column(
                           children: [
                             SwitchListTile(
