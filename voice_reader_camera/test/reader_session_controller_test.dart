@@ -450,4 +450,31 @@ void main() {
     controller.dispose();
     nextLaunch.dispose();
   });
+  test('remote commands update the shared reader cursor and command revision', () async {
+    final controller = ReaderSessionController(
+      localStorage: FakeLocalAppStorage(),
+    );
+    await controller.loadScriptFromText('alpha beta gamma');
+
+    expect(controller.currentIndex, 0);
+    final initialRevision = controller.remoteCommandRevision;
+
+    controller.dispatchRemoteCommand(ReaderRemoteCommand.scrollDown);
+    expect(controller.currentIndex, 1);
+    expect(controller.lastRemoteCommand, ReaderRemoteCommand.scrollDown);
+    expect(controller.remoteCommandRevision, initialRevision + 1);
+
+    controller.dispatchRemoteCommand(ReaderRemoteCommand.scrollUp);
+    expect(controller.currentIndex, 0);
+
+    controller.dispatchRemoteCommand(ReaderRemoteCommand.play);
+    expect(controller.lastRemoteCommand, ReaderRemoteCommand.play);
+    expect(controller.remoteCommandRevision, initialRevision + 3);
+
+    controller.dispatchRemoteCommand(ReaderRemoteCommand.pause);
+    expect(controller.lastRemoteCommand, ReaderRemoteCommand.pause);
+    controller.dispose();
+  });
+
+
 }
