@@ -13,6 +13,7 @@ class CompactCameraSettingsSheet extends StatelessWidget {
     required this.supportedStabilizationModes,
     this.dualCameraAvailable = false,
     this.dualCameraModeEnabled = false,
+    this.isRecording = false,
     this.onDualCameraModeChanged,
   });
 
@@ -22,6 +23,7 @@ class CompactCameraSettingsSheet extends StatelessWidget {
   final List<CameraStabilizationMode> supportedStabilizationModes;
   final bool dualCameraAvailable;
   final bool dualCameraModeEnabled;
+  final bool isRecording;
   final ValueChanged<bool>? onDualCameraModeChanged;
 
   String _qualityLabel(CameraVideoQuality value) => switch (value) {
@@ -239,7 +241,7 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                         style: TextStyle(fontSize: 11),
                       ),
                       value: dualCameraModeEnabled,
-                      onChanged: onDualCameraModeChanged,
+                      onChanged: isRecording ? null : onDualCameraModeChanged,
                     ),
                     if (dualCameraModeEnabled) ...[
                       _row<DualCameraLayoutPreference>(
