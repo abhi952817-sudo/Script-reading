@@ -179,7 +179,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return Theme(
+      data: ThemeData.light(useMaterial3: true).copyWith(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF98752B),
+          brightness: Brightness.light,
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF4F6F9),
+      ),
+      child: Scaffold(
       backgroundColor: const Color(0xFFF4F6F9),
       appBar: AppBar(
         title: const Text('Settings'),
@@ -365,6 +373,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           );
         },
       ),
+    ),
     );
   }
 }
