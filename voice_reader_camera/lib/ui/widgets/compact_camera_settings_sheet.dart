@@ -241,7 +241,11 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                         style: TextStyle(fontSize: 11),
                       ),
                       value: dualCameraModeEnabled,
-                      onChanged: isRecording ? null : onDualCameraModeChanged,
+                      onChanged: isRecording ||
+                              settings.matchedRecordingMode ==
+                                  MatchedRecordingMode.strictMatchedClips
+                          ? null
+                          : onDualCameraModeChanged,
                     ),
                     if (dualCameraModeEnabled) ...[
                       _row<DualCameraLayoutPreference>(
@@ -315,7 +319,15 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                         visualDensity: VisualDensity.compact,
                         label: const Text('Strict Matched Clips'),
                         selected: settings.matchedRecordingMode == MatchedRecordingMode.strictMatchedClips,
-                        onSelected: (_) => onChanged(settings.copyWith(matchedRecordingMode: MatchedRecordingMode.strictMatchedClips)),
+                        onSelected: (_) {
+                          if (dualCameraModeEnabled) {
+                            onDualCameraModeChanged?.call(false);
+                          }
+                          onChanged(settings.copyWith(
+                            matchedRecordingMode:
+                                MatchedRecordingMode.strictMatchedClips,
+                          ));
+                        },
                       ),
                     ],
                   ),
