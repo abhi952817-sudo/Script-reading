@@ -2283,85 +2283,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
             '${elapsed.inSeconds.remainder(60).toString().padLeft(2, '0')}';
         return Scaffold(
           backgroundColor: Colors.black,
-          appBar: AppBar(
-            toolbarHeight: 52,
-            titleSpacing: 12,
-            title: Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: Colors.amber.shade800,
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: const Icon(
-                    Icons.record_voice_over_rounded,
-                    color: Colors.black,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 9),
-                const Expanded(
-                  child: Text(
-                    'AK Teleprompter Recorder',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            backgroundColor: Colors.black.withValues(alpha: 0.72),
-            elevation: 0,
-            foregroundColor: Colors.white,
-            actions: [
-              if (_dualCameraCapability?.canOfferDualCameraCapture == true &&
-                  _sessionController.settings.matchedRecordingMode == MatchedRecordingMode.normalVideo)
-                IconButton(
-                  onPressed: (_sessionController.isRecording || _isStartingRecording || _isFinalizingRecording)
-                      ? null
-                      : () {
-                          setState(() => _dualCameraModeEnabled = !_dualCameraModeEnabled);
-                          _sessionController.setStatusMessage(
-                            _dualCameraModeEnabled
-                                ? 'Dual Camera selected. Start Record to capture both cameras; if the actual device session fails, Normal Video starts automatically.'
-                                : 'Normal Video selected.',
-                          );
-                        },
-                  icon: Icon(
-                    Icons.picture_in_picture_alt_outlined,
-                    color: _dualCameraModeEnabled ? Colors.tealAccent : null,
-                  ),
-                  tooltip: _dualCameraModeEnabled ? 'Dual Camera selected' : 'Use Dual Camera',
-                ),
-              if (!_sessionController.settings.isFrontCamera && _dualCameraPreview == null)
-                IconButton(
-                  onPressed: _toggleTorch,
-                  icon: Icon(_torchEnabled ? Icons.flash_on : Icons.flash_off),
-                  tooltip: _torchEnabled ? 'Turn torch off' : 'Turn torch on',
-                ),
-              IconButton(
-                onPressed: _toggleCameraLens,
-                icon: const Icon(Icons.cameraswitch_outlined),
-                tooltip: 'Switch front / back camera',
-              ),
-              IconButton(
-                onPressed: _shareCurrentScript,
-                icon: const Icon(Icons.share_outlined),
-                tooltip: 'Share script',
-              ),
-              IconButton(
-                onPressed: _openSettingsSheet,
-                icon: const Icon(Icons.settings_outlined),
-                tooltip: 'Settings',
-              ),
-            ],
-          ),
+          appBar: null,
           body: Stack(
             children: [
               if (_dualCameraPreview != null)
@@ -2451,6 +2373,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                 ),
               Column(
                 children: [
+                  const SizedBox(height: 76),
                   if (_sessionController.isRecording ||
                       _isStartingRecording ||
                       _isFinalizingRecording)
@@ -2732,44 +2655,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         ],
                       ),
                     ),
-                  if (hasExposure)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.exposure,
-                            color: Colors.white,
-                            size: 18,
-                          ),
-                          Expanded(
-                            child: Slider(
-                              min: minimumExposure,
-                              max: maximumExposure,
-                              divisions: exposureDivisions != null && exposureDivisions > 0 &&
-                                      exposureDivisions <= 1000
-                                  ? exposureDivisions
-                                  : null,
-                              value: _exposureOffset.clamp(minimumExposure, maximumExposure).toDouble(),
-                              onChanged: (value) =>
-                                  setState(() => _exposureOffset = value),
-                              onChangeEnd: _applyExposureOffset,
-                            ),
-                          ),
-                          SizedBox(
-                            width: 54,
-                            child: Text(
-                              '${_exposureOffset >= 0 ? '+' : ''}${_exposureOffset.toStringAsFixed(1)} EV',
-                              textAlign: TextAlign.end,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                   Expanded(
                     child: ScrollingScriptView(
                       tokens: _sessionController.tokens,
@@ -2800,6 +2685,86 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                   ),
                 ],
               ),
+              Positioned(
+                top: 10,
+                left: 14,
+                right: 14,
+                child: Container(
+                  height: 54,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.58),
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      if (!_sessionController.settings.isFrontCamera && _dualCameraPreview == null)
+                        IconButton(
+                          tooltip: _torchEnabled ? 'Turn torch off' : 'Turn torch on',
+                          onPressed: _toggleTorch,
+                          color: Colors.white,
+                          icon: Icon(_torchEnabled ? Icons.flash_on_rounded : Icons.flash_off_rounded),
+                        )
+                      else
+                        const SizedBox(width: 44),
+                      IconButton(
+                        tooltip: _sessionController.isListening ? 'Stop Voice Matching' : 'Start Voice Matching',
+                        onPressed: _toggleListen,
+                        color: _sessionController.isListening ? Colors.amberAccent : Colors.white,
+                        icon: Icon(_sessionController.isListening ? Icons.mic_rounded : Icons.mic_none_rounded),
+                      ),
+                      Text(
+                        _isFinalizingRecording ? 'SAVING' : recordingTimeLabel,
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                      ),
+                      IconButton(
+                        tooltip: 'Switch front / back camera',
+                        onPressed: _toggleCameraLens,
+                        color: Colors.white,
+                        icon: const Icon(Icons.cameraswitch_outlined),
+                      ),
+                      IconButton(
+                        tooltip: 'Camera settings',
+                        onPressed: _openSettingsSheet,
+                        color: Colors.redAccent.shade100,
+                        icon: const Icon(Icons.settings_outlined),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (hasExposure)
+                Positioned(
+                  left: 10,
+                  top: 0,
+                  bottom: 126,
+                  child: Center(
+                    child: SizedBox(
+                      width: 220,
+                      height: 42,
+                      child: RotatedBox(
+                        quarterTurns: 3,
+                        child: Slider(
+                          min: minimumExposure,
+                          max: maximumExposure,
+                          divisions: exposureDivisions != null &&
+                                  exposureDivisions > 0 &&
+                                  exposureDivisions <= 1000
+                              ? exposureDivisions
+                              : null,
+                          value: _exposureOffset
+                              .clamp(minimumExposure, maximumExposure)
+                              .toDouble(),
+                          onChanged: (value) =>
+                              setState(() => _exposureOffset = value),
+                          onChangeEnd: _applyExposureOffset,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         );
