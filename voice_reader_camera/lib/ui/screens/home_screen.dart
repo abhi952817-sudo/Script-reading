@@ -170,7 +170,7 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               const Text(
                 'AK Teleprompt Recorder',
-                key: const ValueKey('home-title'),
+                key: ValueKey('home-title'),
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 style: TextStyle(
@@ -381,12 +381,12 @@ class _GoldSettingsControl extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
+              SizedBox(
                 width: 88,
                 height: 52,
-                key: const ValueKey('home-settings-gear'),
                 child: const Center(
                   child: CustomPaint(
+                    key: ValueKey('home-settings-gear'),
                     size: Size(52, 52),
                     painter: _GoldGearPainter(),
                   ),
