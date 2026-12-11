@@ -67,7 +67,9 @@ void main() {
     await tester.ensureVisible(find.text('Simple Script Scrolling'));
     await tester.tap(find.text('Simple Script Scrolling'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Open settings').first);
+    final readerSettingsButton = find.widgetWithText(OutlinedButton, 'Open settings').first;
+    await tester.ensureVisible(readerSettingsButton);
+    await tester.tap(readerSettingsButton);
     await tester.pumpAndSettle();
     expect(find.text('Reading Settings'), findsOneWidget);
     expect(find.text('Presenter profile'), findsOneWidget);
@@ -77,7 +79,9 @@ void main() {
     await tester.ensureVisible(find.text('Camera Recording & Video'));
     await tester.tap(find.text('Camera Recording & Video'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Open settings').last);
+    final cameraSettingsButton = find.widgetWithText(OutlinedButton, 'Open settings').last;
+    await tester.ensureVisible(cameraSettingsButton);
+    await tester.tap(cameraSettingsButton);
     await tester.pumpAndSettle();
     expect(find.text('Camera Settings'), findsOneWidget);
     expect(find.text('Advanced Camera Settings'), findsOneWidget);
