@@ -282,7 +282,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               onPressed: () => widget.onRemoteCommand(
                                 ReaderRemoteCommand.togglePlayback,
                               ),
-                              icon: const Icon(Icons.play_pause_rounded),
+                              icon: const Icon(Icons.play_arrow_rounded),
                               label: const Text('Play / Pause'),
                             ),
                           ),
