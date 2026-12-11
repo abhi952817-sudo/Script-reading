@@ -2273,7 +2273,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         animation: _sessionController,
         builder: (context, _) => CompactCameraSettingsSheet(
           settings: _sessionController.settings,
-          dualCameraCapabilityFuture: _dualCameraCapabilityFuture,
           supportedFrameRates: _cameraService.supportedFrameRates,
           supportedStabilizationModes: _cameraService.supportedStabilizationModes,
           onChanged: (updated) async {
