@@ -1,0 +1,123 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:voice_reader_camera/services/script_library_service.dart';
+
+void main() {
+  late Directory temporaryDirectory;
+  late int timestamp;
+
+  ScriptLibraryService createService() => ScriptLibraryService(
+        documentsDirectoryProvider: () async => temporaryDirectory,
+        timestampProvider: () => timestamp++,
+      );
+
+  setUp(() async {
+    temporaryDirectory = await Directory.systemTemp.createTemp(
+      'ak_script_library_test_',
+    );
+    timestamp = 1000;
+  });
+
+  tearDown(() async {
+    if (await temporaryDirectory.exists()) {
+      await temporaryDirectory.delete(recursive: true);
+    }
+  });
+
+  test('saves script text and metadata into the local library', () async {
+    final service = createService();
+
+    final saved = await service.saveScript(
+      'Morning update\nToday we review the plan.',
+      title: 'Morning News',
+    );
+
+    expect(saved.title, 'Morning News');
+    expect(saved.wordCount, 7);
+    expect(saved.lineCount, 2);
+    expect(await service.loadScript(saved.id),
+        'Morning update\nToday we review the plan.');
+
+    final listed = await service.listScripts();
+    expect(listed, hasLength(1));
+    expect(listed.single.id, saved.id);
+    expect(listed.single.title, 'Morning News');
+  });
+
+  test('updates an existing entry without changing its identity or creation time',
+      () async {
+    final service = createService();
+    final first = await service.saveScript(
+      'First version of the script',
+      title: 'Draft',
+    );
+
+    final updated = await service.saveScript(
+      'Second version\nWith another line',
+      id: first.id,
+      title: 'Final Draft',
+    );
+
+    expect(updated.id, first.id);
+    expect(updated.createdAt, first.createdAt);
+    expect(updated.title, 'Final Draft');
+    expect(updated.wordCount, 5);
+    expect(updated.lineCount, 2);
+    expect(await service.listScripts(), hasLength(1));
+    expect(await service.loadScript(first.id), 'Second version\nWith another line');
+  });
+
+  test('lists newest saved scripts first and deletes only the selected entry',
+      () async {
+    final service = createService();
+    final first = await service.saveScript('First script', title: 'First');
+    final second = await service.saveScript('Second script', title: 'Second');
+
+    expect((await service.listScripts()).map((item) => item.id),
+        [second.id, first.id]);
+
+    expect(await service.deleteScript(first.id), isTrue);
+    expect(await service.deleteScript(first.id), isFalse);
+    expect((await service.listScripts()).map((item) => item.id), [second.id]);
+    expect(await service.loadScript(second.id), 'Second script');
+  });
+
+  test('derives a safe title from the first non-empty line', () async {
+    final service = createService();
+    final saved = await service.saveScript('\n\nA long first line\nSecond line');
+
+    expect(saved.title, 'A long first line');
+  });
+
+  test('rejects empty scripts and unknown update identifiers', () async {
+    final service = createService();
+
+    await expectLater(
+      service.saveScript('  \n  '),
+      throwsArgumentError,
+    );
+    await expectLater(
+      service.saveScript('valid text', id: 'script_900_0'),
+      throwsArgumentError,
+    );
+    expect(await service.listScripts(), isEmpty);
+  });
+
+  test('a new service instance can reopen the same local library', () async {
+    final service = createService();
+    final saved = await service.saveScript(
+      'This script survives service recreation.',
+      title: 'Persistent',
+    );
+
+    final nextService = ScriptLibraryService(
+      documentsDirectoryProvider: () async => temporaryDirectory,
+      timestampProvider: () => 9000,
+    );
+
+    expect((await nextService.listScripts()).single.id, saved.id);
+    expect(await nextService.loadScript(saved.id),
+        'This script survives service recreation.');
+  });
+}
