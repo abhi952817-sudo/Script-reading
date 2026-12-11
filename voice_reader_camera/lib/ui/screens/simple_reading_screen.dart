@@ -45,6 +45,23 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   Duration _voiceElapsed = Duration.zero;
   Completer<void>? _voiceStartCompleter;
   Future<bool>? _voiceStopFuture;
+  ScrollingHighlightStyle _highlightStyle = ScrollingHighlightStyle.fadeLine;
+
+  bool get _usesTimedFocus =>
+      _session.settings.focusLineMode ||
+      _highlightStyle != ScrollingHighlightStyle.standard;
+
+  void _selectHighlightStyle(ScrollingHighlightStyle style) {
+    if (_highlightStyle == style || !mounted) return;
+    final shouldResume = _running;
+    if (shouldResume) _pause();
+    setState(() => _highlightStyle = style);
+    if (shouldResume) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _session.settings.autoScrollEnabled) _start();
+      });
+    }
+  }
 
   FontWeight _fontWeightFor(ReaderFontWeight weight) => switch (weight) {
     ReaderFontWeight.light => FontWeight.w300,
@@ -151,7 +168,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
 
   void _start() {
     if (_session.tokens.isEmpty || _running) return;
-    if (!_session.settings.focusLineMode && !_scroll.hasClients) return;
+    if (!_usesTimedFocus && !_scroll.hasClients) return;
     setState(() {
       _running = true;
       _hasStartedCurrentScript = true;
@@ -227,7 +244,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   }
 
   void _jumpToWord(int index) {
-    final resume = _running && _session.settings.focusLineMode;
+    final resume = _running && _usesTimedFocus;
     _timer?.cancel();
     _wordStopwatch?.stop();
     _timer = null;
@@ -548,6 +565,51 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                 ],
               ),
             ),
+            if (_session.tokens.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => _selectHighlightStyle(
+                          ScrollingHighlightStyle.fadeLine,
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: _highlightStyle == ScrollingHighlightStyle.fadeLine
+                              ? const Color(0x334A3B22)
+                              : null,
+                          side: BorderSide(
+                            color: _highlightStyle == ScrollingHighlightStyle.fadeLine
+                                ? const Color(0xFFE8C36E)
+                                : Theme.of(context).colorScheme.outline,
+                          ),
+                        ),
+                        child: const Text('Style 1 · Fade'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => _selectHighlightStyle(
+                          ScrollingHighlightStyle.wordHighlight,
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: _highlightStyle == ScrollingHighlightStyle.wordHighlight
+                              ? const Color(0x334A3B22)
+                              : null,
+                          side: BorderSide(
+                            color: _highlightStyle == ScrollingHighlightStyle.wordHighlight
+                                ? const Color(0xFFE8C36E)
+                                : Theme.of(context).colorScheme.outline,
+                          ),
+                        ),
+                        child: const Text('Style 2 · Word'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             Expanded(
               child: _session.tokens.isEmpty
                   ? const Center(child: Text('Paste text or open a supported text file to begin'))
@@ -555,7 +617,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                       ? ScrollingScriptView(
                           tokens: _session.tokens,
                           currentIndex: _session.currentIndex,
-                          settings: _session.settings,
+                          settings: _session.settings.copyWith(focusLineMode: true),
+                          highlightStyle: _highlightStyle,
                           onTapWord: _jumpToWord,
                         )
                       : SingleChildScrollView(
