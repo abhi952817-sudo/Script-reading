@@ -181,9 +181,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   height: 1.18,
                 ),
               ),
-              const SizedBox(height: 22),
-              _GoldSettingsControl(onTap: _showSettings),
               const SizedBox(height: 18),
+              _GoldSettingsControl(onTap: _showSettings),
+              const SizedBox(height: 14),
               _HomeFeatureGrid(
                 compact: compact,
                 onSimple: () => unawaited(
@@ -377,27 +377,27 @@ class _GoldSettingsControl extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(32),
         child: SizedBox(
-          width: 88,
+          width: 96,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox(
-                width: 88,
-                height: 52,
+                width: 96,
+                height: 64,
                 child: const Center(
                   child: CustomPaint(
                     key: ValueKey('home-settings-gear'),
-                    size: Size(52, 52),
+                    size: Size(64, 64),
                     painter: _GoldGearPainter(),
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 7),
               const Text(
                 'Settings',
                 style: TextStyle(
                   color: Color(0xFF9B7B35),
-                  fontSize: 13.5,
+                  fontSize: 15,
                   fontWeight: FontWeight.w600,
                   letterSpacing: -0.2,
                 ),
@@ -417,6 +417,10 @@ class _GoldGearPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(1.2);
+    canvas.translate(-center.dx, -center.dy);
     const teeth = 10;
     final path = Path()..fillType = PathFillType.evenOdd;
     for (var tooth = 0; tooth < teeth; tooth++) {
@@ -483,6 +487,7 @@ class _GoldGearPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5,
     );
+    canvas.restore();
   }
 
   @override
@@ -828,7 +833,7 @@ class _FeatureArtworkPainter extends CustomPainter {
     final ink = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 5
+      ..strokeWidth = 4.5
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     final leftPage = Path()
@@ -855,7 +860,7 @@ class _FeatureArtworkPainter extends CustomPainter {
     final ink = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 5
+      ..strokeWidth = 4.5
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     final camera = Path()
@@ -881,7 +886,7 @@ class _FeatureArtworkPainter extends CustomPainter {
     final ink = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 5
+      ..strokeWidth = 4.5
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     canvas.drawRRect(
@@ -900,7 +905,7 @@ class _FeatureArtworkPainter extends CustomPainter {
     final ink = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 5
+      ..strokeWidth = 4.5
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     final folder = Path()
