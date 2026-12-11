@@ -40,17 +40,12 @@ class SessionControlBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pauseAction = canPause && onTogglePause != null
-        ? onTogglePause
-        : onToggleTimingScroll;
-    final pauseIcon = canPause && onTogglePause != null
-        ? (isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded)
-        : (isTimingScrollRunning
-            ? Icons.pause_rounded
-            : Icons.play_arrow_rounded);
-    final pauseLabel = canPause && onTogglePause != null
+    final pauseAction = canPause ? onTogglePause : null;
+    final pauseIcon =
+        isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded;
+    final pauseLabel = canPause
         ? (isPaused ? 'Resume recording' : 'Pause recording')
-        : (isTimingScrollRunning ? 'Pause reading' : 'Start reading');
+        : 'Pause unavailable';
 
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 12),
