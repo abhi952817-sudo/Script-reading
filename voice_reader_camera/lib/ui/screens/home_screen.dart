@@ -197,9 +197,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 onLibrary: () => unawaited(
                   _openScreen(
-                    const SavedRecordingsScreen(
-                      filter: SavedRecordingsFilter.video,
-                    ),
+                    const SavedRecordingsScreen(),
                   ),
                 ),
               ),
