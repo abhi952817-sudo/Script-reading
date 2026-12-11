@@ -373,125 +373,57 @@ class _GoldSettingsControl extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Settings',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(32),
-        child: SizedBox(
-          width: 96,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: 96,
-                height: 64,
-                child: const Center(
-                  child: CustomPaint(
-                    key: ValueKey('home-settings-gear'),
-                    size: Size(64, 64),
-                    painter: _GoldGearPainter(),
-                  ),
-                ),
+      child: Tooltip(
+        message: 'Settings',
+        child: InkWell(
+          key: const ValueKey('home-settings-control'),
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: 82,
+            height: 82,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const RadialGradient(
+                center: Alignment(-0.35, -0.45),
+                radius: 0.95,
+                colors: [
+                  Color(0xDFFFFFFF),
+                  Color(0x78FFFFFF),
+                  Color(0x18D8C18A),
+                ],
+                stops: [0, 0.62, 1],
               ),
-              const SizedBox(height: 7),
-              const Text(
-                'Settings',
-                style: TextStyle(
-                  color: Color(0xFF9B7B35),
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.2,
-                ),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.78),
+                width: 1.1,
               ),
-            ],
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x1D9A7A37),
+                  blurRadius: 15,
+                  spreadRadius: 1,
+                  offset: Offset(0, 4),
+                ),
+                BoxShadow(
+                  color: Color(0x99FFFFFF),
+                  blurRadius: 5,
+                  offset: Offset(-2, -2),
+                ),
+              ],
+            ),
+            alignment: Alignment.center,
+            child: const Icon(
+              Icons.settings_outlined,
+              key: ValueKey('home-settings-gear'),
+              size: 64,
+              color: Color(0xFFB99132),
+            ),
           ),
         ),
       ),
     );
   }
-}
-
-
-class _GoldGearPainter extends CustomPainter {
-  const _GoldGearPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    canvas.scale(1.2);
-    canvas.translate(-center.dx, -center.dy);
-    const teeth = 10;
-    final path = Path()..fillType = PathFillType.evenOdd;
-    for (var tooth = 0; tooth < teeth; tooth++) {
-      final base = (tooth * 2 * 3.141592653589793) / teeth;
-      final angles = [
-        base - 0.15,
-        base - 0.105,
-        base + 0.105,
-        base + 0.15,
-      ];
-      final radii = [18.0, 23.0, 23.0, 18.0];
-      for (var point = 0; point < angles.length; point++) {
-        final p = Offset(
-          center.dx + radii[point] * math.cos(angles[point]),
-          center.dy + radii[point] * math.sin(angles[point]),
-        );
-        if (tooth == 0 && point == 0) {
-          path.moveTo(p.dx, p.dy);
-        } else {
-          path.lineTo(p.dx, p.dy);
-        }
-      }
-      final next = base + (2 * 3.141592653589793 / teeth) - 0.15;
-      final p = Offset(center.dx + 18 * math.cos(next), center.dy + 18 * math.sin(next));
-      path.lineTo(p.dx, p.dy);
-    }
-    path.close();
-    path.addOval(Rect.fromCircle(center: center, radius: 8.5));
-
-    canvas.drawShadow(path, const Color(0x886D501C), 5, true);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..shader = ui.Gradient.linear(
-          const Offset(12, 10),
-          const Offset(60, 62),
-          const [
-            Color(0xFFFFF2B9),
-            Color(0xFFE6C46E),
-            Color(0xFFAF7C28),
-          ],
-          const [0, 0.52, 1],
-        ),
-    );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = const Color(0xFFE9CE83)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.3,
-    );
-    canvas.drawCircle(
-      center,
-      8,
-      Paint()
-        ..color = const Color(0xFFFFFDF2)
-        ..style = PaintingStyle.fill,
-    );
-    canvas.drawCircle(
-      center,
-      12,
-      Paint()
-        ..color = const Color(0xFFB78A37)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5,
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _GoldGearPainter oldDelegate) => false;
 }
 
 class _HomeFeatureGrid extends StatelessWidget {
