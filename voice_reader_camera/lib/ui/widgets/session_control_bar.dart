@@ -47,6 +47,71 @@ class SessionControlBar extends StatelessWidget {
         ? (isPaused ? 'Resume recording' : 'Pause recording')
         : 'Pause unavailable';
 
+    final savedRecordingsAction = _RoundAction(
+      tooltip: 'Saved recordings',
+      onPressed: onOpenRecordings,
+      child: const Icon(
+        Icons.photo_library_outlined,
+        color: Colors.white,
+        size: 25,
+      ),
+    );
+    final recordingPauseAction = _RoundAction(
+      tooltip: pauseLabel,
+      onPressed: pauseAction,
+      child: Icon(pauseIcon, color: Colors.white, size: 25),
+    );
+    final recordAction = Semantics(
+      button: true,
+      label: isRecording ? 'Stop video recording' : 'Start video recording',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onToggleRecord,
+          child: Container(
+            width: 70,
+            height: 70,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isRecording
+                  ? const Color(0xFFB92D35)
+                  : const Color(0xFFE83F43),
+              border: Border.all(color: Colors.white, width: 3),
+              boxShadow: const [
+                BoxShadow(
+                  color: Colors.black54,
+                  blurRadius: 10,
+                  offset: Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Center(
+              child: isRecording
+                  ? Container(
+                      width: 23,
+                      height: 23,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      ),
+    );
+    final switchCameraAction = _RoundAction(
+      tooltip: 'Switch camera',
+      onPressed: onSwitchCamera,
+      child: const Icon(
+        Icons.cameraswitch_rounded,
+        color: Colors.white,
+        size: 24,
+      ),
+    );
+
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 12),
       padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
@@ -98,80 +163,49 @@ class SessionControlBar extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           LayoutBuilder(
-            builder: (context, constraints) => Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: constraints.maxWidth < 280 ? 4 : 8,
-              runSpacing: 6,
-              children: [
-                _RoundAction(
-                  tooltip: 'Saved recordings',
-                  onPressed: onOpenRecordings,
-                  child: const Icon(
-                    Icons.photo_library_outlined,
-                    color: Colors.white,
-                    size: 25,
-                  ),
-                ),
-                _RoundAction(
-                  tooltip: pauseLabel,
-                  onPressed: pauseAction,
-                  child: Icon(pauseIcon, color: Colors.white, size: 25),
-                ),
-                Semantics(
-                  button: true,
-                  label: isRecording
-                      ? 'Stop video recording'
-                      : 'Start video recording',
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: onToggleRecord,
-                      child: Container(
-                        width: 70,
-                        height: 70,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: isRecording
-                              ? const Color(0xFFB92D35)
-                              : const Color(0xFFE83F43),
-                          border: Border.all(color: Colors.white, width: 3),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Colors.black54,
-                              blurRadius: 10,
-                              offset: Offset(0, 3),
-                            ),
+            builder: (context, constraints) {
+              if (constraints.maxWidth >= 300) {
+                return SizedBox(
+                  height: 70,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            savedRecordingsAction,
+                            const SizedBox(width: 4),
+                            recordingPauseAction,
                           ],
                         ),
-                        child: Center(
-                          child: isRecording
-                              ? Container(
-                                  width: 23,
-                                  height: 23,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(5),
-                                  ),
-                                )
-                              : const SizedBox.shrink(),
-                        ),
                       ),
-                    ),
+                      Align(
+                        alignment: Alignment.center,
+                        child: recordAction,
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: switchCameraAction,
+                      ),
+                    ],
                   ),
-                ),
-                _RoundAction(
-                  tooltip: 'Switch camera',
-                  onPressed: onSwitchCamera,
-                  child: const Icon(
-                    Icons.cameraswitch_rounded,
-                    color: Colors.white,
-                    size: 24,
-                  ),
-                ),
-              ],
-            ),
+                );
+              }
+              return Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: constraints.maxWidth < 280 ? 4 : 8,
+                runSpacing: 6,
+                children: [
+                  savedRecordingsAction,
+                  recordingPauseAction,
+                  recordAction,
+                  switchCameraAction,
+                ],
+              );
+            },
           ),
         ],
       ),
