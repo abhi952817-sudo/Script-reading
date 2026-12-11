@@ -165,7 +165,7 @@ class _HomeScreenState extends State<HomeScreen> {
         final compact = width < 380;
         final horizontal = compact ? 14.0 : 18.0;
         return SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(horizontal, 82, horizontal, 10),
+          padding: EdgeInsets.fromLTRB(horizontal, 26, horizontal, 10),
           child: Column(
             children: [
               const Text(
@@ -183,7 +183,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 22),
               _GoldSettingsControl(onTap: _showSettings),
-              const SizedBox(height: 6),
+              const SizedBox(height: 18),
               _HomeFeatureGrid(
                 compact: compact,
                 onSimple: () => unawaited(
@@ -377,17 +377,17 @@ class _GoldSettingsControl extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(32),
         child: SizedBox(
-          width: 112,
+          width: 88,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 112,
-                height: 76,
+                width: 88,
+                height: 52,
                 key: const ValueKey('home-settings-gear'),
                 child: const Center(
                   child: CustomPaint(
-                    size: Size(76, 76),
+                    size: Size(52, 52),
                     painter: _GoldGearPainter(),
                   ),
                 ),
@@ -397,7 +397,7 @@ class _GoldSettingsControl extends StatelessWidget {
                 'Settings',
                 style: TextStyle(
                   color: Color(0xFF9B7B35),
-                  fontSize: 15,
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w600,
                   letterSpacing: -0.2,
                 ),
@@ -427,7 +427,7 @@ class _GoldGearPainter extends CustomPainter {
         base + 0.105,
         base + 0.15,
       ];
-      final radii = [26.0, 33.0, 33.0, 26.0];
+      final radii = [18.0, 23.0, 23.0, 18.0];
       for (var point = 0; point < angles.length; point++) {
         final p = Offset(
           center.dx + radii[point] * math.cos(angles[point]),
@@ -440,11 +440,11 @@ class _GoldGearPainter extends CustomPainter {
         }
       }
       final next = base + (2 * 3.141592653589793 / teeth) - 0.15;
-      final p = Offset(center.dx + 26 * math.cos(next), center.dy + 26 * math.sin(next));
+      final p = Offset(center.dx + 18 * math.cos(next), center.dy + 18 * math.sin(next));
       path.lineTo(p.dx, p.dy);
     }
     path.close();
-    path.addOval(Rect.fromCircle(center: center, radius: 12.5));
+    path.addOval(Rect.fromCircle(center: center, radius: 8.5));
 
     canvas.drawShadow(path, const Color(0x886D501C), 5, true);
     canvas.drawPath(
@@ -470,7 +470,7 @@ class _GoldGearPainter extends CustomPainter {
     );
     canvas.drawCircle(
       center,
-      12,
+      8,
       Paint()
         ..color = const Color(0xFFFFFDF2)
         ..style = PaintingStyle.fill,
@@ -481,7 +481,7 @@ class _GoldGearPainter extends CustomPainter {
       Paint()
         ..color = const Color(0xFFB78A37)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
+        ..strokeWidth = 1.5,
     );
   }
 
@@ -621,7 +621,7 @@ class _HomeFeatureCard extends StatelessWidget {
 
   List<Color> get _colors => switch (kind) {
         _FeatureKind.simple => const [Color(0xFF585EB5), Color(0xFF3D4391)],
-        _FeatureKind.camera => const [Color(0xFFEF8A6D), Color(0xFFE26E59)],
+        _FeatureKind.camera => const [Color(0xFFD94A35), Color(0xFFB92F20)],
         _FeatureKind.audio => const [Color(0xFF8B52B0), Color(0xFF663893)],
         _FeatureKind.library => const [Color(0xFF32AA97), Color(0xFF1B7D77)],
       };
@@ -825,309 +825,104 @@ class _FeatureArtworkPainter extends CustomPainter {
   }
 
   void _paintOpenBook(Canvas canvas) {
-    final left = Path()
-      ..moveTo(61, 22)
-      ..cubicTo(49, 17, 35, 17, 20, 21)
-      ..lineTo(20, 70)
-      ..cubicTo(35, 66, 49, 67, 61, 74)
+    final ink = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final leftPage = Path()
+      ..moveTo(59, 20)
+      ..lineTo(29, 20)
+      ..quadraticBezierTo(22, 20, 22, 28)
+      ..lineTo(22, 78)
+      ..lineTo(59, 78)
       ..close();
-    final right = Path()
-      ..moveTo(63, 22)
-      ..cubicTo(76, 17, 90, 17, 105, 21)
-      ..lineTo(105, 70)
-      ..cubicTo(90, 66, 76, 67, 63, 74)
+    final rightBook = Path()
+      ..moveTo(65, 20)
+      ..lineTo(91, 20)
+      ..quadraticBezierTo(99, 20, 99, 28)
+      ..lineTo(99, 78)
+      ..lineTo(65, 78)
       ..close();
-
-    canvas.drawShadow(left, const Color(0x88303D83), 5, true);
-    canvas.drawShadow(right, const Color(0x88303D83), 5, true);
-    final pagePaint = Paint()
-      ..shader = ui.Gradient.linear(
-        const Offset(25, 18),
-        const Offset(92, 78),
-        const [Color(0xFFFFFFFF), Color(0xFFDDE5FF)],
-      );
-    canvas.drawPath(left, pagePaint);
-    canvas.drawPath(right, pagePaint);
-    final edge = Paint()
-      ..color = const Color(0xFFD8E0FF)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6;
-    canvas.drawPath(left, edge);
-    canvas.drawPath(right, edge);
-    canvas.drawLine(
-      const Offset(62, 22),
-      const Offset(62, 74),
-      Paint()
-        ..color = const Color(0xFFAEBBEA)
-        ..strokeWidth = 2.1,
-    );
-
-    final textPaint = Paint()
-      ..color = const Color(0xFF6576B9)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5
-      ..strokeCap = StrokeCap.round;
-    for (var line = 0; line < 5; line++) {
-      final y = 32.0 + line * 7.2;
-      canvas.drawPath(
-        Path()
-          ..moveTo(29, y)
-          ..quadraticBezierTo(42, y - 2, 53, y + 3),
-        textPaint,
-      );
-      canvas.drawPath(
-        Path()
-          ..moveTo(70, y + 3)
-          ..quadraticBezierTo(83, y - 2, 96, y),
-        textPaint,
-      );
-    }
-    canvas.drawPath(
-      Path()
-        ..moveTo(21, 73)
-        ..quadraticBezierTo(43, 69, 61, 78)
-        ..quadraticBezierTo(83, 69, 104, 73),
-      Paint()
-        ..color = const Color(0xFFB9C5EE)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.2,
-    );
-
-    // Small circular microphone badge overlapping the lower page corner.
-    canvas.drawShadow(
-      Path()..addOval(Rect.fromCircle(center: const Offset(95, 77), radius: 17)),
-      const Color(0x88303D83),
-      5,
-      true,
-    );
-    canvas.drawCircle(const Offset(95, 77), 17, Paint()..color = const Color(0xFFEAF0FF));
-    canvas.drawCircle(
-      const Offset(95, 77),
-      16,
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.95)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
-    );
-    final mic = Paint()
-      ..color = const Color(0xFF6175BF)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.6
-      ..strokeCap = StrokeCap.round;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTWH(91, 68, 8, 14),
-        const Radius.circular(5),
-      ),
-      Paint()..color = const Color(0xFF6175BF),
-    );
-    canvas.drawArc(const Rect.fromLTWH(87, 72, 16, 16), 0, 3.14, false, mic);
-    canvas.drawLine(const Offset(95, 86), const Offset(95, 90), mic);
-    canvas.drawLine(const Offset(90, 90), const Offset(100, 90), mic);
+    canvas.drawPath(leftPage, ink);
+    canvas.drawPath(rightBook, ink);
+    canvas.drawLine(const Offset(62, 20), const Offset(62, 78), ink);
+    canvas.drawCircle(const Offset(82, 49), 9, ink);
   }
 
   void _paintCameraEye(Canvas canvas) {
-    final body = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(18, 27, 86, 48),
-      const Radius.circular(9),
-    );
-    final bodyPath = Path()..addRRect(body);
-    canvas.drawShadow(bodyPath, const Color(0x887A382F), 5, true);
-    canvas.drawRRect(
-      body,
-      Paint()
-        ..shader = ui.Gradient.linear(
-          const Offset(25, 27),
-          const Offset(90, 76),
-          const [Color(0xFFFFE2D8), Color(0xFFF4A18D)],
-        ),
-    );
-    final top = Path()
-      ..moveTo(35, 28)
-      ..lineTo(43, 16)
-      ..quadraticBezierTo(45, 13, 50, 13)
-      ..lineTo(68, 13)
-      ..quadraticBezierTo(73, 13, 75, 19)
-      ..lineTo(82, 28)
+    final ink = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final camera = Path()
+      ..moveTo(28, 33)
+      ..lineTo(40, 33)
+      ..lineTo(48, 23)
+      ..lineTo(76, 23)
+      ..lineTo(84, 33)
+      ..lineTo(96, 33)
+      ..quadraticBezierTo(103, 33, 103, 41)
+      ..lineTo(103, 76)
+      ..quadraticBezierTo(103, 83, 96, 83)
+      ..lineTo(28, 83)
+      ..quadraticBezierTo(21, 83, 21, 76)
+      ..lineTo(21, 41)
+      ..quadraticBezierTo(21, 33, 28, 33)
       ..close();
-    canvas.drawPath(top, Paint()..color = const Color(0xFFFFE7DF));
-    canvas.drawPath(
-      top,
-      Paint()
-        ..color = const Color(0xFFFFF7F3)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.3,
-    );
-    canvas.drawCircle(const Offset(91, 37), 4, Paint()..color = const Color(0xFFE68C78));
-
-    canvas.drawCircle(
-      const Offset(60, 51),
-      19,
-      Paint()..color = const Color(0xFFE67D69),
-    );
-    canvas.drawCircle(
-      const Offset(60, 51),
-      17,
-      Paint()
-        ..color = const Color(0xFFFFB19E)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
-    );
-    final script = Paint()
-      ..color = const Color(0xFFFFE2D9)
-      ..strokeWidth = 2.3
-      ..strokeCap = StrokeCap.round;
-    for (var i = 0; i < 4; i++) {
-      final y = 41.0 + i * 7.0;
-      canvas.drawLine(Offset(52, y), Offset(i == 3 ? 64 : 69, y), script);
-    }
-
-    // Eye-shaped overlay at the lower-right corner of the camera body.
-    final eye = Path()
-      ..moveTo(72, 76)
-      ..cubicTo(80, 59, 101, 58, 113, 73)
-      ..cubicTo(105, 89, 84, 91, 72, 76)
-      ..close();
-    canvas.drawShadow(eye, const Color(0x88783A34), 3, true);
-    canvas.drawPath(eye, Paint()..color = const Color(0xFFFFE9E1));
-    canvas.drawPath(
-      eye,
-      Paint()
-        ..color = const Color(0xFFFFFFFF)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
-    );
-    canvas.drawCircle(const Offset(92, 75), 7.5, Paint()..color = const Color(0xFFE48A78));
-    canvas.drawCircle(const Offset(92, 75), 3.1, Paint()..color = const Color(0xFFFFF9F6));
-    canvas.drawCircle(const Offset(94, 72), 1.6, Paint()..color = Colors.white);
+    canvas.drawPath(camera, ink);
+    canvas.drawCircle(const Offset(62, 58), 16, ink);
   }
 
   void _paintAudioMicrophone(Canvas canvas) {
-    final micRect = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(26, 13, 25, 51),
-      const Radius.circular(13),
-    );
-    canvas.drawShadow(
-      Path()..addRRect(micRect),
-      const Color(0x88482470),
-      4,
-      true,
-    );
-    canvas.drawRRect(
-      micRect,
-      Paint()
-        ..shader = ui.Gradient.linear(
-          const Offset(27, 13),
-          const Offset(50, 67),
-          const [Color(0xFFFFFFFF), Color(0xFFD7D1F1)],
-        ),
-    );
-    final grille = Paint()
-      ..color = const Color(0xFF9779BB)
-      ..strokeWidth = 2.5
-      ..strokeCap = StrokeCap.round;
-    for (var i = 0; i < 4; i++) {
-      final y = 25.0 + i * 8.0;
-      canvas.drawLine(Offset(31, y), Offset(46, y), grille);
-    }
-    final stand = Paint()
-      ..color = const Color(0xFFE5DDF7)
+    final ink = Paint()
+      ..color = Colors.white
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 4
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc(const Rect.fromLTWH(19, 42, 39, 38), 0, 3.14, false, stand);
-    canvas.drawLine(const Offset(38.5, 80), const Offset(38.5, 91), stand);
-    canvas.drawLine(const Offset(26, 93), const Offset(51, 93), stand);
-
-    final lines = Paint()
-      ..color = const Color(0xFFEFE7FB)
-      ..strokeWidth = 3.5
-      ..strokeCap = StrokeCap.round;
-    final lengths = [39.0, 30.0, 37.0, 25.0];
-    for (var i = 0; i < lengths.length; i++) {
-      final y = 28.0 + i * 9.0;
-      canvas.drawLine(
-        Offset(70, y),
-        Offset(70 + lengths[i], y),
-        lines,
-      );
-    }
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(48, 10, 28, 53),
+        const Radius.circular(15),
+      ),
+      ink,
+    );
+    canvas.drawArc(const Rect.fromLTWH(31, 29, 62, 53), 0, math.pi, false, ink);
+    canvas.drawLine(const Offset(62, 82), const Offset(62, 94), ink);
+    canvas.drawLine(const Offset(43, 95), const Offset(81, 95), ink);
   }
 
   void _paintVideoFolder(Canvas canvas) {
-    final backFolder = Path()
-      ..moveTo(20, 21)
-      ..quadraticBezierTo(20, 16, 26, 16)
-      ..lineTo(52, 16)
-      ..quadraticBezierTo(56, 16, 59, 21)
-      ..lineTo(91, 21)
-      ..quadraticBezierTo(98, 21, 98, 28)
-      ..lineTo(98, 70)
-      ..quadraticBezierTo(98, 76, 91, 76)
-      ..lineTo(25, 76)
-      ..quadraticBezierTo(19, 76, 19, 69)
+    final ink = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final folder = Path()
+      ..moveTo(18, 34)
+      ..lineTo(18, 27)
+      ..quadraticBezierTo(18, 21, 25, 21)
+      ..lineTo(49, 21)
+      ..lineTo(58, 32)
+      ..lineTo(98, 32)
+      ..quadraticBezierTo(106, 32, 106, 40)
+      ..lineTo(106, 76)
+      ..quadraticBezierTo(106, 84, 98, 84)
+      ..lineTo(26, 84)
+      ..quadraticBezierTo(18, 84, 18, 76)
       ..close();
-    canvas.drawShadow(backFolder, const Color(0x66406F68), 4, true);
-    canvas.drawPath(
-      backFolder,
-      Paint()
-        ..shader = ui.Gradient.linear(
-          const Offset(24, 16),
-          const Offset(91, 75),
-          const [Color(0xFFBDF4E9), Color(0xFF65BFB2)],
-        ),
-    );
-
-    final frontFolder = Path()
-      ..moveTo(15, 35)
-      ..quadraticBezierTo(15, 29, 22, 29)
-      ..lineTo(104, 29)
-      ..quadraticBezierTo(112, 29, 110, 37)
-      ..lineTo(103, 76)
-      ..quadraticBezierTo(102, 82, 96, 82)
-      ..lineTo(20, 82)
-      ..quadraticBezierTo(13, 82, 14, 75)
-      ..close();
-    canvas.drawShadow(frontFolder, const Color(0x88407870), 5, true);
-    canvas.drawPath(
-      frontFolder,
-      Paint()
-        ..shader = ui.Gradient.linear(
-          const Offset(25, 30),
-          const Offset(90, 82),
-          [const Color(0xFFFFFFFF), const Color(0xFFBDEFE5)],
-        ),
-    );
-    canvas.drawPath(
-      frontFolder,
-      Paint()
-        ..color = const Color(0xFFD9FFF5)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
-    );
-
+    canvas.drawPath(folder, ink);
     final play = Path()
       ..moveTo(54, 43)
-      ..quadraticBezierTo(51, 41, 51, 46)
-      ..lineTo(51, 67)
-      ..quadraticBezierTo(52, 71, 56, 68)
-      ..lineTo(75, 57)
-      ..quadraticBezierTo(79, 54, 75, 52)
+      ..lineTo(54, 69)
+      ..lineTo(76, 56)
       ..close();
-    canvas.drawPath(play, Paint()..color = const Color(0xFF168C80));
-
-    final cameraBody = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(87, 72, 24, 17),
-      const Radius.circular(4),
-    );
-    canvas.drawRRect(cameraBody, Paint()..color = const Color(0xFFE2FFF8));
-    final lens = Path()
-      ..moveTo(111, 76)
-      ..lineTo(120, 72)
-      ..lineTo(120, 88)
-      ..lineTo(111, 84)
-      ..close();
-    canvas.drawPath(lens, Paint()..color = const Color(0xFFE2FFF8));
+    canvas.drawPath(play, ink);
   }
 
   @override
