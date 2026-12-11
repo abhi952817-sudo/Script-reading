@@ -461,10 +461,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       return;
     }
     if (!mounted || !_foregroundState.isForeground) return;
-    if (!_sessionController.settings.focusLineMode ||
-        _sessionController.tokens.isEmpty) {
+    if (_sessionController.tokens.isEmpty) {
       _sessionController.setStatusMessage(
-        'Enable Fixed Highlight Scroll and load a script first.',
+        'Paste or load a script before starting Auto Scroll.',
       );
       return;
     }
@@ -496,11 +495,62 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     _startTimingScroll();
   }
 
+  Future<void> _adjustAutoScrollSpeed(double delta) async {
+    final settings = _sessionController.settings;
+    final nextSpeed =
+        (settings.autoScrollSpeed + delta).clamp(5.0, 100.0).toDouble();
+    if (nextSpeed == settings.autoScrollSpeed) return;
+
+    final wasRunning = _timingScrollRunning;
+    if (wasRunning) {
+      final activeDuration = _timingActiveWordDuration;
+      final stopwatch = _timingWordStopwatch;
+      if (activeDuration != null &&
+          stopwatch != null &&
+          activeDuration.inMicroseconds > 0) {
+        final progress = (stopwatch.elapsed.inMicroseconds /
+                activeDuration.inMicroseconds)
+            .clamp(0.0, 1.0);
+        final updatedDuration = SpeechTimingProfileService.durationForWord(
+          tokens: _sessionController.tokens,
+          index: _sessionController.currentIndex,
+          profileId: settings.timingProfileId,
+          fallbackSpeed: nextSpeed,
+        );
+        _timingRemainingWordDuration = Duration(
+          microseconds:
+              (updatedDuration.inMicroseconds * (1 - progress)).round(),
+        );
+      } else {
+        _timingRemainingWordDuration = null;
+      }
+      _timingWordTimer?.cancel();
+      _timingWordStopwatch?.stop();
+      _timingWordTimer = null;
+      _timingWordStopwatch = null;
+      _timingActiveWordDuration = null;
+    }
+
+    await _sessionController.updateSettings(
+      settings.copyWith(autoScrollSpeed: nextSpeed),
+    );
+    if (!mounted) return;
+    if (wasRunning) _scheduleCameraTimingWord();
+  }
+
+  Future<void> _adjustScriptFontSize(double delta) async {
+    final settings = _sessionController.settings;
+    final nextSize = (settings.fontSize + delta).clamp(16.0, 42.0).toDouble();
+    if (nextSize == settings.fontSize) return;
+    await _sessionController.updateSettings(
+      settings.copyWith(fontSize: nextSize),
+    );
+  }
+
   void _startTimingScroll() {
     if (!mounted ||
         !_foregroundState.isForeground ||
         _timingScrollRunning ||
-        !_sessionController.settings.focusLineMode ||
         _sessionController.tokens.isEmpty ||
         _sessionController.settings.progressionMode !=
             ReaderProgressionMode.speedAutoScroll ||
@@ -2764,10 +2814,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     isRecording: _sessionController.isRecording,
                     onPickFile: _pickTxtFile,
                     onToggleListen: _toggleListen,
-                    onToggleTimingScroll: _sessionController.settings.focusLineMode
-                        ? _toggleTimingScroll
-                        : null,
+                    onToggleTimingScroll: _toggleTimingScroll,
                     isTimingScrollRunning: _timingScrollRunning,
+                    onAdjustAutoScrollSpeed: _adjustAutoScrollSpeed,
+                    onAdjustScriptFontSize: _adjustScriptFontSize,
                     onToggleRecord: _toggleRecord,
                     onOpenSettings: _openFilterQuickSheet,
                     onOpenQuickControls: _openQuickControls,
