@@ -2278,6 +2278,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           dualCameraAvailable:
               _dualCameraCapability?.canOfferDualCameraCapture == true,
           dualCameraModeEnabled: _dualCameraModeEnabled,
+          isRecording: _sessionController.isRecording ||
+              _isStartingRecording ||
+              _isFinalizingRecording ||
+              _liveCamera2Service.isActive ||
+              _dualCameraService.isActive ||
+              _cameraService.isRecordingVideo,
           onDualCameraModeChanged: (enabled) {
             if (!mounted) return;
             setState(() => _dualCameraModeEnabled = enabled);
