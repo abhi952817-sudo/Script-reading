@@ -2113,7 +2113,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     final previous = _sessionController.settings;
     final recordingActive = _sessionController.isRecording ||
         _isStartingRecording || _isFinalizingRecording ||
-        _liveCamera2Service.isActive || _cameraService.isRecordingVideo;
+        _liveCamera2Service.isActive ||
+        _dualCameraService.isActive ||
+        _cameraService.isRecordingVideo;
     final speechConfigurationChanged =
         previous.localeId != updated.localeId ||
         previous.allowNetworkRecognition != updated.allowNetworkRecognition;
@@ -2231,7 +2233,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           settings: _sessionController.settings,
           isRecording: _sessionController.isRecording ||
               _isStartingRecording || _isFinalizingRecording ||
-              _liveCamera2Service.isActive || _cameraService.isRecordingVideo,
+              _liveCamera2Service.isActive ||
+              _dualCameraService.isActive ||
+              _cameraService.isRecordingVideo,
           onChanged: _applyQuickReaderSettings,
         ),
       ),
@@ -2248,6 +2252,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               _isStartingRecording ||
               _isFinalizingRecording ||
               _liveCamera2Service.isActive ||
+              _dualCameraService.isActive ||
               _cameraService.isRecordingVideo;
           return CameraFilterQuickSheet(
             settings: _sessionController.settings,
