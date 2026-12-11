@@ -11,12 +11,18 @@ class CompactCameraSettingsSheet extends StatelessWidget {
     required this.onChanged,
     required this.supportedFrameRates,
     required this.supportedStabilizationModes,
+    this.dualCameraAvailable = false,
+    this.dualCameraModeEnabled = false,
+    this.onDualCameraModeChanged,
   });
 
   final ReaderSettings settings;
   final ValueChanged<ReaderSettings> onChanged;
   final List<int> supportedFrameRates;
   final List<CameraStabilizationMode> supportedStabilizationModes;
+  final bool dualCameraAvailable;
+  final bool dualCameraModeEnabled;
+  final ValueChanged<bool>? onDualCameraModeChanged;
 
   String _qualityLabel(CameraVideoQuality value) => switch (value) {
         CameraVideoQuality.p480 => '480p',
@@ -220,6 +226,76 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                       if (value != null) onChanged(settings.copyWith(maximumRecordingDurationMinutes: value));
                     },
                   ),
+                  if (dualCameraAvailable) ...[
+                    const Divider(height: 12),
+                    SwitchListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      secondary: const Icon(Icons.picture_in_picture_alt_outlined),
+                      title: const Text('Dual Camera recording',
+                          style: TextStyle(fontSize: 12)),
+                      subtitle: const Text(
+                        'Records front and rear cameras together with synchronized microphone audio.',
+                        style: TextStyle(fontSize: 11),
+                      ),
+                      value: dualCameraModeEnabled,
+                      onChanged: onDualCameraModeChanged,
+                    ),
+                    if (dualCameraModeEnabled) ...[
+                      _row<DualCameraLayoutPreference>(
+                        icon: Icons.video_camera_back_outlined,
+                        title: 'Composition',
+                        value: settings.dualCameraLayout,
+                        items: const [
+                          DropdownMenuItem(
+                            value: DualCameraLayoutPreference.split,
+                            child: Text('Split screen'),
+                          ),
+                          DropdownMenuItem(
+                            value: DualCameraLayoutPreference.pictureInPicture,
+                            child: Text('Picture in Picture'),
+                          ),
+                        ],
+                        onChangedValue: (value) {
+                          if (value != null) {
+                            onChanged(settings.copyWith(dualCameraLayout: value));
+                          }
+                        },
+                      ),
+                      if (settings.dualCameraLayout ==
+                          DualCameraLayoutPreference.pictureInPicture) ...[
+                        _CompactSliderRow(
+                          label: 'PiP size · ${(settings.pipScale * 100).round()}%',
+                          value: settings.pipScale,
+                          min: 0.18,
+                          max: 0.48,
+                          divisions: 15,
+                          onChanged: (value) =>
+                              onChanged(settings.copyWith(pipScale: value)),
+                        ),
+                        _CompactSliderRow(
+                          label: 'PiP horizontal · ${(settings.pipHorizontalPosition * 100).round()}%',
+                          value: settings.pipHorizontalPosition,
+                          min: 0.02,
+                          max: 0.98,
+                          divisions: 24,
+                          onChanged: (value) => onChanged(
+                            settings.copyWith(pipHorizontalPosition: value),
+                          ),
+                        ),
+                        _CompactSliderRow(
+                          label: 'PiP vertical · ${(settings.pipVerticalPosition * 100).round()}%',
+                          value: settings.pipVerticalPosition,
+                          min: 0.02,
+                          max: 0.98,
+                          divisions: 24,
+                          onChanged: (value) => onChanged(
+                            settings.copyWith(pipVerticalPosition: value),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ],
                   const Divider(height: 12),
                   const Text('Recording Mode', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 6),
