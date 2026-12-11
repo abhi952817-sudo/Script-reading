@@ -1080,3 +1080,14 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - **Validation:** add isolated widget tests for loader state, responsive layout, control visibility/callbacks and state preservation; run relevant existing camera/quick-control tests, Flutter Analyze/full Flutter tests, native JVM tests, ARM64 release APK, merged manifest audit and artifact upload. POCO M6 physical checks remain a separate acceptance gate.
 - **Phase closeout:** when implementation and validation are complete, append a dated Phase 4 Completion Record to both `PROJECT_MASTER.md` and `DEVELOPER_WORK_BOARD.md`, listing every changed file, exact commit(s), tests/CI run IDs and results, APK artifact, known limitations and POCO device status. Do not mark the phase complete while required automated or device checks remain unverified.
 - **Merge boundary:** no direct Integration or main changes. Keep changes on this task branch and open a focused Draft PR to Integration after exact-head validation. No merge without explicit user approval.
+
+## Phase 4 progress checkpoint — 2026-12-11
+
+- **Task:** `SR-2026-12-11-PHASE-04-CAMERA-UI-01`.
+- **Status:** IN PROGRESS; this is not a phase completion record.
+- **Scope clarification from user:** implement the camera UI around features already present and functional in the codebase. Do not create decorative controls or expand the feature scope to unfinished capabilities. The four PDF color-grading looks are not confirmed as a complete grading feature; defer their full development to a later task/phase. Any capability not present in the current code must remain hidden or clearly unavailable rather than being represented as working.
+- **Source changes so far:** `voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart` — compact branded header (`AK Teleprompter Recorder`, 52dp toolbar, ellipsized title, dark transparent app bar) and translucent rounded Script Loader surface. Commits: `f7482573be050ff98bbdf0397e4b11136d0c467c`, `6077d3e7d899d96fa8be68575f6586eca2ade105`.
+- **Preserved behavior:** no camera/recording/speech/dual-camera services changed; existing script paste, TXT import, format, load, voice matching, recording and quick controls remain wired to their existing handlers.
+- **Explicit deferrals:** no new color-grading engine/presets, HDR, countdown timer, photo capture, gallery photo storage, cloud AI or other not-yet-implemented capability was added.
+- **Validation:** not yet run. GitHub Actions lookup for push runs on `6077d3e7d899d96fa8be68575f6586eca2ade105` returned no workflow runs. Flutter Analyze, widget/unit tests, native JVM tests, ARM64 APK and physical POCO M6 checks remain pending.
+- **Next:** finish the compact camera-first layout using only existing controls; add focused tests; verify the exact branch head with CI before opening a focused Draft PR. Do not mark Phase 4 complete until all required checks are verified.
