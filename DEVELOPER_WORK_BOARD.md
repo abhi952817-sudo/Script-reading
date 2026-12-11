@@ -245,3 +245,7 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Commits:** D-pad widget `e46d57a9af14de726583f1dd72246abcee5f2fd3`; screen wiring `dcbe3d184b9bdee56a982d299cb36d349dfbc016`; recording pause separation `6cde8d9e22e005d3ab67464be7e36cb9ffc7a7ab`; timing profile speed scaling `96803510ee2f35bbd65dd8214dc25cae4d983edf`; timing profile test `cab816062a3f6127eaa98e0fc9dd7a3ae955a752`; control-bar tests `24a7dd15e43b3b88264a850961d87749d9ee0104`.
 - **Validation:** source files and test edits are committed. No GitHub Actions run was returned for the latest head by the initial push-event lookup. Flutter format/analyze/widget tests, native JVM tests, ARM64 APK, manifest audit, artifact upload and physical POCO M6 interaction testing remain NOT VERIFIED. Do not claim success until exact-head checks complete.
 - **Merge boundary:** PR #22 remains Draft/open/unmerged. No merge to Integration or main.
+
+
+- **Implementation clarification (2026-12-11):** tapping Auto Scroll automatically enables the existing Focus Line reading lane as well as speed-based progression. This is required because the normal reading view only reveals a 40-word chunk, whereas the focus lane continuously keeps the active word in the viewport. The choice is automatic on the first Auto Scroll start; users can turn Focus Line mode off later in Quick Controls.
+- **Latest source follow-up:** `f7094746fa2d1991826788665d1c92b280da993a`.
