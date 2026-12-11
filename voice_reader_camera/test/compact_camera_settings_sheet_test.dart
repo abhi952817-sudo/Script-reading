@@ -7,19 +7,22 @@ import '../lib/ui/widgets/compact_camera_settings_sheet.dart';
 void main() {
   testWidgets('shows compact supported camera controls and More Settings',
       (tester) async {
+    var settings = const ReaderSettings();
     await tester.pumpWidget(
       MaterialApp(
         theme: ThemeData.dark(),
-        home: Scaffold(
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
           body: CompactCameraSettingsSheet(
-            settings: const ReaderSettings(),
+            settings: settings,
             supportedFrameRates: const [24, 30],
             supportedStabilizationModes: const [
               CameraStabilizationMode.off,
               CameraStabilizationMode.level1,
             ],
-            onChanged: (_) {},
+            onChanged: (updated) => setState(() => settings = updated),
           ),
+        ),
         ),
       ),
     );
@@ -39,5 +42,12 @@ void main() {
     expect(find.text('Recording Limit'), findsOneWidget);
     expect(find.text('Dual Camera Layout'), findsNothing);
     expect(find.text('PiP Size'), findsNothing);
+    expect(find.text('Recording Mode'), findsOneWidget);
+    await tester.tap(find.text('Strict Matched Clips'));
+    await tester.pumpAndSettle();
+    expect(settings.matchedRecordingMode, MatchedRecordingMode.strictMatchedClips);
+    expect(find.text('Pre-roll · 3s'), findsOneWidget);
+    expect(find.text('Post-roll · 3s'), findsOneWidget);
+    expect(find.text('Keep original recording'), findsOneWidget);
   });
 }
