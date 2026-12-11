@@ -42,6 +42,22 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Diagnose AndroidX WorkManager startup dependency
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd android
+          echo "=== WorkManager dependency path (releaseRuntimeClasspath) ==="
+          ./gradlew :app:dependencyInsight \\
+            --dependency androidx.work:work-runtime \\
+            --configuration releaseRuntimeClasspath \\
+            --console=plain
+          echo "=== AndroidX Startup dependency path (releaseRuntimeClasspath) ==="
+          ./gradlew :app:dependencyInsight \\
+            --dependency androidx.startup:startup-runtime \\
+            --configuration releaseRuntimeClasspath \\
+            --console=plain
+
       - name: Analyze project source
         run: flutter analyze --no-fatal-infos
 
