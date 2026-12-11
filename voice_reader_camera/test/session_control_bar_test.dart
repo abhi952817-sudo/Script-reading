@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_reader_camera/ui/widgets/session_control_bar.dart';
 
 void main() {
-  testWidgets('session actions wrap without overflow on narrow screens with large text',
+  testWidgets('compact camera controls fit narrow screens with large text',
       (tester) async {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -30,6 +30,9 @@ void main() {
                   onOpenSettings: () {},
                   onOpenRecordings: () {},
                   onOpenQuickControls: () {},
+                  onToggleTimingScroll: () {},
+                  onAdjustAutoScrollSpeed: (_) {},
+                  onAdjustScriptFontSize: (_) {},
                   canPause: true,
                   isPaused: false,
                   onTogglePause: () {},
@@ -42,16 +45,57 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('PHOTO'), findsOneWidget);
-    expect(find.text('VIDEO'), findsOneWidget);
+    expect(find.text('PHOTO'), findsNothing);
+    expect(find.text('VIDEO'), findsNothing);
     expect(find.byTooltip('Filters'), findsOneWidget);
     expect(find.byTooltip('Quick controls'), findsOneWidget);
     expect(find.byTooltip('Saved recordings'), findsOneWidget);
     expect(find.byTooltip('Pause recording'), findsOneWidget);
     expect(find.bySemanticsLabel('Start video recording'), findsOneWidget);
     expect(find.byTooltip('Switch camera'), findsOneWidget);
+    expect(find.byTooltip('Start Auto Scroll'), findsOneWidget);
+    expect(find.byTooltip('Increase reading speed'), findsOneWidget);
+    expect(find.byTooltip('Decrease reading speed'), findsOneWidget);
+    expect(find.byTooltip('Decrease script text size'), findsOneWidget);
+    expect(find.byTooltip('Increase script text size'), findsOneWidget);
     expect(find.byIcon(Icons.photo_library_outlined), findsOneWidget);
     expect(find.byIcon(Icons.cameraswitch_rounded), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('D-pad directions call the matching adjustment actions',
+      (tester) async {
+    final speedChanges = <double>[];
+    final fontChanges = <double>[];
+    var toggleCount = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SessionControlBar(
+            isListening: false,
+            isRecording: false,
+            onPickFile: () {},
+            onToggleListen: () {},
+            onToggleRecord: () {},
+            onOpenSettings: () {},
+            onOpenRecordings: () {},
+            onToggleTimingScroll: () => toggleCount++,
+            onAdjustAutoScrollSpeed: speedChanges.add,
+            onAdjustScriptFontSize: fontChanges.add,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Increase reading speed'));
+    await tester.tap(find.byTooltip('Decrease reading speed'));
+    await tester.tap(find.byTooltip('Decrease script text size'));
+    await tester.tap(find.byTooltip('Increase script text size'));
+    await tester.tap(find.byTooltip('Start Auto Scroll'));
+
+    expect(speedChanges, [2, -2]);
+    expect(fontChanges, [-1, 1]);
+    expect(toggleCount, 1);
   });
 }
