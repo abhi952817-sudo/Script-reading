@@ -311,6 +311,22 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     FocusScope.of(context).unfocus();
   }
 
+  Future<void> _clearScript() async {
+    if (_sessionController.isRecording || _sessionController.isListening ||
+        _isStartingRecording || _isFinalizingRecording) {
+      _sessionController.setStatusMessage(
+        'Stop recording and pause Voice Matching before clearing the script.',
+      );
+      return;
+    }
+    _pauseTimingScroll(clearRemaining: true);
+    _pasteController.clear();
+    await _sessionController.clearScript();
+    if (!mounted) return;
+    setState(() => _isScriptLoaderExpanded = true);
+    FocusScope.of(context).unfocus();
+  }
+
   Future<void> _pickTxtFile() async {
     if (_sessionController.isListening) {
       _sessionController.setStatusMessage(
@@ -2722,6 +2738,17 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                       ],
                                     ),
                                   ],
+                                ),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton.icon(
+                                    onPressed: _pasteController.text.isEmpty &&
+                                            _sessionController.tokens.isEmpty
+                                        ? null
+                                        : _clearScript,
+                                    icon: const Icon(Icons.delete_outline, size: 16),
+                                    label: const Text('Clear script'),
+                                  ),
                                 ),
                               )
                             : const SizedBox.shrink(),
