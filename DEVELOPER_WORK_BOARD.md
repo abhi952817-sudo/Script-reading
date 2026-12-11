@@ -177,3 +177,17 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Explicit deferrals:** no new color-grading engine/presets, HDR, countdown timer, photo capture, gallery photo storage, cloud AI or other not-yet-implemented capability was added.
 - **Validation:** not yet run. GitHub Actions lookup for push runs on `6077d3e7d899d96fa8be68575f6586eca2ade105` returned no workflow runs. Flutter Analyze, widget/unit tests, native JVM tests, ARM64 APK and physical POCO M6 checks remain pending.
 - **Next:** finish the compact camera-first layout using only existing controls; add focused tests; verify the exact branch head with CI before opening a focused Draft PR. Do not mark Phase 4 complete until all required checks are verified.
+
+
+## Phase 4 implementation checkpoint — 2026-12-11 (camera-first UI pass)
+
+- **Task:** `SR-2026-12-11-PHASE-04-CAMERA-UI-01`; branch remains `task/SR-2026-12-09-TELEPROMPTER-UI-01-style1-style2`.
+- **Status:** IN PROGRESS — first camera-first UI source pass committed; validation pending. Do not close Phase 4.
+- **User-approved behavior:** the actual PDF contains 11 pages; camera references are pages 7–11. Preserve the PDF's icon placement. The vertical left line is camera exposure compensation, centered at neutral EV zero; drag up to increase and down to decrease. The double-chevron opposite the bottom Quick control is reserved for filters. The microphone beside flash starts/stops Voice Matching. The gallery shortcut opens saved videos.
+- **Verified source commits:** `5c02da57f9af2c7cc7f38e25f21d145ab2c635b5` (camera-first top capsule and vertical exposure slider); `b6857353c99e93fccd270734e0e9de2e109eff97` (Script Loader heading and action labels); `51403c2270b0ba5d4362457a9961763af341ba8e` (translucent rounded bottom control panel).
+- **Changed files:** `voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart`; `voice_reader_camera/lib/ui/widgets/session_control_bar.dart`.
+- **Reused existing handlers:** torch, Voice Matching, camera switch/settings, script paste/TXT import/format/load, video record, pause/resume, Quick Controls, and saved-video library.
+- **Deferred/unavailable:** photo capture, HDR, countdown, audio-level meter, background blur and new color-grading engine are not represented as working controls. Exposure slider appears only when the active camera reports an adjustable range. Dedicated filter-chevron action is still pending.
+- **Validation:** current branch head `51403c2270b0ba5d4362457a9961763af341ba8e` had no push-triggered GitHub Actions runs returned. Analyze, widget/unit tests, native JVM tests, ARM64 APK and POCO M6 acceptance are pending; no success is claimed.
+- **Next:** connect the filter chevron to existing filter controls, refine bottom controls against PDF geometry, add widget tests and obtain exact-head CI.
+- **Record correction:** earlier checkpoint short SHAs `f748257` and `6077d3e` were not verified source commits on this branch; the full SHAs above are the verified source commits.
