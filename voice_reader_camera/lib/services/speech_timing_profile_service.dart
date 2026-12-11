@@ -120,7 +120,12 @@ class SpeechTimingProfileService {
         : (index - paragraphStart) / paragraphLength;
     final phase = progress < 1 / 3 ? 0 : progress < 2 / 3 ? 1 : 2;
     final wordsPerMinute = pattern.rateForPhase(phase).clamp(60, 240);
-    var milliseconds = 60000 / wordsPerMinute;
+    final safeSpeed = fallbackSpeed.isFinite
+        ? fallbackSpeed.clamp(5.0, 100.0).toDouble()
+        : 32.0;
+    // 32 is the neutral manual-speed setting. The D-pad and Quick Controls
+    // scale both analyzed cadence profiles and the legacy fallback cadence.
+    var milliseconds = (60000 / wordsPerMinute) * (32.0 / safeSpeed);
 
     // Preserve punctuation and give natural extra time at its end.
     // Ignore closing quotes/brackets so punctuation before them still pauses.
