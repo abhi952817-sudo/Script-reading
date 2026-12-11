@@ -174,6 +174,7 @@ class _SplashScreenState extends State<SplashScreen>
                             child!,
                             IgnorePointer(
                               child: CustomPaint(
+                                key: const ValueKey<String>('script-reader-particle-flight'),
                                 size: const Size(220, 220),
                                 painter: _LogoFeatureEffectsPainter(
                                   camera: camera,
