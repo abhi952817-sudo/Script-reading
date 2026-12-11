@@ -63,6 +63,38 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('D-pad is centered directly above the record button',
+      (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SessionControlBar(
+            isListening: false,
+            isRecording: false,
+            onPickFile: () {},
+            onToggleListen: () {},
+            onToggleRecord: () {},
+            onOpenSettings: () {},
+            onOpenRecordings: () {},
+            onToggleTimingScroll: () {},
+            onAdjustAutoScrollSpeed: (_) {},
+            onAdjustScriptFontSize: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    final dPadCenter = tester.getCenter(find.byTooltip('Start Auto Scroll'));
+    final recordCenter =
+        tester.getCenter(find.bySemanticsLabel('Start video recording'));
+    expect((dPadCenter.dx - recordCenter.dx).abs(), lessThan(1));
+  });
+
   testWidgets('D-pad directions call the matching adjustment actions',
       (tester) async {
     final speedChanges = <double>[];
