@@ -51,17 +51,12 @@ class CameraFilterQuickSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Choose a live preview look. The selected effect is also used by the recording export.',
-              style: TextStyle(fontSize: 12),
+            Text(
+              isRecording
+                  ? 'Change the look while recording. The new look starts with the next clip segment.'
+                  : 'Choose a live preview look for your camera and recording.',
+              style: const TextStyle(fontSize: 12),
             ),
-            if (isRecording) ...[
-              const SizedBox(height: 10),
-              const Text(
-                'Stop recording before changing the filter.',
-                style: TextStyle(color: Colors.orangeAccent, fontSize: 12),
-              ),
-            ],
             const SizedBox(height: 14),
             Wrap(
               spacing: 8,
@@ -70,11 +65,9 @@ class CameraFilterQuickSheet extends StatelessWidget {
                 return ChoiceChip(
                   label: Text(_labels[preset]!),
                   selected: settings.filterPreset == preset,
-                  onSelected: isRecording
-                      ? null
-                      : (_) => onChanged(
-                            settings.copyWith(filterPreset: preset),
-                          ),
+                  onSelected: (_) => onChanged(
+                    settings.copyWith(filterPreset: preset),
+                  ),
                 );
               }).toList(),
             ),
