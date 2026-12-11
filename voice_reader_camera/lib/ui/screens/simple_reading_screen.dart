@@ -92,10 +92,13 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         } else {
           _start();
         }
+        break;
       case ReaderRemoteCommand.play:
         _start();
+        break;
       case ReaderRemoteCommand.pause:
         _pause();
+        break;
       case ReaderRemoteCommand.scrollUp:
       case ReaderRemoteCommand.scrollDown:
         if (_usesTimedFocus) {
@@ -113,6 +116,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
             curve: Curves.easeOut,
           ));
         }
+        break;
       case null:
         break;
     }
