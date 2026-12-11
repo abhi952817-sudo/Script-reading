@@ -98,6 +98,31 @@ class RecordingFileStore {
     }
   }
 
+  /// Saves a still image produced by the active camera controller into the
+  /// same app-private recordings library using a collision-safe .jpg filename.
+  Future<File> persistPhoto(File source) async {
+    if (!await source.exists()) {
+      throw FileSystemException('Camera photo does not exist', source.path);
+    }
+    final length = await source.length();
+    if (length <= 0) {
+      throw FileSystemException('Camera photo is empty', source.path);
+    }
+    final extension = _safeExtension(source.path);
+    if (extension != 'jpg' && extension != 'jpeg' && extension != 'png') {
+      throw ArgumentError.value(
+        source.path,
+        'source',
+        'Only JPEG or PNG camera photos can be saved.',
+      );
+    }
+    return persistRecordingToDirectory(
+      source,
+      await getRecordingsDirectory(),
+      filePrefix: 'photo',
+    );
+  }
+
   Future<void> clearAllRecordings() async {
     final directory = await getRecordingsDirectory();
     if (await directory.exists()) {
