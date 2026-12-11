@@ -2820,12 +2820,11 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                     ),
                                   ],
                                 ),
-                                InkWell(
+                                GestureDetector(
                                   onTap: _pasteController.text.isEmpty &&
                                           _sessionController.tokens.isEmpty
                                       ? null
                                       : _clearScript,
-                                  borderRadius: BorderRadius.circular(8),
                                   child: const Padding(
                                     padding: EdgeInsets.symmetric(
                                       horizontal: 12,
