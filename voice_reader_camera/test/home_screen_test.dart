@@ -1,8 +1,31 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:voice_reader_camera/services/script_library_service.dart';
 import 'package:voice_reader_camera/ui/screens/home_screen.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late Directory temporaryDirectory;
+
+  setUp(() async {
+    temporaryDirectory = await Directory.systemTemp.createTemp(
+      'ak_home_script_book_test_',
+    );
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+  });
+
+  tearDown(() async {
+    if (await temporaryDirectory.exists()) {
+      await temporaryDirectory.delete(recursive: true);
+    }
+  });
+
   testWidgets('home renders the PDF page-one content and navigation',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
@@ -67,4 +90,62 @@ void main() {
     expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('Script Book saves, edits and deletes local scripts', (tester) async {
+    final library = ScriptLibraryService(
+      documentsDirectoryProvider: () async => temporaryDirectory,
+      timestampProvider: () => 123456,
+    );
+    await tester.pumpWidget(
+      MaterialApp(home: HomeScreen(scriptLibrary: library)),
+    );
+
+    await tester.tap(find.text('Script Book'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('My Scripts'), findsOneWidget);
+    expect(find.byKey(const ValueKey('script-book-paste')), findsOneWidget);
+    expect(find.byKey(const ValueKey('script-book-type')), findsOneWidget);
+    expect(find.byKey(const ValueKey('script-book-import')), findsOneWidget);
+    expect(find.text('PDF files are not allowed. Use .txt only.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('script-book-paste')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'Morning News');
+    await tester.enterText(
+      find.byType(TextField).at(1),
+      'Good morning team.\nToday we discuss progress.',
+    );
+    await tester.tap(find.byKey(const ValueKey('script-editor-save')));
+    await tester.pumpAndSettle();
+
+    final saved = (await library.listScripts()).single;
+    expect(saved.title, 'Morning News');
+    expect(saved.wordCount, 7);
+    expect(saved.lineCount, 2);
+    expect(find.text('Morning News'), findsOneWidget);
+    expect(find.text('7 words · 2 lines'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Edit Morning News'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'Updated News');
+    await tester.enterText(
+      find.byType(TextField).at(1),
+      'A revised script is ready.',
+    );
+    await tester.tap(find.byKey(const ValueKey('script-editor-save')));
+    await tester.pumpAndSettle();
+
+    expect((await library.listScripts()).single.title, 'Updated News');
+    expect(find.text('Updated News'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Delete Updated News'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+
+    expect(await library.listScripts(), isEmpty);
+    expect(find.text('Updated News'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
 }
