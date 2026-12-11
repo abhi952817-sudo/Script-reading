@@ -23,6 +23,7 @@ import '../../services/speech_recognition_capability_service.dart';
 import '../../services/script_loader_service.dart';
 import '../../services/speech_timing_profile_service.dart';
 import '../widgets/camera_background_view.dart';
+import '../widgets/camera_filter_quick_sheet.dart';
 import '../widgets/scrolling_script_view.dart';
 import '../widgets/session_control_bar.dart';
 import '../widgets/settings_filter_sheet.dart';
@@ -2102,6 +2103,35 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     );
   }
 
+  void _openFilterQuickSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (_) => AnimatedBuilder(
+        animation: _sessionController,
+        builder: (context, _) {
+          final recordingActive = _sessionController.isRecording ||
+              _isStartingRecording ||
+              _isFinalizingRecording ||
+              _liveCamera2Service.isActive ||
+              _cameraService.isRecordingVideo;
+          return CameraFilterQuickSheet(
+            settings: _sessionController.settings,
+            isRecording: recordingActive,
+            onChanged: (updated) {
+              if (recordingActive) {
+                _sessionController.setStatusMessage(
+                  'Stop recording before changing the camera filter.',
+                );
+                return;
+              }
+              _applyQuickReaderSettings(updated);
+            },
+          );
+        },
+      ),
+    );
+  }
+
   void _openSettingsSheet() {
     showModalBottomSheet(
       context: context,
@@ -2665,7 +2695,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         : null,
                     isTimingScrollRunning: _timingScrollRunning,
                     onToggleRecord: _toggleRecord,
-                    onOpenSettings: _openSettingsSheet,
+                    onOpenSettings: _openFilterQuickSheet,
                     onOpenQuickControls: _openQuickControls,
                     onOpenRecordings: _openRecordings,
                     onSwitchCamera: _toggleCameraLens,
