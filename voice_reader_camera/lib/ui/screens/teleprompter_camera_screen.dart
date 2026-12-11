@@ -68,6 +68,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   final List<CameraFilterPreset> _cameraXSegmentFilterPresets = [];
   bool _cameraXHasSwitched = false;
   bool _isCameraSwitching = false;
+  bool _isFilterSwitching = false;
   Completer<void>? _cameraSwitchCompletion;
   int? _lastPinnedPendingId;
   int _lastPinnedPendingEndMs = 0;
@@ -2096,6 +2097,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _applyCameraFilterPreset(ReaderSettings updated) async {
+    if (_isFilterSwitching) return;
+    _isFilterSwitching = true;
+    try {
     final previous = _sessionController.settings;
     if (previous.filterPreset == updated.filterPreset) return;
 
@@ -2156,6 +2160,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       } else {
         _sessionController.setStatusMessage('Filter change failed: $error');
       }
+    }
+    } finally {
+      _isFilterSwitching = false;
     }
   }
 
