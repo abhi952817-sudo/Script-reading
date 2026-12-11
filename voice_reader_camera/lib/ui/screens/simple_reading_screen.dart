@@ -24,7 +24,7 @@ class SimpleReadingScreen extends StatefulWidget {
 
 class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     with WidgetsBindingObserver {
-  final ReaderSessionController _session = ReaderSessionController();
+  final ReaderSessionController _session = ReaderSessionController.shared;
   final TextEditingController _editor = TextEditingController();
   final ScrollController _scroll = ScrollController();
   Timer? _timer;
@@ -455,7 +455,6 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     _wordStopwatch?.stop();
     _voiceTicker?.cancel();
     unawaited(_disposeVoiceRecorder());
-    _session.dispose();
     _editor.dispose();
     _scroll.dispose();
     super.dispose();
