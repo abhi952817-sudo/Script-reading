@@ -2389,6 +2389,38 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      Center(
+                        child: IconButton(
+                          tooltip: _isScriptLoaderExpanded
+                              ? 'Close Script Loader'
+                              : 'Open Script Loader',
+                          onPressed: () {
+                            FocusScope.of(context).unfocus();
+                            setState(() {
+                              _isScriptLoaderExpanded = !_isScriptLoaderExpanded;
+                            });
+                          },
+                          style: IconButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            backgroundColor: Colors.transparent,
+                            overlayColor: Colors.white12,
+                            padding: const EdgeInsets.all(4),
+                            minimumSize: const Size(40, 36),
+                          ),
+                          icon: AnimatedRotation(
+                            turns: _isScriptLoaderExpanded ? 0.5 : 0,
+                            duration: const Duration(milliseconds: 220),
+                            child: const Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 34,
+                              shadows: [
+                                Shadow(color: Colors.black87, blurRadius: 6),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+
                       AnimatedSize(
                         duration: const Duration(milliseconds: 220),
                         curve: Curves.easeInOut,
@@ -2538,37 +2570,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                 ),
                               )
                             : const SizedBox.shrink(),
-                      ),
-                      Center(
-                        child: IconButton(
-                          tooltip: _isScriptLoaderExpanded
-                              ? 'Close Script Loader'
-                              : 'Open Script Loader',
-                          onPressed: () {
-                            FocusScope.of(context).unfocus();
-                            setState(() {
-                              _isScriptLoaderExpanded = !_isScriptLoaderExpanded;
-                            });
-                          },
-                          style: IconButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            backgroundColor: Colors.transparent,
-                            overlayColor: Colors.white12,
-                            padding: const EdgeInsets.all(4),
-                            minimumSize: const Size(40, 36),
-                          ),
-                          icon: AnimatedRotation(
-                            turns: _isScriptLoaderExpanded ? 0.5 : 0,
-                            duration: const Duration(milliseconds: 220),
-                            child: const Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              size: 34,
-                              shadows: [
-                                Shadow(color: Colors.black87, blurRadius: 6),
-                              ],
-                            ),
-                          ),
-                        ),
                       ),
                     ],
                   ),
