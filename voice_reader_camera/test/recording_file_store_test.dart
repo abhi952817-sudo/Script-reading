@@ -135,4 +135,33 @@ void main() {
     expect(first, endsWith('.mp4'));
   });
 
+  test('persists a JPEG still photo into the shared recordings directory', () async {
+    final source = File('${cache.path}/camera_capture.jpg');
+    final bytes = <int>[0xFF, 0xD8, 0xFF, 0xD9];
+    await source.writeAsBytes(bytes);
+
+    final saved = await store.persistPhoto(source);
+
+    expect(saved.path, '${root.path}/recordings/photo_123456789.jpg');
+    expect(await saved.readAsBytes(), bytes);
+    expect(await source.exists(), isFalse);
+    expect(await File('${saved.path}.partial').exists(), isFalse);
+  });
+
+  test('rejects unsupported and empty camera photo inputs', () async {
+    final unsupported = File('${cache.path}/capture.mp4');
+    await unsupported.writeAsBytes([1, 2, 3]);
+    await expectLater(store.persistPhoto(unsupported), throwsArgumentError);
+    expect(await unsupported.exists(), isTrue);
+
+    final empty = File('${cache.path}/empty.jpg');
+    await empty.writeAsBytes([]);
+    await expectLater(
+      store.persistPhoto(empty),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(await empty.exists(), isTrue);
+  });
+
+
 }
