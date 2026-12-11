@@ -179,6 +179,13 @@ class ScriptLibraryService {
     return saved;
   }
 
+  Future<void> clearAll() async {
+    final directory = await getScriptsDirectory();
+    if (await directory.exists()) {
+      await directory.delete(recursive: true);
+    }
+  }
+
   Future<bool> deleteScript(String id) async {
     _validateId(id);
     final directory = await getScriptsDirectory();
