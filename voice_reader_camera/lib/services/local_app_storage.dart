@@ -38,6 +38,7 @@ class LocalAppStorage {
   static const _pipHorizontalPositionKey = 'dual_camera_pip_x';
   static const _pipVerticalPositionKey = 'dual_camera_pip_y';
   static const _maximumRecordingDurationKey = 'maximum_recording_duration_minutes';
+  static const _recordingCountdownKey = 'recording_countdown_seconds';
 
   final SharedPreferencesAsync _preferences = SharedPreferencesAsync();
 
@@ -139,6 +140,7 @@ class LocalAppStorage {
       pipHorizontalPosition: await _preferences.getDouble(_pipHorizontalPositionKey) ?? 0.98,
       pipVerticalPosition: await _preferences.getDouble(_pipVerticalPositionKey) ?? 0.98,
       maximumRecordingDurationMinutes: await _preferences.getInt(_maximumRecordingDurationKey) ?? 0,
+      recordingCountdownSeconds: await _preferences.getInt(_recordingCountdownKey) ?? 0,
     ).sanitized();
   }
 
@@ -183,5 +185,6 @@ class LocalAppStorage {
     await _preferences.setDouble(_pipHorizontalPositionKey, settings.pipHorizontalPosition);
     await _preferences.setDouble(_pipVerticalPositionKey, settings.pipVerticalPosition);
     await _preferences.setInt(_maximumRecordingDurationKey, settings.maximumRecordingDurationMinutes);
+    await _preferences.setInt(_recordingCountdownKey, settings.recordingCountdownSeconds);
   }
 }
