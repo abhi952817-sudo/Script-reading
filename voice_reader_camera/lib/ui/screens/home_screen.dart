@@ -453,6 +453,116 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<void> _showInfoDialog(String title, String content) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: SizedBox(
+          width: 440,
+          child: SingleChildScrollView(
+            child: SelectableText(
+              content,
+              style: const TextStyle(height: 1.5),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showFeedbackDialog() async {
+    final controller = TextEditingController();
+    var copied = false;
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: const Text('Contact Support / Feedback'),
+            content: SizedBox(
+              width: 440,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'Describe the problem or suggestion. Copy the text and send it through your preferred support channel.',
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: controller,
+                    minLines: 4,
+                    maxLines: 8,
+                    maxLength: 1200,
+                    decoration: const InputDecoration(
+                      hintText: 'Write your feedback…',
+                      border: OutlineInputBorder(),
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                  if (copied)
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Feedback copied to clipboard.',
+                        style: TextStyle(color: Color(0xFF237A4B)),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Close'),
+              ),
+              FilledButton.icon(
+                onPressed: controller.text.trim().isEmpty
+                    ? null
+                    : () {
+                        Clipboard.setData(
+                          ClipboardData(text: controller.text.trim()),
+                        );
+                        setDialogState(() => copied = true);
+                      },
+                icon: const Icon(Icons.copy, size: 18),
+                label: const Text('Copy Feedback'),
+              ),
+            ],
+          ),
+        ),
+      );
+    } finally {
+      controller.dispose();
+    }
+  }
+
+  Widget _infoAction({
+    required Key key,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 9),
+      child: ListTile(
+        key: key,
+        leading: Icon(icon, color: const Color(0xFF927126)),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: onTap,
+      ),
+    );
+  }
+
   Widget _buildUpdatesTab() {
     return ListView(
       padding: const EdgeInsets.fromLTRB(22, 26, 22, 28),
@@ -465,7 +575,7 @@ class _HomeScreenState extends State<HomeScreen> {
             fontWeight: FontWeight.w800,
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
         const Card(
           child: Column(
             children: [
@@ -483,17 +593,130 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
+        Card(
+          child: ExpansionTile(
+            key: const ValueKey('info-whats-new'),
+            leading: const Icon(Icons.new_releases_outlined, color: Color(0xFF927126)),
+            title: const Text(
+              "What's New",
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+            subtitle: const Text('Features available in this build'),
+            children: const [
+              ListTile(
+                dense: true,
+                leading: Icon(Icons.menu_book_outlined),
+                title: Text('Local Script Book'),
+                subtitle: Text('Save, edit, open and organize scripts on this device.'),
+              ),
+              ListTile(
+                dense: true,
+                leading: Icon(Icons.text_fields_outlined),
+                title: Text('Fade Line and Word Highlight'),
+                subtitle: Text('Two reading highlight styles using the shared renderer.'),
+              ),
+              ListTile(
+                dense: true,
+                leading: Icon(Icons.timer_outlined),
+                title: Text('Recording countdown'),
+                subtitle: Text('Choose a 3–10 second delay before recording starts.'),
+              ),
+              ListTile(
+                dense: true,
+                leading: Icon(Icons.videocam_outlined),
+                title: Text('Camera filters and recording controls'),
+                subtitle: Text('Live filters, camera quality, frame rate and video options.'),
+              ),
+              ListTile(
+                dense: true,
+                leading: Icon(Icons.bluetooth_outlined),
+                title: Text('External remote key controls'),
+                subtitle: Text('Use supported key events from a paired HID remote or keyboard.'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        const Text(
+          'About & Support',
+          style: TextStyle(
+            color: Color(0xFF1E2F50),
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 8),
+        _infoAction(
+          key: const ValueKey('info-user-guide'),
+          icon: Icons.menu_book_outlined,
+          title: 'User Guide & Tutorials',
+          subtitle: 'How to prepare scripts, read and record',
+          onTap: () => unawaited(_showInfoDialog(
+            'User Guide',
+            '1. Home: choose Simple Reading, Camera Reading, Audio Only or the recording Library.\n\n'
+            '2. Script Book: use Paste Text, Type Script or Import TXT. PDF files are not supported for script import. Saved scripts remain in app-private storage.\n\n'
+            '3. Open a saved script with its Play button, or edit and delete it from the same row.\n\n'
+            '4. Simple Reading: load text, choose Fade Line or Word Highlight, then use the existing Play/Pause and speed controls.\n\n'
+            '5. Camera Reading: expand the script loader to paste or select text, format it, then load it onto the camera screen. Use the existing recording, voice matching, filter and camera settings controls.\n\n'
+            '6. External remote: pair a standard Bluetooth HID remote or keyboard in Android Bluetooth Settings, then enable Connect on the Settings page. Hardware support depends on the remote sending supported key events.',
+          )),
+        ),
+        _infoAction(
+          key: const ValueKey('info-faq'),
+          icon: Icons.quiz_outlined,
+          title: 'FAQ',
+          subtitle: 'Common questions about scripts, voice matching and recordings',
+          onTap: () => unawaited(_showInfoDialog(
+            'Frequently Asked Questions',
+            'Q: Can I import a PDF as a script?\n'
+            'A: No. Script Book import is TXT-only. Copy text from the document and paste it into the editor.\n\n'
+            'Q: Where are my scripts and recordings stored?\n'
+            'A: They are stored in app-private folders on this device. This build does not provide cloud sync.\n\n'
+            'Q: Does Voice Matching always use the internet?\n'
+            'A: The app requests on-device speech recognition by default. The optional network-recognition setting can allow the selected speech provider to send microphone audio to its service.\n\n'
+            'Q: Why does a Bluetooth remote not respond?\n'
+            'A: Pair it in Android Bluetooth Settings first, enable Connect in this app, and check whether it sends media, Space, Up/Down or Page Up/Page Down key events.\n\n'
+            'Q: Why can a camera option be unavailable?\n'
+            'A: Supported frame rates, stabilization and video capabilities depend on the active device camera hardware and Android camera provider.\n\n'
+            'Q: What happens if video filtering fails?\n'
+            'A: The original recording is preserved when an export operation fails.',
+          )),
+        ),
+        _infoAction(
+          key: const ValueKey('info-contact-support'),
+          icon: Icons.support_agent_outlined,
+          title: 'Contact Support / Feedback',
+          subtitle: 'Write feedback and copy it to share',
+          onTap: () => unawaited(_showFeedbackDialog()),
+        ),
+        _infoAction(
+          key: const ValueKey('info-privacy-terms'),
+          icon: Icons.privacy_tip_outlined,
+          title: 'Privacy Policy & Terms',
+          subtitle: 'In-app privacy and permissions summary',
+          onTap: () => unawaited(_showInfoDialog(
+            'Privacy Policy & Terms Summary',
+            'Local files: Scripts and recordings created by the app are stored in app-private device storage. This build does not provide account-based cloud sync.\n\n'
+            'Camera and microphone: Camera access is used for video capture. Microphone access is used for audio recording and voice matching when those features are started.\n\n'
+            'Speech recognition: On-device recognition is requested by default. Enabling Allow network speech recognition can permit the selected speech provider to transmit microphone audio to its service. Review that provider\'s privacy terms before enabling it.\n\n'
+            'Advertising: The app may load consented advertisements. Use Privacy options to review the available advertising consent controls.\n\n'
+            'Device compatibility: Features depend on supported Android APIs and device hardware. Unsupported camera capabilities are not guaranteed.\n\n'
+            'This is an in-app summary, not a substitute for a separately published legal policy or full terms of service.',
+          )),
+        ),
         Card(
           child: ListTile(
             leading: const Icon(Icons.privacy_tip_outlined),
             title: const Text('Privacy options'),
+            subtitle: const Text('Review advertising consent choices'),
             trailing: const PrivacyOptionsButton(),
           ),
         ),
       ],
     );
   }
+
 
   @override
   Widget build(BuildContext context) {
