@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../controllers/reader_session_controller.dart';
@@ -18,6 +19,7 @@ import 'reading_modes_screen.dart';
 import 'saved_recordings_screen.dart';
 import 'voice_reading_screen.dart';
 import 'teleprompter_camera_screen.dart';
+import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.scriptLibrary});
@@ -46,6 +48,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _selectedTab = 0;
   late final ScriptLibraryService _scriptLibrary;
   List<SavedScript> _savedScripts = const [];
+  bool _remoteControlEnabled = false;
   bool _scriptLoading = false;
   String? _scriptLoadError;
 
@@ -53,6 +56,31 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _scriptLibrary = widget.scriptLibrary ?? ScriptLibraryService();
+    HardwareKeyboard.instance.addHandler(_handleRemoteKeyEvent);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleRemoteKeyEvent);
+    super.dispose();
+  }
+
+  bool _handleRemoteKeyEvent(KeyEvent event) {
+    if (!_remoteControlEnabled || event is! KeyDownEvent) return false;
+    final command = switch (event.logicalKey) {
+      LogicalKeyboardKey.mediaPlayPause || LogicalKeyboardKey.space =>
+        ReaderRemoteCommand.togglePlayback,
+      LogicalKeyboardKey.mediaPlay => ReaderRemoteCommand.play,
+      LogicalKeyboardKey.mediaPause => ReaderRemoteCommand.pause,
+      LogicalKeyboardKey.arrowUp || LogicalKeyboardKey.pageUp =>
+        ReaderRemoteCommand.scrollUp,
+      LogicalKeyboardKey.arrowDown || LogicalKeyboardKey.pageDown =>
+        ReaderRemoteCommand.scrollDown,
+      _ => null,
+    };
+    if (command == null) return false;
+    ReaderSessionController.shared.dispatchRemoteCommand(command);
+    return true;
   }
 
   Future<void> _refreshScripts() async {
@@ -243,83 +271,17 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _showSettings() {
-    // Load shared preferences only after the user opens Settings. Do not
-    // construct LocalAppStorage during Splash/Home creation.
-    final storage = LocalAppStorage();
-    final settingsFuture = storage.loadSettings();
-    ReaderSettings? currentSettings;
-
-    showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      builder: (_) => Theme(
-        data: _homeTheme,
-        child: FutureBuilder<ReaderSettings>(
-          future: settingsFuture,
-          builder: (sheetContext, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const SizedBox(
-                height: 260,
-                child: Center(child: CircularProgressIndicator()),
-              );
-            }
-            if (snapshot.hasError || !snapshot.hasData) {
-              return const SizedBox(
-                height: 220,
-                child: Center(child: Text('Settings could not be loaded.')),
-              );
-            }
-            currentSettings ??= snapshot.data!;
-
-            return StatefulBuilder(
-              builder: (context, setSheetState) => FractionallySizedBox(
-                heightFactor: 0.9,
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: const PrivacyOptionsButton(),
-                      ),
-                    ),
-                    Expanded(
-                      child: SettingsFilterSheet(
-                        settings: currentSettings!,
-                        onChanged: (settings) {
-                          final safeSettings = settings.sanitized();
-                          setSheetState(() => currentSettings = safeSettings);
-                          unawaited(_persistReaderSettings(storage, safeSettings));
-                        },
-                        showCameraSettings: false,
-                        showVoiceSettings: false,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
+    unawaited(_openScreen(
+      SettingsScreen(
+        remoteControlEnabled: _remoteControlEnabled,
+        onRemoteControlChanged: (enabled) {
+          if (mounted) setState(() => _remoteControlEnabled = enabled);
+        },
+        onRemoteCommand: ReaderSessionController.shared.dispatchRemoteCommand,
       ),
-    );
+    ));
   }
 
-  Future<void> _persistReaderSettings(
-    LocalAppStorage storage,
-    ReaderSettings settings,
-  ) async {
-    try {
-      await storage.saveSettings(settings);
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Settings could not be saved.')),
-      );
-    }
-  }
 
   Widget _buildHomeTab() {
     return LayoutBuilder(
