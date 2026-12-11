@@ -220,6 +220,59 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                       if (value != null) onChanged(settings.copyWith(maximumRecordingDurationMinutes: value));
                     },
                   ),
+                  const Divider(height: 12),
+                  const Text('Recording Mode', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      ChoiceChip(
+                        visualDensity: VisualDensity.compact,
+                        label: const Text('Normal Video'),
+                        selected: settings.matchedRecordingMode == MatchedRecordingMode.normalVideo,
+                        onSelected: (_) => onChanged(settings.copyWith(matchedRecordingMode: MatchedRecordingMode.normalVideo)),
+                      ),
+                      ChoiceChip(
+                        visualDensity: VisualDensity.compact,
+                        label: const Text('Strict Matched Clips'),
+                        selected: settings.matchedRecordingMode == MatchedRecordingMode.strictMatchedClips,
+                        onSelected: (_) => onChanged(settings.copyWith(matchedRecordingMode: MatchedRecordingMode.strictMatchedClips)),
+                      ),
+                    ],
+                  ),
+                  if (settings.matchedRecordingMode == MatchedRecordingMode.strictMatchedClips) ...[
+                    const Padding(
+                      padding: EdgeInsets.only(top: 4, bottom: 4),
+                      child: Text(
+                        'Strict Matched Clips uses its separate native Camera2 profile.',
+                        style: TextStyle(fontSize: 11, color: Colors.white60),
+                      ),
+                    ),
+                    _CompactSliderRow(
+                      label: 'Pre-roll · ${settings.preRollSeconds}s',
+                      value: settings.preRollSeconds.toDouble(),
+                      min: 0,
+                      max: 5,
+                      divisions: 5,
+                      onChanged: (value) => onChanged(settings.copyWith(preRollSeconds: value.round())),
+                    ),
+                    _CompactSliderRow(
+                      label: 'Post-roll · ${settings.postRollSeconds}s',
+                      value: settings.postRollSeconds.toDouble(),
+                      min: 0,
+                      max: 5,
+                      divisions: 5,
+                      onChanged: (value) => onChanged(settings.copyWith(postRollSeconds: value.round())),
+                    ),
+                    SwitchListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Keep original recording', style: TextStyle(fontSize: 12)),
+                      value: settings.retainOriginalRecording,
+                      onChanged: (value) => onChanged(settings.copyWith(retainOriginalRecording: value)),
+                    ),
+                  ],
 
                 ],
               ),
