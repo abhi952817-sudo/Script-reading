@@ -30,6 +30,39 @@ class QuickReaderControlsSheet extends StatelessWidget {
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 12),
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.timer_outlined),
+                  title: const Text('Timer Countdown'),
+                  subtitle: Text(
+                    settings.recordingCountdownSeconds == 0
+                        ? 'Off'
+                        : '${settings.recordingCountdownSeconds}s before recording',
+                  ),
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [0, 3, 4, 5, 6, 7, 8, 9, 10].map((seconds) {
+                          final selected = settings.recordingCountdownSeconds == seconds;
+                          return ChoiceChip(
+                            label: Text(seconds == 0 ? 'Off' : '${seconds}s'),
+                            selected: selected,
+                            onSelected: isRecording
+                                ? null
+                                : (_) => onChanged(settings.copyWith(
+                                      recordingCountdownSeconds: seconds,
+                                    )),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                ),
+                const Divider(height: 8),
                 DropdownButtonFormField<PresenterProfile>(
                   initialValue: settings.presenterProfile,
                   isExpanded: true,

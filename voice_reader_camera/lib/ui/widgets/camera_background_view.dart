@@ -54,9 +54,10 @@ class CameraBackgroundView extends StatelessWidget {
     }
   }
 
-  /// Applies the same lightweight Flutter preview effect to CameraX and
-  /// native Camera2 texture previews. Encoded files are processed separately
-  /// after Stop, so this never adds a CPU frame-copy pipeline to recording.
+  /// Applies the lightweight Flutter effect to CameraX and native Camera2
+  /// texture previews. Standard CameraX recordings split at filter changes and
+  /// export each segment with the preset active during that segment; the preview
+  /// path itself does not copy or transform encoded camera frames.
   static Widget applyFilter(Widget child, CameraFilterPreset preset) {
     final filter = filterForPreset(preset);
     return filter == null ? child : ColorFiltered(colorFilter: filter, child: child);

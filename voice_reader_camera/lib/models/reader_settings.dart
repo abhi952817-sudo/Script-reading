@@ -122,6 +122,7 @@ class ReaderSettings {
   final DualCameraLayoutPreference dualCameraLayout;
   final double pipScale, pipHorizontalPosition, pipVerticalPosition;
   final int maximumRecordingDurationMinutes;
+  final int recordingCountdownSeconds;
 
   const ReaderSettings({
     this.fontSize = 24.0,
@@ -158,6 +159,7 @@ class ReaderSettings {
     this.pipHorizontalPosition = 0.98,
     this.pipVerticalPosition = 0.98,
     this.maximumRecordingDurationMinutes = 0,
+    this.recordingCountdownSeconds = 0,
   });
 
   /// Apply a creator profile while preserving language, camera, recording and
@@ -242,6 +244,7 @@ class ReaderSettings {
       pipHorizontalPosition: bounded(pipHorizontalPosition, 0.98, 0.02, 0.98),
       pipVerticalPosition: bounded(pipVerticalPosition, 0.98, 0.02, 0.98),
       maximumRecordingDurationMinutes: maximumRecordingDurationMinutes.clamp(0, 180),
+      recordingCountdownSeconds: const {0, 3, 4, 5, 6, 7, 8, 9, 10}.contains(recordingCountdownSeconds) ? recordingCountdownSeconds : 0,
     );
   }
 
@@ -280,6 +283,7 @@ class ReaderSettings {
     double? pipHorizontalPosition,
     double? pipVerticalPosition,
     int? maximumRecordingDurationMinutes,
+    int? recordingCountdownSeconds,
   }) => ReaderSettings(
     fontSize: fontSize ?? this.fontSize,
     lineHeight: lineHeight ?? this.lineHeight,
@@ -315,5 +319,6 @@ class ReaderSettings {
     pipHorizontalPosition: pipHorizontalPosition ?? this.pipHorizontalPosition,
     pipVerticalPosition: pipVerticalPosition ?? this.pipVerticalPosition,
     maximumRecordingDurationMinutes: maximumRecordingDurationMinutes ?? this.maximumRecordingDurationMinutes,
+    recordingCountdownSeconds: recordingCountdownSeconds ?? this.recordingCountdownSeconds,
   );
 }

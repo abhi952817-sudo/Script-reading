@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:ui' show Offset;
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/services.dart' show Clipboard;
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
@@ -24,6 +23,7 @@ import '../../services/speech_recognition_capability_service.dart';
 import '../../services/script_loader_service.dart';
 import '../../services/speech_timing_profile_service.dart';
 import '../widgets/camera_background_view.dart';
+import '../widgets/camera_filter_quick_sheet.dart';
 import '../widgets/scrolling_script_view.dart';
 import '../widgets/session_control_bar.dart';
 import '../widgets/settings_filter_sheet.dart';
@@ -65,8 +65,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   String? _liveCameraSegmentDirectory;
   String? _cameraXSegmentDirectory;
   final List<String> _cameraXSegmentPaths = [];
+  final List<CameraFilterPreset> _cameraXSegmentFilterPresets = [];
   bool _cameraXHasSwitched = false;
   bool _isCameraSwitching = false;
+  bool _isFilterSwitching = false;
   Completer<void>? _cameraSwitchCompletion;
   int? _lastPinnedPendingId;
   int _lastPinnedPendingEndMs = 0;
@@ -84,6 +86,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       SpeechSessionRecoveryTracker();
   bool _isFinalizingRecording = false;
   bool _isStartingRecording = false;
+  Timer? _recordingCountdownTimer;
+  Completer<bool>? _recordingCountdownCompleter;
+  int? _recordingCountdownValue;
   Future<void> _cameraLifecycleQueue = Future<void>.value();
   late final AppForegroundState _foregroundState;
   bool _cameraPermissionDenied = false;
@@ -267,6 +272,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _handleAppBackgrounded() async {
+    _cancelRecordingCountdown();
     _resumeTimingOnForeground = _timingScrollRunning;
     _pauseTimingScroll();
     if (_sessionController.isListening) {
@@ -286,26 +292,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
 
-
-  Future<void> _pasteFromClipboard() async {
-    if (_sessionController.isListening || _sessionController.isRecording ||
-        _isStartingRecording || _isFinalizingRecording) {
-      _sessionController.setStatusMessage(
-        'Pause Voice Matching and stop recording before changing the script text.',
-      );
-      return;
-    }
-    final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
-    if (!mounted) return;
-    final text = clipboard?.text;
-    if (text == null || text.trim().isEmpty) {
-      _sessionController.setStatusMessage('No text found in the clipboard.');
-      return;
-    }
-    _pasteController.text = text;
-    setState(() {});
-    _sessionController.setStatusMessage('Text pasted. Tap Load on Screen to display it.');
-  }
 
   Future<void> _loadScriptOnScreen() async {
     if (_sessionController.isListening || _sessionController.isRecording ||
@@ -794,16 +780,21 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               final currentSegment = await _cameraService.stopVideoRecordingSegment(
                 segmentDirectoryPath: directory,
               );
-              if (currentSegment != null) _cameraXSegmentPaths.add(currentSegment);
+              if (currentSegment != null) {
+                _cameraXSegmentPaths.add(currentSegment);
+                _cameraXSegmentFilterPresets.add(settings.filterPreset);
+              }
             }
             final savedPath = await _matchedRecordingProcessor.mergeCameraXSegments(
               segmentPaths: List<String>.unmodifiable(_cameraXSegmentPaths),
+              segmentFilterPresets: List<CameraFilterPreset>.unmodifiable(_cameraXSegmentFilterPresets),
               segmentDirectoryPath: directory,
               filterPreset: settings.filterPreset,
               aspectRatio: settings.cameraAspectRatio,
               cropMode: settings.cameraCropMode,
             );
             _cameraXSegmentPaths.clear();
+            _cameraXSegmentFilterPresets.clear();
             _cameraXSegmentDirectory = null;
             _cameraXHasSwitched = false;
             _sessionController.setRecordingState(
@@ -1021,6 +1012,51 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     _recordingDurationStopwatch..stop()..reset();
   }
 
+  Future<bool> _runRecordingCountdown() async {
+    if (!mounted || !_foregroundState.isForeground) return false;
+    final seconds = _sessionController.settings.recordingCountdownSeconds;
+    if (seconds == 0) return true;
+
+    final completer = Completer<bool>();
+    _recordingCountdownCompleter = completer;
+    setState(() => _recordingCountdownValue = seconds);
+    _recordingCountdownTimer?.cancel();
+    _recordingCountdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted || !_foregroundState.isForeground) {
+        timer.cancel();
+        _recordingCountdownTimer = null;
+        if (!completer.isCompleted) completer.complete(false);
+        _recordingCountdownCompleter = null;
+        _recordingCountdownValue = null;
+        return;
+      }
+      final next = (_recordingCountdownValue ?? 1) - 1;
+      if (next <= 0) {
+        timer.cancel();
+        _recordingCountdownTimer = null;
+        _recordingCountdownValue = null;
+        _recordingCountdownCompleter = null;
+        if (mounted) setState(() {});
+        if (!completer.isCompleted) completer.complete(true);
+      } else {
+        setState(() => _recordingCountdownValue = next);
+      }
+    });
+    return completer.future;
+  }
+
+  void _cancelRecordingCountdown() {
+    _recordingCountdownTimer?.cancel();
+    _recordingCountdownTimer = null;
+    _recordingCountdownValue = null;
+    final completer = _recordingCountdownCompleter;
+    _recordingCountdownCompleter = null;
+    if (completer != null && !completer.isCompleted) {
+      completer.complete(false);
+    }
+    if (mounted) setState(() {});
+  }
+
   Future<void> _toggleRecord() async {
     if (_isCameraSwitching) {
       _sessionController.setStatusMessage('Wait for the camera switch to finish before stopping or restarting recording.');
@@ -1044,6 +1080,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       await _stopAndFinalizeRecording(backgrounded: false);
       return;
     }
+    if (_recordingCountdownCompleter != null) return;
+    final countdownCompleted = await _runRecordingCountdown();
+    if (!countdownCompleted || !mounted || !_foregroundState.isForeground) return;
 
     _isStartingRecording = true;
     if (mounted) setState(() {});
@@ -1656,6 +1695,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
+  // ignore: unused_element -- retained for the Script Loader's future local-save action.
   Future<void> _saveCurrentScript() async {
     if (_sessionController.isRecording || _isFinalizingRecording) {
       _sessionController.setStatusMessage(
@@ -1671,6 +1711,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
+  // ignore: unused_element -- retained for the Script Loader's future share action.
   Future<void> _shareCurrentScript() async {
     final script = _pasteController.text.trim();
     if (script.isEmpty) {
@@ -1714,6 +1755,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
   Future<void> _focusCameraAt(Offset normalizedPoint) async {
     _focusIndicatorTimer?.cancel();
+    _recordingCountdownTimer?.cancel();
+    final countdownCompleter = _recordingCountdownCompleter;
+    _recordingCountdownCompleter = null;
+    if (countdownCompleter != null && !countdownCompleter.isCompleted) {
+      countdownCompleter.complete(false);
+    }
     if (mounted) {
       setState(() => _focusIndicator = normalizedPoint);
     }
@@ -1951,6 +1998,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     final directory = _cameraXSegmentDirectory;
     if (directory == null || _cameraXSegmentPaths.isEmpty) {
       _cameraXSegmentPaths.clear();
+      _cameraXSegmentFilterPresets.clear();
       _cameraXSegmentDirectory = null;
       _cameraXHasSwitched = false;
       _sessionController.setRecordingState(
@@ -1968,12 +2016,14 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       }
       final savedPath = await _matchedRecordingProcessor.mergeCameraXSegments(
         segmentPaths: List<String>.unmodifiable(_cameraXSegmentPaths),
+        segmentFilterPresets: List<CameraFilterPreset>.unmodifiable(_cameraXSegmentFilterPresets),
         segmentDirectoryPath: directory,
         filterPreset: _sessionController.settings.filterPreset,
         aspectRatio: _sessionController.settings.cameraAspectRatio,
         cropMode: _sessionController.settings.cameraCropMode,
       );
       _cameraXSegmentPaths.clear();
+      _cameraXSegmentFilterPresets.clear();
       _cameraXSegmentDirectory = null;
       _cameraXHasSwitched = false;
       _sessionController.setRecordingState(
@@ -2104,6 +2154,76 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
+  Future<void> _applyCameraFilterPreset(ReaderSettings updated) async {
+    if (_isFilterSwitching) return;
+    _isFilterSwitching = true;
+    try {
+    final previous = _sessionController.settings;
+    if (previous.filterPreset == updated.filterPreset) return;
+
+    final cameraXRecording = _sessionController.isRecording &&
+        _cameraService.isRecordingVideo &&
+        !_liveCamera2Service.isActive &&
+        !_dualCameraService.isActive;
+
+    if (!cameraXRecording) {
+      // In matched/dual-camera modes the current capture pipeline applies its
+      // selected preset during final export; preview still updates immediately.
+      await _applyQuickReaderSettings(updated);
+      return;
+    }
+
+    try {
+      final switchCompletion = _cameraSwitchCompletion;
+      if (switchCompletion != null) await switchCompletion.future;
+      if (!_cameraService.isRecordingVideo) {
+        await _applyQuickReaderSettings(updated);
+        return;
+      }
+
+      final directory = _cameraXSegmentDirectory ??
+          await _recordingFileStore.createProcessingDirectoryPath(
+            prefix: 'camera_filter',
+          );
+      final previousSegment = await _cameraService.stopVideoRecordingSegment(
+        segmentDirectoryPath: directory,
+      );
+      if (previousSegment == null) {
+        throw StateError('The current video segment could not be finalized for the filter change.');
+      }
+
+      _cameraXSegmentDirectory = directory;
+      _cameraXSegmentPaths.add(previousSegment);
+      _cameraXSegmentFilterPresets.add(previous.filterPreset);
+      _cameraXHasSwitched = true;
+
+      await _sessionController.updateSettings(updated);
+      await _cameraService.startVideoRecording();
+      if (!_cameraService.isRecordingVideo) {
+        throw StateError('Recording could not resume after applying the new filter.');
+      }
+      _sessionController.setStatusMessage(
+        'Filter changed to ${updated.filterPreset.name}. Recording continues with the new look.',
+      );
+    } catch (error) {
+      if (_cameraService.isRecordingVideo) {
+        _sessionController.setStatusMessage(
+          'Filter could not be changed; the current recording is still active. $error',
+        );
+      } else if (_cameraXSegmentPaths.isNotEmpty) {
+        await _finalizeCameraXSegmentsAfterSwitchFailure(
+          error,
+          StateError('Recording could not resume after the filter change.'),
+        );
+      } else {
+        _sessionController.setStatusMessage('Filter change failed: $error');
+      }
+    }
+    } finally {
+      _isFilterSwitching = false;
+    }
+  }
+
   void _openQuickControls() {
     showModalBottomSheet<void>(
       context: context,
@@ -2117,6 +2237,29 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               _liveCamera2Service.isActive || _cameraService.isRecordingVideo,
           onChanged: _applyQuickReaderSettings,
         ),
+      ),
+    );
+  }
+
+  void _openFilterQuickSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (_) => AnimatedBuilder(
+        animation: _sessionController,
+        builder: (context, _) {
+          final recordingActive = _sessionController.isRecording ||
+              _isStartingRecording ||
+              _isFinalizingRecording ||
+              _liveCamera2Service.isActive ||
+              _cameraService.isRecordingVideo;
+          return CameraFilterQuickSheet(
+            settings: _sessionController.settings,
+            isRecording: recordingActive,
+            onChanged: (updated) {
+              unawaited(_applyCameraFilterPreset(updated));
+            },
+          );
+        },
       ),
     );
   }
@@ -2283,71 +2426,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
             '${elapsed.inSeconds.remainder(60).toString().padLeft(2, '0')}';
         return Scaffold(
           backgroundColor: Colors.black,
-          appBar: AppBar(
-            title: Row(
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: Colors.teal.shade700,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.record_voice_over_rounded,
-                    color: Colors.white,
-                    size: 21,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                const Text('Voice Reader'),
-              ],
-            ),
-            backgroundColor: Colors.black54,
-            foregroundColor: Colors.white,
-            actions: [
-              if (_dualCameraCapability?.canOfferDualCameraCapture == true &&
-                  _sessionController.settings.matchedRecordingMode == MatchedRecordingMode.normalVideo)
-                IconButton(
-                  onPressed: (_sessionController.isRecording || _isStartingRecording || _isFinalizingRecording)
-                      ? null
-                      : () {
-                          setState(() => _dualCameraModeEnabled = !_dualCameraModeEnabled);
-                          _sessionController.setStatusMessage(
-                            _dualCameraModeEnabled
-                                ? 'Dual Camera selected. Start Record to capture both cameras; if the actual device session fails, Normal Video starts automatically.'
-                                : 'Normal Video selected.',
-                          );
-                        },
-                  icon: Icon(
-                    Icons.picture_in_picture_alt_outlined,
-                    color: _dualCameraModeEnabled ? Colors.tealAccent : null,
-                  ),
-                  tooltip: _dualCameraModeEnabled ? 'Dual Camera selected' : 'Use Dual Camera',
-                ),
-              if (!_sessionController.settings.isFrontCamera && _dualCameraPreview == null)
-                IconButton(
-                  onPressed: _toggleTorch,
-                  icon: Icon(_torchEnabled ? Icons.flash_on : Icons.flash_off),
-                  tooltip: _torchEnabled ? 'Turn torch off' : 'Turn torch on',
-                ),
-              IconButton(
-                onPressed: _toggleCameraLens,
-                icon: const Icon(Icons.cameraswitch_outlined),
-                tooltip: 'Switch front / back camera',
-              ),
-              IconButton(
-                onPressed: _shareCurrentScript,
-                icon: const Icon(Icons.share_outlined),
-                tooltip: 'Share script',
-              ),
-              IconButton(
-                onPressed: _openSettingsSheet,
-                icon: const Icon(Icons.settings_outlined),
-                tooltip: 'Settings',
-              ),
-            ],
-          ),
+          appBar: null,
           body: Stack(
             children: [
               if (_dualCameraPreview != null)
@@ -2437,6 +2516,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                 ),
               Column(
                 children: [
+                  const SizedBox(height: 76),
                   if (_sessionController.isRecording ||
                       _isStartingRecording ||
                       _isFinalizingRecording)
@@ -2473,19 +2553,79 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      Center(
+                        child: IconButton(
+                          tooltip: _isScriptLoaderExpanded
+                              ? 'Close Script Loader'
+                              : 'Open Script Loader',
+                          onPressed: () {
+                            FocusScope.of(context).unfocus();
+                            setState(() {
+                              _isScriptLoaderExpanded = !_isScriptLoaderExpanded;
+                            });
+                          },
+                          style: IconButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            backgroundColor: Colors.transparent,
+                            overlayColor: Colors.white12,
+                            padding: const EdgeInsets.all(4),
+                            minimumSize: const Size(40, 36),
+                          ),
+                          icon: AnimatedRotation(
+                            turns: _isScriptLoaderExpanded ? 0.5 : 0,
+                            duration: const Duration(milliseconds: 220),
+                            child: const Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 34,
+                              shadows: [
+                                Shadow(color: Colors.black87, blurRadius: 6),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+
                       AnimatedSize(
                         duration: const Duration(milliseconds: 220),
                         curve: Curves.easeInOut,
                         alignment: Alignment.topCenter,
                         child: _isScriptLoaderExpanded
-                            ? Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                            ? Container(
+                                margin: const EdgeInsets.symmetric(horizontal: 12),
+                                padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.62),
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.18),
+                                  ),
+                                ),
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    TextField(
+                                    const Padding(
+                                      padding: EdgeInsets.fromLTRB(8, 4, 8, 8),
+                                      child: Text(
+                                        'PASTE TEXT',
+                                        style: TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 11,
+                                          letterSpacing: 1.2,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                    Container(
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF151515),
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: Colors.white.withValues(alpha: 0.08),
+                                        ),
+                                      ),
+                                      child: TextField(
                                       controller: _pasteController,
-                                      minLines: 1,
+                                      minLines: 4,
                                       maxLines: 4,
                                       readOnly: _sessionController.isListening ||
                                           _timingScrollRunning ||
@@ -2521,82 +2661,72 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                         ),
                                       ),
                                       onChanged: (_) => setState(() {}),
+                                      ),
                                     ),
-                                    Wrap(
-                                      alignment: WrapAlignment.center,
-                                      spacing: 8,
-                                      runSpacing: 2,
-                                      children: [
-                                        TextButton.icon(
-                                          style: TextButton.styleFrom(
-                                            foregroundColor: Colors.white,
-                                            backgroundColor: Colors.transparent,
-                                            overlayColor: Colors.white12,
-                                          ),
-                                          onPressed: _pasteFromClipboard,
-                                          icon: const Icon(Icons.content_paste_rounded),
-                                          label: const Text('Paste'),
-                                        ),
-                                        TextButton.icon(
-                                          style: TextButton.styleFrom(
-                                            foregroundColor: Colors.white,
-                                            backgroundColor: Colors.transparent,
-                                            overlayColor: Colors.white12,
-                                          ),
-                                          onPressed: _pickTxtFile,
-                                          icon: const Icon(Icons.description_outlined),
-                                          label: const Text('Open text file'),
-                                        ),
-                                        TextButton.icon(
-                                          style: TextButton.styleFrom(
-                                            foregroundColor: Colors.white,
-                                            backgroundColor: Colors.transparent,
-                                            overlayColor: Colors.white12,
-                                          ),
-                                          onPressed: _loadScriptOnScreen,
-                                          icon: const Icon(Icons.subtitles_outlined),
-                                          label: const Text('Load on Screen'),
-                                        ),
-                                      ],
-                                    ),
+                                    const SizedBox(height: 8),
                                     Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
                                       children: [
-                                        IconButton(
-                                          tooltip: 'Save script',
-                                          color: Colors.white,
-                                          onPressed: (_sessionController.isRecording ||
-                                                  _isStartingRecording ||
-                                                  _isFinalizingRecording)
-                                              ? null
-                                              : _saveCurrentScript,
-                                          icon: const Icon(Icons.save_outlined),
+                                        Expanded(
+                                          child: OutlinedButton(
+                                            style: OutlinedButton.styleFrom(
+                                              minimumSize: const Size(0, 54),
+                                              foregroundColor: Colors.white,
+                                              backgroundColor: const Color(0xFF303034),
+                                              side: BorderSide(
+                                                color: Colors.white.withValues(alpha: 0.12),
+                                              ),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(16),
+                                              ),
+                                            ),
+                                            onPressed: (_sessionController.isRecording ||
+                                                    _isStartingRecording ||
+                                                    _isFinalizingRecording ||
+                                                    _pasteController.text.trim().isEmpty)
+                                                ? null
+                                                : _formatCurrentScriptForSpeaking,
+                                            child: const Text('Ag Format'),
+                                          ),
                                         ),
-                                        IconButton(
-                                          tooltip: 'Format for speaking',
-                                          color: Colors.white,
-                                          onPressed: (_sessionController.isRecording ||
-                                                  _isStartingRecording ||
-                                                  _isFinalizingRecording ||
-                                                  _pasteController.text.trim().isEmpty)
-                                              ? null
-                                              : _formatCurrentScriptForSpeaking,
-                                          icon: const Icon(Icons.auto_fix_high),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: OutlinedButton(
+                                            style: OutlinedButton.styleFrom(
+                                              minimumSize: const Size(0, 54),
+                                              foregroundColor: const Color(0xFFE2B84F),
+                                              backgroundColor: const Color(0xFF303034),
+                                              side: const BorderSide(
+                                                color: Color(0xFFE2B84F),
+                                                width: 1.5,
+                                              ),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(16),
+                                              ),
+                                            ),
+                                            onPressed: _loadScriptOnScreen,
+                                            child: const Text(
+                                              'Load',
+                                              style: TextStyle(fontWeight: FontWeight.w700),
+                                            ),
+                                          ),
                                         ),
-                                        IconButton(
-                                          tooltip: 'Clear script',
-                                          color: Colors.white,
-                                          onPressed: (_sessionController.isRecording ||
-                                                  _isStartingRecording ||
-                                                  _isFinalizingRecording)
-                                              ? null
-                                              : () {
-                                                  _pauseTimingScroll(clearRemaining: true);
-                                                  _pasteController.clear();
-                                                  _sessionController.loadScriptFromText('');
-                                                  setState(() {});
-                                                },
-                                          icon: const Icon(Icons.clear_rounded),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: OutlinedButton(
+                                            style: OutlinedButton.styleFrom(
+                                              minimumSize: const Size(0, 54),
+                                              foregroundColor: Colors.white,
+                                              backgroundColor: const Color(0xFF303034),
+                                              side: BorderSide(
+                                                color: Colors.white.withValues(alpha: 0.12),
+                                              ),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(16),
+                                              ),
+                                            ),
+                                            onPressed: _pickTxtFile,
+                                            child: const Text('Import Text'),
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -2604,37 +2734,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                 ),
                               )
                             : const SizedBox.shrink(),
-                      ),
-                      Center(
-                        child: IconButton(
-                          tooltip: _isScriptLoaderExpanded
-                              ? 'Close Script Loader'
-                              : 'Open Script Loader',
-                          onPressed: () {
-                            FocusScope.of(context).unfocus();
-                            setState(() {
-                              _isScriptLoaderExpanded = !_isScriptLoaderExpanded;
-                            });
-                          },
-                          style: IconButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            backgroundColor: Colors.transparent,
-                            overlayColor: Colors.white12,
-                            padding: const EdgeInsets.all(4),
-                            minimumSize: const Size(40, 36),
-                          ),
-                          icon: AnimatedRotation(
-                            turns: _isScriptLoaderExpanded ? 0.5 : 0,
-                            duration: const Duration(milliseconds: 220),
-                            child: const Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              size: 34,
-                              shadows: [
-                                Shadow(color: Colors.black87, blurRadius: 6),
-                              ],
-                            ),
-                          ),
-                        ),
                       ),
                     ],
                   ),
@@ -2710,44 +2809,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         ],
                       ),
                     ),
-                  if (hasExposure)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.exposure,
-                            color: Colors.white,
-                            size: 18,
-                          ),
-                          Expanded(
-                            child: Slider(
-                              min: minimumExposure,
-                              max: maximumExposure,
-                              divisions: exposureDivisions != null && exposureDivisions > 0 &&
-                                      exposureDivisions <= 1000
-                                  ? exposureDivisions
-                                  : null,
-                              value: _exposureOffset.clamp(minimumExposure, maximumExposure).toDouble(),
-                              onChanged: (value) =>
-                                  setState(() => _exposureOffset = value),
-                              onChangeEnd: _applyExposureOffset,
-                            ),
-                          ),
-                          SizedBox(
-                            width: 54,
-                            child: Text(
-                              '${_exposureOffset >= 0 ? '+' : ''}${_exposureOffset.toStringAsFixed(1)} EV',
-                              textAlign: TextAlign.end,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                   Expanded(
                     child: ScrollingScriptView(
                       tokens: _sessionController.tokens,
@@ -2766,9 +2827,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         : null,
                     isTimingScrollRunning: _timingScrollRunning,
                     onToggleRecord: _toggleRecord,
-                    onOpenSettings: _openSettingsSheet,
+                    onOpenSettings: _openFilterQuickSheet,
                     onOpenQuickControls: _openQuickControls,
                     onOpenRecordings: _openRecordings,
+                    onSwitchCamera: _toggleCameraLens,
                     canPause: _dualCameraService.isActive ||
                         _cameraService.isRecordingVideo,
                     isPaused: _dualCameraService.isActive
@@ -2778,6 +2840,129 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                   ),
                 ],
               ),
+              Positioned(
+                top: 10,
+                left: 14,
+                right: 14,
+                child: Container(
+                  height: 54,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.58),
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      if (!_sessionController.settings.isFrontCamera && _dualCameraPreview == null)
+                        IconButton(
+                          tooltip: _torchEnabled ? 'Turn torch off' : 'Turn torch on',
+                          onPressed: _toggleTorch,
+                          color: Colors.white,
+                          icon: Icon(_torchEnabled ? Icons.flash_on_rounded : Icons.flash_off_rounded),
+                        )
+                      else
+                        const SizedBox(width: 44),
+                      IconButton(
+                        tooltip: _sessionController.isListening ? 'Stop Voice Matching' : 'Start Voice Matching',
+                        onPressed: _toggleListen,
+                        color: _sessionController.isListening ? Colors.amberAccent : Colors.white,
+                        icon: Icon(_sessionController.isListening ? Icons.mic_rounded : Icons.mic_none_rounded),
+                      ),
+                      Text(
+                        _isFinalizingRecording ? 'SAVING' : recordingTimeLabel,
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                      ),
+                      IconButton(
+                        tooltip: 'Camera settings',
+                        onPressed: _openSettingsSheet,
+                        color: Colors.redAccent.shade100,
+                        icon: const Icon(Icons.settings_outlined),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (_recordingCountdownValue != null)
+                Positioned.fill(
+                  child: ColoredBox(
+                    color: Colors.black.withValues(alpha: 0.28),
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 22),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.78),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text(
+                              'RECORDING STARTS IN',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12,
+                                letterSpacing: 1.4,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              '$_recordingCountdownValue',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 76,
+                                height: 1,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            OutlinedButton(
+                              onPressed: _cancelRecordingCountdown,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                side: const BorderSide(color: Colors.white54),
+                              ),
+                              child: const Text('CANCEL'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              if (hasExposure)
+                Positioned(
+                  left: 10,
+                  top: 0,
+                  bottom: 126,
+                  child: Center(
+                    child: SizedBox(
+                      width: 220,
+                      height: 42,
+                      child: RotatedBox(
+                        quarterTurns: 3,
+                        child: Slider(
+                          min: minimumExposure,
+                          max: maximumExposure,
+                          divisions: exposureDivisions != null &&
+                                  exposureDivisions > 0 &&
+                                  exposureDivisions <= 1000
+                              ? exposureDivisions
+                              : null,
+                          value: _exposureOffset
+                              .clamp(minimumExposure, maximumExposure)
+                              .toDouble(),
+                          onChanged: (value) =>
+                              setState(() => _exposureOffset = value),
+                          onChangeEnd: _applyExposureOffset,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         );
