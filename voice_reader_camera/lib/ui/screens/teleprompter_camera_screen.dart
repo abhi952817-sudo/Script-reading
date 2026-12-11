@@ -2284,26 +2284,40 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         return Scaffold(
           backgroundColor: Colors.black,
           appBar: AppBar(
+            toolbarHeight: 52,
+            titleSpacing: 12,
             title: Row(
               children: [
                 Container(
-                  width: 34,
-                  height: 34,
+                  width: 32,
+                  height: 32,
                   decoration: BoxDecoration(
-                    color: Colors.teal.shade700,
-                    borderRadius: BorderRadius.circular(10),
+                    color: Colors.amber.shade800,
+                    borderRadius: BorderRadius.circular(9),
                   ),
                   child: const Icon(
                     Icons.record_voice_over_rounded,
-                    color: Colors.white,
-                    size: 21,
+                    color: Colors.black,
+                    size: 20,
                   ),
                 ),
-                const SizedBox(width: 10),
-                const Text('Voice Reader'),
+                const SizedBox(width: 9),
+                const Expanded(
+                  child: Text(
+                    'AK Teleprompter Recorder',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
               ],
             ),
-            backgroundColor: Colors.black54,
+            backgroundColor: Colors.black.withValues(alpha: 0.72),
+            elevation: 0,
             foregroundColor: Colors.white,
             actions: [
               if (_dualCameraCapability?.canOfferDualCameraCapture == true &&
