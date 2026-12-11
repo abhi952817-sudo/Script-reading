@@ -47,7 +47,7 @@ void main() {
     expect(find.byTooltip('Filters'), findsOneWidget);
     expect(find.byTooltip('Quick controls'), findsOneWidget);
     expect(find.byTooltip('Saved recordings'), findsOneWidget);
-    expect(find.byTooltip('Pause reading'), findsOneWidget);
+    expect(find.byTooltip('Pause recording'), findsOneWidget);
     expect(find.byTooltip('Start video recording'), findsOneWidget);
     expect(find.byTooltip('Switch camera'), findsOneWidget);
     expect(find.byIcon(Icons.photo_library_outlined), findsOneWidget);
