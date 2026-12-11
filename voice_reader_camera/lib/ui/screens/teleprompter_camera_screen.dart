@@ -2479,81 +2479,70 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                       ),
                                       onChanged: (_) => setState(() {}),
                                     ),
-                                    Wrap(
-                                      alignment: WrapAlignment.center,
-                                      spacing: 8,
-                                      runSpacing: 2,
-                                      children: [
-                                        TextButton.icon(
-                                          style: TextButton.styleFrom(
-                                            foregroundColor: Colors.white,
-                                            backgroundColor: Colors.transparent,
-                                            overlayColor: Colors.white12,
-                                          ),
-                                          onPressed: _pasteFromClipboard,
-                                          icon: const Icon(Icons.content_paste_rounded),
-                                          label: const Text('Paste'),
-                                        ),
-                                        TextButton.icon(
-                                          style: TextButton.styleFrom(
-                                            foregroundColor: Colors.white,
-                                            backgroundColor: Colors.transparent,
-                                            overlayColor: Colors.white12,
-                                          ),
-                                          onPressed: _pickTxtFile,
-                                          icon: const Icon(Icons.description_outlined),
-                                          label: const Text('Import Text'),
-                                        ),
-                                        TextButton.icon(
-                                          style: TextButton.styleFrom(
-                                            foregroundColor: Colors.white,
-                                            backgroundColor: Colors.transparent,
-                                            overlayColor: Colors.white12,
-                                          ),
-                                          onPressed: _loadScriptOnScreen,
-                                          icon: const Icon(Icons.subtitles_outlined),
-                                          label: const Text('Load'),
-                                        ),
-                                      ],
-                                    ),
+                                    const SizedBox(height: 8),
                                     Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
                                       children: [
-                                        IconButton(
-                                          tooltip: 'Save script',
-                                          color: Colors.white,
-                                          onPressed: (_sessionController.isRecording ||
-                                                  _isStartingRecording ||
-                                                  _isFinalizingRecording)
-                                              ? null
-                                              : _saveCurrentScript,
-                                          icon: const Icon(Icons.save_outlined),
+                                        Expanded(
+                                          child: OutlinedButton(
+                                            style: OutlinedButton.styleFrom(
+                                              minimumSize: const Size(0, 54),
+                                              foregroundColor: Colors.white,
+                                              backgroundColor: const Color(0xFF303034),
+                                              side: BorderSide(
+                                                color: Colors.white.withValues(alpha: 0.12),
+                                              ),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(16),
+                                              ),
+                                            ),
+                                            onPressed: (_sessionController.isRecording ||
+                                                    _isStartingRecording ||
+                                                    _isFinalizingRecording ||
+                                                    _pasteController.text.trim().isEmpty)
+                                                ? null
+                                                : _formatCurrentScriptForSpeaking,
+                                            child: const Text('Ag Format'),
+                                          ),
                                         ),
-                                        IconButton(
-                                          tooltip: 'Format for speaking',
-                                          color: Colors.white,
-                                          onPressed: (_sessionController.isRecording ||
-                                                  _isStartingRecording ||
-                                                  _isFinalizingRecording ||
-                                                  _pasteController.text.trim().isEmpty)
-                                              ? null
-                                              : _formatCurrentScriptForSpeaking,
-                                          icon: const Icon(Icons.auto_fix_high),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: OutlinedButton(
+                                            style: OutlinedButton.styleFrom(
+                                              minimumSize: const Size(0, 54),
+                                              foregroundColor: const Color(0xFFE2B84F),
+                                              backgroundColor: const Color(0xFF303034),
+                                              side: const BorderSide(
+                                                color: Color(0xFFE2B84F),
+                                                width: 1.5,
+                                              ),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(16),
+                                              ),
+                                            ),
+                                            onPressed: _loadScriptOnScreen,
+                                            child: const Text(
+                                              'Load',
+                                              style: TextStyle(fontWeight: FontWeight.w700),
+                                            ),
+                                          ),
                                         ),
-                                        IconButton(
-                                          tooltip: 'Clear script',
-                                          color: Colors.white,
-                                          onPressed: (_sessionController.isRecording ||
-                                                  _isStartingRecording ||
-                                                  _isFinalizingRecording)
-                                              ? null
-                                              : () {
-                                                  _pauseTimingScroll(clearRemaining: true);
-                                                  _pasteController.clear();
-                                                  _sessionController.loadScriptFromText('');
-                                                  setState(() {});
-                                                },
-                                          icon: const Icon(Icons.clear_rounded),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: OutlinedButton(
+                                            style: OutlinedButton.styleFrom(
+                                              minimumSize: const Size(0, 54),
+                                              foregroundColor: Colors.white,
+                                              backgroundColor: const Color(0xFF303034),
+                                              side: BorderSide(
+                                                color: Colors.white.withValues(alpha: 0.12),
+                                              ),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(16),
+                                              ),
+                                            ),
+                                            onPressed: _pickTxtFile,
+                                            child: const Text('Import Text'),
+                                          ),
                                         ),
                                       ],
                                     ),
