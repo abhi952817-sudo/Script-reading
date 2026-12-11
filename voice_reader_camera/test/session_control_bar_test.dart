@@ -42,20 +42,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('फ़ाइल जोड़ें'), findsOneWidget);
-    expect(find.text('आवाज़ से चलाएँ'), findsOneWidget);
-    expect(find.text('रोकें'), findsOneWidget);
-    expect(find.text('रिकॉर्ड करें'), findsOneWidget);
-    expect(find.text('रिकॉर्डिंग'), findsOneWidget);
-    expect(find.text('सेटिंग'), findsOneWidget);
-    expect(find.text('Quick'), findsOneWidget);
-    expect(find.byIcon(Icons.note_add_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.mic), findsOneWidget);
-    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.fiber_manual_record), findsOneWidget);
-    expect(find.byIcon(Icons.video_library_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.tune_rounded), findsOneWidget);
+    expect(find.text('PHOTO'), findsOneWidget);
+    expect(find.text('VIDEO'), findsOneWidget);
+    expect(find.byTooltip('Filters'), findsOneWidget);
+    expect(find.byTooltip('Quick controls'), findsOneWidget);
+    expect(find.byTooltip('Saved recordings'), findsOneWidget);
+    expect(find.byTooltip('Pause reading'), findsOneWidget);
+    expect(find.byTooltip('Start video recording'), findsOneWidget);
+    expect(find.byTooltip('Switch camera'), findsOneWidget);
+    expect(find.byIcon(Icons.photo_library_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.cameraswitch_rounded), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
