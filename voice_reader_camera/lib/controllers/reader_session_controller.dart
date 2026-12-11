@@ -44,6 +44,7 @@ class ReaderSessionController extends ChangeNotifier {
   RecordingSession? _activeSession;
   bool _disposed = false;
   bool _initialized = false;
+  int _scriptRevision = 0;
   int _speechProfileSampleCount = 0;
   String? _resolvedSpeechLocaleId;
   bool _speechLocaleDetectionPending = false;
@@ -143,6 +144,7 @@ class ReaderSessionController extends ChangeNotifier {
 
   Future<void> initialize() async {
     if (_disposed || _initialized) return;
+    final scriptRevisionAtStart = _scriptRevision;
     // Set before the first await so two screens opening together cannot race
     // and restore over a newer script or reading position.
     _initialized = true;
@@ -155,7 +157,9 @@ class ReaderSessionController extends ChangeNotifier {
           : storedSettings.copyWith(localeId: 'auto');
       final savedScript = await _localStorage.loadLastScript();
       if (_disposed) return;
-      if (savedScript != null) {
+      // A script loaded/cleared while preferences were restoring always wins
+      // over this older asynchronous snapshot.
+      if (savedScript != null && scriptRevisionAtStart == _scriptRevision) {
         _sourceScriptText = savedScript;
         _lastScriptText = ScriptLoaderService.normalizeForDisplay(
           _sourceScriptText,
@@ -179,6 +183,7 @@ class ReaderSessionController extends ChangeNotifier {
     bool? reflowHardWrappedLines,
   }) async {
     if (_disposed) return;
+    _scriptRevision++;
     _sourceScriptText = text;
     final normalizedText = ScriptLoaderService.normalizeForDisplay(
       _sourceScriptText,
@@ -204,6 +209,7 @@ class ReaderSessionController extends ChangeNotifier {
   /// Clears the one shared script source for both reading modes.
   Future<void> clearScript() async {
     if (_disposed) return;
+    _scriptRevision++;
     _sourceScriptText = '';
     _lastScriptText = '';
     _tokens = const [];
@@ -263,6 +269,7 @@ class ReaderSessionController extends ChangeNotifier {
       return;
     }
     if (_disposed) return;
+    _scriptRevision++;
     final decodedContent =
         content.startsWith(String.fromCharCode(0xFEFF))
             ? content.substring(1)
