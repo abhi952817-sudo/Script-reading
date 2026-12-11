@@ -256,6 +256,48 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _playSavedScript(SavedScript script) async {
+    try {
+      final text = await _scriptLibrary.loadScript(script.id);
+      await ReaderSessionController.shared.loadScriptFromText(text);
+      if (!mounted) return;
+      await _openScreen(const ReadingModesScreen());
+    } catch (_) {
+      _showScriptMessage('The selected script could not be loaded.');
+    }
+  }
+
+  Future<void> _deleteSavedScript(SavedScript script) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete Script?'),
+        content: Text('“${script.title}” will be removed from this device.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFB42318),
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await _scriptLibrary.deleteScript(script.id);
+      await _refreshScripts();
+      _showScriptMessage('Script deleted from this device.');
+    } catch (_) {
+      _showScriptMessage('The selected script could not be deleted.');
+    }
+  }
+
   void _selectTab(int index) {
     if (index < 0 || index > 2) return;
     if (index == 1) {
