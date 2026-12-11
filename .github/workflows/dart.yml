@@ -2,7 +2,7 @@ name: Android APK CI
 
 on:
   push:
-    branches: ["main", "fix/phase-1-voice-speech", "feature/matched-audio-video-recording", "feature/unified-reading-recording-modes"]
+    branches: ["main", "fix/phase-1-voice-speech", "feature/matched-audio-video-recording", "feature/unified-reading-recording-modes", "task/SR-2026-12-11-LEGACY-APK-STARTUP-DIAG-01"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
@@ -36,6 +36,22 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Diagnose WorkManager dependency in legacy APK source
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd android
+          echo "=== Legacy APK: WorkManager dependency path ==="
+          ./gradlew :app:dependencyInsight \\
+            --dependency androidx.work:work-runtime \\
+            --configuration releaseRuntimeClasspath \\
+            --console=plain
+          echo "=== Legacy APK: AndroidX Startup dependency path ==="
+          ./gradlew :app:dependencyInsight \\
+            --dependency androidx.startup:startup-runtime \\
+            --configuration releaseRuntimeClasspath \\
+            --console=plain
 
       - name: Analyze project source
         run: flutter analyze --no-fatal-infos
