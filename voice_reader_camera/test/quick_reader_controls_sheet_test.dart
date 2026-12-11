@@ -129,6 +129,8 @@ void main() {
     expect(find.text('Top'), findsNothing);
     expect(find.text('1 line'), findsNothing);
 
+    await tester.ensureVisible(find.text('Focus Line mode'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Focus Line mode'));
     await tester.pump();
     expect(find.text('Highlight words · 3'), findsOneWidget);

@@ -59,6 +59,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(settings.dualCameraLayout, DualCameraLayoutPreference.pictureInPicture);
     expect(find.textContaining('PiP size'), findsOneWidget);
+    await tester.ensureVisible(find.text('Strict Matched Clips'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Strict Matched Clips'));
     await tester.pumpAndSettle();
     expect(settings.matchedRecordingMode, MatchedRecordingMode.strictMatchedClips);
