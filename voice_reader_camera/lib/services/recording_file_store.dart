@@ -98,6 +98,13 @@ class RecordingFileStore {
     }
   }
 
+  Future<void> clearAllRecordings() async {
+    final directory = await getRecordingsDirectory();
+    if (await directory.exists()) {
+      await directory.delete(recursive: true);
+    }
+  }
+
   Future<File> persistRecording(File source) async {
     // Preserve the existing final-recording contract: missing/empty cache
     // outputs must not create the visible recordings directory.
