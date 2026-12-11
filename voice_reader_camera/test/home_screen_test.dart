@@ -148,4 +148,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Info tab opens the guide and FAQ content', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    await tester.tap(find.text('Info'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('info-whats-new')), findsOneWidget);
+    expect(find.text("What's New"), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('info-user-guide')),
+      260,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.byKey(const ValueKey('info-user-guide')));
+    await tester.pumpAndSettle();
+    expect(find.text('User Guide'), findsOneWidget);
+    expect(find.textContaining('PDF files are not supported for script import'),
+        findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('info-faq')),
+      260,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.byKey(const ValueKey('info-faq')));
+    await tester.pumpAndSettle();
+    expect(find.text('Frequently Asked Questions'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+
 }
