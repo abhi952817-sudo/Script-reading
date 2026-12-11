@@ -40,7 +40,7 @@ class TeleprompterCameraScreen extends StatefulWidget {
 
 class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     with WidgetsBindingObserver {
-  final ReaderSessionController _sessionController = ReaderSessionController();
+  final ReaderSessionController _sessionController = ReaderSessionController.shared;
   final SpeechControllerService _speechService = SpeechControllerService();
   final CameraRecorderService _cameraService = CameraRecorderService();
   final MatchedRecordingProcessorService _matchedRecordingProcessor =
@@ -2405,7 +2405,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       filterPreset: _sessionController.settings.filterPreset,
     ));
     _pasteController.dispose();
-    _sessionController.dispose();
     super.dispose();
   }
 
