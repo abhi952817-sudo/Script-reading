@@ -68,9 +68,9 @@ class SettingsFilterSheet extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (showReaderSettings) ...[
-              const Text(
-                'Reading Settings',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              Text(
+                showReaderSettings ? 'Reading Settings' : 'Camera Settings',
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<PresenterProfile>(
