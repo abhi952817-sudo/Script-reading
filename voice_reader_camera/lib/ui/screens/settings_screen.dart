@@ -35,7 +35,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void initState() {
     super.initState();
     _settingsFuture = _storage.loadSettings();
-    _remoteEnabled = _remoteEnabled;
+    _remoteEnabled = widget.remoteControlEnabled;
   }
 
   Future<void> _openSettingsPanel({
