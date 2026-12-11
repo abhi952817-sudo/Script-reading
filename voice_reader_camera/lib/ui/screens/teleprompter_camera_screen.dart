@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:ui' show Offset;
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/services.dart' show Clipboard;
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
@@ -286,26 +285,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
 
-
-  Future<void> _pasteFromClipboard() async {
-    if (_sessionController.isListening || _sessionController.isRecording ||
-        _isStartingRecording || _isFinalizingRecording) {
-      _sessionController.setStatusMessage(
-        'Pause Voice Matching and stop recording before changing the script text.',
-      );
-      return;
-    }
-    final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
-    if (!mounted) return;
-    final text = clipboard?.text;
-    if (text == null || text.trim().isEmpty) {
-      _sessionController.setStatusMessage('No text found in the clipboard.');
-      return;
-    }
-    _pasteController.text = text;
-    setState(() {});
-    _sessionController.setStatusMessage('Text pasted. Tap Load on Screen to display it.');
-  }
 
   Future<void> _loadScriptOnScreen() async {
     if (_sessionController.isListening || _sessionController.isRecording ||
