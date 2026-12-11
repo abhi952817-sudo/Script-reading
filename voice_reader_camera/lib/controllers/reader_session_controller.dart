@@ -201,6 +201,32 @@ class ReaderSessionController extends ChangeNotifier {
     }
   }
 
+  /// Clears the one shared script source for both reading modes.
+  Future<void> clearScript() async {
+    if (_disposed) return;
+    _sourceScriptText = '';
+    _lastScriptText = '';
+    _tokens = const [];
+    _currentIndex = 0;
+    _displayIndex = 0;
+    _isLiveMatchPreview = false;
+    _liveTranscript = '';
+    _resolvedSpeechLocaleId = null;
+    _speechLocaleGeneration++;
+    _speechLocaleDetectionPending = false;
+    _speechLocaleDetectionComplete = true;
+    _speechLocaleResolution = Future<String?>.value();
+    _statusMessage = 'Script cleared';
+    _notifyIfAlive();
+    try {
+      await _localStorage.saveLastScript('');
+    } catch (error) {
+      if (_disposed) return;
+      _statusMessage = 'Script cleared from memory but could not be cleared from local storage: $error';
+      _notifyIfAlive();
+    }
+  }
+
   /// Persist editor text without notifying listeners; safe during screen disposal.
   Future<void> persistScriptText(String text) async {
     _sourceScriptText = text;
