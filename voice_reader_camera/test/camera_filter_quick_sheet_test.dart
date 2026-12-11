@@ -24,7 +24,7 @@ void main() {
     expect(changed?.filterPreset, CameraFilterPreset.warm);
   });
 
-  testWidgets('filter choices are disabled while recording', (tester) async {
+  testWidgets('filter choices remain enabled while recording', (tester) async {
     ReaderSettings? changed;
 
     await tester.pumpWidget(
@@ -39,8 +39,8 @@ void main() {
       ),
     );
 
-    expect(find.text('Stop recording before changing the filter.'), findsOneWidget);
+    expect(find.textContaining('Change the look while recording'), findsOneWidget);
     await tester.tap(find.text('Warm'));
-    expect(changed, isNull);
+    expect(changed?.filterPreset, CameraFilterPreset.warm);
   });
 }
