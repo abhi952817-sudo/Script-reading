@@ -114,7 +114,9 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   }
 
   void _revealCurrentChunk() {
-    if (widget.settings.focusLineMode || widget.tokens.isEmpty) return;
+    if (widget.settings.focusLineMode ||
+        widget.highlightStyle != ScrollingHighlightStyle.standard ||
+        widget.tokens.isEmpty) return;
     final safeIndex = widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt();
     final chunkIndex = safeIndex ~/ _normalChunkSize;
     if (chunkIndex >= _normalChunkKeys.length) return;
@@ -340,6 +342,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     }
 
     if (!widget.settings.focusLineMode &&
+        widget.highlightStyle == ScrollingHighlightStyle.standard &&
         (oldWidget.currentIndex != widget.currentIndex ||
             oldWidget.settings.focusLineMode != widget.settings.focusLineMode)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -347,8 +350,10 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
       });
     }
 
-    if (widget.settings.focusLineMode &&
+    if ((widget.settings.focusLineMode ||
+            widget.highlightStyle != ScrollingHighlightStyle.standard) &&
         (oldWidget.settings.focusLineMode != widget.settings.focusLineMode ||
+            oldWidget.highlightStyle != widget.highlightStyle ||
             oldWidget.settings.focusWordCount != widget.settings.focusWordCount ||
             oldWidget.settings.focusLineCount != widget.settings.focusLineCount ||
             oldWidget.settings.lineHeight != widget.settings.lineHeight ||
@@ -728,7 +733,8 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
       );
     }
 
-    if (widget.settings.focusLineMode) {
+    if (widget.settings.focusLineMode ||
+        widget.highlightStyle != ScrollingHighlightStyle.standard) {
       return LayoutBuilder(
         builder: (context, constraints) => _buildFocusMode(constraints),
       );
