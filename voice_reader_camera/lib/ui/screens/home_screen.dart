@@ -11,7 +11,6 @@ import '../../controllers/reader_session_controller.dart';
 import '../../models/reader_settings.dart';
 import '../../services/local_app_storage.dart';
 import '../../services/script_library_service.dart';
-import '../../services/script_loader_service.dart';
 import '../widgets/privacy_options_button.dart';
 import '../widgets/consented_banner_ad.dart';
 import '../widgets/settings_filter_sheet.dart';
