@@ -191,3 +191,12 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Validation:** current branch head `51403c2270b0ba5d4362457a9961763af341ba8e` had no push-triggered GitHub Actions runs returned. Analyze, widget/unit tests, native JVM tests, ARM64 APK and POCO M6 acceptance are pending; no success is claimed.
 - **Next:** connect the filter chevron to existing filter controls, refine bottom controls against PDF geometry, add widget tests and obtain exact-head CI.
 - **Record correction:** earlier checkpoint short SHAs `f748257` and `6077d3e` were not verified source commits on this branch; the full SHAs above are the verified source commits.
+
+
+## Phase 4 CI checkpoint — 2026-12-11
+
+- **Draft PR:** #22 — https://github.com/abhi952817-sudo/Script-reading/pull/22 (base: `integration/merge-readiness-fixes`; no merge performed).
+- **Exact PR head:** `920c55ac1218cbd2a7fd48eb4b57812be539208d`.
+- **GitHub Actions run:** `48701069836` / run #966 — https://github.com/abhi952817-sudo/Script-reading/actions/runs/48701069836.
+- **Observed state:** build job started; Flutter setup was still in progress at last check. Analyze, tests, native JVM tests, ARM64 APK, manifest audit and artifact upload have not yet reported results.
+- **Phase status:** IN PROGRESS. Keep PR draft; no merge until CI passes, code review is complete, and POCO M6 visual/device acceptance is checked.
