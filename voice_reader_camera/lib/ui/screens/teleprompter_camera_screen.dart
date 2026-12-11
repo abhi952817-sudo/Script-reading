@@ -77,6 +77,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   bool _isScriptLoaderExpanded = false;
   bool _cameraInitializing = false;
   bool _torchEnabled = false;
+  bool _photoModeSelected = false;
+  bool _isTakingPhoto = false;
   double _zoomLevel = 1.0;
   double _exposureOffset = 0;
   Offset? _focusIndicator;
@@ -1172,6 +1174,43 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       completer.complete(false);
     }
     if (mounted) setState(() {});
+  }
+
+  Future<void> _takePhoto() async {
+    if (!mounted || ! _foregroundState.isForeground) return;
+    if (_isTakingPhoto) return;
+    if (_sessionController.isRecording ||
+        _isStartingRecording ||
+        _isFinalizingRecording ||
+        _cameraService.isRecordingVideo ||
+        _liveCamera2Service.isActive ||
+        _dualCameraService.isActive) {
+      _sessionController.setStatusMessage(
+        'Stop recording and return to the standard camera preview before taking a photo.',
+      );
+      return;
+    }
+    if (!_cameraService.canTakePhoto) {
+      _sessionController.setStatusMessage(
+        'Photo capture is unavailable in the current camera mode. Reopen the standard camera preview and try again.',
+      );
+      return;
+    }
+
+    setState(() => _isTakingPhoto = true);
+    _sessionController.setStatusMessage('Capturing photo…');
+    try {
+      final savedPath = await _cameraService.takePhoto();
+      if (!mounted) return;
+      _sessionController.setStatusMessage(
+        'Photo saved to Saved Recordings: ${savedPath.split(Platform.pathSeparator).last}',
+      );
+    } catch (error) {
+      if (!mounted) return;
+      _sessionController.setStatusMessage('Photo could not be saved: $error');
+    } finally {
+      if (mounted) setState(() => _isTakingPhoto = false);
+    }
   }
 
   Future<void> _toggleRecord() async {
@@ -2985,6 +3024,29 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                   SessionControlBar(
                     isListening: _sessionController.isListening,
                     isRecording: _sessionController.isRecording,
+                    isPhotoMode: _photoModeSelected,
+                    canTakePhoto: _cameraService.canTakePhoto &&
+                        !_isTakingPhoto &&
+                        !_sessionController.isRecording &&
+                        !_isStartingRecording &&
+                        !_isFinalizingRecording &&
+                        !_liveCamera2Service.isActive &&
+                        !_dualCameraService.isActive,
+                    onCaptureModeChanged: (photoMode) {
+                      if (mounted) {
+                        setState(() => _photoModeSelected = photoMode);
+                        if (photoMode) {
+                          _sessionController.setStatusMessage(
+                            _cameraService.canTakePhoto
+                                ? 'Photo mode · Tap the shutter to capture a still image.'
+                                : 'Photo is not available in this active camera mode.',
+                          );
+                        } else {
+                          _sessionController.setStatusMessage('Video mode');
+                        }
+                      }
+                    },
+                    onTakePhoto: _takePhoto,
                     onPickFile: _pickTxtFile,
                     onToggleListen: _toggleListen,
                     onToggleTimingScroll: _toggleTimingScroll,
