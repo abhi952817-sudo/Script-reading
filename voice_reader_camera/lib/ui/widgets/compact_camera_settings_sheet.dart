@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/reader_settings.dart';
-import '../../services/dual_camera_capability_service.dart';
 
 /// Compact camera configuration based only on settings already supported
 /// by the current recording pipeline. Filters remain in their dedicated sheet.
@@ -12,14 +11,12 @@ class CompactCameraSettingsSheet extends StatelessWidget {
     required this.onChanged,
     required this.supportedFrameRates,
     required this.supportedStabilizationModes,
-    required this.dualCameraCapabilityFuture,
   });
 
   final ReaderSettings settings;
   final ValueChanged<ReaderSettings> onChanged;
   final List<int> supportedFrameRates;
   final List<CameraStabilizationMode> supportedStabilizationModes;
-  final Future<DualCameraCapability> dualCameraCapabilityFuture;
 
   String _qualityLabel(CameraVideoQuality value) => switch (value) {
         CameraVideoQuality.p480 => '480p',
@@ -223,60 +220,7 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                       if (value != null) onChanged(settings.copyWith(maximumRecordingDurationMinutes: value));
                     },
                   ),
-                  _row<DualCameraLayoutPreference>(
-                    icon: Icons.picture_in_picture_alt_outlined,
-                    title: 'Dual Camera Layout',
-                    value: settings.dualCameraLayout,
-                    items: const [
-                      DropdownMenuItem(value: DualCameraLayoutPreference.split, child: Text('Split')),
-                      DropdownMenuItem(value: DualCameraLayoutPreference.pictureInPicture, child: Text('PiP')),
-                    ],
-                    onChangedValue: (value) {
-                      if (value != null) onChanged(settings.copyWith(dualCameraLayout: value));
-                    },
-                  ),
-                  if (settings.dualCameraLayout == DualCameraLayoutPreference.pictureInPicture) ...[
-                    _CompactSliderRow(
-                      label: 'PiP Size',
-                      value: settings.pipScale,
-                      min: 0.18,
-                      max: 0.48,
-                      divisions: 15,
-                      onChanged: (value) => onChanged(settings.copyWith(pipScale: value)),
-                    ),
-                    _CompactSliderRow(
-                      label: 'PiP Horizontal Position',
-                      value: settings.pipHorizontalPosition,
-                      min: 0.02,
-                      max: 0.98,
-                      divisions: 24,
-                      onChanged: (value) => onChanged(settings.copyWith(pipHorizontalPosition: value)),
-                    ),
-                    _CompactSliderRow(
-                      label: 'PiP Vertical Position',
-                      value: settings.pipVerticalPosition,
-                      min: 0.02,
-                      max: 0.98,
-                      divisions: 24,
-                      onChanged: (value) => onChanged(settings.copyWith(pipVerticalPosition: value)),
-                    ),
-                  ],
-                  FutureBuilder<DualCameraCapability>(
-                    future: dualCameraCapabilityFuture,
-                    builder: (context, snapshot) {
-                      final capability = snapshot.data;
-                      final ready = capability?.canOfferDualCameraCapture == true;
-                      final message = snapshot.connectionState == ConnectionState.waiting
-                          ? 'Checking dual-camera support…'
-                          : ready
-                              ? 'Dual-camera capability detected.'
-                              : 'Dual-camera recording is not available on this device or is not yet ready.';
-                      return Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(message, style: const TextStyle(fontSize: 11, color: Colors.white60)),
-                      );
-                    },
-                  ),
+
                 ],
               ),
             ),
