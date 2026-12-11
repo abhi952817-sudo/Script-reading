@@ -200,6 +200,24 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
                 children: [
+                  SwitchListTile(
+                    key: const ValueKey('camera-grid-toggle'),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(Icons.grid_3x3_outlined),
+                    title: const Text(
+                      'Grid',
+                      style: TextStyle(fontSize: 13),
+                    ),
+                    subtitle: const Text(
+                      'Show 3×3 framing guides over the camera preview.',
+                      style: TextStyle(fontSize: 11),
+                    ),
+                    value: settings.cameraGridEnabled,
+                    onChanged: (enabled) => onChanged(
+                      settings.copyWith(cameraGridEnabled: enabled),
+                    ),
+                  ),
                   _row<CameraCropMode>(
                     icon: Icons.crop,
                     title: 'Frame Handling',
