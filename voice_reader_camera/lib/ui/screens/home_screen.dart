@@ -455,7 +455,15 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 18),
         if (_scriptLoading)
-          const Center(child: CircularProgressIndicator())
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 28),
+            child: Center(
+              child: Text(
+                'Loading scripts…',
+                style: TextStyle(color: Color(0xFF697386)),
+              ),
+            ),
+          )
         else if (_scriptLoadError != null)
           Text(
             _scriptLoadError!,
