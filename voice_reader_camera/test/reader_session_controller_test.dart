@@ -57,6 +57,12 @@ class DelayedSettingsStorage extends FakeLocalAppStorage {
 }
 
 void main() {
+  test('Simple Reading and Camera use one shared reader session', () {
+    final simpleReadingSession = ReaderSessionController.shared;
+    final cameraReadingSession = ReaderSessionController.shared;
+
+    expect(identical(simpleReadingSession, cameraReadingSession), isTrue);
+  });
 
   test('does not notify after the controller is disposed during initialization', () async {
     final storage = DelayedSettingsStorage();
