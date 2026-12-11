@@ -139,6 +139,16 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     }
   }
 
+  Future<void> _clearScript() async {
+    _pause();
+    _remainingWordDuration = null;
+    _editor.clear();
+    await _session.clearScript();
+    if (!mounted) return;
+    setState(() => _hasStartedCurrentScript = false);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
   void _start() {
     if (_session.tokens.isEmpty || _running) return;
     if (!_session.settings.focusLineMode && !_scroll.hasClients) return;
@@ -512,6 +522,16 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                         ),
                       ),
                     ],
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: _editor.text.isEmpty && _session.tokens.isEmpty
+                          ? null
+                          : _clearScript,
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Clear script'),
+                    ),
                   ),
                   Align(
                     alignment: Alignment.centerRight,
