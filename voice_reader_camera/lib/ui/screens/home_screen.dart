@@ -245,7 +245,16 @@ class _HomeScreenState extends State<HomeScreen> {
         _showScriptMessage('The selected text file is empty.');
         return;
       }
-      final title = selected.name.replaceFirst(RegExp(r'\.[^.]+
+      final title = selected.name.toLowerCase().endsWith('.txt')
+          ? selected.name.substring(0, selected.name.length - 4)
+          : selected.name;
+      await _scriptLibrary.saveScript(text, title: title);
+      await _refreshScripts();
+      _showScriptMessage('Text file imported into Script Book.');
+    } catch (_) {
+      _showScriptMessage('The text file could not be imported.');
+    }
+  }
 
   void _selectTab(int index) {
     if (index < 0 || index > 2) return;
