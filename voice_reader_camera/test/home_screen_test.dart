@@ -9,7 +9,9 @@ void main() {
 
     expect(find.text('Script Book'), findsOneWidget);
     expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-settings-control')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-settings-gear')), findsOneWidget);
+    expect(find.text('Settings'), findsNothing);
     expect(
       tester.getSize(find.byKey(const ValueKey<String>('home-settings-gear'))),
       const Size(64, 64),
