@@ -3,6 +3,10 @@ import 'package:material_ui/material_ui.dart';
 class SessionControlBar extends StatelessWidget {
   final bool isListening;
   final bool isRecording;
+  final bool isPhotoMode;
+  final bool canTakePhoto;
+  final ValueChanged<bool>? onCaptureModeChanged;
+  final VoidCallback? onTakePhoto;
   final VoidCallback onPickFile;
   final VoidCallback onToggleListen;
   final VoidCallback onToggleRecord;
@@ -22,6 +26,10 @@ class SessionControlBar extends StatelessWidget {
     super.key,
     required this.isListening,
     required this.isRecording,
+    this.isPhotoMode = false,
+    this.canTakePhoto = false,
+    this.onCaptureModeChanged,
+    this.onTakePhoto,
     required this.onPickFile,
     required this.onToggleListen,
     required this.onToggleRecord,
@@ -61,22 +69,30 @@ class SessionControlBar extends StatelessWidget {
       onPressed: pauseAction,
       child: Icon(pauseIcon, color: Colors.white, size: 25),
     );
+    final captureAction = isPhotoMode ? onTakePhoto : onToggleRecord;
+    final captureLabel = isPhotoMode
+        ? (canTakePhoto ? 'Take photo' : 'Photo capture unavailable')
+        : isRecording
+            ? 'Stop video recording'
+            : 'Start video recording';
     final recordAction = Semantics(
       button: true,
-      label: isRecording ? 'Stop video recording' : 'Start video recording',
+      label: captureLabel,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           customBorder: const CircleBorder(),
-          onTap: onToggleRecord,
+          onTap: isPhotoMode && !canTakePhoto ? null : captureAction,
           child: Container(
             width: 70,
             height: 70,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: isRecording
-                  ? const Color(0xFFB92D35)
-                  : const Color(0xFFE83F43),
+              color: isPhotoMode
+                  ? const Color(0xFFF0F0F0)
+                  : isRecording
+                      ? const Color(0xFFB92D35)
+                      : const Color(0xFFE83F43),
               border: Border.all(color: Colors.white, width: 3),
               boxShadow: const [
                 BoxShadow(
@@ -87,16 +103,22 @@ class SessionControlBar extends StatelessWidget {
               ],
             ),
             child: Center(
-              child: isRecording
-                  ? Container(
-                      width: 23,
-                      height: 23,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(5),
-                      ),
+              child: isPhotoMode
+                  ? const Icon(
+                      Icons.camera_alt_rounded,
+                      color: Color(0xFF202226),
+                      size: 30,
                     )
-                  : const SizedBox.shrink(),
+                  : isRecording
+                      ? Container(
+                          width: 23,
+                          height: 23,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
             ),
           ),
         ),
@@ -161,6 +183,30 @@ class SessionControlBar extends StatelessWidget {
               ),
             ],
           ),
+          if (onCaptureModeChanged != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 2),
+              child: SegmentedButton<bool>(
+                key: const ValueKey('camera-capture-mode'),
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment<bool>(
+                    value: true,
+                    enabled: canTakePhoto,
+                    icon: const Icon(Icons.photo_camera_outlined, size: 17),
+                    label: const Text('Photo'),
+                  ),
+                  const ButtonSegment<bool>(
+                    value: false,
+                    icon: Icon(Icons.videocam_outlined, size: 17),
+                    label: Text('Video'),
+                  ),
+                ],
+                selected: {isPhotoMode},
+                onSelectionChanged: (selection) =>
+                    onCaptureModeChanged!(selection.first),
+              ),
+            ),
           const SizedBox(height: 2),
           LayoutBuilder(
             builder: (context, constraints) {
