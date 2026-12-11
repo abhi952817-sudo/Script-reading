@@ -2279,7 +2279,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
             final previous = _sessionController.settings;
             final recordingActive = _sessionController.isRecording ||
                 _isStartingRecording ||
+                _isFinalizingRecording ||
                 _liveCamera2Service.isActive ||
+                _dualCameraService.isActive ||
                 _cameraService.isRecordingVideo;
             final lensChanged = updated.isFrontCamera != previous.isFrontCamera;
             final cameraConfigurationChanged =
@@ -2517,39 +2519,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               Column(
                 children: [
                   const SizedBox(height: 76),
-                  if (_sessionController.isRecording ||
-                      _isStartingRecording ||
-                      _isFinalizingRecording)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4, bottom: 0),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              color: Colors.redAccent,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 7),
-                          Text(
-                            _isFinalizingRecording
-                                ? 'Saving…'
-                                : recordingTimeLabel,
-                            style: const TextStyle(
-                              color: Colors.redAccent,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              shadows: [
-                                Shadow(color: Colors.black87, blurRadius: 5),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -2855,15 +2824,23 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      if (!_sessionController.settings.isFrontCamera && _dualCameraPreview == null)
-                        IconButton(
-                          tooltip: _torchEnabled ? 'Turn torch off' : 'Turn torch on',
-                          onPressed: _toggleTorch,
-                          color: Colors.white,
-                          icon: Icon(_torchEnabled ? Icons.flash_on_rounded : Icons.flash_off_rounded),
-                        )
-                      else
-                        const SizedBox(width: 44),
+                      IconButton(
+                        tooltip: _dualCameraService.isActive
+                            ? 'Flash unavailable in Dual Camera mode'
+                            : _sessionController.settings.isFrontCamera
+                                ? 'Flash unavailable on front camera'
+                                : _torchEnabled
+                                    ? 'Turn torch off'
+                                    : 'Turn torch on',
+                        onPressed: (_sessionController.settings.isFrontCamera ||
+                                _dualCameraService.isActive)
+                            ? null
+                            : _toggleTorch,
+                        color: Colors.white,
+                        icon: Icon(
+                          _torchEnabled ? Icons.flash_on_rounded : Icons.flash_off_rounded,
+                        ),
+                      ),
                       IconButton(
                         tooltip: _sessionController.isListening ? 'Stop Voice Matching' : 'Start Voice Matching',
                         onPressed: _toggleListen,
