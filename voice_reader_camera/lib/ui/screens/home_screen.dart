@@ -1355,7 +1355,7 @@ class _HomeNavigationBar extends StatelessWidget {
                     icon: const _NavHomeGlyph(),
                   ),
                   _HomeNavigationItem(
-                    label: 'Script Book',
+                    label: 'Script History',
                     selected: selectedIndex == 1,
                     onTap: () => onSelected(1),
                     icon: const _NavScriptGlyph(),
