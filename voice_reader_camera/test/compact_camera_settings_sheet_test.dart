@@ -8,6 +8,7 @@ void main() {
   testWidgets('shows compact supported camera controls and More Settings',
       (tester) async {
     var settings = const ReaderSettings();
+    var dualCameraEnabled = false;
     await tester.pumpWidget(
       MaterialApp(
         theme: ThemeData.dark(),
@@ -21,8 +22,9 @@ void main() {
               CameraStabilizationMode.level1,
             ],
             dualCameraAvailable: true,
-            dualCameraModeEnabled: false,
-            onDualCameraModeChanged: (_) {},
+            dualCameraModeEnabled: dualCameraEnabled,
+            onDualCameraModeChanged: (enabled) =>
+                setState(() => dualCameraEnabled = enabled),
             onChanged: (updated) => setState(() => settings = updated),
           ),
         ),
@@ -47,6 +49,16 @@ void main() {
     expect(find.text('Dual Camera Layout'), findsNothing);
     expect(find.text('PiP Size'), findsNothing);
     expect(find.text('Recording Mode'), findsOneWidget);
+    await tester.tap(find.text('Dual Camera recording'));
+    await tester.pumpAndSettle();
+    expect(dualCameraEnabled, isTrue);
+    expect(find.text('Composition'), findsOneWidget);
+    await tester.tap(find.byType(DropdownButton<DualCameraLayoutPreference>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Picture in Picture').last);
+    await tester.pumpAndSettle();
+    expect(settings.dualCameraLayout, DualCameraLayoutPreference.pictureInPicture);
+    expect(find.textContaining('PiP size'), findsOneWidget);
     await tester.tap(find.text('Strict Matched Clips'));
     await tester.pumpAndSettle();
     expect(settings.matchedRecordingMode, MatchedRecordingMode.strictMatchedClips);
