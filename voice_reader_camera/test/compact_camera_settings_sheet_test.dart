@@ -1,16 +1,12 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../lib/models/reader_settings.dart';
 import '../lib/ui/widgets/compact_camera_settings_sheet.dart';
-import '../lib/services/dual_camera_capability_service.dart';
 
 void main() {
   testWidgets('shows compact supported camera controls and More Settings',
       (tester) async {
-    final capability = Completer<DualCameraCapability>();
     await tester.pumpWidget(
       MaterialApp(
         theme: ThemeData.dark(),
@@ -22,7 +18,6 @@ void main() {
               CameraStabilizationMode.off,
               CameraStabilizationMode.level1,
             ],
-            dualCameraCapabilityFuture: capability.future,
             onChanged: (_) {},
           ),
         ),
@@ -42,6 +37,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Recording Limit'), findsOneWidget);
-    expect(find.text('Dual Camera Layout'), findsOneWidget);
+    expect(find.text('Dual Camera Layout'), findsNothing);
+    expect(find.text('PiP Size'), findsNothing);
   });
 }
