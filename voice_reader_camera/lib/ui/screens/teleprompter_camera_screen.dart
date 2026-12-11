@@ -2275,6 +2275,18 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           settings: _sessionController.settings,
           supportedFrameRates: _cameraService.supportedFrameRates,
           supportedStabilizationModes: _cameraService.supportedStabilizationModes,
+          dualCameraAvailable:
+              _dualCameraCapability?.canOfferDualCameraCapture == true,
+          dualCameraModeEnabled: _dualCameraModeEnabled,
+          onDualCameraModeChanged: (enabled) {
+            if (!mounted) return;
+            setState(() => _dualCameraModeEnabled = enabled);
+            _sessionController.setStatusMessage(
+              enabled
+                  ? 'Dual Camera enabled. The next recording will use front + rear cameras.'
+                  : 'Dual Camera disabled. The next recording will use the selected camera.',
+            );
+          },
           onChanged: (updated) async {
             final previous = _sessionController.settings;
             final recordingActive = _sessionController.isRecording ||
