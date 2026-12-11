@@ -64,7 +64,11 @@ class SessionControlBar extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: [
               IconButton(
                 tooltip: 'Filters',
@@ -117,10 +121,13 @@ class SessionControlBar extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
+          LayoutBuilder(
+            builder: (context, constraints) => Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: constraints.maxWidth < 280 ? 4 : 8,
+              runSpacing: 6,
+              children: [
               _RoundAction(
                 tooltip: 'Saved recordings',
                 onPressed: onOpenRecordings,
@@ -171,7 +178,8 @@ class SessionControlBar extends StatelessWidget {
                 onPressed: onSwitchCamera,
                 child: const Icon(Icons.cameraswitch_rounded, color: Colors.white, size: 26),
               ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
