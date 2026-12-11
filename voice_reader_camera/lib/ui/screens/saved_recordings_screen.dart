@@ -16,6 +16,7 @@ class SavedRecordingsScreen extends StatefulWidget {
 class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
   final RecordingLibraryService _library = RecordingLibraryService();
   List<File> _recordings = const [];
+  List<File> _photos = const [];
   List<File> _audioRecordings = const [];
   List<File> _voiceRecordings = const [];
   bool _loading = true;
@@ -34,11 +35,13 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
     });
     try {
       final recordings = await _library.listRecordings();
+      final photos = await _library.listPhotos();
       final voiceRecordings = await _library.listVoiceRecordings();
       final audioRecordings = await _library.listAudioRecordings();
       if (!mounted) return;
       setState(() {
         _recordings = recordings;
+        _photos = photos;
         _voiceRecordings = voiceRecordings;
         _audioRecordings = audioRecordings;
         _loading = false;
@@ -163,6 +166,65 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
     );
   }
 
+  Future<void> _viewPhoto(File file) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SavedPhotoPreviewScreen(file: file),
+      ),
+    );
+    if (mounted) await _loadRecordings();
+  }
+
+  Widget _photoTile(File file) {
+    return FutureBuilder<FileStat>(
+      future: file.stat(),
+      builder: (context, snapshot) {
+        final stat = snapshot.data;
+        final details = stat == null
+            ? 'Loading details…'
+            : '${_formatSize(stat.size)} · '
+                '${stat.modified.toLocal().toString().substring(0, 16)}';
+        return ListTile(
+          leading: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox(
+              width: 52,
+              height: 52,
+              child: Image.file(
+                file,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) =>
+                    const Icon(Icons.broken_image_outlined),
+              ),
+            ),
+          ),
+          title: Text(
+            file.uri.pathSegments.last,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: Text(details),
+          onTap: () => _viewPhoto(file),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: 'Share photo',
+                onPressed: () => _shareRecording(file),
+                icon: const Icon(Icons.share_outlined),
+              ),
+              IconButton(
+                tooltip: 'Delete photo',
+                onPressed: () => _deleteRecording(file),
+                icon: const Icon(Icons.delete_outline),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _playRecording(File file) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -208,6 +270,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
                   ),
                 )
               : _recordings.isEmpty &&
+                      _photos.isEmpty &&
                       _voiceRecordings.isEmpty &&
                       _audioRecordings.isEmpty
                   ? const Center(child: Text('No saved recordings yet.'))
@@ -216,6 +279,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
                       child: ListView.separated(
                         padding: const EdgeInsets.all(12),
                         itemCount: _recordings.length +
+                            (_photos.isEmpty ? 0 : _photos.length + 1) +
                             (_voiceRecordings.isEmpty ? 0 : _voiceRecordings.length + 1) +
                             (_audioRecordings.isEmpty ? 0 : _audioRecordings.length + 1),
                         separatorBuilder: (context, index) => const Divider(),
@@ -229,6 +293,20 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
                           }
 
                           var cursor = _recordings.length;
+                          if (_photos.isNotEmpty) {
+                            if (index == cursor) {
+                              return const ListTile(
+                                leading: Icon(Icons.photo_library_outlined),
+                                title: Text('Photos'),
+                                subtitle: Text('Still images captured from the camera'),
+                              );
+                            }
+                            cursor++;
+                            if (index < cursor + _photos.length) {
+                              return _photoTile(_photos[index - cursor]);
+                            }
+                            cursor += _photos.length;
+                          }
                           if (_voiceRecordings.isNotEmpty) {
                             if (index == cursor) {
                               return const ListTile(
@@ -557,6 +635,63 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> with 
                       Text('${_time(position)} / ${_time(duration)}'),
                     ],
                   ),
+      ),
+    );
+  }
+}
+
+class SavedPhotoPreviewScreen extends StatelessWidget {
+  const SavedPhotoPreviewScreen({super.key, required this.file});
+
+  final File file;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        title: Text(
+          file.uri.pathSegments.last,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Share photo',
+            onPressed: () async {
+              try {
+                await RecordingShareService().share(
+                  file,
+                  subject: 'AK Teleprompt Recorder photo',
+                  title: 'Share photo',
+                );
+              } catch (_) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Could not share this photo.')),
+                  );
+                }
+              }
+            },
+            icon: const Icon(Icons.share_outlined),
+          ),
+        ],
+      ),
+      body: Center(
+        child: InteractiveViewer(
+          minScale: 0.8,
+          maxScale: 5,
+          child: Image.file(
+            file,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => const Text(
+              'This photo could not be opened.',
+              style: TextStyle(color: Colors.white),
+            ),
+          ),
+        ),
       ),
     );
   }
