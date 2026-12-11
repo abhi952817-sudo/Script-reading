@@ -1635,6 +1635,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
+  // ignore: unused_element -- retained for the Script Loader's future local-save action.
   Future<void> _saveCurrentScript() async {
     if (_sessionController.isRecording || _isFinalizingRecording) {
       _sessionController.setStatusMessage(
@@ -1650,6 +1651,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
+  // ignore: unused_element -- retained for the Script Loader's future share action.
   Future<void> _shareCurrentScript() async {
     final script = _pasteController.text.trim();
     if (script.isEmpty) {
