@@ -2820,19 +2820,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                     ),
                                   ],
                                 ),
-                                TextButton(
+                                TextButton.icon(
                                   onPressed: _pasteController.text.isEmpty &&
                                           _sessionController.tokens.isEmpty
                                       ? null
                                       : _clearScript,
-                                  child: const Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(Icons.delete_outline, size: 16),
-                                      SizedBox(width: 6),
-                                      Text('Clear script'),
-                                    ],
-                                  ),
+                                  icon: const Icon(Icons.delete_outline, size: 16),
+                                  label: const Text('Clear script'),
                                 ),
                               )
                             : const SizedBox.shrink(),
