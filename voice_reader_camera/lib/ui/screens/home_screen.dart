@@ -1071,18 +1071,50 @@ class _SponsoredAdPanel extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(12, 6, 12, 2),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'Sponsored Ad',
-                    style: TextStyle(
-                      color: Color(0xFF171B20),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+                child: Row(
+                  children: [
+                    Container(
+                      key: const ValueKey('home-sponsored-ad-icon'),
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE8EDF3),
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: const Icon(
+                        Icons.image_outlined,
+                        color: Color(0xFF7B8794),
+                        size: 25,
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 13),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Sponsored Ad',
+                            style: TextStyle(
+                              color: Color(0xFF171B20),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          SizedBox(height: 3),
+                          Text(
+                            'Ad text goes here',
+                            style: TextStyle(
+                              color: Color(0xFF68727C),
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
               MediaQuery(
@@ -1197,7 +1229,7 @@ class _HomeNavigationItem extends StatelessWidget {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOutCubic,
-                width: 122,
+                width: double.infinity,
                 height: 54,
                 decoration: BoxDecoration(
                   color: selected
