@@ -86,6 +86,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       SpeechSessionRecoveryTracker();
   bool _isFinalizingRecording = false;
   bool _isStartingRecording = false;
+  Timer? _recordingCountdownTimer;
+  Completer<bool>? _recordingCountdownCompleter;
+  int? _recordingCountdownValue;
   Future<void> _cameraLifecycleQueue = Future<void>.value();
   late final AppForegroundState _foregroundState;
   bool _cameraPermissionDenied = false;
@@ -269,6 +272,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _handleAppBackgrounded() async {
+    _cancelRecordingCountdown();
     _resumeTimingOnForeground = _timingScrollRunning;
     _pauseTimingScroll();
     if (_sessionController.isListening) {
@@ -1079,6 +1083,51 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     _recordingDurationStopwatch..stop()..reset();
   }
 
+  Future<bool> _runRecordingCountdown() async {
+    if (!mounted || !_foregroundState.isForeground) return false;
+    final seconds = _sessionController.settings.recordingCountdownSeconds;
+    if (seconds == 0) return true;
+
+    final completer = Completer<bool>();
+    _recordingCountdownCompleter = completer;
+    setState(() => _recordingCountdownValue = seconds);
+    _recordingCountdownTimer?.cancel();
+    _recordingCountdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted || !_foregroundState.isForeground) {
+        timer.cancel();
+        _recordingCountdownTimer = null;
+        _recordingCountdownValue = null;
+        _recordingCountdownCompleter = null;
+        if (!completer.isCompleted) completer.complete(false);
+        return;
+      }
+      final next = (_recordingCountdownValue ?? 1) - 1;
+      if (next <= 0) {
+        timer.cancel();
+        _recordingCountdownTimer = null;
+        _recordingCountdownValue = null;
+        _recordingCountdownCompleter = null;
+        if (mounted) setState(() {});
+        if (!completer.isCompleted) completer.complete(true);
+      } else {
+        setState(() => _recordingCountdownValue = next);
+      }
+    });
+    return completer.future;
+  }
+
+  void _cancelRecordingCountdown() {
+    _recordingCountdownTimer?.cancel();
+    _recordingCountdownTimer = null;
+    _recordingCountdownValue = null;
+    final completer = _recordingCountdownCompleter;
+    _recordingCountdownCompleter = null;
+    if (completer != null && !completer.isCompleted) {
+      completer.complete(false);
+    }
+    if (mounted) setState(() {});
+  }
+
   Future<void> _toggleRecord() async {
     if (_isCameraSwitching) {
       _sessionController.setStatusMessage('Wait for the camera switch to finish before stopping or restarting recording.');
@@ -1102,6 +1151,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       await _stopAndFinalizeRecording(backgrounded: false);
       return;
     }
+    if (_recordingCountdownCompleter != null) return;
+    final countdownCompleted = await _runRecordingCountdown();
+    if (!countdownCompleted || !mounted || !_foregroundState.isForeground) return;
 
     _isStartingRecording = true;
     if (mounted) setState(() {});
@@ -2410,6 +2462,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _focusIndicatorTimer?.cancel();
+    _recordingCountdownTimer?.cancel();
+    final countdown = _recordingCountdownCompleter;
+    _recordingCountdownCompleter = null;
+    if (countdown != null && !countdown.isCompleted) countdown.complete(false);
     _timingWordTimer?.cancel();
     _timingWordStopwatch?.stop();
     unawaited(_liveMatchedRecordingService.dispose());
