@@ -144,8 +144,6 @@ class LocalAppStorage {
     ).sanitized();
   }
 
-  Future<void> clearAll() => _preferences.clear();
-
   Future<void> saveSettings(ReaderSettings settings) async {
     await _preferences.setDouble(_fontSizeKey, settings.fontSize);
     await _preferences.setDouble(_lineHeightKey, settings.lineHeight);
@@ -189,4 +187,8 @@ class LocalAppStorage {
     await _preferences.setInt(_maximumRecordingDurationKey, settings.maximumRecordingDurationMinutes);
     await _preferences.setInt(_recordingCountdownKey, settings.recordingCountdownSeconds);
   }
+}
+
+extension LocalAppStorageClearAll on LocalAppStorage {
+  Future<void> clearAll() => _preferences.clear();
 }
