@@ -7,6 +7,7 @@ void main() {
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
 
+    expect(find.text('Script Book'), findsOneWidget);
     expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-settings-gear')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-card-simple')), findsOneWidget);
@@ -49,6 +50,7 @@ void main() {
     await tester.tap(find.text('Info'));
     await tester.pumpAndSettle();
     expect(find.text('App Info'), findsOneWidget);
+    expect(find.text('Script History'), findsNothing);
 
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
