@@ -2428,6 +2428,18 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
+                                    const Padding(
+                                      padding: EdgeInsets.fromLTRB(8, 4, 8, 8),
+                                      child: Text(
+                                        'PASTE TEXT',
+                                        style: TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 11,
+                                          letterSpacing: 1.2,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
                                     TextField(
                                       controller: _pasteController,
                                       minLines: 1,
@@ -2490,7 +2502,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                           ),
                                           onPressed: _pickTxtFile,
                                           icon: const Icon(Icons.description_outlined),
-                                          label: const Text('Open text file'),
+                                          label: const Text('Import Text'),
                                         ),
                                         TextButton.icon(
                                           style: TextButton.styleFrom(
@@ -2500,7 +2512,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                           ),
                                           onPressed: _loadScriptOnScreen,
                                           icon: const Icon(Icons.subtitles_outlined),
-                                          label: const Text('Load on Screen'),
+                                          label: const Text('Load'),
                                         ),
                                       ],
                                     ),
