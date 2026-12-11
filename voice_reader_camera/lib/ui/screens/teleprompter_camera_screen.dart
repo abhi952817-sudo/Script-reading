@@ -1014,13 +1014,17 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
   Future<bool> _runRecordingCountdown() async {
     if (!mounted || !_foregroundState.isForeground) return false;
+    final seconds = _sessionController.settings.recordingCountdownSeconds;
+    if (seconds == 0) return true;
+
     final completer = Completer<bool>();
     _recordingCountdownCompleter = completer;
-    setState(() => _recordingCountdownValue = 3);
+    setState(() => _recordingCountdownValue = seconds);
     _recordingCountdownTimer?.cancel();
     _recordingCountdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted || !_foregroundState.isForeground) {
         timer.cancel();
+        _recordingCountdownTimer = null;
         if (!completer.isCompleted) completer.complete(false);
         _recordingCountdownCompleter = null;
         _recordingCountdownValue = null;
