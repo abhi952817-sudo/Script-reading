@@ -13,6 +13,14 @@ import '../services/voice_matcher_service.dart';
 import '../services/script_language_detection_service.dart';
 import '../utils/speech_locale_resolver.dart';
 
+enum ReaderRemoteCommand {
+  togglePlayback,
+  play,
+  pause,
+  scrollUp,
+  scrollDown,
+}
+
 class ReaderSessionController extends ChangeNotifier {
   /// One in-memory reading session shared by Simple Reading and Camera.
   /// It keeps the loaded script, settings and reading cursor in one place.
@@ -45,6 +53,8 @@ class ReaderSessionController extends ChangeNotifier {
   bool _disposed = false;
   bool _initialized = false;
   int _scriptRevision = 0;
+  int _remoteCommandRevision = 0;
+  ReaderRemoteCommand? _lastRemoteCommand;
   int _speechProfileSampleCount = 0;
   String? _resolvedSpeechLocaleId;
   bool _speechLocaleDetectionPending = false;
@@ -136,6 +146,43 @@ class ReaderSessionController extends ChangeNotifier {
   String? get resolvedSpeechLocaleId => _resolvedSpeechLocaleId;
   bool get isSpeechLocaleDetectionPending => _speechLocaleDetectionPending;
   RecordingSession? get activeSession => _activeSession;
+  int get remoteCommandRevision => _remoteCommandRevision;
+  ReaderRemoteCommand? get lastRemoteCommand => _lastRemoteCommand;
+
+  /// Routes a hardware remote or Settings control through the one shared
+  /// reader session. Scroll commands move the existing focus cursor; playback
+  /// commands are consumed by whichever reading mode is currently visible.
+  void dispatchRemoteCommand(ReaderRemoteCommand command) {
+    if (_disposed) return;
+    _lastRemoteCommand = command;
+    _remoteCommandRevision++;
+
+    if (_tokens.isEmpty) {
+      _statusMessage = 'Load a script before using remote reading controls.';
+      _notifyIfAlive();
+      return;
+    }
+
+    switch (command) {
+      case ReaderRemoteCommand.scrollUp:
+        _currentIndex = (_currentIndex - 1).clamp(0, _tokens.length - 1).toInt();
+        _displayIndex = _currentIndex;
+        _isLiveMatchPreview = false;
+        _statusMessage = 'Remote · Previous word';
+      case ReaderRemoteCommand.scrollDown:
+        _currentIndex = (_currentIndex + 1).clamp(0, _tokens.length - 1).toInt();
+        _displayIndex = _currentIndex;
+        _isLiveMatchPreview = false;
+        _statusMessage = 'Remote · Next word';
+      case ReaderRemoteCommand.togglePlayback:
+        _statusMessage = 'Remote · Play/Pause';
+      case ReaderRemoteCommand.play:
+        _statusMessage = 'Remote · Play';
+      case ReaderRemoteCommand.pause:
+        _statusMessage = 'Remote · Pause';
+    }
+    _notifyIfAlive();
+  }
 
   bool get _shouldReflowHardWrappedLines =>
       _settings.focusLineMode &&
