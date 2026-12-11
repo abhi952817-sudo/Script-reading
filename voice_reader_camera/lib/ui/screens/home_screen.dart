@@ -1,190 +1,1582 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
 
-import '../widgets/consented_banner_ad.dart';
+import '../../models/reader_settings.dart';
+import '../../services/local_app_storage.dart';
 import '../widgets/privacy_options_button.dart';
-
-import '../widgets/script_reader_logo.dart';
+import '../widgets/consented_banner_ad.dart';
+import '../widgets/settings_filter_sheet.dart';
 import 'reading_modes_screen.dart';
 import 'saved_recordings_screen.dart';
+import 'voice_reading_screen.dart';
 import 'teleprompter_camera_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
-  void _open(BuildContext context, Widget page) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => page),
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  static const _background = Color(0xFFF4F8FC);
+  static const _navInk = Color(0xFF26364F);
+
+  static final ThemeData _homeTheme = ThemeData(
+    useMaterial3: true,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: _navInk,
+      brightness: Brightness.light,
+    ),
+    scaffoldBackgroundColor: _background,
+    textTheme: ThemeData.light().textTheme,
+  );
+
+  int _selectedTab = 0;
+  String _scriptText = '';
+  bool _scriptLoading = false;
+  String? _scriptLoadError;
+
+  Future<void> _refreshScript() async {
+    try {
+      final storedScript = await LocalAppStorage().loadLastScript();
+      if (!mounted) return;
+      setState(() {
+        _scriptText = storedScript ?? '';
+        _scriptLoadError = null;
+        _scriptLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _scriptLoadError = 'The saved script could not be loaded.';
+        _scriptLoading = false;
+      });
+    }
+  }
+
+  void _selectTab(int index) {
+    if (index < 0 || index > 2) return;
+    if (index == 1) {
+      setState(() {
+        _selectedTab = index;
+        _scriptLoading = true;
+        _scriptLoadError = null;
+      });
+      unawaited(_refreshScript());
+    } else if (_selectedTab != index) {
+      setState(() => _selectedTab = index);
+    }
+  }
+
+  Future<void> _openScreen(Widget screen) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => screen),
+    );
+    if (mounted && _selectedTab == 1) await _refreshScript();
+  }
+
+  void _showSettings() {
+    // Load shared preferences only after the user opens Settings. Do not
+    // construct LocalAppStorage during Splash/Home creation.
+    final storage = LocalAppStorage();
+    final settingsFuture = storage.loadSettings();
+    ReaderSettings? currentSettings;
+
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      builder: (_) => Theme(
+        data: _homeTheme,
+        child: FutureBuilder<ReaderSettings>(
+          future: settingsFuture,
+          builder: (sheetContext, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const SizedBox(
+                height: 260,
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            if (snapshot.hasError || !snapshot.hasData) {
+              return const SizedBox(
+                height: 220,
+                child: Center(child: Text('Settings could not be loaded.')),
+              );
+            }
+            currentSettings ??= snapshot.data!;
+
+            return StatefulBuilder(
+              builder: (context, setSheetState) => FractionallySizedBox(
+                heightFactor: 0.9,
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: const PrivacyOptionsButton(),
+                      ),
+                    ),
+                    Expanded(
+                      child: SettingsFilterSheet(
+                        settings: currentSettings!,
+                        onChanged: (settings) {
+                          final safeSettings = settings.sanitized();
+                          setSheetState(() => currentSettings = safeSettings);
+                          unawaited(_persistReaderSettings(storage, safeSettings));
+                        },
+                        showCameraSettings: false,
+                        showVoiceSettings: false,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _persistReaderSettings(
+    LocalAppStorage storage,
+    ReaderSettings settings,
+  ) async {
+    try {
+      await storage.saveSettings(settings);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Settings could not be saved.')),
+      );
+    }
+  }
+
+  Widget _buildHomeTab() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final compact = width < 380;
+        final horizontal = compact ? 14.0 : 18.0;
+        return SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(horizontal, 82, horizontal, 10),
+          child: Column(
+            children: [
+              const Text(
+                'AK Teleprompt Recorder',
+                key: const ValueKey('home-title'),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                style: TextStyle(
+                  color: Color(0xFF080A0D),
+                  fontSize: 25,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.85,
+                  height: 1.18,
+                ),
+              ),
+              const SizedBox(height: 22),
+              _GoldSettingsControl(onTap: _showSettings),
+              const SizedBox(height: 6),
+              _HomeFeatureGrid(
+                compact: compact,
+                onSimple: () => unawaited(
+                  _openScreen(const ReadingModesScreen()),
+                ),
+                onCamera: () => unawaited(
+                  _openScreen(const TeleprompterCameraScreen()),
+                ),
+                onAudio: () => unawaited(
+                  _openScreen(const VoiceReadingScreen()),
+                ),
+                onLibrary: () => unawaited(
+                  _openScreen(
+                    const SavedRecordingsScreen(
+                      filter: SavedRecordingsFilter.video,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 33),
+              if (_selectedTab == 0) const _SponsoredAdPanel(),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildScriptTab() {
+    final scriptIsEmpty = _scriptText.trim().isEmpty;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(22, 26, 22, 28),
+      children: [
+        const Text(
+          'Script History',
+          style: TextStyle(
+            color: Color(0xFF1E2F50),
+            fontSize: 26,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 18),
+        if (_scriptLoading)
+          const Center(child: CircularProgressIndicator())
+        else if (_scriptLoadError != null)
+          Text(
+            _scriptLoadError!,
+            style: const TextStyle(color: Color(0xFFB42318)),
+          )
+        else if (scriptIsEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.menu_book_outlined, size: 30),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'No saved script yet',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: () =>
+                        unawaited(_openScreen(const ReadingModesScreen())),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Choose Reading Mode'),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else ...[
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () =>
+                  unawaited(_openScreen(const ReadingModesScreen())),
+              icon: const Icon(Icons.edit_outlined),
+              label: const Text('Choose Reading Mode'),
+            ),
+          ),
+          SelectableText(
+            _scriptText,
+            style: const TextStyle(
+              color: Color(0xFF263247),
+              fontSize: 18,
+              height: 1.65,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildUpdatesTab() {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(22, 26, 22, 28),
+      children: [
+        const Text(
+          'App Info',
+          style: TextStyle(
+            color: Color(0xFF1E2F50),
+            fontSize: 26,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 18),
+        const Card(
+          child: Column(
+            children: [
+              ListTile(
+                leading: Icon(Icons.apps_outlined),
+                title: Text('AK Teleprompt Recorder'),
+                subtitle: Text('Version 1.0.0'),
+              ),
+              Divider(height: 1),
+              ListTile(
+                leading: Icon(Icons.storage_outlined),
+                title: Text('Local storage'),
+                subtitle: Text('Scripts and recordings are stored on this device.'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: const Text('Privacy options'),
+            trailing: const PrivacyOptionsButton(),
+          ),
+        ),
+      ],
     );
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: const Text('Voice Reader'),
-          actions: [
-            const PrivacyOptionsButton(),
-            IconButton(
-              tooltip: 'Saved recordings',
-              onPressed: () => _open(context, const SavedRecordingsScreen()),
-              icon: const Icon(Icons.video_library_outlined),
+  Widget build(BuildContext context) {
+    return Theme(
+      data: _homeTheme,
+      child: Scaffold(
+        backgroundColor: _background,
+        body: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color(0xFFFCFDFE),
+                Color(0xFFF4F8FC),
+                Color(0xFFE6ECF3),
+              ],
+              stops: [0, 0.58, 1],
             ),
-          ],
+          ),
+          // Scaffold already positions its body below the system status bar.
+          // Do not apply a second top SafeArea inset here.
+          child: SafeArea(
+            top: false,
+            bottom: false,
+            child: IndexedStack(
+              index: _selectedTab,
+              children: [
+                _buildHomeTab(),
+                _buildScriptTab(),
+                _buildUpdatesTab(),
+              ],
+            ),
+          ),
         ),
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
+        bottomNavigationBar: _HomeNavigationBar(
+          selectedIndex: _selectedTab,
+          onSelected: _selectTab,
+        ),
+      ),
+    );
+  }
+}
+
+class _GoldSettingsControl extends StatelessWidget {
+  const _GoldSettingsControl({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Settings',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(32),
+        child: SizedBox(
+          width: 112,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Center(
-                child: Hero(
-                  tag: scriptReaderLogoHeroTag,
-                  flightShuttleBuilder: scriptReaderLogoFlightShuttleBuilder,
-                  child: ScriptReaderLogo(
-                    key: const ValueKey<String>('home-brand-logo'),
-                    size: 112,
+              Container(
+                width: 112,
+                height: 76,
+                key: const ValueKey('home-settings-gear'),
+                child: const Center(
+                  child: CustomPaint(
+                    size: Size(76, 76),
+                    painter: _GoldGearPainter(),
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
-              const Text(
-                'Your reading studio',
-                style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
-              ),
               const SizedBox(height: 8),
-              Text(
-                'Read, practise and record from one simple workspace.',
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-              ),
-              const SizedBox(height: 22),
-              _HomeFeatureCard(
-                icon: Icons.menu_book_rounded,
-                title: 'Reading workspace',
-                subtitle: 'Simple Reading and optional Voice Matching',
-                detail: 'Open reading modes',
-                onTap: () => _open(context, const ReadingModesScreen()),
-              ),
-              const SizedBox(height: 12),
-              _HomeFeatureCard(
-                icon: Icons.videocam_rounded,
-                title: 'Camera recording',
-                subtitle: 'Teleprompter, camera controls, filters and recording',
-                detail: 'Open camera studio',
-                onTap: () => _open(context, const TeleprompterCameraScreen()),
-              ),
-              const SizedBox(height: 12),
-              _HomeFeatureCard(
-                icon: Icons.video_library_rounded,
-                title: 'Saved library',
-                subtitle: 'Play, seek, share or delete saved videos, voice recordings and clean audio',
-                detail: 'Open saved recordings',
-                onTap: () => _open(context, const SavedRecordingsScreen()),
-              ),
-              const SizedBox(height: 20),
-              Card(
-                color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                child: const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.lock_outline),
-                      SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Local-first by design',
-                              style: TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                            SizedBox(height: 4),
-                            Text(
-                              'Your scripts and recordings stay on this device. Camera and microphone are used only when the selected feature needs them.',
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+              const Text(
+                'Settings',
+                style: TextStyle(
+                  color: Color(0xFF9B7B35),
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.2,
                 ),
               ),
             ],
           ),
         ),
-        bottomNavigationBar: const ConsentedBannerAd(),
-      );
+      ),
+    );
+  }
 }
+
+
+class _GoldGearPainter extends CustomPainter {
+  const _GoldGearPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    const teeth = 10;
+    final path = Path()..fillType = PathFillType.evenOdd;
+    for (var tooth = 0; tooth < teeth; tooth++) {
+      final base = (tooth * 2 * 3.141592653589793) / teeth;
+      final angles = [
+        base - 0.15,
+        base - 0.105,
+        base + 0.105,
+        base + 0.15,
+      ];
+      final radii = [26.0, 33.0, 33.0, 26.0];
+      for (var point = 0; point < angles.length; point++) {
+        final p = Offset(
+          center.dx + radii[point] * math.cos(angles[point]),
+          center.dy + radii[point] * math.sin(angles[point]),
+        );
+        if (tooth == 0 && point == 0) {
+          path.moveTo(p.dx, p.dy);
+        } else {
+          path.lineTo(p.dx, p.dy);
+        }
+      }
+      final next = base + (2 * 3.141592653589793 / teeth) - 0.15;
+      final p = Offset(center.dx + 26 * math.cos(next), center.dy + 26 * math.sin(next));
+      path.lineTo(p.dx, p.dy);
+    }
+    path.close();
+    path.addOval(Rect.fromCircle(center: center, radius: 12.5));
+
+    canvas.drawShadow(path, const Color(0x886D501C), 5, true);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(12, 10),
+          const Offset(60, 62),
+          const [
+            Color(0xFFFFF2B9),
+            Color(0xFFE6C46E),
+            Color(0xFFAF7C28),
+          ],
+          const [0, 0.52, 1],
+        ),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0xFFE9CE83)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.3,
+    );
+    canvas.drawCircle(
+      center,
+      12,
+      Paint()
+        ..color = const Color(0xFFFFFDF2)
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawCircle(
+      center,
+      12,
+      Paint()
+        ..color = const Color(0xFFB78A37)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _GoldGearPainter oldDelegate) => false;
+}
+
+class _HomeFeatureGrid extends StatelessWidget {
+  const _HomeFeatureGrid({
+    required this.compact,
+    required this.onSimple,
+    required this.onCamera,
+    required this.onAudio,
+    required this.onLibrary,
+  });
+
+  final bool compact;
+  final VoidCallback onSimple;
+  final VoidCallback onCamera;
+  final VoidCallback onAudio;
+  final VoidCallback onLibrary;
+
+  @override
+  Widget build(BuildContext context) {
+    final horizontalGap = compact ? 12.0 : 16.0;
+    final verticalGap = compact ? 22.0 : 24.3;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cardWidth = (constraints.maxWidth - horizontalGap) / 2;
+        final cardHeight = cardWidth * 1.02;
+        return SizedBox(
+          height: cardHeight * 2 + verticalGap,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _HomeFeatureCard(
+                              kind: _FeatureKind.simple,
+                              title: 'Simple Reading',
+                              subtitle: 'Script + Voice Match',
+                              onTap: onSimple,
+                            ),
+                          ),
+                          SizedBox(width: horizontalGap),
+                          Expanded(
+                            child: _HomeFeatureCard(
+                              kind: _FeatureKind.camera,
+                              title: 'Camera Reading',
+                              subtitle: 'Script on Camera',
+                              onTap: onCamera,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: verticalGap),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _HomeFeatureCard(
+                              kind: _FeatureKind.audio,
+                              title: 'Audio Only',
+                              subtitle: 'Voice + Scrolling',
+                              onTap: onAudio,
+                            ),
+                          ),
+                          SizedBox(width: horizontalGap),
+                          Expanded(
+                            child: _HomeFeatureCard(
+                              kind: _FeatureKind.library,
+                              title: 'Final Library',
+                              subtitle: 'Saved Videos',
+                              onTap: onLibrary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IgnorePointer(
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: (cardWidth - 40) / 2,
+                      top: cardHeight - 10,
+                      width: 40,
+                      height: verticalGap + 30,
+                      child: const CustomPaint(
+                        key: ValueKey('home-liquid-connector-left'),
+                        painter: _LiquidConnectorPainter(),
+                      ),
+                    ),
+                    Positioned(
+                      left: cardWidth + horizontalGap + (cardWidth - 40) / 2,
+                      top: cardHeight - 10,
+                      width: 40,
+                      height: verticalGap + 30,
+                      child: const CustomPaint(
+                        key: ValueKey('home-liquid-connector-right'),
+                        painter: _LiquidConnectorPainter(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+enum _FeatureKind { simple, camera, audio, library }
 
 class _HomeFeatureCard extends StatelessWidget {
   const _HomeFeatureCard({
-    required this.icon,
+    required this.kind,
     required this.title,
     required this.subtitle,
-    required this.detail,
     required this.onTap,
   });
 
-  final IconData icon;
+  final _FeatureKind kind;
   final String title;
   final String subtitle;
-  final String detail;
   final VoidCallback onTap;
 
+  List<Color> get _colors => switch (kind) {
+        _FeatureKind.simple => const [Color(0xFF585EB5), Color(0xFF3D4391)],
+        _FeatureKind.camera => const [Color(0xFFEF8A6D), Color(0xFFE26E59)],
+        _FeatureKind.audio => const [Color(0xFF8B52B0), Color(0xFF663893)],
+        _FeatureKind.library => const [Color(0xFF32AA97), Color(0xFF1B7D77)],
+      };
+
   @override
-  Widget build(BuildContext context) => Card(
-        clipBehavior: Clip.antiAlias,
+  Widget build(BuildContext context) {
+    final colors = _colors;
+    return Semantics(
+      key: ValueKey('home-card-${kind.name}'),
+      button: true,
+      label: '$title. $subtitle',
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(23),
         child: InkWell(
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(17),
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.secondaryContainer,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    icon,
-                    color: Theme.of(context).colorScheme.onSecondaryContainer,
-                    size: 25,
-                  ),
+          borderRadius: BorderRadius.circular(23),
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: colors,
+                stops: const [0.02, 1],
+              ),
+              borderRadius: BorderRadius.circular(23),
+              border: Border.all(
+                color: const Color(0xBFFFFFFF),
+                width: 1.25,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: colors.last.withValues(alpha: 0.29),
+                  blurRadius: 13,
+                  spreadRadius: 0.25,
+                  offset: const Offset(0, 6),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        detail,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
+                const BoxShadow(
+                  color: Color(0x88FFFFFF),
+                  blurRadius: 2,
+                  offset: Offset(-1, -2),
                 ),
-                const Icon(Icons.chevron_right_rounded),
+                BoxShadow(
+                  color: colors.first.withValues(alpha: 0.35),
+                  blurRadius: 18,
+                  offset: const Offset(-3, -3),
+                ),
               ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Colors.white.withValues(alpha: 0.25),
+                            Colors.white.withValues(alpha: 0.02),
+                            Colors.black.withValues(alpha: 0.10),
+                          ],
+                          stops: const [0, 0.34, 1],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: -38,
+                    left: -22,
+                    right: -22,
+                    height: 100,
+                    child: Transform.rotate(
+                      angle: -0.12,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.white.withValues(alpha: 0.24),
+                              Colors.white.withValues(alpha: 0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 13, 8, 12),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Center(
+                            child: _FeatureArtwork(kind: kind),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.35,
+                              shadows: [
+                                Shadow(
+                                  color: Color(0x44000000),
+                                  blurRadius: 3,
+                                  offset: Offset(0, 1),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            subtitle,
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.83),
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: -0.15,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _FeatureArtwork extends StatelessWidget {
+  const _FeatureArtwork({required this.kind});
+
+  final _FeatureKind kind;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        size: Size(
+          switch (kind) {
+            _FeatureKind.simple => 114,
+            _FeatureKind.camera => 97,
+            _FeatureKind.audio => 100,
+            _FeatureKind.library => 91,
+          },
+          switch (kind) {
+            _FeatureKind.simple => 96,
+            _FeatureKind.camera => 87,
+            _FeatureKind.audio => 89,
+            _FeatureKind.library => 89,
+          },
+        ),
+        key: ValueKey('home-artwork-${kind.name}'),
+        painter: _FeatureArtworkPainter(kind),
       );
 }
+
+/// Draws the illustrated icon compositions from the supplied reference with
+/// light-weight vector paths instead of unrelated one-piece Material glyphs.
+class _FeatureArtworkPainter extends CustomPainter {
+  const _FeatureArtworkPainter(this.kind);
+
+  final _FeatureKind kind;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 124, size.height / 104);
+    switch (kind) {
+      case _FeatureKind.simple:
+        _paintOpenBook(canvas);
+        break;
+      case _FeatureKind.camera:
+        _paintCameraEye(canvas);
+        break;
+      case _FeatureKind.audio:
+        _paintAudioMicrophone(canvas);
+        break;
+      case _FeatureKind.library:
+        _paintVideoFolder(canvas);
+        break;
+    }
+    canvas.restore();
+  }
+
+  void _paintOpenBook(Canvas canvas) {
+    final left = Path()
+      ..moveTo(61, 22)
+      ..cubicTo(49, 17, 35, 17, 20, 21)
+      ..lineTo(20, 70)
+      ..cubicTo(35, 66, 49, 67, 61, 74)
+      ..close();
+    final right = Path()
+      ..moveTo(63, 22)
+      ..cubicTo(76, 17, 90, 17, 105, 21)
+      ..lineTo(105, 70)
+      ..cubicTo(90, 66, 76, 67, 63, 74)
+      ..close();
+
+    canvas.drawShadow(left, const Color(0x88303D83), 5, true);
+    canvas.drawShadow(right, const Color(0x88303D83), 5, true);
+    final pagePaint = Paint()
+      ..shader = ui.Gradient.linear(
+        const Offset(25, 18),
+        const Offset(92, 78),
+        const [Color(0xFFFFFFFF), Color(0xFFDDE5FF)],
+      );
+    canvas.drawPath(left, pagePaint);
+    canvas.drawPath(right, pagePaint);
+    final edge = Paint()
+      ..color = const Color(0xFFD8E0FF)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+    canvas.drawPath(left, edge);
+    canvas.drawPath(right, edge);
+    canvas.drawLine(
+      const Offset(62, 22),
+      const Offset(62, 74),
+      Paint()
+        ..color = const Color(0xFFAEBBEA)
+        ..strokeWidth = 2.1,
+    );
+
+    final textPaint = Paint()
+      ..color = const Color(0xFF6576B9)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round;
+    for (var line = 0; line < 5; line++) {
+      final y = 32.0 + line * 7.2;
+      canvas.drawPath(
+        Path()
+          ..moveTo(29, y)
+          ..quadraticBezierTo(42, y - 2, 53, y + 3),
+        textPaint,
+      );
+      canvas.drawPath(
+        Path()
+          ..moveTo(70, y + 3)
+          ..quadraticBezierTo(83, y - 2, 96, y),
+        textPaint,
+      );
+    }
+    canvas.drawPath(
+      Path()
+        ..moveTo(21, 73)
+        ..quadraticBezierTo(43, 69, 61, 78)
+        ..quadraticBezierTo(83, 69, 104, 73),
+      Paint()
+        ..color = const Color(0xFFB9C5EE)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2,
+    );
+
+    // Small circular microphone badge overlapping the lower page corner.
+    canvas.drawShadow(
+      Path()..addOval(Rect.fromCircle(center: const Offset(95, 77), radius: 17)),
+      const Color(0x88303D83),
+      5,
+      true,
+    );
+    canvas.drawCircle(const Offset(95, 77), 17, Paint()..color = const Color(0xFFEAF0FF));
+    canvas.drawCircle(
+      const Offset(95, 77),
+      16,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.95)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+    final mic = Paint()
+      ..color = const Color(0xFF6175BF)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(91, 68, 8, 14),
+        const Radius.circular(5),
+      ),
+      Paint()..color = const Color(0xFF6175BF),
+    );
+    canvas.drawArc(const Rect.fromLTWH(87, 72, 16, 16), 0, 3.14, false, mic);
+    canvas.drawLine(const Offset(95, 86), const Offset(95, 90), mic);
+    canvas.drawLine(const Offset(90, 90), const Offset(100, 90), mic);
+  }
+
+  void _paintCameraEye(Canvas canvas) {
+    final body = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(18, 27, 86, 48),
+      const Radius.circular(9),
+    );
+    final bodyPath = Path()..addRRect(body);
+    canvas.drawShadow(bodyPath, const Color(0x887A382F), 5, true);
+    canvas.drawRRect(
+      body,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(25, 27),
+          const Offset(90, 76),
+          const [Color(0xFFFFE2D8), Color(0xFFF4A18D)],
+        ),
+    );
+    final top = Path()
+      ..moveTo(35, 28)
+      ..lineTo(43, 16)
+      ..quadraticBezierTo(45, 13, 50, 13)
+      ..lineTo(68, 13)
+      ..quadraticBezierTo(73, 13, 75, 19)
+      ..lineTo(82, 28)
+      ..close();
+    canvas.drawPath(top, Paint()..color = const Color(0xFFFFE7DF));
+    canvas.drawPath(
+      top,
+      Paint()
+        ..color = const Color(0xFFFFF7F3)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.3,
+    );
+    canvas.drawCircle(const Offset(91, 37), 4, Paint()..color = const Color(0xFFE68C78));
+
+    canvas.drawCircle(
+      const Offset(60, 51),
+      19,
+      Paint()..color = const Color(0xFFE67D69),
+    );
+    canvas.drawCircle(
+      const Offset(60, 51),
+      17,
+      Paint()
+        ..color = const Color(0xFFFFB19E)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+    final script = Paint()
+      ..color = const Color(0xFFFFE2D9)
+      ..strokeWidth = 2.3
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 4; i++) {
+      final y = 41.0 + i * 7.0;
+      canvas.drawLine(Offset(52, y), Offset(i == 3 ? 64 : 69, y), script);
+    }
+
+    // Eye-shaped overlay at the lower-right corner of the camera body.
+    final eye = Path()
+      ..moveTo(72, 76)
+      ..cubicTo(80, 59, 101, 58, 113, 73)
+      ..cubicTo(105, 89, 84, 91, 72, 76)
+      ..close();
+    canvas.drawShadow(eye, const Color(0x88783A34), 3, true);
+    canvas.drawPath(eye, Paint()..color = const Color(0xFFFFE9E1));
+    canvas.drawPath(
+      eye,
+      Paint()
+        ..color = const Color(0xFFFFFFFF)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+    canvas.drawCircle(const Offset(92, 75), 7.5, Paint()..color = const Color(0xFFE48A78));
+    canvas.drawCircle(const Offset(92, 75), 3.1, Paint()..color = const Color(0xFFFFF9F6));
+    canvas.drawCircle(const Offset(94, 72), 1.6, Paint()..color = Colors.white);
+  }
+
+  void _paintAudioMicrophone(Canvas canvas) {
+    final micRect = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(26, 13, 25, 51),
+      const Radius.circular(13),
+    );
+    canvas.drawShadow(
+      Path()..addRRect(micRect),
+      const Color(0x88482470),
+      4,
+      true,
+    );
+    canvas.drawRRect(
+      micRect,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(27, 13),
+          const Offset(50, 67),
+          const [Color(0xFFFFFFFF), Color(0xFFD7D1F1)],
+        ),
+    );
+    final grille = Paint()
+      ..color = const Color(0xFF9779BB)
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 4; i++) {
+      final y = 25.0 + i * 8.0;
+      canvas.drawLine(Offset(31, y), Offset(46, y), grille);
+    }
+    final stand = Paint()
+      ..color = const Color(0xFFE5DDF7)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(const Rect.fromLTWH(19, 42, 39, 38), 0, 3.14, false, stand);
+    canvas.drawLine(const Offset(38.5, 80), const Offset(38.5, 91), stand);
+    canvas.drawLine(const Offset(26, 93), const Offset(51, 93), stand);
+
+    final lines = Paint()
+      ..color = const Color(0xFFEFE7FB)
+      ..strokeWidth = 3.5
+      ..strokeCap = StrokeCap.round;
+    final lengths = [39.0, 30.0, 37.0, 25.0];
+    for (var i = 0; i < lengths.length; i++) {
+      final y = 28.0 + i * 9.0;
+      canvas.drawLine(
+        Offset(70, y),
+        Offset(70 + lengths[i], y),
+        lines,
+      );
+    }
+  }
+
+  void _paintVideoFolder(Canvas canvas) {
+    final backFolder = Path()
+      ..moveTo(20, 21)
+      ..quadraticBezierTo(20, 16, 26, 16)
+      ..lineTo(52, 16)
+      ..quadraticBezierTo(56, 16, 59, 21)
+      ..lineTo(91, 21)
+      ..quadraticBezierTo(98, 21, 98, 28)
+      ..lineTo(98, 70)
+      ..quadraticBezierTo(98, 76, 91, 76)
+      ..lineTo(25, 76)
+      ..quadraticBezierTo(19, 76, 19, 69)
+      ..close();
+    canvas.drawShadow(backFolder, const Color(0x66406F68), 4, true);
+    canvas.drawPath(
+      backFolder,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(24, 16),
+          const Offset(91, 75),
+          const [Color(0xFFBDF4E9), Color(0xFF65BFB2)],
+        ),
+    );
+
+    final frontFolder = Path()
+      ..moveTo(15, 35)
+      ..quadraticBezierTo(15, 29, 22, 29)
+      ..lineTo(104, 29)
+      ..quadraticBezierTo(112, 29, 110, 37)
+      ..lineTo(103, 76)
+      ..quadraticBezierTo(102, 82, 96, 82)
+      ..lineTo(20, 82)
+      ..quadraticBezierTo(13, 82, 14, 75)
+      ..close();
+    canvas.drawShadow(frontFolder, const Color(0x88407870), 5, true);
+    canvas.drawPath(
+      frontFolder,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(25, 30),
+          const Offset(90, 82),
+          [const Color(0xFFFFFFFF), const Color(0xFFBDEFE5)],
+        ),
+    );
+    canvas.drawPath(
+      frontFolder,
+      Paint()
+        ..color = const Color(0xFFD9FFF5)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+
+    final play = Path()
+      ..moveTo(54, 43)
+      ..quadraticBezierTo(51, 41, 51, 46)
+      ..lineTo(51, 67)
+      ..quadraticBezierTo(52, 71, 56, 68)
+      ..lineTo(75, 57)
+      ..quadraticBezierTo(79, 54, 75, 52)
+      ..close();
+    canvas.drawPath(play, Paint()..color = const Color(0xFF168C80));
+
+    final cameraBody = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(87, 72, 24, 17),
+      const Radius.circular(4),
+    );
+    canvas.drawRRect(cameraBody, Paint()..color = const Color(0xFFE2FFF8));
+    final lens = Path()
+      ..moveTo(111, 76)
+      ..lineTo(120, 72)
+      ..lineTo(120, 88)
+      ..lineTo(111, 84)
+      ..close();
+    canvas.drawPath(lens, Paint()..color = const Color(0xFFE2FFF8));
+  }
+
+  @override
+  bool shouldRepaint(covariant _FeatureArtworkPainter oldDelegate) =>
+      kind != oldDelegate.kind;
+}
+
+class _LiquidConnectorPainter extends CustomPainter {
+  const _LiquidConnectorPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.width / 2;
+    final height = size.height;
+
+    // Filled hourglass-shaped translucent ribbon. The source image has a
+    // wide glass flare where it leaves/enters each card and a narrow waist.
+    final liquid = Path()
+      ..moveTo(2, 0)
+      ..cubicTo(8, height * 0.14, 22, height * 0.23, center - 7, height * 0.43)
+      ..cubicTo(center - 11, height * 0.60, 10, height * 0.82, 2, height)
+      ..lineTo(size.width - 2, height)
+      ..cubicTo(size.width - 10, height * 0.82, center + 11, height * 0.60, center + 7, height * 0.43)
+      ..cubicTo(size.width - 22, height * 0.23, size.width - 8, height * 0.14, size.width - 2, 0)
+      ..close();
+
+    final softGlow = Paint()
+      ..color = const Color(0x66FFFFFF)
+      ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, 4.5);
+    canvas.drawPath(liquid, softGlow);
+
+    final glassFill = Paint()
+      ..shader = ui.Gradient.linear(
+        Offset(0, 0),
+        Offset(0, height),
+        const [
+          Color(0x28FFFFFF),
+          Color(0xA6FFFFFF),
+          Color(0x70EAFBFF),
+          Color(0x9CFFFFFF),
+          Color(0x24FFFFFF),
+        ],
+        const [0.0, 0.18, 0.48, 0.82, 1.0],
+      );
+    canvas.drawPath(liquid, glassFill);
+
+    final outerEdge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.35
+      ..strokeJoin = StrokeJoin.round
+      ..color = const Color(0xAFFFFFFF);
+    canvas.drawPath(liquid, outerEdge);
+
+    // Two brighter edge reflections give the connector a curved, wet-glass
+    // appearance rather than the look of a thin white line.
+    final leftHighlight = Path()
+      ..moveTo(3, 1)
+      ..cubicTo(9, height * 0.18, 24, height * 0.27, center - 8, height * 0.45)
+      ..cubicTo(center - 12, height * 0.61, 12, height * 0.82, 3, height - 1);
+    final rightHighlight = Path()
+      ..moveTo(size.width - 3, 1)
+      ..cubicTo(size.width - 9, height * 0.18, size.width - 24, height * 0.27, center + 8, height * 0.45)
+      ..cubicTo(center + 12, height * 0.61, size.width - 12, height * 0.82, size.width - 3, height - 1);
+
+    final highlightPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 2.3
+      ..color = const Color(0xBFFFFFFF)
+      ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, 1.1);
+    canvas.drawPath(leftHighlight, highlightPaint);
+    canvas.drawPath(rightHighlight, highlightPaint);
+
+    // A fine central glint follows the narrowed waist and fades toward both
+    // cards, matching the glossy reflections in the reference artwork.
+    final centerGlint = Path()
+      ..moveTo(center - 1, height * 0.06)
+      ..cubicTo(center + 2, height * 0.28, center - 2, height * 0.45, center, height * 0.56)
+      ..cubicTo(center + 2, height * 0.73, center - 1, height * 0.86, center + 1, height * 0.98);
+    final glintPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 1.5
+      ..color = const Color(0x88FFFFFF);
+    canvas.drawPath(centerGlint, glintPaint);
+
+    // Tiny translucent droplet at the end of the right-hand connector.
+    final drop = Path()
+      ..moveTo(center + 8, height * 0.70)
+      ..cubicTo(center + 14, height * 0.80, center + 12, height * 0.89, center + 8, height * 0.92)
+      ..cubicTo(center + 4, height * 0.88, center + 3, height * 0.80, center + 8, height * 0.70)
+      ..close();
+    canvas.drawPath(
+      drop,
+      Paint()..color = const Color(0x44FFFFFF),
+    );
+    canvas.drawPath(
+      drop,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8
+        ..color = const Color(0x88FFFFFF),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _LiquidConnectorPainter oldDelegate) => false;
+}
+
+class _SponsoredAdPanel extends StatelessWidget {
+  const _SponsoredAdPanel();
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final screenSize = MediaQuery.sizeOf(context);
+        // ConsentedBannerAd sizes its adaptive request from MediaQuery width.
+        // Give it the actual Home panel width so the native ad cannot overflow
+        // the rounded sponsored tile.
+        final adMedia = MediaQuery.of(context).copyWith(
+          size: Size(constraints.maxWidth, screenSize.height),
+        );
+
+        return Container(
+          key: const ValueKey('home-sponsored-ad'),
+          width: double.infinity,
+          constraints: const BoxConstraints(minHeight: 62),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.94),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: const Color(0xBFFFFFFF),
+              width: 1.2,
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x160D2440),
+                blurRadius: 13,
+                offset: Offset(0, 5),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          alignment: Alignment.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(12, 6, 12, 2),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Sponsored Ad',
+                    style: TextStyle(
+                      color: Color(0xFF171B20),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              MediaQuery(
+                data: adMedia,
+                child: const ConsentedBannerAd(),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _HomeNavigationBar extends StatelessWidget {
+  const _HomeNavigationBar({
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(40),
+          child: BackdropFilter(
+            filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            child: Container(
+              key: const ValueKey('home-bottom-navigation'),
+              height: 66,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.78),
+                borderRadius: BorderRadius.circular(40),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.96),
+                  width: 1.4,
+                ),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x1A172B49),
+                    blurRadius: 18,
+                    offset: Offset(0, 5),
+                  ),
+                  BoxShadow(
+                    color: Color(0x99FFFFFF),
+                    blurRadius: 3,
+                    offset: Offset(-2, -2),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  _HomeNavigationItem(
+                    label: 'Home',
+                    selected: selectedIndex == 0,
+                    onTap: () => onSelected(0),
+                    icon: const _NavHomeGlyph(),
+                  ),
+                  _HomeNavigationItem(
+                    label: 'Script Book',
+                    selected: selectedIndex == 1,
+                    onTap: () => onSelected(1),
+                    icon: const _NavScriptGlyph(),
+                  ),
+                  _HomeNavigationItem(
+                    label: 'Info',
+                    selected: selectedIndex == 2,
+                    onTap: () => onSelected(2),
+                    icon: const _NavUpdatesGlyph(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeNavigationItem extends StatelessWidget {
+  const _HomeNavigationItem({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    required this.icon,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Tooltip(
+        message: label,
+        child: Semantics(
+          button: true,
+          selected: selected,
+          label: label,
+          child: InkWell(
+            onTap: onTap,
+            child: Center(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                width: 122,
+                height: 54,
+                decoration: BoxDecoration(
+                  color: selected
+                      ? const Color(0xFFDDE4E9).withValues(alpha: 0.88)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(30),
+                  border: selected
+                      ? Border.all(color: Colors.white.withValues(alpha: 0.9))
+                      : null,
+                  boxShadow: selected
+                      ? const [
+                          BoxShadow(
+                            color: Color(0x22FFFFFF),
+                            blurRadius: 7,
+                            offset: Offset(-2, -2),
+                          ),
+                          BoxShadow(
+                            color: Color(0x110D2440),
+                            blurRadius: 5,
+                            offset: Offset(2, 3),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    icon,
+                    const SizedBox(height: 1),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.clip,
+                      style: TextStyle(
+                        color: selected
+                            ? const Color(0xFF8A6B32)
+                            : const Color(0xFF68727C),
+                        fontSize: 10.5,
+                        height: 1,
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+enum _NavGlyph { home, script, updates }
+
+class _NavHomeGlyph extends StatelessWidget {
+  const _NavHomeGlyph();
+
+  @override
+  Widget build(BuildContext context) => const CustomPaint(
+        size: Size(24, 24),
+        painter: _NavGlyphPainter(_NavGlyph.home),
+      );
+}
+
+class _NavScriptGlyph extends StatelessWidget {
+  const _NavScriptGlyph();
+
+  @override
+  Widget build(BuildContext context) => const CustomPaint(
+        size: Size(24, 24),
+        painter: _NavGlyphPainter(_NavGlyph.script),
+      );
+}
+
+class _NavUpdatesGlyph extends StatelessWidget {
+  const _NavUpdatesGlyph();
+
+  @override
+  Widget build(BuildContext context) => const CustomPaint(
+        size: Size(24, 24),
+        painter: _NavGlyphPainter(_NavGlyph.updates),
+      );
+}
+
+class _NavGlyphPainter extends CustomPainter {
+  const _NavGlyphPainter(this.kind);
+
+  final _NavGlyph kind;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 48, size.height / 48);
+    switch (kind) {
+      case _NavGlyph.home:
+        _paintHome(canvas);
+        break;
+      case _NavGlyph.script:
+        _paintScript(canvas);
+        break;
+      case _NavGlyph.updates:
+        _paintUpdates(canvas);
+        break;
+    }
+    canvas.restore();
+  }
+
+  void _paintHome(Canvas canvas) {
+    final ink = Paint()
+      ..color = const Color(0xFF263B60)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final roof = Path()
+      ..moveTo(7, 22)
+      ..lineTo(24, 8)
+      ..lineTo(41, 22);
+    canvas.drawPath(roof, ink);
+    final house = Path()
+      ..moveTo(12, 20)
+      ..lineTo(12, 40)
+      ..lineTo(36, 40)
+      ..lineTo(36, 20);
+    canvas.drawPath(house, ink);
+    canvas.drawLine(const Offset(21, 40), const Offset(21, 28), ink);
+    canvas.drawLine(const Offset(21, 28), const Offset(28, 28), ink);
+    canvas.drawLine(const Offset(28, 28), const Offset(28, 40), ink);
+  }
+
+  void _paintScript(Canvas canvas) {
+    final ink = Paint()
+      ..color = const Color(0xFF75828C)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final book = Path()
+      ..moveTo(7, 12)
+      ..quadraticBezierTo(16, 10, 23, 15)
+      ..lineTo(23, 39)
+      ..quadraticBezierTo(15, 34, 7, 37)
+      ..close()
+      ..moveTo(41, 12)
+      ..quadraticBezierTo(32, 10, 25, 15)
+      ..lineTo(25, 39)
+      ..quadraticBezierTo(33, 34, 41, 37)
+      ..close();
+    canvas.drawPath(book, ink);
+    canvas.drawLine(const Offset(24, 15), const Offset(24, 39), ink..strokeWidth = 2.0);
+  }
+
+  void _paintUpdates(Canvas canvas) {
+    final ink = Paint()
+      ..color = const Color(0xFF78858E)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.8
+      ..strokeCap = StrokeCap.round;
+    canvas.drawCircle(const Offset(24, 24), 16, ink);
+    canvas.drawCircle(
+      const Offset(24, 16),
+      1.6,
+      Paint()..color = const Color(0xFF78858E),
+    );
+    canvas.drawLine(const Offset(24, 21), const Offset(24, 32), ink);
+  }
+
+  @override
+  bool shouldRepaint(covariant _NavGlyphPainter oldDelegate) =>
+      kind != oldDelegate.kind;
+}
+
