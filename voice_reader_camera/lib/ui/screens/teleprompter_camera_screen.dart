@@ -2657,6 +2657,15 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                   onTapFocus: _focusCameraAt,
                   focusIndicator: _focusIndicator,
                 ),
+              if (_sessionController.settings.cameraGridEnabled)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      key: const ValueKey('camera-grid-overlay'),
+                      painter: _CameraGridPainter(),
+                    ),
+                  ),
+                ),
               Column(
                 children: [
                   if (_recordingCountdownValue != null)
@@ -3085,4 +3094,24 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     ),
   );
 }
+}
+
+/// Low-cost rule-of-thirds guide. It never intercepts taps or focus gestures.
+class _CameraGridPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final guide = Paint()
+      ..color = Colors.white.withValues(alpha: 0.38)
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    for (var division = 1; division <= 2; division++) {
+      final x = size.width * division / 3;
+      final y = size.height * division / 3;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), guide);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), guide);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CameraGridPainter oldDelegate) => false;
 }
