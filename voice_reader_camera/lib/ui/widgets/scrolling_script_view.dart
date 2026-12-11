@@ -11,12 +11,17 @@ class ScrollingScriptView extends StatefulWidget {
   final ReaderSettings settings;
   final ValueChanged<int>? onTapWord;
 
+  /// Uses the gold active-word pill shown on the Camera Reading reference.
+  /// Kept opt-in so Simple Reading retains its existing highlight treatment.
+  final bool cameraWordHighlightStyle;
+
   const ScrollingScriptView({
     super.key,
     required this.tokens,
     required this.currentIndex,
     required this.settings,
     this.onTapWord,
+    this.cameraWordHighlightStyle = false,
   });
 
   @override
@@ -371,6 +376,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     final isCurrent = token.index == widget.currentIndex;
     final isRead = token.index < widget.currentIndex;
     final isHighlighted = isCurrent || highlightGroup;
+    final useCameraHighlight = widget.cameraWordHighlightStyle && isCurrent;
     return GestureDetector(
       onTap: () => widget.onTapWord?.call(token.index),
       child: AnimatedOpacity(
@@ -382,7 +388,6 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
                 : isCurrent
                     ? 1
                     : 0.88,
-        // Text-only highlight: no colored strip, chip or background rectangle.
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
           child: ConstrainedBox(
@@ -394,11 +399,31 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
                 fontFamily: 'sans-serif',
                 fontSize: fontSize,
                 height: widget.settings.lineHeight,
-                color: isHighlighted ? Colors.lightBlueAccent : Colors.white,
-                fontWeight: _fontWeightForSettings(widget.settings.fontWeight),
-                shadows: const [Shadow(blurRadius: 6, color: Colors.black87)],
+                color: useCameraHighlight
+                    ? const Color(0xFF171717)
+                    : isHighlighted
+                        ? Colors.lightBlueAccent
+                        : Colors.white,
+                fontWeight: useCameraHighlight
+                    ? FontWeight.w700
+                    : _fontWeightForSettings(widget.settings.fontWeight),
+                shadows: useCameraHighlight
+                    ? const []
+                    : const [Shadow(blurRadius: 6, color: Colors.black87)],
               ),
-              child: Text(token.rawText, softWrap: true),
+              child: useCameraHighlight
+                  ? Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE8BD4F),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(token.rawText, softWrap: true),
+                    )
+                  : Text(token.rawText, softWrap: true),
             ),
           ),
         ),

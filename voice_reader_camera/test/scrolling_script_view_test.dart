@@ -238,6 +238,56 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('camera reading uses the gold pill for the active word only',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 360,
+            height: 620,
+            child: ScrollingScriptView(
+              tokens: sampleTokens,
+              currentIndex: 2,
+              settings: const ReaderSettings(
+                fontSize: 24,
+                focusLineMode: true,
+                focusWordCount: 3,
+              ),
+              cameraWordHighlightStyle: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final goldPill = find.ancestor(
+      of: find.text('यहाँ'),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is Container &&
+            widget.decoration is BoxDecoration &&
+            (widget.decoration! as BoxDecoration).color ==
+                const Color(0xFFE8BD4F),
+      ),
+    );
+    expect(goldPill, findsOneWidget);
+
+    final otherWordGoldPill = find.ancestor(
+      of: find.text('आगे'),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is Container &&
+            widget.decoration is BoxDecoration &&
+            (widget.decoration! as BoxDecoration).color ==
+                const Color(0xFFE8BD4F),
+      ),
+    );
+    expect(otherWordGoldPill, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('focus word count remains independent from font size and auto-scroll speed', (tester) async {
     const settings = ReaderSettings(
       fontSize: 32,

@@ -1,0 +1,72 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:voice_reader_camera/models/reader_settings.dart';
+import 'package:voice_reader_camera/ui/widgets/compact_camera_settings_sheet.dart';
+
+void main() {
+  testWidgets('shows compact supported camera controls and More Settings',
+      (tester) async {
+    var settings = const ReaderSettings();
+    var dualCameraEnabled = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.dark(),
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+          body: CompactCameraSettingsSheet(
+            settings: settings,
+            supportedFrameRates: const [24, 30],
+            supportedStabilizationModes: const [
+              CameraStabilizationMode.off,
+              CameraStabilizationMode.level1,
+            ],
+            dualCameraAvailable: true,
+            dualCameraModeEnabled: dualCameraEnabled,
+            onDualCameraModeChanged: (enabled) =>
+                setState(() => dualCameraEnabled = enabled),
+            onChanged: (updated) => setState(() => settings = updated),
+          ),
+        ),
+        ),
+      ),
+    );
+
+    expect(find.text('Advanced Camera Settings'), findsOneWidget);
+    expect(find.text('Video Quality'), findsOneWidget);
+    expect(find.text('Frame Rate'), findsOneWidget);
+    expect(find.text('Stabilization'), findsOneWidget);
+    expect(find.text('Aspect Ratio'), findsOneWidget);
+    expect(find.text('More Settings'), findsOneWidget);
+    expect(find.text('Object Tracking'), findsNothing);
+    expect(find.text('Color Grading'), findsNothing);
+
+    await tester.tap(find.text('More Settings'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Recording Limit'), findsOneWidget);
+    expect(find.text('Dual Camera recording'), findsOneWidget);
+    expect(find.text('Dual Camera Layout'), findsNothing);
+    expect(find.text('PiP Size'), findsNothing);
+    expect(find.text('Recording Mode'), findsOneWidget);
+    await tester.tap(find.text('Dual Camera recording'));
+    await tester.pumpAndSettle();
+    expect(dualCameraEnabled, isTrue);
+    expect(find.text('Composition'), findsOneWidget);
+    await tester.tap(find.byType(DropdownButton<DualCameraLayoutPreference>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Picture in Picture').last);
+    await tester.pumpAndSettle();
+    expect(settings.dualCameraLayout, DualCameraLayoutPreference.pictureInPicture);
+    expect(find.textContaining('PiP size'), findsOneWidget);
+    await tester.ensureVisible(find.text('Strict Matched Clips'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Strict Matched Clips'));
+    await tester.pumpAndSettle();
+    expect(settings.matchedRecordingMode, MatchedRecordingMode.strictMatchedClips);
+    expect(dualCameraEnabled, isFalse);
+    expect(find.text('Pre-roll · 3s'), findsOneWidget);
+    expect(find.text('Post-roll · 3s'), findsOneWidget);
+    expect(find.text('Keep original recording'), findsOneWidget);
+  });
+}
