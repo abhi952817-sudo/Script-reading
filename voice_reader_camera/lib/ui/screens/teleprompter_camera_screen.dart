@@ -2440,9 +2440,17 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                         ),
                                       ),
                                     ),
-                                    TextField(
+                                    Container(
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF151515),
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: Colors.white.withValues(alpha: 0.08),
+                                        ),
+                                      ),
+                                      child: TextField(
                                       controller: _pasteController,
-                                      minLines: 1,
+                                      minLines: 4,
                                       maxLines: 4,
                                       readOnly: _sessionController.isListening ||
                                           _timingScrollRunning ||
@@ -2478,6 +2486,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                         ),
                                       ),
                                       onChanged: (_) => setState(() {}),
+                                      ),
                                     ),
                                     const SizedBox(height: 8),
                                     Row(
