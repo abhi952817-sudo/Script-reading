@@ -206,6 +206,16 @@ dependencies = (
     '    implementation("androidx.media3:media3-transformer:1.8.0")\n'
     '    implementation("androidx.media3:media3-effect:1.8.0")\n'
 )
+# Google Mobile Ads currently brings an old WorkManager 2.7.0 / Room 2.2.x
+# runtime through play-services-ads. Override it with the current stable
+# WorkManager line so Room's generated WorkDatabase implementation is aligned
+# with current Android Gradle / Android OS releases. Keep this idempotent.
+workmanager_dependency = '    implementation("androidx.work:work-runtime:2.12.0")\n'
+if "androidx.work:work-runtime" not in gradle:
+    if "dependencies {" in gradle:
+        gradle = gradle.replace("dependencies {", "dependencies {\n" + workmanager_dependency, 1)
+    else:
+        gradle += "\ndependencies {\n" + workmanager_dependency + "}\n"
 if "androidx.media3:media3-transformer" not in gradle:
     if "dependencies {" in gradle:
         gradle = gradle.replace("dependencies {", "dependencies {\n" + dependencies, 1)
