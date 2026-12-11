@@ -86,6 +86,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       SpeechSessionRecoveryTracker();
   bool _isFinalizingRecording = false;
   bool _isStartingRecording = false;
+  Timer? _recordingCountdownTimer;
+  Completer<bool>? _recordingCountdownCompleter;
+  int? _recordingCountdownValue;
   Future<void> _cameraLifecycleQueue = Future<void>.value();
   late final AppForegroundState _foregroundState;
   bool _cameraPermissionDenied = false;
@@ -269,6 +272,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _handleAppBackgrounded() async {
+    _cancelRecordingCountdown();
     _resumeTimingOnForeground = _timingScrollRunning;
     _pauseTimingScroll();
     if (_sessionController.isListening) {
@@ -1008,6 +1012,47 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     _recordingDurationStopwatch..stop()..reset();
   }
 
+  Future<bool> _runRecordingCountdown() async {
+    if (!mounted || !_foregroundState.isForeground) return false;
+    final completer = Completer<bool>();
+    _recordingCountdownCompleter = completer;
+    setState(() => _recordingCountdownValue = 3);
+    _recordingCountdownTimer?.cancel();
+    _recordingCountdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted || !_foregroundState.isForeground) {
+        timer.cancel();
+        if (!completer.isCompleted) completer.complete(false);
+        _recordingCountdownCompleter = null;
+        _recordingCountdownValue = null;
+        return;
+      }
+      final next = (_recordingCountdownValue ?? 1) - 1;
+      if (next <= 0) {
+        timer.cancel();
+        _recordingCountdownTimer = null;
+        _recordingCountdownValue = null;
+        _recordingCountdownCompleter = null;
+        if (mounted) setState(() {});
+        if (!completer.isCompleted) completer.complete(true);
+      } else {
+        setState(() => _recordingCountdownValue = next);
+      }
+    });
+    return completer.future;
+  }
+
+  void _cancelRecordingCountdown() {
+    _recordingCountdownTimer?.cancel();
+    _recordingCountdownTimer = null;
+    _recordingCountdownValue = null;
+    final completer = _recordingCountdownCompleter;
+    _recordingCountdownCompleter = null;
+    if (completer != null && !completer.isCompleted) {
+      completer.complete(false);
+    }
+    if (mounted) setState(() {});
+  }
+
   Future<void> _toggleRecord() async {
     if (_isCameraSwitching) {
       _sessionController.setStatusMessage('Wait for the camera switch to finish before stopping or restarting recording.');
@@ -1031,6 +1076,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       await _stopAndFinalizeRecording(backgrounded: false);
       return;
     }
+    if (_recordingCountdownCompleter != null) return;
+    final countdownCompleted = await _runRecordingCountdown();
+    if (!countdownCompleted || !mounted || !_foregroundState.isForeground) return;
 
     _isStartingRecording = true;
     if (mounted) setState(() {});
@@ -1703,6 +1751,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
   Future<void> _focusCameraAt(Offset normalizedPoint) async {
     _focusIndicatorTimer?.cancel();
+    _recordingCountdownTimer?.cancel();
+    final countdownCompleter = _recordingCountdownCompleter;
+    _recordingCountdownCompleter = null;
+    if (countdownCompleter != null && !countdownCompleter.isCompleted) {
+      countdownCompleter.complete(false);
+    }
     if (mounted) {
       setState(() => _focusIndicator = normalizedPoint);
     }
@@ -2826,6 +2880,55 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                   ),
                 ),
               ),
+              if (_recordingCountdownValue != null)
+                Positioned.fill(
+                  child: ColoredBox(
+                    color: Colors.black.withValues(alpha: 0.28),
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 22),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.78),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text(
+                              'RECORDING STARTS IN',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12,
+                                letterSpacing: 1.4,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              '$_recordingCountdownValue',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 76,
+                                height: 1,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            OutlinedButton(
+                              onPressed: _cancelRecordingCountdown,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                side: const BorderSide(color: Colors.white54),
+                              ),
+                              child: const Text('CANCEL'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               if (hasExposure)
                 Positioned(
                   left: 10,
