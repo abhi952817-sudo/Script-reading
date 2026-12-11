@@ -62,6 +62,7 @@ void main() {
     await tester.tap(find.text('Strict Matched Clips'));
     await tester.pumpAndSettle();
     expect(settings.matchedRecordingMode, MatchedRecordingMode.strictMatchedClips);
+    expect(dualCameraEnabled, isFalse);
     expect(find.text('Pre-roll · 3s'), findsOneWidget);
     expect(find.text('Post-roll · 3s'), findsOneWidget);
     expect(find.text('Keep original recording'), findsOneWidget);
