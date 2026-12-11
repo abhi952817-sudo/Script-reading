@@ -196,8 +196,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _importTxtScript() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
-      allowedExtensions: ScriptLoaderService.supportedTextExtensions,
-      withData: true,
+      allowedExtensions: const ['txt'],
     );
     if (!mounted || result == null || result.files.isEmpty) return;
 
@@ -434,7 +433,7 @@ class _HomeScreenState extends State<HomeScreen> {
             SizedBox(width: 7),
             Expanded(
               child: Text(
-                'PDF files are not allowed. Use .txt or another supported text format only.',
+                'PDF files are not allowed. Use .txt only.',
                 style: TextStyle(
                   color: Color(0xFF697386),
                   fontSize: 12,
