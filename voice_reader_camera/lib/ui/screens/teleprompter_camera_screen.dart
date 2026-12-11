@@ -2666,6 +2666,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     onOpenSettings: _openSettingsSheet,
                     onOpenQuickControls: _openQuickControls,
                     onOpenRecordings: _openRecordings,
+                    onSwitchCamera: _toggleCameraLens,
                     canPause: _dualCameraService.isActive ||
                         _cameraService.isRecordingVideo,
                     isPaused: _dualCameraService.isActive
@@ -2708,12 +2709,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                       Text(
                         _isFinalizingRecording ? 'SAVING' : recordingTimeLabel,
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
-                      ),
-                      IconButton(
-                        tooltip: 'Switch front / back camera',
-                        onPressed: _toggleCameraLens,
-                        color: Colors.white,
-                        icon: const Icon(Icons.cameraswitch_outlined),
                       ),
                       IconButton(
                         tooltip: 'Camera settings',
