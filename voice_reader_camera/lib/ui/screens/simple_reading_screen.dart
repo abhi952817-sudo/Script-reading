@@ -40,6 +40,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   bool _voiceStarting = false;
   bool _voiceStopping = false;
   bool _appIsActive = true;
+  int _lastRemoteCommandRevision = 0;
   Timer? _voiceTicker;
   Stopwatch? _voiceStopwatch;
   Duration _voiceElapsed = Duration.zero;
@@ -74,7 +75,47 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _lastRemoteCommandRevision = _session.remoteCommandRevision;
+    _session.addListener(_handleRemoteCommand);
     _restore();
+  }
+
+  void _handleRemoteCommand() {
+    final revision = _session.remoteCommandRevision;
+    if (!mounted || revision == _lastRemoteCommandRevision) return;
+    _lastRemoteCommandRevision = revision;
+
+    switch (_session.lastRemoteCommand) {
+      case ReaderRemoteCommand.togglePlayback:
+        if (_running) {
+          _pause();
+        } else {
+          _start();
+        }
+      case ReaderRemoteCommand.play:
+        _start();
+      case ReaderRemoteCommand.pause:
+        _pause();
+      case ReaderRemoteCommand.scrollUp:
+      case ReaderRemoteCommand.scrollDown:
+        if (_usesTimedFocus) {
+          _jumpToWord(_session.currentIndex);
+        } else if (_scroll.hasClients) {
+          final direction =
+              _session.lastRemoteCommand == ReaderRemoteCommand.scrollUp ? -1 : 1;
+          final distance = _scroll.position.viewportDimension * 0.8;
+          final target = (_scroll.offset + direction * distance)
+              .clamp(0.0, _scroll.position.maxScrollExtent)
+              .toDouble();
+          unawaited(_scroll.animateTo(
+            target,
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+          ));
+        }
+      case null:
+        break;
+    }
   }
 
   @override
@@ -478,6 +519,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _session.removeListener(_handleRemoteCommand);
     _timer?.cancel();
     _wordStopwatch?.stop();
     _voiceTicker?.cancel();
