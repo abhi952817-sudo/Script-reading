@@ -2739,16 +2739,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                     ),
                                   ],
                                 ),
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: TextButton.icon(
-                                    onPressed: _pasteController.text.isEmpty &&
-                                            _sessionController.tokens.isEmpty
-                                        ? null
-                                        : _clearScript,
-                                    icon: const Icon(Icons.delete_outline, size: 16),
-                                    label: const Text('Clear script'),
-                                  ),
+                                TextButton.icon(
+                                  onPressed: _pasteController.text.isEmpty &&
+                                          _sessionController.tokens.isEmpty
+                                      ? null
+                                      : _clearScript,
+                                  icon: const Icon(Icons.delete_outline, size: 16),
+                                  label: const Text('Clear script'),
                                 ),
                               )
                             : const SizedBox.shrink(),
