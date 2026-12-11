@@ -174,7 +174,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       _hasStartedCurrentScript = true;
     });
 
-    if (_session.settings.focusLineMode) {
+    if (_usesTimedFocus) {
       _scheduleFocusWord();
       return;
     }
@@ -196,7 +196,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     _timer = null;
     final stopwatch = _wordStopwatch;
     final activeDuration = _activeWordDuration;
-    if (_session.settings.focusLineMode &&
+    if (_usesTimedFocus &&
         stopwatch != null &&
         activeDuration != null) {
       final remaining = activeDuration - stopwatch.elapsed;
@@ -613,7 +613,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
             Expanded(
               child: _session.tokens.isEmpty
                   ? const Center(child: Text('Paste text or open a supported text file to begin'))
-                  : _session.settings.focusLineMode
+                  : _usesTimedFocus
                       ? ScrollingScriptView(
                           tokens: _session.tokens,
                           currentIndex: _session.currentIndex,
