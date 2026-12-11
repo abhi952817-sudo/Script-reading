@@ -35,8 +35,20 @@ class SessionControlBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      color: Colors.black.withValues(alpha: 0.65),
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xD9232428),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black54,
+            blurRadius: 18,
+            offset: Offset(0, 5),
+          ),
+        ],
+      ),
       child: Wrap(
         alignment: WrapAlignment.spaceEvenly,
         runAlignment: WrapAlignment.center,
@@ -120,7 +132,7 @@ class _ControlAction extends StatelessWidget {
       style: FilledButton.styleFrom(
         minimumSize: const Size(0, 48),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        backgroundColor: highlighted ? Colors.teal.shade700 : Colors.blueGrey.shade800,
+        backgroundColor: highlighted ? const Color(0xFFB68D36) : const Color(0xFF37383D),
         foregroundColor: Colors.white,
         visualDensity: VisualDensity.compact,
       ),
