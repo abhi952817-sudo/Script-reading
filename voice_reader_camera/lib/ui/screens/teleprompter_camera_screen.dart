@@ -104,6 +104,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   Duration? _timingRemainingWordDuration;
   bool _timingScrollRunning = false;
   bool _resumeTimingOnForeground = false;
+  int _lastRemoteCommandRevision = 0;
 
   @override
   void initState() {
@@ -112,7 +113,52 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       initialState: WidgetsBinding.instance.lifecycleState,
     );
     WidgetsBinding.instance.addObserver(this);
+    _lastRemoteCommandRevision = _sessionController.remoteCommandRevision;
+    _sessionController.addListener(_handleRemoteCommand);
     _initializeApp();
+  }
+
+  void _handleRemoteCommand() {
+    if (!mounted) return;
+    final revision = _sessionController.remoteCommandRevision;
+    if (revision == _lastRemoteCommandRevision) return;
+    _lastRemoteCommandRevision = revision;
+
+    switch (_sessionController.lastRemoteCommand) {
+      case ReaderRemoteCommand.togglePlayback:
+        if (_sessionController.isListening) {
+          unawaited(_toggleListen());
+        } else if (_sessionController.settings.progressionMode ==
+            ReaderProgressionMode.voiceMatching) {
+          unawaited(_toggleListen());
+        } else {
+          unawaited(_toggleTimingScroll());
+        }
+        break;
+      case ReaderRemoteCommand.play:
+        if (!_timingScrollRunning && !_sessionController.isListening) {
+          if (_sessionController.settings.progressionMode ==
+              ReaderProgressionMode.voiceMatching) {
+            unawaited(_toggleListen());
+          } else {
+            unawaited(_toggleTimingScroll());
+          }
+        }
+        break;
+      case ReaderRemoteCommand.pause:
+        if (_sessionController.isListening) {
+          unawaited(_toggleListen());
+        } else {
+          _pauseTimingScroll();
+        }
+        break;
+      case ReaderRemoteCommand.scrollUp:
+      case ReaderRemoteCommand.scrollDown:
+        _jumpToTimingWord(_sessionController.currentIndex);
+        break;
+      case null:
+        break;
+    }
   }
 
   Future<void> _initializeApp() async {
@@ -2461,6 +2507,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _sessionController.removeListener(_handleRemoteCommand);
     _focusIndicatorTimer?.cancel();
     _recordingCountdownTimer?.cancel();
     final countdown = _recordingCountdownCompleter;
