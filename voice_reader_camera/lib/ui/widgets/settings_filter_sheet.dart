@@ -11,6 +11,7 @@ class SettingsFilterSheet extends StatelessWidget {
     required this.onChanged,
     this.showCameraSettings = true,
     this.showVoiceSettings = true,
+    this.showReaderSettings = true,
     this.dualCameraCapabilityFuture,
     this.supportedFrameRates = const [],
     this.supportedStabilizationModes = const [CameraStabilizationMode.off],
@@ -25,6 +26,7 @@ class SettingsFilterSheet extends StatelessWidget {
   final ValueChanged<ReaderSettings> onChanged;
   final bool showCameraSettings;
   final bool showVoiceSettings;
+  final bool showReaderSettings;
   final Future<DualCameraCapability>? dualCameraCapabilityFuture;
 
   String _progressionModeLabel(ReaderProgressionMode mode) => switch (mode) {
@@ -65,6 +67,7 @@ class SettingsFilterSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (showReaderSettings) ...[
               const Text(
                 'Reading Settings',
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
@@ -347,6 +350,7 @@ class SettingsFilterSheet extends StatelessWidget {
                     settings.copyWith(allowNetworkRecognition: value),
                   ),
                 ),
+              ],
               ],
               if (showCameraSettings) ...[
                 const Divider(height: 28),
