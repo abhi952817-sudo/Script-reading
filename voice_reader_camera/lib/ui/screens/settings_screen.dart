@@ -29,11 +29,13 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   final LocalAppStorage _storage = LocalAppStorage();
   late Future<ReaderSettings> _settingsFuture;
+  late bool _remoteEnabled;
 
   @override
   void initState() {
     super.initState();
     _settingsFuture = _storage.loadSettings();
+    _remoteEnabled = _remoteEnabled;
   }
 
   Future<void> _openSettingsPanel({
@@ -232,9 +234,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           ),
                           Text(
-                            widget.remoteControlEnabled ? 'Listening' : 'Off',
+                            _remoteEnabled ? 'Listening' : 'Off',
                             style: TextStyle(
-                              color: widget.remoteControlEnabled
+                              color: _remoteEnabled
                                   ? const Color(0xFF237A4B)
                                   : const Color(0xFF697386),
                               fontWeight: FontWeight.w700,
@@ -253,16 +255,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         alignment: Alignment.centerRight,
                         child: FilledButton.tonalIcon(
                           key: const ValueKey('remote-control-connect'),
-                          onPressed: () => widget.onRemoteControlChanged(
-                            !widget.remoteControlEnabled,
-                          ),
+                          onPressed: () {
+                            setState(() => _remoteEnabled = !_remoteEnabled);
+                            widget.onRemoteControlChanged(_remoteEnabled);
+                          },
                           icon: Icon(
-                            widget.remoteControlEnabled
+                            _remoteEnabled
                                 ? Icons.bluetooth_disabled
                                 : Icons.bluetooth_connected,
                           ),
                           label: Text(
-                            widget.remoteControlEnabled ? 'Disconnect' : 'Connect',
+                            _remoteEnabled ? 'Disconnect' : 'Connect',
                           ),
                         ),
                       ),
