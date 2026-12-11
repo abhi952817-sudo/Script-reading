@@ -76,7 +76,7 @@ class SessionControlBar extends StatelessWidget {
                 color: Colors.white,
                 icon: const Icon(Icons.keyboard_double_arrow_left_rounded),
               ),
-              const Spacer(),
+              const SizedBox(width: 4),
               Container(
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
@@ -111,7 +111,7 @@ class SessionControlBar extends StatelessWidget {
                   ],
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 4),
               IconButton(
                 tooltip: 'Quick controls',
                 onPressed: onOpenQuickControls,
