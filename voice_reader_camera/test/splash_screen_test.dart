@@ -20,11 +20,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 520));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey<String>('home-brand-logo')), findsOneWidget);
-    expect(find.text('Your reading studio'), findsOneWidget);
-    expect(find.text('Reading workspace'), findsOneWidget);
-    expect(find.text('Camera recording'), findsOneWidget);
-    expect(find.text('Saved library'), findsOneWidget);
+    expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-card-simple')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-card-camera')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-card-audio')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-card-library')), findsOneWidget);
+    expect(find.text('Script Book'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
