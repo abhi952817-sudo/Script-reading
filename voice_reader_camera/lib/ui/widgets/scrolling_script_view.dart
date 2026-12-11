@@ -558,6 +558,63 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     );
   }
 
+  Widget _buildFocusLine(
+    _FocusLine line,
+    double maxWordWidth,
+    double baseSize,
+  ) {
+    final isActive =
+        line.start <= widget.currentIndex && widget.currentIndex < line.end;
+    final content = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (var i = line.start; i < line.end; i++)
+          _wordWidget(
+            widget.tokens[i],
+            fontSize: baseSize,
+            maxWidth: maxWordWidth,
+            focusStyle: true,
+            highlightGroup: false,
+          ),
+      ],
+    );
+
+    // Keep the standard focus renderer visually unchanged. The line wrapper
+    // is only needed for the optional Fade Line treatment.
+    if (widget.highlightStyle != ScrollingHighlightStyle.fadeLine) {
+      return content;
+    }
+
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 190),
+      opacity: isActive ? 1.0 : 0.32,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 190),
+        curve: Curves.easeOutCubic,
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(
+          horizontal: isActive ? 8 : 2,
+          vertical: isActive ? 7 : 2,
+        ),
+        decoration: BoxDecoration(
+          color: isActive ? const Color(0x24D5A94F) : Colors.transparent,
+          borderRadius: BorderRadius.circular(11),
+          border: isActive
+              ? const Border.symmetric(
+                  vertical: BorderSide(
+                    color: Color(0xCCF3D27C),
+                    width: 2,
+                  ),
+                )
+              : null,
+        ),
+        child: content,
+      ),
+    );
+  }
+
   Widget _buildFocusBlock(
     int blockIndex,
     double maxWordWidth,
@@ -575,71 +632,13 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
         12,
         10,
       ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final line in block.lines)
-              AnimatedOpacity(
-                duration: const Duration(milliseconds: 190),
-                opacity: widget.highlightStyle == ScrollingHighlightStyle.fadeLine
-                    ? line.start <= widget.currentIndex &&
-                            widget.currentIndex < line.end
-                        ? 1.0
-                        : 0.32
-                    : 1.0,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 190),
-                  curve: Curves.easeOutCubic,
-                  width: double.infinity,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: widget.highlightStyle == ScrollingHighlightStyle.fadeLine &&
-                            line.start <= widget.currentIndex &&
-                            widget.currentIndex < line.end
-                        ? 8
-                        : 2,
-                    vertical: widget.highlightStyle == ScrollingHighlightStyle.fadeLine &&
-                            line.start <= widget.currentIndex &&
-                            widget.currentIndex < line.end
-                        ? 7
-                        : 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: widget.highlightStyle == ScrollingHighlightStyle.fadeLine &&
-                            line.start <= widget.currentIndex &&
-                            widget.currentIndex < line.end
-                        ? const Color(0x24D5A94F)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(11),
-                    border: widget.highlightStyle == ScrollingHighlightStyle.fadeLine &&
-                            line.start <= widget.currentIndex &&
-                            widget.currentIndex < line.end
-                        ? const Border.symmetric(
-                            vertical: BorderSide(
-                              color: Color(0xCCF3D27C),
-                              width: 2,
-                            ),
-                          )
-                        : null,
-                  ),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      for (var i = line.start; i < line.end; i++)
-                        _wordWidget(
-                          widget.tokens[i],
-                          fontSize: baseSize,
-                          maxWidth: maxWordWidth,
-                          focusStyle: true,
-                          highlightGroup: false,
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final line in block.lines)
+            _buildFocusLine(line, maxWordWidth, baseSize),
+        ],
+      ),
     );
   }
 
