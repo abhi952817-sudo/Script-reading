@@ -72,7 +72,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Camera Settings'), findsOneWidget);
-    expect(find.text('Advanced Camera Settings'), findsOneWidget);
+    expect(find.text('Camera & Effects'), findsOneWidget);
+    await tester.tap(find.text('Camera & Effects'));
+    await tester.pumpAndSettle();
+    expect(find.text('Use front camera'), findsOneWidget);
+    expect(find.text('Video quality (Normal Video)'), findsOneWidget);
     expect(find.text('Presenter profile'), findsNothing);
     expect(tester.takeException(), isNull);
   });
