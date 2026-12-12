@@ -455,7 +455,7 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                         ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
-                          leading: Icon(Icons.photo_outlined, size: 18),
+                          leading: Icon(Icons.photo_camera_outlined, size: 18),
                           title: Text('RAW / JPEG', style: TextStyle(fontSize: 12)),
                           subtitle: Text(
                             'Still photos are saved as JPEG. RAW/DNG capture is not exposed by this camera backend.',
@@ -466,7 +466,7 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                         ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
-                          leading: Icon(Icons.thermostat_auto, size: 18),
+                          leading: Icon(Icons.wb_sunny_outlined, size: 18),
                           title: Text('White Balance', style: TextStyle(fontSize: 12)),
                           subtitle: Text(
                             'Automatic white balance is managed by the camera. Manual temperature control is unavailable.',
@@ -477,7 +477,7 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                         ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
-                          leading: Icon(Icons.nightlight_outlined, size: 18),
+                          leading: Icon(Icons.nightlight, size: 18),
                           title: Text('Night Vision', style: TextStyle(fontSize: 12)),
                           subtitle: Text(
                             'Dedicated low-light enhancement is not available in this lightweight build.',
@@ -488,7 +488,7 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                         ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
-                          leading: Icon(Icons.blur_on_outlined, size: 18),
+                          leading: Icon(Icons.blur_on, size: 18),
                           title: Text('Background Blur', style: TextStyle(fontSize: 12)),
                           subtitle: Text(
                             'Live subject segmentation is not enabled; no artificial blur is applied.',
@@ -499,7 +499,7 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                         ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
-                          leading: Icon(Icons.mic_none_outlined, size: 18),
+                          leading: Icon(Icons.mic_none_rounded, size: 18),
                           title: Text('Microphone Source', style: TextStyle(fontSize: 12)),
                           subtitle: Text(
                             'Android selects the active built-in or connected input. Manual source selection is not exposed.',
