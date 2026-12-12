@@ -341,3 +341,11 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - Source-level camera audit: background/inactive lifecycle is serialized; active recording is stopped/finalized before camera disposal. `PopScope` blocks route exit while a recording is active/finalizing. No camera-screen call to `showInterstitialAfterCompletedWork()` was found in the inspected camera screen.
 - Final Library audit: video/audio playback pauses when app leaves foreground; player listeners and lifecycle observers are removed on dispose. Deletion routes through `RecordingLibraryService.deleteRecording`, which rejects non-regular files and paths outside the recordings root.
 - Validation boundary: this is source inspection only. Exact-head Flutter analyze/tests, ARM64 APK, and POCO M6 physical acceptance remain unverified until CI/device results are available.
+
+
+### 2026-12-13 continuation audit — native camera finalization race
+- Confirmed race in `_stopAndFinalizeRecording`: it returned immediately when `ReaderSessionController.isRecording` was already false, before checking native CameraX/Camera2 state or the pending dual-camera output. The controller flag can lag native stop/error events, so this could skip recovery/finalization of a still-active native source.
+- Removed that premature UI-state-only return in `voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart` (commit `037cf88faf458c936cc986e17ef7cb1d558b4ef7`). Finalization now proceeds to inspect the actual native/segment/output state.
+- Home source audit confirms all four cards route to their intended screens: Simple Reading, Camera, Audio Only, and Final Library. Script Book UI already includes paste/type/import, edit, delete and saved-script open flows; existing widget tests cover create/edit/delete and text-only import guidance.
+- Camera lifecycle/source review also confirms background handling queues stop/finalize before camera disposal, and route PopScope blocks leaving while recording/finalization is active. These are source-level observations, not device-test results.
+- Validation remains pending: Flutter analyze/tests, native JVM tests, ARM64 APK and POCO M6 acceptance. Do not mark the camera race fix passed until exact-head CI and device validation complete.
