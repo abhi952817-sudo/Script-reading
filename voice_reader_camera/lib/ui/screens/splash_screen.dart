@@ -137,13 +137,9 @@ class _SplashScreenState extends State<SplashScreen>
           child: Center(
             child: AnimatedBuilder(
               animation: _controller,
-              child: Hero(
-                tag: scriptReaderLogoHeroTag,
-                flightShuttleBuilder: scriptReaderLogoFlightShuttleBuilder,
-                child: ScriptReaderLogo(
-                  key: const ValueKey<String>('splash-brand-logo'),
-                  size: 220,
-                ),
+              child: ScriptReaderLogo(
+                key: const ValueKey<String>('splash-brand-logo'),
+                size: 220,
               ),
               builder: (context, child) {
                 final camera = _pulse(_cameraStart);

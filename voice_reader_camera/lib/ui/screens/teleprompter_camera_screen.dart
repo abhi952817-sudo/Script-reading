@@ -2300,53 +2300,125 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                   ),
                 ),
                 const SizedBox(width: 10),
-                const Text('Voice Reader'),
+                const Expanded(
+                  child: Text(
+                    'Voice Reader',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ],
             ),
             backgroundColor: Colors.black54,
             foregroundColor: Colors.white,
-            actions: [
-              if (_dualCameraCapability?.canOfferDualCameraCapture == true &&
-                  _sessionController.settings.matchedRecordingMode == MatchedRecordingMode.normalVideo)
-                IconButton(
-                  onPressed: (_sessionController.isRecording || _isStartingRecording || _isFinalizingRecording)
-                      ? null
-                      : () {
-                          setState(() => _dualCameraModeEnabled = !_dualCameraModeEnabled);
-                          _sessionController.setStatusMessage(
-                            _dualCameraModeEnabled
-                                ? 'Dual Camera selected. Start Record to capture both cameras; if the actual device session fails, Normal Video starts automatically.'
-                                : 'Normal Video selected.',
-                          );
-                        },
-                  icon: Icon(
-                    Icons.picture_in_picture_alt_outlined,
-                    color: _dualCameraModeEnabled ? Colors.tealAccent : null,
-                  ),
-                  tooltip: _dualCameraModeEnabled ? 'Dual Camera selected' : 'Use Dual Camera',
-                ),
-              if (!_sessionController.settings.isFrontCamera && _dualCameraPreview == null)
-                IconButton(
-                  onPressed: _toggleTorch,
-                  icon: Icon(_torchEnabled ? Icons.flash_on : Icons.flash_off),
-                  tooltip: _torchEnabled ? 'Turn torch off' : 'Turn torch on',
-                ),
-              IconButton(
-                onPressed: _toggleCameraLens,
-                icon: const Icon(Icons.cameraswitch_outlined),
-                tooltip: 'Switch front / back camera',
-              ),
-              IconButton(
-                onPressed: _shareCurrentScript,
-                icon: const Icon(Icons.share_outlined),
-                tooltip: 'Share script',
-              ),
-              IconButton(
-                onPressed: _openSettingsSheet,
-                icon: const Icon(Icons.settings_outlined),
-                tooltip: 'Settings',
-              ),
-            ],
+            actions: MediaQuery.sizeOf(context).width < 480
+                ? [
+                    PopupMenuButton<String>(
+                      tooltip: 'Camera actions',
+                      onSelected: (action) {
+                        switch (action) {
+                          case 'dual':
+                            setState(() => _dualCameraModeEnabled =
+                                !_dualCameraModeEnabled);
+                            _sessionController.setStatusMessage(
+                              _dualCameraModeEnabled
+                                  ? 'Dual Camera selected. Start Record to capture both cameras; if the actual device session fails, Normal Video starts automatically.'
+                                  : 'Normal Video selected.',
+                            );
+                          case 'torch':
+                            unawaited(_toggleTorch());
+                          case 'lens':
+                            unawaited(_toggleCameraLens());
+                          case 'share':
+                            unawaited(_shareCurrentScript());
+                          case 'settings':
+                            _openSettingsSheet();
+                        }
+                      },
+                      itemBuilder: (context) => [
+                        if (_dualCameraCapability?.canOfferDualCameraCapture ==
+                                true &&
+                            _sessionController.settings.matchedRecordingMode ==
+                                MatchedRecordingMode.normalVideo)
+                          PopupMenuItem(
+                            value: 'dual',
+                            enabled: !_sessionController.isRecording &&
+                                !_isStartingRecording &&
+                                !_isFinalizingRecording,
+                            child: Text(_dualCameraModeEnabled
+                                ? 'Use Normal Video'
+                                : 'Use Dual Camera'),
+                          ),
+                        if (!_sessionController.settings.isFrontCamera &&
+                            _dualCameraPreview == null)
+                          PopupMenuItem(
+                            value: 'torch',
+                            child: Text(_torchEnabled ? 'Turn torch off' : 'Turn torch on'),
+                          ),
+                        const PopupMenuItem(
+                          value: 'lens',
+                          child: Text('Switch front / back camera'),
+                        ),
+                        const PopupMenuItem(
+                          value: 'share',
+                          child: Text('Share script'),
+                        ),
+                        const PopupMenuItem(
+                          value: 'settings',
+                          child: Text('Settings'),
+                        ),
+                      ],
+                    ),
+                  ]
+                : [
+                    if (_dualCameraCapability?.canOfferDualCameraCapture == true &&
+                        _sessionController.settings.matchedRecordingMode ==
+                            MatchedRecordingMode.normalVideo)
+                      IconButton(
+                        onPressed: (_sessionController.isRecording ||
+                                _isStartingRecording ||
+                                _isFinalizingRecording)
+                            ? null
+                            : () {
+                                setState(() => _dualCameraModeEnabled =
+                                    !_dualCameraModeEnabled);
+                                _sessionController.setStatusMessage(
+                                  _dualCameraModeEnabled
+                                      ? 'Dual Camera selected. Start Record to capture both cameras; if the actual device session fails, Normal Video starts automatically.'
+                                      : 'Normal Video selected.',
+                                );
+                              },
+                        icon: Icon(
+                          Icons.picture_in_picture_alt_outlined,
+                          color: _dualCameraModeEnabled ? Colors.tealAccent : null,
+                        ),
+                        tooltip: _dualCameraModeEnabled
+                            ? 'Dual Camera selected'
+                            : 'Use Dual Camera',
+                      ),
+                    if (!_sessionController.settings.isFrontCamera &&
+                        _dualCameraPreview == null)
+                      IconButton(
+                        onPressed: _toggleTorch,
+                        icon: Icon(_torchEnabled ? Icons.flash_on : Icons.flash_off),
+                        tooltip: _torchEnabled ? 'Turn torch off' : 'Turn torch on',
+                      ),
+                    IconButton(
+                      onPressed: _toggleCameraLens,
+                      icon: const Icon(Icons.cameraswitch_outlined),
+                      tooltip: 'Switch front / back camera',
+                    ),
+                    IconButton(
+                      onPressed: _shareCurrentScript,
+                      icon: const Icon(Icons.share_outlined),
+                      tooltip: 'Share script',
+                    ),
+                    IconButton(
+                      onPressed: _openSettingsSheet,
+                      icon: const Icon(Icons.settings_outlined),
+                      tooltip: 'Settings',
+                    ),
+                  ],
           ),
           body: Stack(
             children: [

@@ -346,26 +346,41 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
                         },
                       ),
                       const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          OutlinedButton.icon(
-                            onPressed: _session.isListening ? null : _pick,
-                            icon: const Icon(Icons.file_open),
-                            label: const Text('Open text'),
-                          ),
-                          const Spacer(),
-                          FilledButton.icon(
-                            onPressed: _toggle,
-                            icon: Icon(
-                              _session.isListening ? Icons.pause : Icons.mic,
-                            ),
-                            label: Text(
-                              _session.isListening
-                                  ? 'Pause voice'
-                                  : 'Start voice match',
-                            ),
-                          ),
-                        ],
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final compact = constraints.maxWidth < 360;
+                          return Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(0, 48),
+                                ),
+                                onPressed: _session.isListening ? null : _pick,
+                                icon: const Icon(Icons.file_open),
+                                label: Text(compact ? 'Open' : 'Open text'),
+                              ),
+                              FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size(0, 48),
+                                ),
+                                onPressed: _toggle,
+                                icon: Icon(
+                                  _session.isListening ? Icons.pause : Icons.mic,
+                                ),
+                                label: Text(
+                                  _session.isListening
+                                      ? 'Pause voice'
+                                      : compact
+                                          ? 'Start voice'
+                                          : 'Start voice match',
+                                ),
+                              ),
+                            ],
+                          );
+                        },
                       ),
                       Align(
                         alignment: Alignment.centerRight,
