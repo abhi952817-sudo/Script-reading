@@ -326,6 +326,11 @@ class ReaderSessionController extends ChangeNotifier {
         content.startsWith(String.fromCharCode(0xFEFF))
             ? content.substring(1)
             : content;
+    if (decodedContent.trim().isEmpty) {
+      _statusMessage = 'Selected text file is empty';
+      _notifyIfAlive();
+      return false;
+    }
     _sourceScriptText = decodedContent;
     final normalizedContent = ScriptLoaderService.normalizeForDisplay(
       _sourceScriptText,
