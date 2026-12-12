@@ -298,10 +298,13 @@ class _HomeScreenState extends State<HomeScreen> {
         final width = constraints.maxWidth;
         final compact = width < 380;
         final horizontal = compact ? 14.0 : 18.0;
-        return SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(horizontal, 26, horizontal, 10),
-          child: Column(
-            children: [
+        return Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(horizontal, 26, horizontal, 10),
+                child: Column(
+                  children: [
               const Text(
                 'AK TELEPROMP RECORDER',
                 key: ValueKey('home-title'),
@@ -335,10 +338,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 33),
-              if (_selectedTab == 0 && widget.showBannerAd) const _SponsoredAdPanel(),
-            ],
-          ),
+                  ],
+                ),
+              ),
+            ),
+            if (_selectedTab == 0 && widget.showBannerAd)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(18, 0, 18, 8),
+                child: _SponsoredAdPanel(),
+              ),
+          ],
         );
       },
     );
