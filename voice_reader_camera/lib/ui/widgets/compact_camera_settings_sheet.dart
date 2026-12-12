@@ -458,7 +458,7 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                           leading: Icon(Icons.photo_camera_outlined, size: 18),
                           title: Text('RAW / JPEG', style: TextStyle(fontSize: 12)),
                           subtitle: Text(
-                            'Still photos are saved as JPEG. RAW/DNG capture is not exposed by this camera backend.',
+                            'Still photos are saved as original JPEG. RAW/DNG capture, video aspect-ratio presets and post-export video filters are not applied to still images.',
                             style: TextStyle(fontSize: 11),
                           ),
                           trailing: Text('JPEG only', style: TextStyle(fontSize: 11)),
