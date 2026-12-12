@@ -1,5 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -183,6 +186,67 @@ void main() {
     expect(find.text('Reading workspace'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('Script Book reports a text picker failure without crashing', (tester) async {
+    final library = ScriptLibraryService(
+      documentsDirectoryProvider: () async => temporaryDirectory,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HomeScreen(
+          scriptLibrary: library,
+          showBannerAd: false,
+          pickTxtFile: () async => throw StateError('picker unavailable'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Script Book'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    await tester.tap(find.byKey(const ValueKey('script-book-import')));
+    await pumpUi(tester);
+
+    expect(
+      find.text('Could not open the selected text file.'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Script Book imports a selected TXT file into the local library',
+      (tester) async {
+    final library = ScriptLibraryService(
+      documentsDirectoryProvider: () async => temporaryDirectory,
+      timestampProvider: () => 654321,
+    );
+    final bytes = Uint8List.fromList(utf8.encode('One two three four.'));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HomeScreen(
+          scriptLibrary: library,
+          showBannerAd: false,
+          pickTxtFile: () async => FilePickerResult([
+            PlatformFile(
+              name: 'Imported.txt',
+              size: bytes.length,
+              bytes: bytes,
+            ),
+          ]),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Script Book'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    await tester.tap(find.byKey(const ValueKey('script-book-import')));
+    await pumpUi(tester);
+
+    expect((await library.listScripts()).single.title, 'Imported');
+    expect(find.text('Imported'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Script Book saves, edits and deletes local scripts', (tester) async {
     final library = ScriptLibraryService(
       documentsDirectoryProvider: () async => temporaryDirectory,
