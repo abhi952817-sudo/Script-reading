@@ -50,12 +50,16 @@ if "com.google.android.gms.ads.MobileAdsInitProvider" not in content:
         1,
     )
 
-permissions = (
-    '    <uses-permission android:name="android.permission.CAMERA" />\n'
-    '    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n'
+required_permissions = (
+    "android.permission.INTERNET",
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.CAMERA",
+    "android.permission.RECORD_AUDIO",
 )
-if "android.permission.CAMERA" not in content:
-    content = content.replace("    <application", permissions + "    <application", 1)
+for permission in required_permissions:
+    if f'android:name="{permission}"' not in content:
+        declaration = f'    <uses-permission android:name="{permission}" />\\n'
+        content = content.replace("    <application", declaration + "    <application", 1)
 
 queries = """    <queries>
         <intent>
