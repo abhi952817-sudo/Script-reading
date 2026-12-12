@@ -300,7 +300,11 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
     WidgetsBinding.instance.removeObserver(this);
     _scriptEditDebounce?.cancel();
     if (_editor.text != _session.lastScriptText) {
-      unawaited(_session.persistScriptText(_editor.text));
+      // This controller remains alive for Simple Reading and Camera Reading.
+      // Commit pending editor text into its in-memory tokens as well as storage
+      // before this route disappears; persistence-only would leave other
+      // reading modes showing the previous script until the next app launch.
+      unawaited(_session.loadScriptFromText(_editor.text));
     }
     if (_session.isListening) {
       _session.setListeningState(
