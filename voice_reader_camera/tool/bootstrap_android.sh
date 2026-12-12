@@ -5,7 +5,7 @@ set -euo pipefail
 # Android files. Existing files are backed up and restored over generated
 # defaults; missing Flutter host files are still created.
 # Run from voice_reader_camera/ on a machine with Flutter and Python 3 installed.
-android_backup="$(mktemp -d)"
+android_backup="$(mktemp -d "$PWD/.android-bootstrap-backup.XXXXXX")"
 restore_android_files() {
   if [[ -d "$android_backup/android" ]]; then
     mkdir -p android
@@ -14,7 +14,9 @@ restore_android_files() {
   rm -rf "$android_backup"
 }
 if [[ -d android ]]; then
-  cp -a android "$android_backup/android"
+  # Move the old host project out of Flutter's way so flutter create always
+  # generates a complete clean host; restore the user's files over it below.
+  mv android "$android_backup/android"
 fi
 trap restore_android_files EXIT
 flutter create --platforms=android --org com.voicereader --project-name voice_reader_camera .
