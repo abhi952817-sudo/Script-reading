@@ -1,14 +1,23 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/app_ads_service.dart';
 
-/// Shows a one-time notice, then runs UMP on every Android app launch.
+/// Shows a one-time notice, then starts UMP without blocking the splash.
 /// The checkbox records that the notice was read; it is not ad consent.
 class AppStartupGate extends StatefulWidget {
-  const AppStartupGate({super.key, required this.child});
+  const AppStartupGate({
+    super.key,
+    required this.child,
+    this.initializeServices,
+  });
 
   final Widget child;
+
+  /// Test seam; production always uses the consent-gated ads initializer.
+  final Future<void> Function()? initializeServices;
 
   @override
   State<AppStartupGate> createState() => _AppStartupGateState();
@@ -23,6 +32,7 @@ class _AppStartupGateState extends State<AppStartupGate> {
   bool _noticeChecked = false;
   bool _starting = false;
   bool _ready = false;
+  bool _servicesStarted = false;
 
   @override
   void initState() {
@@ -52,7 +62,7 @@ class _AppStartupGateState extends State<AppStartupGate> {
   }
 
   Future<void> _acknowledgeAndContinue() async {
-    if (!_noticeChecked || _starting) return;
+    if (!_noticeChecked || _starting || _ready) return;
     setState(() {
       _starting = true;
       _showNotice = false;
@@ -61,18 +71,29 @@ class _AppStartupGateState extends State<AppStartupGate> {
       final preferences = await SharedPreferences.getInstance();
       await preferences.setBool(_noticeAcknowledgedKey, true);
     } catch (error) {
+      // Continue for this launch; the notice will be shown again next time.
       debugPrint('Could not save privacy notice acknowledgement: $error');
     }
     await _startAppServices();
   }
 
   Future<void> _startAppServices() async {
-    if (!_starting && mounted) setState(() => _starting = true);
+    if (_servicesStarted || !mounted) return;
+    _servicesStarted = true;
+
+    // Consent collection and ad SDK initialization must remain consent-gated,
+    // but neither is a prerequisite for showing the app's splash or Home UI.
+    // AppAdsService itself initializes Mobile Ads only after UMP permits it.
     try {
-      await AppAdsService.instance.initializeForAppLaunch();
-    } catch (error) {
+      final initialization = widget.initializeServices?.call() ??
+          AppAdsService.instance.initializeForAppLaunch();
+      unawaited(initialization.catchError((Object error, StackTrace stackTrace) {
+        debugPrint('Ad services stayed disabled after startup error: $error');
+      }));
+    } catch (error, stackTrace) {
       debugPrint('Ad services stayed disabled after startup error: $error');
     }
+
     if (!mounted) return;
     setState(() {
       _starting = false;
