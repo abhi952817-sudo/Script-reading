@@ -54,6 +54,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _remoteControlEnabled = false;
   bool _scriptLoading = false;
   String? _scriptLoadError;
+  int _scriptRefreshGeneration = 0;
 
   @override
   void initState() {
@@ -95,30 +96,43 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _refreshScripts() async {
+    // Multiple refreshes can overlap (for example, the Script Book tab starts
+    // a read while a save/edit starts another). Only the newest request may
+    // publish its result, otherwise an older empty snapshot can hide a script
+    // that has just been saved.
+    final generation = ++_scriptRefreshGeneration;
+    bool isCurrentRequest() =>
+        mounted && generation == _scriptRefreshGeneration;
+
     try {
       var scripts = await _scriptLibrary.listScripts();
+      if (!isCurrentRequest()) return;
+
       // Migrate the earlier single-script preference once, without discarding
       // it or seeding sample content into a new installation.
       if (scripts.isEmpty) {
         final legacyStorage = LocalAppStorage();
         final legacyScript = await legacyStorage.loadLastScript();
+        if (!isCurrentRequest()) return;
         if (legacyScript != null && legacyScript.trim().isNotEmpty) {
           // Remove the old single-script key only after the new file and index
           // were saved successfully. Otherwise the next refresh can duplicate
           // a script that the user intentionally deleted from Script Book.
           await _scriptLibrary.saveScript(legacyScript);
+          if (!isCurrentRequest()) return;
           await legacyStorage.clearLastScript();
+          if (!isCurrentRequest()) return;
           scripts = await _scriptLibrary.listScripts();
         }
       }
-      if (!mounted) return;
+      if (!isCurrentRequest()) return;
       setState(() {
         _savedScripts = scripts;
         _scriptLoadError = null;
         _scriptLoading = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!isCurrentRequest()) return;
       setState(() {
         _scriptLoadError = 'Saved scripts could not be loaded from this device.';
         _scriptLoading = false;
