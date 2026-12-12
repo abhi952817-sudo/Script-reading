@@ -34,6 +34,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
   }
 
   Future<void> _loadRecordings() async {
+    if (!mounted) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -85,10 +86,11 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
 
     try {
       await _library.deleteRecording(file);
+      if (!mounted) return;
       await _loadRecordings();
     } catch (error) {
       if (mounted) {
