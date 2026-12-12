@@ -4,7 +4,17 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:voice_reader_camera/controllers/reader_session_controller.dart';
 import 'package:voice_reader_camera/models/reader_settings.dart';
+import 'package:voice_reader_camera/services/local_app_storage.dart';
+import 'package:voice_reader_camera/services/script_language_detection_service.dart';
 import 'package:voice_reader_camera/ui/screens/simple_reading_screen.dart';
+
+class _FakeLanguageIdentifier implements LanguageIdentificationClient {
+  @override
+  Future<String> identifyLanguage(String text) async => 'hi';
+
+  @override
+  Future<void> close() async {}
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -14,9 +24,13 @@ void main() {
   setUp(() async {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
-    session = ReaderSessionController.shared;
+    session = ReaderSessionController(
+      localStorage: LocalAppStorage(),
+      languageDetectionService: ScriptLanguageDetectionService(
+        clientFactory: _FakeLanguageIdentifier.new,
+      ),
+    );
     await session.initialize();
-    await session.clearScript();
     await session.updateSettings(
       session.settings.copyWith(
         autoScrollEnabled: false,
@@ -30,13 +44,19 @@ void main() {
     );
   });
 
+  tearDown(() {
+    session.dispose();
+  });
+
   testWidgets('Simple Reading shows the PDF script and reading controls',
       (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(home: SimpleReadingScreen()),
+      MaterialApp(
+        home: SimpleReadingScreen(session: session, showBannerAd: false),
+      ),
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(milliseconds: 250));
 
     expect(find.text('Gallery Text'), findsOneWidget);
     expect(find.text('Ag Format'), findsOneWidget);
@@ -63,10 +83,12 @@ void main() {
   testWidgets('Simple Reading style buttons and swipe switch the shared style',
       (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(home: SimpleReadingScreen()),
+      MaterialApp(
+        home: SimpleReadingScreen(session: session, showBannerAd: false),
+      ),
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump(const Duration(milliseconds: 250));
 
     final fadeFinder = find.byKey(const ValueKey('simple-reading-style-fade'));
     final wordFinder = find.byKey(const ValueKey('simple-reading-style-word'));
