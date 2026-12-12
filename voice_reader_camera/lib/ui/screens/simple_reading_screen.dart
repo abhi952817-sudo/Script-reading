@@ -763,10 +763,14 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     _wordStopwatch?.stop();
     _voiceTicker?.cancel();
     if (_session.isListening) {
-      _session.setListeningState(
-        false,
-        status: 'Voice Match stopped when Simple Reading closed',
-      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_session.isListening) {
+          _session.setListeningState(
+            false,
+            status: 'Voice Match stopped when Simple Reading closed',
+          );
+        }
+      });
     }
     unawaited(_speechService.stopListening());
     unawaited(_disposeVoiceRecorder());
