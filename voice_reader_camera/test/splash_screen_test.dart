@@ -21,7 +21,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1600));
     await tester.pumpAndSettle();
 
-    expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('home-title')),
+      findsOneWidget,
+    );
+    expect(find.text('AK TELEPROMPT RECORDER'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-card-simple')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-card-camera')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-card-audio')), findsOneWidget);
