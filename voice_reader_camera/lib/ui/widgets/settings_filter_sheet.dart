@@ -488,7 +488,8 @@ class SettingsFilterSheet extends StatelessWidget {
                   initialValue: settings.recordingCountdownSeconds,
                   isExpanded: true,
                   decoration: const InputDecoration(
-                    labelText: 'Recording start countdown',
+                    labelText: 'Self Timer',
+                    helperText: 'Applies to Photo and Video capture.',
                     prefixIcon: Icon(Icons.timer_3_outlined),
                   ),
                   items: const [
