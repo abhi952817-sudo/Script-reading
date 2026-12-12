@@ -8,6 +8,12 @@ class SessionControlBar extends StatelessWidget {
   final VoidCallback onToggleRecord;
   final VoidCallback onOpenSettings;
   final VoidCallback onOpenRecordings;
+  final VoidCallback? onOpenQuickControls;
+  final bool isTimingScrollRunning;
+  final VoidCallback? onToggleTimingScroll;
+  final bool canPause;
+  final bool isPaused;
+  final VoidCallback? onTogglePause;
 
   const SessionControlBar({
     super.key,
@@ -18,6 +24,12 @@ class SessionControlBar extends StatelessWidget {
     required this.onToggleRecord,
     required this.onOpenSettings,
     required this.onOpenRecordings,
+    this.onOpenQuickControls,
+    this.isTimingScrollRunning = false,
+    this.onToggleTimingScroll,
+    this.canPause = false,
+    this.isPaused = false,
+    this.onTogglePause,
   });
 
   @override
@@ -25,40 +37,95 @@ class SessionControlBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       color: Colors.black.withValues(alpha: 0.65),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
+      child: Wrap(
+        alignment: WrapAlignment.spaceEvenly,
+        runAlignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
         children: [
-          IconButton(
+          _ControlAction(
+            icon: Icons.note_add_outlined,
+            label: 'फ़ाइल जोड़ें',
             onPressed: onPickFile,
-            icon: const Icon(Icons.file_open, color: Colors.white),
-            tooltip: 'Load .txt',
           ),
-          ElevatedButton.icon(
-            onPressed: onToggleListen,
-            icon: Icon(isListening ? Icons.mic_off : Icons.mic),
-            label: Text(isListening ? 'Stop Voice' : 'Voice Sync'),
-          ),
-          ElevatedButton.icon(
-            onPressed: onToggleRecord,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: isRecording ? Colors.red : Colors.blueGrey,
-              foregroundColor: Colors.white,
+          if (onToggleTimingScroll != null)
+            _ControlAction(
+              icon: isTimingScrollRunning
+                  ? Icons.pause_circle_filled
+                  : Icons.play_circle_fill,
+              label: isTimingScrollRunning ? 'टाइमिंग रोकें' : 'टाइमिंग शुरू',
+              onPressed: onToggleTimingScroll!,
+              highlighted: isTimingScrollRunning,
             ),
-            icon: Icon(isRecording ? Icons.stop : Icons.videocam),
-            label: Text(isRecording ? 'Stop Rec' : 'Record'),
+          _ControlAction(
+            icon: isListening ? Icons.mic_off : Icons.mic,
+            label: isListening ? 'आवाज़ बंद' : 'आवाज़ से चलाएँ',
+            onPressed: onToggleListen,
+            highlighted: isListening,
           ),
-          IconButton(
+          if (canPause && onTogglePause != null)
+            _ControlAction(
+              icon: isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+              label: isPaused ? 'फिर शुरू करें' : 'रोकें',
+              onPressed: onTogglePause!,
+              highlighted: isPaused,
+            ),
+          _ControlAction(
+            icon: isRecording ? Icons.stop_circle : Icons.fiber_manual_record,
+            label: isRecording ? 'रिकॉर्ड रोकें' : 'रिकॉर्ड करें',
+            onPressed: onToggleRecord,
+            highlighted: isRecording,
+          ),
+          _ControlAction(
+            icon: Icons.video_library_outlined,
+            label: 'रिकॉर्डिंग',
             onPressed: onOpenRecordings,
-            icon: const Icon(Icons.video_library_outlined, color: Colors.white),
-            tooltip: 'Saved recordings',
           ),
-          IconButton(
+          if (onOpenQuickControls != null)
+            _ControlAction(
+              icon: Icons.tune_rounded,
+              label: 'Quick',
+              onPressed: onOpenQuickControls!,
+            ),
+          _ControlAction(
+            icon: Icons.settings_outlined,
+            label: 'सेटिंग',
             onPressed: onOpenSettings,
-            icon: const Icon(Icons.tune, color: Colors.white),
-            tooltip: 'Settings & Filters',
           ),
         ],
       ),
+    );
+  }
+}
+
+
+class _ControlAction extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+  final bool highlighted;
+
+  const _ControlAction({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.highlighted = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton.tonalIcon(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        backgroundColor: highlighted ? Colors.teal.shade700 : Colors.blueGrey.shade800,
+        foregroundColor: Colors.white,
+        visualDensity: VisualDensity.compact,
+      ),
+      icon: Icon(icon, size: 19),
+      label: Text(label, maxLines: 1),
     );
   }
 }

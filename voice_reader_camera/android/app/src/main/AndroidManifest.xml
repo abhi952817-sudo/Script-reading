@@ -6,8 +6,11 @@
             <action android:name="android.speech.RecognitionService" />
         </intent>
     </queries>
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <application
-        android:label="Voice Reader Camera"
+        android:allowBackup="false"
+        android:label="Voice Reader"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"

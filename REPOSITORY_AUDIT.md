@@ -1,5 +1,8 @@
 # Script-reading — Full Repository & All-Branches Audit
 
+> **Historical snapshot notice (2026-12-06):** This audit records the repository as it stood on 2026-12-02 and is not the current branch/consolidation status. Its 14-branch inventory and release-scope conclusions predate the later Camera2 Strict Live Matched Clips and Dual Camera work. Use `BRANCH_CONSOLIDATION.md` for the current branch dispositions, selected implementations and open verification gates. Preserve this document as audit history; do not treat it as the latest source of truth.
+
+
 **Audit date:** 2026-12-02  
 **Repository:** `abhi952817-sudo/Script-reading`  
 **Default branch:** `main`  

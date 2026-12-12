@@ -1,0 +1,106 @@
+# Branch Consolidation — Script Reading
+
+**Date:** 2026-12-06  
+**Repository:** `abhi952817-sudo/Script-reading`  
+**Active integration branch:** `integration/merge-readiness-fixes`  
+**Main baseline:** `773cd175b8aa70dd055c72556808c5de3c894eb7`  
+**Consolidation source baseline:** `feature/unified-reading-recording-modes` at `bf293629adf74d5a1f29ccf6e2775d99a3767d51`
+
+## Scope and safety boundary
+
+This branch consolidates implementation work and removes verified duplicate or unreachable backend paths. It does **not** merge into or modify `main`. The current user instruction explicitly excludes UI work: no screen, widget, layout, navigation, icon or visual-control source files are changed in this pass.
+
+The integration branch is based on the newer unified-reading/recording history rather than merging every old branch independently. Several feature branches are ancestors of this baseline; merging them again would repeat the same commits and create unnecessary conflicts.
+
+## What has been consolidated
+
+1. **Speech recognition ownership and offline capability**
+   - Kept one process-wide `SpeechToText` owner with serialized operations, request-generation protection and explicit network opt-in.
+   - Added Android offline-recognition capability inspection, a MethodChannel bridge, Flutter capability policy and unit tests.
+   - Provider support for segmented recognition and word timestamps is reported as runtime-only; API existence is not falsely treated as provider capability.
+   - Missing capability bridge or uncertain local language support never silently enables network recognition.
+
+2. **Fixed Highlight timing**
+   - Imported the backend punctuation-pause correction and regression tests.
+   - Did not retain the UI branch's model-only one-line restriction because the current Settings UI still permits 1/2/3 lines. Model and displayed settings remain consistent until the later UI pass.
+
+3. **Recording storage**
+   - `RecordingLibraryService` now delegates recordings-root resolution to the canonical `RecordingFileStore`; the same private recordings root is used by save/export paths.
+
+4. **Camera effect mapping**
+   - Normal Video and Matched Clip export now use one `CameraEffectFactory` for the shared saved-video color-effect presets. Preview effects remain separate and are not claimed to be baked into exported media unless the export path applies them.
+
+5. **Removed unreachable batch recognition**
+   - Removed the unused `MatchedRecordingProcessorService.process()` post-recording batch-recognition path, the corresponding native `recognizeRecording` channel route, and its old Kotlin audio-decoder/recognizer implementation.
+   - The app screen has no caller for that old path. Current screens call the live `processLive()` pipeline.
+   - Preserved live Strict Matched Clips: native AudioRecord capture, on-device segmented recognition, timestamp alignment, strict line matching, rolling Camera2 video segments, accepted-window export, A/V synchronization, clean-audio export, and recovery source retention.
+   - Preserved `mergeCameraXSegments()` for Normal Video camera-switch segments.
+
+6. **Research data**
+   - The timing-reference JSON remains in the repository as provenance. It is no longer bundled into the APK because runtime timing uses the service's compiled WPM constants.
+
+## Active architecture — keep these distinct paths
+
+| Responsibility | Current implementation | Why it is not a duplicate |
+|---|---|---|
+| Reading session state | `ReaderSessionController` | Owns script/session progress and voice-follow state |
+| Token matching | `VoiceMatcherService` | Progressive token-level matching for ordinary Voice Matching |
+| Strict line alignment | `StrictLineMatcherService` / `MatchedLineAlignmentService` | Exact line and accepted-window matching for matched recording |
+| Normal Video | `CameraRecorderService` (CameraX) | Standard single-camera video capture with audio |
+| Strict Live camera | `LiveCamera2RecordingService` | Silent Camera2 rolling video segments used by strict matching |
+| Strict Live microphone | `LiveMatchedRecordingService` | One native AudioRecord owner; feeds the on-device recognizer and stores synchronized audio |
+| Strict Live export | `MatchedRecordingProcessorService.processLive()` | Joins live video/audio, exports accepted matched clips and clean audio |
+| Dual Camera | `DualCameraRecordingService` / `ConcurrentDualCameraRecordingEngine` | Simultaneous front/rear capture with a separate compositor and audio path |
+| Audio-only recording | `SimpleVoiceRecordingService` | Independent audio-only narration flow |
+| Recordings directory | `RecordingFileStore` | Single canonical private recordings location |
+
+Do not collapse the CameraX, Strict Live Camera2 and Dual Camera services into one recorder merely because they all produce video. Their stream, microphone, timestamp and lifecycle contracts are different. A future refactor may share safe utilities, but must preserve these mode-specific contracts.
+
+The table describes distinct implementations retained in the integration branch; it does not declare every mode enabled for the first release. The current product master still gates advanced Strict Matched Clips and Dual Camera release inclusion on scope approval and physical-device verification. Keep their code and tests intact, but do not advertise them as production-ready solely because they compile.
+
+## Branch-by-branch disposition
+
+| Branch | Consolidation disposition |
+|---|---|
+| `feat/universal-reading-modes` | Its source history is already in the unified baseline; no second merge |
+| `feature/matched-audio-video-recording` | Already included in the unified history; live recording path retained |
+| `fix/phase-1-voice-speech` | Included in the later Phase 2/unified history; no duplicate merge |
+| `fix/phase-2-script-rendering` | Included in the unified baseline; do not merge again |
+| `test-base/particle-5b4eab9` | Included in the unified history; no separate merge |
+| `feature/universal-speech-recognition-compat` | Selected non-UI capability service, Android bridge, policy tests and compatibility doc imported; screen-only differences deferred |
+| `fix/fixed-highlight-scroll-ux` | Backend punctuation timing and tests imported; widget/screen/settings changes deferred |
+| `fix/flutter-analyzer-camera-speech` | Older controller/camera/speech/storage implementations are superseded by newer unified code; its old prefix matcher is less conservative than the current exact/preview matcher |
+| `fix/flutter-ci-analysis` | No unique commits ahead of main; no source merge required |
+| `fix/poco-hyperos2-speech-controls` | Its unique Settings/UI portion is deferred; its bootstrap is an older reduced script and would drop newer native registrations |
+| `feat/complete-app-icons-launcher` | Settings/UI/CI-only differences deferred; no non-UI feature found that should replace current implementation |
+| `feat/professional-tabler-icons` | Icon widgets and screen-level changes deferred to UI pass |
+| `feature/poco-camera-settings` | Script-loader/camera screen UI and its design mockup deferred; no UI source imported |
+| `fix/logo-particle-animation-performance` | Logo animation/widget changes deferred to UI pass |
+| `docs/audit-report-2026-11-30` | Historical audit retained as a document, not current status |
+| `docs/icon-audit` | Historical icon inventory retained as a document, not current implementation |
+| `main` | `CHATGPT_MEMORY.md` and `REPOSITORY_AUDIT.md` content retained with current-branch/historical-snapshot corrections; main itself remains untouched |
+
+## Duplicate/obsolete-code findings
+
+- Same `speech_controller_service.dart` blob existed in Phase 1 and Phase 2; the later unified implementation is canonical.
+- Same `camera_recorder_service.dart` blob existed in unified-reading and test-base; no duplicate implementation imported.
+- Multiple branches modified the same screen/settings/session files; whole-file branch copies are unsafe and were not used.
+- Recordings root creation was duplicated between the library and file store; the library now delegates to the file store.
+- Saved-video filter preset mapping was duplicated between generated MainActivity and matched export; now centralized in `CameraEffectFactory`.
+- The old post-recording batch recognizer had no application caller and was removed. Live Strict Matched Clips remains.
+
+## Verification evidence
+
+- Exact-head GitHub Actions run **47607725190**, commit `385d9c8186995e845fa664a38fa2a36edded6e1d`, passed bootstrap, dependency installation, `flutter analyze`, full `flutter test`, ARM64 release APK build, merged APK permission audit and artifact upload.
+- Exact-head GitHub Actions run **47608616757**, commit `80255b8a7d22f6157a9d63dfb7d2bd22c1cfe917`, also passed all the same steps after the shared `CameraEffectFactory` refactor. Neither CI run proves physical-device behavior.
+- Static branch/source inspection does not replace physical-device verification.
+
+## Open gates before main
+
+1. Re-run and pass CI on the final documentation + code head.
+2. Test on POCO M6 5G / HyperOS: Normal Video with voice recognition active, Strict Live startup/stop/recovery, playback, sharing, lens switching and storage pressure.
+3. Verify the installed on-device recognizer's Hindi/English capability. Strict Live requires Android 14+ and a provider that actually supports injected audio, segmented results and word timestamps; the app fails closed when unsupported.
+4. Verify Dual Camera only on hardware advertising a concurrent front/rear camera pair; confirm memory use, audio/video sync and clean shutdown.
+5. Check camera/microphone ownership in modes that request both Normal Video audio and speech recognition concurrently.
+6. Keep all UI branch work separate until the user explicitly starts the UI pass.
+7. Do not merge this branch into `main` until the user explicitly approves after all gates are satisfied.

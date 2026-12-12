@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
-import 'package:share_plus/share_plus.dart';
-
 import '../../services/recording_library_service.dart';
+import '../widgets/consented_banner_ad.dart';
+import '../../services/recording_share_service.dart';
 
 class SavedRecordingsScreen extends StatefulWidget {
   const SavedRecordingsScreen({super.key});
@@ -16,6 +16,8 @@ class SavedRecordingsScreen extends StatefulWidget {
 class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
   final RecordingLibraryService _library = RecordingLibraryService();
   List<File> _recordings = const [];
+  List<File> _audioRecordings = const [];
+  List<File> _voiceRecordings = const [];
   bool _loading = true;
   String? _error;
 
@@ -32,15 +34,19 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
     });
     try {
       final recordings = await _library.listRecordings();
+      final voiceRecordings = await _library.listVoiceRecordings();
+      final audioRecordings = await _library.listAudioRecordings();
       if (!mounted) return;
       setState(() {
         _recordings = recordings;
+        _voiceRecordings = voiceRecordings;
+        _audioRecordings = audioRecordings;
         _loading = false;
       });
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load recordings: $error';
+        _error = 'Could not load saved recordings. Check device storage and try again.';
         _loading = false;
       });
     }
@@ -79,7 +85,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not delete recording: $error')),
+          const SnackBar(content: Text('Could not delete this recording. Check available storage and try again.')),
         );
       }
     }
@@ -87,20 +93,74 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
 
   Future<void> _shareRecording(File file) async {
     try {
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(file.path)],
-          subject: 'Voice Reader recording',
-          title: 'Share recording',
-        ),
-      );
+      await RecordingShareService().share(file,
+          subject: 'Voice Reader recording', title: 'Share recording');
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not share recording: $error')),
+          const SnackBar(content: Text('Could not share this recording. Try again or check the sharing app.')),
         );
       }
     }
+  }
+
+  Future<void> _playAudio(File file, {required String title}) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AudioPlaybackScreen(file: file, title: title),
+      ),
+    );
+    if (mounted) await _loadRecordings();
+  }
+
+  Widget _recordingTile(
+    File file, {
+    required bool isAudio,
+    required bool isVoice,
+  }) {
+    return FutureBuilder<FileStat>(
+      future: file.stat(),
+      builder: (context, snapshot) {
+        final stat = snapshot.data;
+        final modified = stat?.modified;
+        final details = stat == null
+            ? 'Loading details...'
+            : '${_formatSize(stat.size)} • '
+                '${modified?.toLocal().toString().substring(0, 16) ?? ''}';
+        return ListTile(
+          leading: CircleAvatar(
+            child: Icon(isAudio ? Icons.audio_file_outlined : Icons.play_arrow),
+          ),
+          title: Text(
+            file.uri.pathSegments.last,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: Text(details),
+          onTap: isAudio
+              ? () => _playAudio(
+                    file,
+                    title: isVoice ? 'Voice Recording' : 'Clean Audio',
+                  )
+              : () => _playRecording(file),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.share_outlined),
+                tooltip: isAudio ? 'Share audio' : 'Share recording',
+                onPressed: () => _shareRecording(file),
+              ),
+              IconButton(
+                icon: const Icon(Icons.delete_outline),
+                tooltip: 'Delete recording',
+                onPressed: () => _deleteRecording(file),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _playRecording(File file) async {
@@ -131,62 +191,236 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
-                    child: Text(_error!, textAlign: TextAlign.center),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.folder_off_outlined, size: 36),
+                        const SizedBox(height: 12),
+                        Text(_error!, textAlign: TextAlign.center),
+                        const SizedBox(height: 16),
+                        FilledButton.icon(
+                          onPressed: _loadRecordings,
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Try again'),
+                        ),
+                      ],
+                    ),
                   ),
                 )
-              : _recordings.isEmpty
-                  ? const Center(
-                      child: Text('No saved recordings yet.'),
-                    )
+              : _recordings.isEmpty &&
+                      _voiceRecordings.isEmpty &&
+                      _audioRecordings.isEmpty
+                  ? const Center(child: Text('No saved recordings yet.'))
                   : RefreshIndicator(
                       onRefresh: _loadRecordings,
                       child: ListView.separated(
                         padding: const EdgeInsets.all(12),
-                        itemCount: _recordings.length,
-                        separatorBuilder: (_, __) => const Divider(),
+                        itemCount: _recordings.length +
+                            (_voiceRecordings.isEmpty ? 0 : _voiceRecordings.length + 1) +
+                            (_audioRecordings.isEmpty ? 0 : _audioRecordings.length + 1),
+                        separatorBuilder: (context, index) => const Divider(),
                         itemBuilder: (context, index) {
-                          final file = _recordings[index];
-                          return FutureBuilder<FileStat>(
-                            future: file.stat(),
-                            builder: (context, snapshot) {
-                              final stat = snapshot.data;
-                              final modified = stat?.modified;
-                              final details = stat == null
-                                  ? 'Loading details...'
-                                  : '${_formatSize(stat.size)} • '
-                                      '${modified?.toLocal().toString().substring(0, 16) ?? ''}';
-                              return ListTile(
-                                leading: const CircleAvatar(
-                                  child: Icon(Icons.play_arrow),
-                                ),
-                                title: Text(
-                                  file.uri.pathSegments.last,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                subtitle: Text(details),
-                                onTap: () => _playRecording(file),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    IconButton(
-                                      icon: const Icon(Icons.share_outlined),
-                                      tooltip: 'Share recording',
-                                      onPressed: () => _shareRecording(file),
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(Icons.delete_outline),
-                                      tooltip: 'Delete recording',
-                                      onPressed: () => _deleteRecording(file),
-                                    ),
-                                  ],
-                                ),
+                          if (index < _recordings.length) {
+                            return _recordingTile(
+                              _recordings[index],
+                              isAudio: false,
+                              isVoice: false,
+                            );
+                          }
+
+                          var cursor = _recordings.length;
+                          if (_voiceRecordings.isNotEmpty) {
+                            if (index == cursor) {
+                              return const ListTile(
+                                leading: Icon(Icons.mic_none),
+                                title: Text('Voice Recordings'),
+                                subtitle: Text('Your own voice takes from Simple Reading'),
                               );
-                            },
-                          );
+                            }
+                            cursor++;
+                            if (index < cursor + _voiceRecordings.length) {
+                              return _recordingTile(
+                                _voiceRecordings[index - cursor],
+                                isAudio: true,
+                                isVoice: true,
+                              );
+                            }
+                            cursor += _voiceRecordings.length;
+                          }
+
+                          if (_audioRecordings.isNotEmpty) {
+                            if (index == cursor) {
+                              return const ListTile(
+                                leading: Icon(Icons.audio_file_outlined),
+                                title: Text('Clean Audio'),
+                                subtitle: Text('Audio-only exports from accepted script lines'),
+                              );
+                            }
+                            cursor++;
+                            return _recordingTile(
+                              _audioRecordings[index - cursor],
+                              isAudio: true,
+                              isVoice: false,
+                            );
+                          }
+                          return const SizedBox.shrink();
                         },
                       ),
                     ),
+      bottomNavigationBar: const ConsentedBannerAd(),
+    );
+  }
+}
+
+class AudioPlaybackScreen extends StatefulWidget {
+  const AudioPlaybackScreen({
+    super.key,
+    required this.file,
+    this.title = 'Clean Audio',
+  });
+
+  final File file;
+  final String title;
+
+  @override
+  State<AudioPlaybackScreen> createState() => _AudioPlaybackScreenState();
+}
+
+class _AudioPlaybackScreenState extends State<AudioPlaybackScreen> with WidgetsBindingObserver {
+  late final VideoPlayerController _controller;
+  String? _error;
+  double? _seekPreviewMs;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _controller = VideoPlayerController.file(widget.file);
+    _controller.addListener(_onChanged);
+    _controller.initialize().then((_) {
+      if (mounted) setState(() {});
+    }).catchError((Object error) {
+      if (mounted) setState(() => _error = 'Audio could not be opened. The file may be unavailable or unsupported.');
+    });
+  }
+
+  void _onChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && _controller.value.isPlaying) _controller.pause();
+  }
+
+  Future<void> _shareAudio() async {
+    try {
+      await RecordingShareService().share(widget.file,
+          subject: 'Voice Reader ${widget.title.toLowerCase()}', title: 'Share audio');
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not share audio: $error')));
+    }
+  }
+
+  String _formatTime(Duration duration) {
+    final hours = duration.inHours;
+    final minutes = duration.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final seconds = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return hours > 0 ? '$hours:$minutes:$seconds' : '$minutes:$seconds';
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _controller.removeListener(_onChanged);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final initialized = _controller.value.isInitialized;
+    final duration = initialized ? _controller.value.duration : Duration.zero;
+    final position = initialized ? _controller.value.position : Duration.zero;
+    final maxMs = duration.inMilliseconds.toDouble();
+    final currentMs = position.inMilliseconds
+        .clamp(0, duration.inMilliseconds)
+        .toDouble();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.title),
+        actions: [
+          IconButton(
+            tooltip: 'Share clean audio',
+            onPressed: _shareAudio,
+            icon: const Icon(Icons.share_outlined),
+          ),
+        ],
+      ),
+      body: Center(
+        child: _error != null
+            ? Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(_error!, textAlign: TextAlign.center),
+              )
+            : !initialized
+                ? const CircularProgressIndicator()
+                : Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.graphic_eq, size: 76),
+                        const SizedBox(height: 16),
+                        Text(
+                          widget.file.uri.pathSegments.last,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 24),
+                        Slider(
+                          min: 0,
+                          max: maxMs > 0 ? maxMs : 1,
+                          value: (_seekPreviewMs ?? currentMs).clamp(0, maxMs > 0 ? maxMs : 1).toDouble(),
+                          onChanged: (value) => setState(() => _seekPreviewMs = value),
+                          onChangeEnd: (value) {
+                            setState(() => _seekPreviewMs = null);
+                            _controller.seekTo(Duration(milliseconds: value.round()));
+                          },
+                        ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(_formatTime(position)),
+                            Text(_formatTime(duration)),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        IconButton.filled(
+                          iconSize: 38,
+                          onPressed: () {
+                            if (_controller.value.isPlaying) {
+                              _controller.pause();
+                            } else {
+                              if (_controller.value.isCompleted || _controller.value.position >= duration) {
+                                _controller.seekTo(Duration.zero);
+                              }
+                              _controller.play();
+                            }
+                          },
+                          icon: Icon(
+                            _controller.value.isPlaying
+                                ? Icons.pause
+                                : Icons.play_arrow,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+      ),
     );
   }
 }
@@ -200,19 +434,41 @@ class RecordingPlaybackScreen extends StatefulWidget {
   State<RecordingPlaybackScreen> createState() => _RecordingPlaybackScreenState();
 }
 
-class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
+class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> with WidgetsBindingObserver {
   late final VideoPlayerController _controller;
   String? _error;
+  double? _seekPreviewMs;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _controller = VideoPlayerController.file(widget.file);
+    _controller.addListener(_onVideoChanged);
     _controller.initialize().then((_) {
       if (mounted) setState(() {});
     }).catchError((Object error) {
-      if (mounted) setState(() => _error = 'Video could not be opened: $error');
+      if (mounted) setState(() => _error = 'Video could not be opened. The file may be unavailable or unsupported.');
     });
+  }
+
+  void _onVideoChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && _controller.value.isPlaying) _controller.pause();
+  }
+
+  Future<void> _shareVideo() async {
+    try {
+      await RecordingShareService().share(widget.file,
+          subject: 'Voice Reader recording', title: 'Share recording');
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not share recording: $error')));
+    }
   }
 
   String _time(Duration duration) {
@@ -223,6 +479,8 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _controller.removeListener(_onVideoChanged);
     _controller.dispose();
     super.dispose();
   }
@@ -236,7 +494,16 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
     final currentMs = position.inMilliseconds.clamp(0, duration.inMilliseconds).toDouble();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Play Recording')),
+      appBar: AppBar(
+        title: const Text('Play Recording'),
+        actions: [
+          IconButton(
+            onPressed: _shareVideo,
+            icon: const Icon(Icons.share_outlined),
+            tooltip: 'Share recording',
+          ),
+        ],
+      ),
       body: Center(
         child: _error != null
             ? Padding(
@@ -259,13 +526,12 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
                         children: [
                           IconButton(
                             onPressed: () {
-                              setState(() {
-                                if (_controller.value.isPlaying) {
-                                  _controller.pause();
-                                } else {
-                                  _controller.play();
-                                }
-                              });
+                              if (_controller.value.isPlaying) {
+                                _controller.pause();
+                              } else {
+                                if (_controller.value.isCompleted || _controller.value.position >= duration) _controller.seekTo(Duration.zero);
+                                _controller.play();
+                              }
                             },
                             icon: Icon(
                               _controller.value.isPlaying
@@ -278,10 +544,12 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> {
                             child: Slider(
                               min: 0,
                               max: maxMs > 0 ? maxMs : 1,
-                              value: currentMs.clamp(0, maxMs > 0 ? maxMs : 1).toDouble(),
-                              onChanged: (value) => _controller.seekTo(
-                                Duration(milliseconds: value.round()),
-                              ),
+                              value: (_seekPreviewMs ?? currentMs).clamp(0, maxMs > 0 ? maxMs : 1).toDouble(),
+                              onChanged: (value) => setState(() => _seekPreviewMs = value),
+                              onChangeEnd: (value) {
+                                setState(() => _seekPreviewMs = null);
+                                _controller.seekTo(Duration(milliseconds: value.round()));
+                              },
                             ),
                           ),
                         ],

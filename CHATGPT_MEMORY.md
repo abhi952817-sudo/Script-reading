@@ -5,14 +5,14 @@
 **Last updated:** 2026-12-03  
 **Repository:** https://github.com/abhi952817-sudo/Script-reading  
 **Default branch:** `main`  
-**Active development branch:** `feature/unified-reading-recording-modes`
+**Active development branch:** `integration/merge-readiness-fixes`
 
 ---
 
 ## 1. Mandatory instructions for every AI agent
 
 1. Read this file first, then inspect the repository's current branch, HEAD commit, working tree, recent commits, workflow status, and relevant source/tests. Do not assume that a prior chat's state is still current.
-2. Work on the existing active feature branch `feature/unified-reading-recording-modes`, unless the user explicitly changes that instruction. Do not silently create another implementation branch.
+2. For the current consolidation, work on `integration/merge-readiness-fixes`. Keep `main` untouched. Do not modify UI source files until the user explicitly asks for the separate UI pass.
 3. Do not merge feature work into `main` until the user-approved completion criteria are met and the user explicitly authorizes the merge.
 4. Preserve the user's chosen **single Fixed-Center Highlight reading system**. Do not introduce a second/alternative scrolling engine, duplicate modes, competing implementations, or features that the user has rejected.
 5. Do not compare the app with other apps or copy another app's feature set. Follow the features and behavior already decided by the user.
@@ -209,3 +209,12 @@ You are continuing development of the user's Script-reading repository. First re
 4. Continue focused compatibility tests for 240px width, large system text, Hindi/English and long tokens; distinguish widget tests from physical-device validation.
 5. Keep the next UI review limited to typography and icons. Do not import the older Tabler branch wholesale. No physical Poco M6 5G test has been verified for these commits.
 6. Keep all application work on `feature/unified-reading-recording-modes`; do not merge to `main` without explicit user authorization.
+
+
+## 2026-12-06 — current consolidation instruction
+
+- Current active branch is `integration/merge-readiness-fixes`; `main` must remain unchanged during consolidation.
+- The user's current scope is backend/source architecture, duplicate and obsolete-code removal, tests and merge readiness only. Do not modify screens, widgets, layouts, icons, navigation or other UI source.
+- Keep one implementation per responsibility, but do not collapse distinct capture modes: CameraX Normal Video, Camera2 Strict Live Matched Clips, Dual Camera and audio-only voice recording have different capture contracts.
+- The old post-recording batch recognition route was removed as unreachable; live strict matching remains.
+- Never mark the branch ready for `main` until exact-head CI is green and POCO device checks are completed. Do not merge to `main` without the user's explicit approval.

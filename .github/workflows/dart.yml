@@ -2,14 +2,19 @@ name: Android APK CI
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "fix/phase-1-voice-speech", "feature/matched-audio-video-recording", "feature/unified-reading-recording-modes", "integration/merge-readiness-fixes"]
   pull_request:
-    branches: ["main"]
+    # Feature-branch consolidation PRs target integration first; keep main
+    # validation enabled for the eventual explicitly approved release PR.
+    branches: ["main", "integration/merge-readiness-fixes"]
   workflow_dispatch:
 
 concurrency:
   group: android-apk-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep an active verification run alive when the same branch receives
+  # later audit/documentation commits. Newer pending runs replace older
+  # pending runs, while the running APK build is allowed to finish.
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -43,13 +48,73 @@ jobs:
       - name: Run unit tests
         run: flutter test --reporter expanded
 
+      - name: Run native Android app JVM unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd android
+          test_source="app/src/test/kotlin/com/voicereader/voice_reader_camera/StrictLiveSpeechErrorPolicyTest.kt"
+          test -s "$test_source"
+          ./gradlew :app:testDebugUnitTest \
+            --tests com.voicereader.voice_reader_camera.StrictLiveSpeechErrorPolicyTest \
+            --console=plain 2>&1 | tee native-jvm-tests.log
+          python3 - <<'PY'
+          from pathlib import Path
+
+          log_path = Path("native-jvm-tests.log")
+          lines = log_path.read_text(errors="replace").splitlines()
+          class_marker = "StrictLiveSpeechErrorPolicyTest >"
+          test_lines = [line.strip() for line in lines if class_marker in line]
+          passed = [line for line in test_lines if line.endswith("PASSED")]
+          failed = [
+              line for line in test_lines
+              if line.endswith("FAILED") or line.endswith("SKIPPED")
+          ]
+
+          if len(passed) != 4 or failed:
+              raise SystemExit(
+                  "Expected exactly four executed Strict Live JVM policy tests; "
+                  f"observed {len(passed)} PASSED and {len(failed)} FAILED/SKIPPED. "
+                  "Test output:\\n" + "\\n".join(test_lines)
+              )
+          print("Strict Live Android JVM policy tests: 4 passed.")
+          for line in passed:
+              print(line)
+          PY
+
       - name: Build lightweight ARM64 release APK
         run: flutter build apk --release --target-platform android-arm64
+
+      - name: Audit merged APK permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          aapt="$(find "$sdk_root/build-tools" -maxdepth 3 -type f -name aapt | sort -V | tail -n 1)"
+          if [[ -z "$aapt" ]]; then
+            echo "Android aapt tool not found under $sdk_root/build-tools"
+            exit 1
+          fi
+          apk="build/app/outputs/flutter-apk/app-release.apk"
+          "$aapt" dump permissions "$apk" | tee build/android-merged-permissions.txt
+          "$aapt" dump xmltree "$apk" AndroidManifest.xml | tee build/android-merged-manifest-tree.txt
+          if grep -Eq 'android.permission.(READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|READ_MEDIA_[A-Z_]+)' build/android-merged-permissions.txt; then
+            echo "Unexpected broad shared-storage permission found in the merged APK manifest."
+            exit 1
+          fi
+          if grep -Fq 'com.google.android.gms.ads.MobileAdsInitProvider' build/android-merged-manifest-tree.txt; then
+            echo "The GMA startup provider remains in the merged manifest; UMP cannot gate process-start initialization."
+            exit 1
+          fi
+          echo "No broad shared-storage permissions or automatic GMA startup provider found."
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: voice-reader-camera-arm64-apk
-          path: voice_reader_camera/build/app/outputs/flutter-apk/app-release.apk
+          path: |
+            voice_reader_camera/build/app/outputs/flutter-apk/app-release.apk
+            voice_reader_camera/build/android-merged-permissions.txt
+            voice_reader_camera/build/android-merged-manifest-tree.txt
           if-no-files-found: error
           retention-days: 14
