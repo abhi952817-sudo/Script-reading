@@ -152,4 +152,44 @@ void main() {
     expect(styleOf(wordFinder).backgroundColor?.resolve({}), isNull);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('Simple Reading remains usable at 240px with large text and long Hindi/English tokens',
+      (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.physicalSize = const Size(240, 720);
+    tester.view.devicePixelRatio = 1;
+
+    await session.loadScriptFromText(
+      'असाधारणरूपसेलंबाहिंदीशब्दजिसेछोटीस्क्रीनपरभीदिखनाचाहिए।\n'
+      'EnglishInteroperabilityLongIdentifierWithoutSpacesForWrapping.\n'
+      'आज हम स्क्रिप्ट पढ़ते समय फोन की स्क्रीन पर पूरा नियंत्रण रखेंगे।',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(240, 720),
+            textScaler: TextScaler.linear(2),
+          ),
+          child: SimpleReadingScreen(
+            session: session,
+            showBannerAd: false,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Gallery Text'), findsOneWidget);
+    expect(find.text('Ag Format'), findsOneWidget);
+    expect(find.text('Load to Screen'), findsOneWidget);
+    expect(find.byKey(const ValueKey('simple-reading-style-selector')),
+        findsOneWidget);
+    expect(find.text('Voice Match'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+
 }
