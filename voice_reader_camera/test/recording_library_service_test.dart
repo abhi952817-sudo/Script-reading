@@ -271,7 +271,12 @@ void main() {
       photos.map((file) => file.uri.pathSegments.last).toSet(),
       {'photo_123.jpg', 'photo_456.png'},
     );
-    expect(await service.listRecordings(), [video]);
+    expect(
+      (await service.listRecordings())
+          .map((file) => file.uri.pathSegments.last)
+          .toList(),
+      ['recording_789.mp4'],
+    );
   });
 
 
