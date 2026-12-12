@@ -112,7 +112,7 @@ jobs:
           apk="build/app/outputs/flutter-apk/app-release.apk"
           test -s "$apk"
 
-          work_version="$(unzip -p "$apk" META-INF/androidx.work_work-runtime.version | tr -d '\\r\\n')"
+          work_version="$(unzip -p "$apk" META-INF/androidx.work_work-runtime.version | tr -d '\r\n')"
           echo "Resolved WorkManager runtime: $work_version"
           if [[ "$work_version" != "2.12.0" ]]; then
             echo "Expected WorkManager 2.12.0; found $work_version"
@@ -125,48 +125,7 @@ jobs:
               dex_found=true
               break
             fi
-          done < <(unzip -Z1 "$apk" | grep -E '^classes([0-9]+)?\\.dex      - name: Audit merged APK permissions
-        shell: bash
-        run: |
-          set -euo pipefail
-          sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
-          aapt="$(find "$sdk_root/build-tools" -maxdepth 3 -type f -name aapt | sort -V | tail -n 1)"
-          if [[ -z "$aapt" ]]; then
-            echo "Android aapt tool not found under $sdk_root/build-tools"
-            exit 1
-          fi
-          apk="build/app/outputs/flutter-apk/app-release.apk"
-          "$aapt" dump permissions "$apk" | tee build/android-merged-permissions.txt
-          "$aapt" dump xmltree "$apk" AndroidManifest.xml | tee build/android-merged-manifest-tree.txt
-          if grep -Eq 'android.permission.(READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|READ_MEDIA_[A-Z_]+)' build/android-merged-permissions.txt; then
-            echo "Unexpected broad shared-storage permission found in the merged APK manifest."
-            exit 1
-          fi
-          if grep -Fq 'com.google.android.gms.ads.MobileAdsInitProvider' build/android-merged-manifest-tree.txt; then
-            echo "The GMA startup provider remains in the merged manifest; UMP cannot gate process-start initialization."
-            exit 1
-          fi
-          if ! grep -Fq 'com.google.android.gms.ads.APPLICATION_ID' build/android-merged-manifest-tree.txt; then
-            echo "Required Google Mobile Ads APPLICATION_ID metadata is missing."
-            exit 1
-          fi
-          if ! grep -Fq 'ca-app-pub-3940256099942544~3347511713' build/android-merged-manifest-tree.txt; then
-            echo "The expected Google Android test App ID is missing from this test build."
-            exit 1
-          fi
-          echo "No broad shared-storage permissions or automatic GMA startup provider found; UMP-gated test App ID is present."
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: voice-reader-camera-arm64-apk
-          path: |
-            voice_reader_camera/build/app/outputs/flutter-apk/app-release.apk
-            voice_reader_camera/build/android-merged-permissions.txt
-            voice_reader_camera/build/android-merged-manifest-tree.txt
-          if-no-files-found: error
-          retention-days: 14
- || true)
+          done < <(unzip -Z1 "$apk" | grep -E '^classes([0-9]+)?[.]dex$' || true)
           if [[ "$dex_found" != true ]]; then
             echo "WorkDatabase_Impl is missing from all release APK DEX files."
             exit 1
@@ -174,10 +133,11 @@ jobs:
 
           echo "WorkManager 2.12.0 and generated WorkDatabase implementation verified."
           cd android
-          ./gradlew --offline :app:dependencyInsight \\
-            --dependency androidx.work:work-runtime \\
-            --configuration releaseRuntimeClasspath \\
+          ./gradlew --offline :app:dependencyInsight \
+            --dependency androidx.work:work-runtime \
+            --configuration releaseRuntimeClasspath \
             --console=plain
+
 
       - name: Audit merged APK permissions
         shell: bash
