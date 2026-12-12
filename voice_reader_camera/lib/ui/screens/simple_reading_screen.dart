@@ -64,6 +64,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   Completer<void>? _voiceStartCompleter;
   Future<bool>? _voiceStopFuture;
   ScrollingHighlightStyle _highlightStyle = ScrollingHighlightStyle.fadeLine;
+  double _styleSwipeDistance = 0;
 
   bool get _usesTimedFocus =>
       _session.settings.focusLineMode ||
@@ -881,13 +882,19 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                 child: GestureDetector(
                   key: const ValueKey('simple-reading-style-selector'),
                   behavior: HitTestBehavior.opaque,
+                  onHorizontalDragStart: (_) => _styleSwipeDistance = 0,
+                  onHorizontalDragUpdate: (details) {
+                    _styleSwipeDistance += details.delta.dx;
+                  },
                   onHorizontalDragEnd: (details) {
+                    final distance = _styleSwipeDistance;
                     final velocity = details.primaryVelocity ?? 0;
-                    if (velocity < -80) {
+                    _styleSwipeDistance = 0;
+                    if (distance < -40 || velocity < -80) {
                       _selectHighlightStyle(
                         ScrollingHighlightStyle.wordHighlight,
                       );
-                    } else if (velocity > 80) {
+                    } else if (distance > 40 || velocity > 80) {
                       _selectHighlightStyle(
                         ScrollingHighlightStyle.fadeLine,
                       );

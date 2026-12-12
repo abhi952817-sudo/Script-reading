@@ -9,10 +9,37 @@ import 'package:voice_reader_camera/services/script_library_service.dart';
 import 'package:voice_reader_camera/ui/screens/home_screen.dart';
 
 Future<void> pumpUi(WidgetTester tester) async {
-  // Home has decorative animations that intentionally remain active.
+  // Home has decorative animations that intentionally remain active. Give
+  // real local file I/O a real async turn before advancing widget frames.
+  await tester.pump();
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 50)),
+  );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 350));
   await tester.pump();
+}
+
+Future<void> pumpUntilFound(WidgetTester tester, Finder finder) async {
+  for (var attempt = 0; attempt < 60; attempt++) {
+    if (finder.evaluate().isNotEmpty) return;
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+  }
+  expect(finder, findsOneWidget);
+}
+
+Future<void> pumpUntilAbsent(WidgetTester tester, Finder finder) async {
+  for (var attempt = 0; attempt < 60; attempt++) {
+    if (finder.evaluate().isEmpty) return;
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+  }
+  expect(finder, findsNothing);
 }
 
 Future<void> pumpDialogExit(WidgetTester tester) async {
@@ -137,16 +164,18 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('script-editor-save')));
     await pumpUi(tester);
+    await pumpUntilFound(tester, find.text('Morning News'));
 
-    final saved = (await library.listScripts()).single;
+    final saved = (await tester.runAsync(() => library.listScripts()))!.single;
     expect(saved.title, 'Morning News');
     expect(saved.wordCount, 7);
     expect(saved.lineCount, 2);
     expect(find.text('Morning News'), findsOneWidget);
     expect(find.text('7 words · 2 lines'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Edit Morning News'));
+    await tester.tap(find.byKey(ValueKey('script-edit-${saved.id}')));
     await pumpUi(tester);
+    await pumpUntilFound(tester, find.byType(TextField));
     await tester.enterText(find.byType(TextField).at(0), 'Updated News');
     await tester.enterText(
       find.byType(TextField).at(1),
@@ -154,16 +183,18 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('script-editor-save')));
     await pumpUi(tester);
+    await pumpUntilFound(tester, find.text('Updated News'));
 
-    expect((await library.listScripts()).single.title, 'Updated News');
+    expect((await tester.runAsync(() => library.listScripts()))!.single.title, 'Updated News');
     expect(find.text('Updated News'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Delete Updated News'));
+    await tester.tap(find.byKey(ValueKey('script-delete-${saved.id}')));
     await pumpUi(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await pumpUi(tester);
+    await pumpUntilAbsent(tester, find.text('Updated News'));
 
-    expect(await library.listScripts(), isEmpty);
+    expect(await tester.runAsync(() => library.listScripts()), isEmpty);
     expect(find.text('Updated News'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -223,11 +254,15 @@ void main() {
     await tester.tap(find.text('Script Book'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
+    await pumpUntilFound(
+      tester,
+      find.text('Legacy one-time script migration text.'),
+    );
 
-    final migrated = (await library.listScripts()).single;
+    final migrated = (await tester.runAsync(() => library.listScripts()))!.single;
     expect(migrated.title, 'Legacy one-time script migration text.');
     expect(
-      await library.loadScript(migrated.id),
+      (await tester.runAsync(() => library.loadScript(migrated.id)))!,
       'Legacy one-time script migration text.',
     );
     expect(await storage.loadLastScript(), isNull);
@@ -237,8 +272,12 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
+    await pumpUntilAbsent(
+      tester,
+      find.text('Legacy one-time script migration text.'),
+    );
 
-    expect(await library.listScripts(), isEmpty);
+    expect(await tester.runAsync(() => library.listScripts()), isEmpty);
     expect(await storage.loadLastScript(), isNull);
     expect(tester.takeException(), isNull);
   });

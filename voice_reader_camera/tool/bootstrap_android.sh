@@ -1,10 +1,27 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Generate the Android host project from the checked-in Flutter source.
+# Generate the Android host project without discarding checked-in or local
+# Android files. Existing files are backed up and restored over generated
+# defaults; missing Flutter host files are still created.
 # Run from voice_reader_camera/ on a machine with Flutter and Python 3 installed.
-rm -rf android
+android_backup="$(mktemp -d "$PWD/.android-bootstrap-backup.XXXXXX")"
+restore_android_files() {
+  if [[ -d "$android_backup/android" ]]; then
+    mkdir -p android
+    cp -a "$android_backup/android/." android/
+  fi
+  rm -rf "$android_backup"
+}
+if [[ -d android ]]; then
+  # Move the old host project out of Flutter's way so flutter create always
+  # generates a complete clean host; restore the user's files over it below.
+  mv android "$android_backup/android"
+fi
+trap restore_android_files EXIT
 flutter create --platforms=android --org com.voicereader --project-name voice_reader_camera .
+restore_android_files
+trap - EXIT
 
 # flutter create generates a demo widget test for MyApp, which this app does not use.
 rm -f test/widget_test.dart
@@ -70,6 +87,22 @@ if "android.hardware.camera" not in content:
     content = content.replace("    <application", '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.microphone" android:required="false" />\n    <application', 1)
 content = content.replace('android:label="voice_reader_camera"', 'android:label="Voice Reader"')
 content = content.replace('android:label="Voice Reader Camera"', 'android:label="Voice Reader"')
+# Preserve Flutter's V2 embedding markers when restoring the checked-in manifest.
+if 'android:name="${applicationName}"' not in content:
+    content = content.replace(
+        "<application",
+        '<application\n        android:name="${applicationName}"',
+        1,
+    )
+flutter_embedding_metadata = (
+    '        <meta-data android:name="flutterEmbedding" android:value="2" />\n'
+)
+if 'android:name="flutterEmbedding"' not in content:
+    content = content.replace(
+        "    </application>",
+        flutter_embedding_metadata + "    </application>",
+        1,
+    )
 if 'android:allowBackup=' not in content:
     content = content.replace('<application', '<application\n        android:allowBackup="false"', 1)
 else:
@@ -206,6 +239,12 @@ dependencies = (
     '    implementation("androidx.media3:media3-transformer:1.8.0")\n'
     '    implementation("androidx.media3:media3-effect:1.8.0")\n'
 )
+workmanager_dependency = '    implementation("androidx.work:work-runtime:2.12.0")\n'
+if 'implementation("androidx.work:work-runtime:2.12.0")' not in gradle:
+    if "dependencies {" in gradle:
+        gradle = gradle.replace("dependencies {", "dependencies {\n" + workmanager_dependency, 1)
+    else:
+        gradle += "\ndependencies {\n" + workmanager_dependency + "}\n"
 if "androidx.media3:media3-transformer" not in gradle:
     if "dependencies {" in gradle:
         gradle = gradle.replace("dependencies {", "dependencies {\n" + dependencies, 1)

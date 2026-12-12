@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -6,9 +8,14 @@ import '../../services/app_ads_service.dart';
 /// Shows a one-time notice, then runs UMP on every Android app launch.
 /// The checkbox records that the notice was read; it is not ad consent.
 class AppStartupGate extends StatefulWidget {
-  const AppStartupGate({super.key, required this.child});
+  const AppStartupGate({
+    super.key,
+    required this.child,
+    this.initializeServices,
+  });
 
   final Widget child;
+  final Future<void> Function()? initializeServices;
 
   @override
   State<AppStartupGate> createState() => _AppStartupGateState();
@@ -68,11 +75,20 @@ class _AppStartupGateState extends State<AppStartupGate> {
 
   Future<void> _startAppServices() async {
     if (!_starting && mounted) setState(() => _starting = true);
-    try {
-      await AppAdsService.instance.initializeForAppLaunch();
-    } catch (error) {
-      debugPrint('Ad services stayed disabled after startup error: $error');
-    }
+
+    // UMP and Google Mobile Ads may wait on network/SDK callbacks. They must
+    // never hold the app behind the startup gate; the app can show Splash and
+    // Home while consent/ads initialize independently.
+    unawaited(
+      (widget.initializeServices ?? AppAdsService.instance.initializeForAppLaunch)
+          .call()
+          .catchError(
+        (Object error) {
+          debugPrint('Ad services stayed disabled after startup error: $error');
+        },
+      ),
+    );
+
     if (!mounted) return;
     setState(() {
       _starting = false;
