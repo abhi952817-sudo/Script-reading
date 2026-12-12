@@ -17,14 +17,23 @@ void main() {
   test('camera grid preference survives local settings persistence', () async {
     final storage = LocalAppStorage();
     await storage.saveSettings(
-      const ReaderSettings(cameraGridEnabled: true),
+      const ReaderSettings(
+        cameraGridEnabled: true,
+        recordingCountdownSeconds: 5,
+      ),
     );
 
     final restored = await storage.loadSettings();
     expect(restored.cameraGridEnabled, isTrue);
+    expect(restored.recordingCountdownSeconds, 5);
     expect(
       restored.copyWith(cameraGridEnabled: false).cameraGridEnabled,
       isFalse,
+    );
+    expect(
+      restored.copyWith(recordingCountdownSeconds: 0)
+          .recordingCountdownSeconds,
+      0,
     );
   });
 
