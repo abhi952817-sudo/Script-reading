@@ -18,12 +18,12 @@ void main() {
       findsOneWidget,
     );
 
-    // Finish the remaining splash animation, flush the route replacement,
-    // then advance the Home transition explicitly. Home has persistent
-    // decorative animations, so pumpAndSettle would never settle.
-    await tester.pump(const Duration(milliseconds: 600));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 900));
+    // Wait for the Home title instead of pumpAndSettle: Home has persistent
+    // decorative animations, and the route replacement is callback-driven.
+    for (var attempt = 0; attempt < 60; attempt++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (find.text('AK TELEPROMP RECORDER').evaluate().isNotEmpty) break;
+    }
     await tester.pump();
 
     expect(
