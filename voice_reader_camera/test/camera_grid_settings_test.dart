@@ -57,4 +57,48 @@ void main() {
     expect(settings.cameraGridEnabled, isTrue);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('camera More Settings exposes the shared Self Timer and capability notes',
+      (tester) async {
+    var settings = const ReaderSettings();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: CompactCameraSettingsSheet(
+              settings: settings,
+              onChanged: (updated) => setState(() => settings = updated),
+              supportedFrameRates: const [],
+              supportedStabilizationModes: const [],
+              isRecording: false,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('More Settings'));
+    await tester.pumpAndSettle();
+    final selfTimer = find.byKey(const ValueKey('camera-self-timer'));
+    expect(selfTimer, findsOneWidget);
+    await tester.tap(selfTimer);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('5 seconds').last);
+    await tester.pumpAndSettle();
+    expect(settings.recordingCountdownSeconds, 5);
+
+    final notes = find.byKey(const ValueKey('camera-capability-notes'));
+    await tester.ensureVisible(notes);
+    await tester.tap(notes);
+    await tester.pumpAndSettle();
+    expect(find.text('RAW / JPEG'), findsOneWidget);
+    expect(find.text('White Balance'), findsOneWidget);
+    expect(find.text('Night Vision'), findsOneWidget);
+    expect(find.text('Background Blur'), findsOneWidget);
+    expect(find.text('Microphone Source'), findsOneWidget);
+    expect(find.text('JPEG only'), findsOneWidget);
+    expect(find.text('Unavailable'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
+
 }
