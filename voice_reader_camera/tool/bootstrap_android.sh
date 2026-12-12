@@ -91,11 +91,11 @@ content = content.replace('android:label="Voice Reader Camera"', 'android:label=
 if 'android:name="${applicationName}"' not in content:
     content = content.replace(
         "<application",
-        '<application\\n        android:name="${applicationName}"',
+        '<application\n        android:name="${applicationName}"',
         1,
     )
 flutter_embedding_metadata = (
-    '        <meta-data android:name="flutterEmbedding" android:value="2" />\\n'
+    '        <meta-data android:name="flutterEmbedding" android:value="2" />\n'
 )
 if 'android:name="flutterEmbedding"' not in content:
     content = content.replace(
