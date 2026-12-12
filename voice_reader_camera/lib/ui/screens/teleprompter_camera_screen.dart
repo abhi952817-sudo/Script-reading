@@ -2282,9 +2282,14 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               _liveCamera2Service.isActive ||
               _dualCameraService.isActive ||
               _cameraService.isRecordingVideo;
+          final cameraXRecording = _sessionController.isRecording &&
+              _cameraService.isRecordingVideo &&
+              !_liveCamera2Service.isActive &&
+              !_dualCameraService.isActive;
           return CameraFilterQuickSheet(
             settings: _sessionController.settings,
             isRecording: recordingActive,
+            isSegmentedRecording: cameraXRecording,
             onChanged: (updated) {
               unawaited(_applyCameraFilterPreset(updated));
             },
