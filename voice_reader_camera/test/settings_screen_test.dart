@@ -51,40 +51,49 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Settings keeps reader and camera controls in separate groups',
+  testWidgets('SettingsFilterSheet renders the reader and camera groups independently',
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: SettingsScreen(
-          remoteControlEnabled: false,
-          onRemoteControlChanged: (_) {},
-          onRemoteCommand: (_) {},
+        home: Scaffold(
+          body: SettingsFilterSheet(
+            settings: const ReaderSettings(),
+            showReaderSettings: false,
+            showVoiceSettings: false,
+            showCameraSettings: true,
+            onChanged: (_) {},
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Simple Script Scrolling'));
-    await tester.tap(find.text('Simple Script Scrolling'));
-    await tester.pumpAndSettle();
-    final readerSettingsButton = find.widgetWithText(OutlinedButton, 'Open settings').first;
-    await tester.ensureVisible(readerSettingsButton);
-    await tester.tap(readerSettingsButton);
-    await tester.pumpAndSettle();
-    expect(find.text('Reading Settings'), findsOneWidget);
-    expect(find.text('Presenter profile'), findsOneWidget);
-    await tester.drag(find.byType(BottomSheet).last, const Offset(0, 900));
-    await tester.pumpAndSettle();
-
-    await tester.ensureVisible(find.text('Camera Recording & Video'));
-    await tester.tap(find.text('Camera Recording & Video'));
-    await tester.pumpAndSettle();
-    final cameraSettingsButton = find.widgetWithText(OutlinedButton, 'Open settings').last;
-    await tester.ensureVisible(cameraSettingsButton);
-    await tester.tap(cameraSettingsButton);
-    await tester.pumpAndSettle();
     expect(find.text('Camera Settings'), findsOneWidget);
     expect(find.text('Advanced Camera Settings'), findsOneWidget);
+    expect(find.text('Presenter profile'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Reader settings do not render camera-only controls',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SettingsFilterSheet(
+            settings: const ReaderSettings(),
+            showReaderSettings: true,
+            showVoiceSettings: true,
+            showCameraSettings: false,
+            onChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Reading Settings'), findsOneWidget);
+    expect(find.text('Presenter profile'), findsOneWidget);
+    expect(find.text('Advanced Camera Settings'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });;
 }
