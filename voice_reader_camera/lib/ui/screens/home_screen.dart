@@ -305,39 +305,37 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: EdgeInsets.fromLTRB(horizontal, 26, horizontal, 10),
                 child: Column(
                   children: [
-              const Text(
-                'AK TELEPROMP RECORDER',
-                key: ValueKey('home-title'),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                style: TextStyle(
-                  color: Color(0xFF080A0D),
-                  fontSize: 25,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.85,
-                  height: 1.18,
-                ),
-              ),
-              const SizedBox(height: 18),
-              _GoldSettingsControl(onTap: _showSettings),
-              const SizedBox(height: 14),
-              _HomeFeatureGrid(
-                compact: compact,
-                onSimple: () => unawaited(
-                  _openScreen(const ReadingModesScreen()),
-                ),
-                onCamera: () => unawaited(
-                  _openScreen(const TeleprompterCameraScreen()),
-                ),
-                onAudio: () => unawaited(
-                  _openScreen(const VoiceReadingScreen()),
-                ),
-                onLibrary: () => unawaited(
-                  _openScreen(
-                    const SavedRecordingsScreen(),
-                  ),
-                ),
-              ),
+                    const Text(
+                      'AK TELEPROMP RECORDER',
+                      key: ValueKey('home-title'),
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      style: TextStyle(
+                        color: Color(0xFF080A0D),
+                        fontSize: 25,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.85,
+                        height: 1.18,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    _GoldSettingsControl(onTap: _showSettings),
+                    const SizedBox(height: 14),
+                    _HomeFeatureGrid(
+                      compact: compact,
+                      onSimple: () => unawaited(
+                        _openScreen(const ReadingModesScreen()),
+                      ),
+                      onCamera: () => unawaited(
+                        _openScreen(const TeleprompterCameraScreen()),
+                      ),
+                      onAudio: () => unawaited(
+                        _openScreen(const VoiceReadingScreen()),
+                      ),
+                      onLibrary: () => unawaited(
+                        _openScreen(const SavedRecordingsScreen()),
+                      ),
+                    ),
                   ],
                 ),
               ),
