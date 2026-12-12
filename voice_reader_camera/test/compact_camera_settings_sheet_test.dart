@@ -69,4 +69,64 @@ void main() {
     expect(find.text('Post-roll · 3s'), findsOneWidget);
     expect(find.text('Keep original recording'), findsOneWidget);
   });
+  testWidgets('camera More Settings stay scrollable at 240px with large text',
+      (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.physicalSize = const Size(240, 420);
+    tester.view.devicePixelRatio = 1;
+
+    var settings = const ReaderSettings();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.dark(),
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(240, 420),
+            textScaler: TextScaler.linear(2),
+          ),
+          child: StatefulBuilder(
+            builder: (context, setState) => Scaffold(
+              body: CompactCameraSettingsSheet(
+                settings: settings,
+                supportedFrameRates: const [24, 30],
+                supportedStabilizationModes: const [
+                  CameraStabilizationMode.off,
+                  CameraStabilizationMode.level1,
+                ],
+                onChanged: (updated) => setState(() => settings = updated),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Advanced Camera Settings'), findsOneWidget);
+    expect(find.text('Video Quality'), findsOneWidget);
+    expect(find.text('Frame Rate'), findsOneWidget);
+    expect(find.text('Aspect Ratio'), findsOneWidget);
+    expect(find.text('More Settings'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('More Settings'));
+    await tester.tap(find.text('More Settings'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('camera-self-timer')));
+    expect(find.byKey(const ValueKey('camera-self-timer')), findsOneWidget);
+
+    final notes = find.byKey(const ValueKey('camera-capability-notes'));
+    await tester.ensureVisible(notes);
+    await tester.tap(notes);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Background Blur'));
+    expect(find.text('RAW / JPEG'), findsOneWidget);
+    expect(find.text('White Balance'), findsOneWidget);
+    expect(find.text('Night Vision'), findsOneWidget);
+    expect(find.text('Background Blur'), findsOneWidget);
+    expect(find.text('Microphone Source'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+
 }
