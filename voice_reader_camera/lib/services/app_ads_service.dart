@@ -235,18 +235,29 @@ class AppAdsService extends ChangeNotifier {
   /// Call only after natural reading completion or a successfully saved recording.
   /// No App Open or scheduled interstitial requests are supported.
   Future<bool> showInterstitialAfterCompletedWork() async {
+    // Acquire synchronously, before any await. Multiple completion callbacks
+    // can arrive in the same frame (for example stop + save completion).
     if (!canRequestAds || _interstitialAd == null || _showingInterstitial) {
       return false;
     }
+    _showingInterstitial = true;
 
     SharedPreferences preferences;
     try {
       preferences =
           _preferences ??= await SharedPreferences.getInstance();
     } catch (error) {
+      _showingInterstitial = false;
       debugPrint('Interstitial cooldown could not be checked; ad skipped: $error');
       return false;
     }
+
+    // Consent may have changed while preferences were being read.
+    if (!canRequestAds || _interstitialAd == null) {
+      _showingInterstitial = false;
+      return false;
+    }
+
     var previousTimestamp = preferences.getInt(lastInterstitialAtKey);
     final legacyAppOpenTimestamp =
         preferences.getInt(_legacyLastAppOpenAtKey);
@@ -265,12 +276,12 @@ class AppAdsService extends ChangeNotifier {
       now: now,
       lastShownAt: lastShownAt,
     )) {
+      _showingInterstitial = false;
       return false;
     }
 
     final ad = _interstitialAd!;
     _interstitialAd = null;
-    _showingInterstitial = true;
 
     // Persist before display to survive process death during the ad.
     try {
