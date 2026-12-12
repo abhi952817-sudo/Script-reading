@@ -147,7 +147,7 @@ class ScriptLibraryService {
       }
     }
 
-    final effectiveId = id ?? _nextId();
+    final effectiveId = id ?? await _nextAvailableId(directory, existingScripts);
     final now = DateTime.now().toUtc();
     final firstLine = text
         .split(RegExp(r'\r?\n'))
@@ -200,6 +200,19 @@ class ScriptLibraryService {
       existingScripts.where((script) => script.id != id).toList(),
     );
     return true;
+  }
+
+  Future<String> _nextAvailableId(
+    Directory directory,
+    List<SavedScript> existingScripts,
+  ) async {
+    final knownIds = existingScripts.map((script) => script.id).toSet();
+    while (true) {
+      final candidate = _nextId();
+      if (knownIds.contains(candidate)) continue;
+      if (await _scriptFile(directory, candidate).exists()) continue;
+      return candidate;
+    }
   }
 
   String _nextId() {
