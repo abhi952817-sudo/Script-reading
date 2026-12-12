@@ -145,7 +145,13 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
       allowNetworkRecognition: _session.settings.allowNetworkRecognition,
       onResult: (text, isFinal) {
         // Ignore late native callbacks after pause, backgrounding or route exit.
-        if (!mounted || !_appIsActive || !_session.isListening) return;
+        if (!SpeechSessionRecoveryTracker.shouldAcceptCallback(
+          mounted: mounted,
+          appIsActive: _appIsActive,
+          isListening: _session.isListening,
+        )) {
+          return;
+        }
         _speechRecovery.recordResult(text, isFinal: isFinal);
         _session.onSpeechTranscript(text, isFinal: isFinal);
         if (isFinal &&
@@ -173,6 +179,13 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
         }
       },
       onStatus: (status) {
+        if (!SpeechSessionRecoveryTracker.shouldAcceptCallback(
+          mounted: mounted,
+          appIsActive: _appIsActive,
+          isListening: _session.isListening,
+        )) {
+          return;
+        }
         final decision = _speechRecovery.handleStatus(status);
         if (decision == SpeechRecoveryAction.restart) {
           if (mounted && _session.isListening) unawaited(_restart());
