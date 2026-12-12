@@ -356,7 +356,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             children: [
               const Text(
-                'AK Teleprompt Recorder',
+                'AK TELEPROMP RECORDER',
                 key: ValueKey('home-title'),
                 textAlign: TextAlign.center,
                 maxLines: 1,
@@ -644,7 +644,7 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               ListTile(
                 leading: Icon(Icons.apps_outlined),
-                title: Text('AK Teleprompt Recorder'),
+                title: Text('AK TELEPROMP RECORDER'),
                 subtitle: Text('Version 1.0.0'),
               ),
               Divider(height: 1),
