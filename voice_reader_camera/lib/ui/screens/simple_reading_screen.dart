@@ -908,16 +908,19 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                               onPressed: () => _selectHighlightStyle(
                                 ScrollingHighlightStyle.fadeLine,
                               ),
-                              style: OutlinedButton.styleFrom(
-                                backgroundColor:
-                                    _highlightStyle == ScrollingHighlightStyle.fadeLine
-                                        ? const Color(0x334A3B22)
-                                        : null,
-                                side: BorderSide(
+                              style: ButtonStyle(
+                                backgroundColor: WidgetStatePropertyAll<Color?>(
+                                  _highlightStyle == ScrollingHighlightStyle.fadeLine
+                                      ? const Color(0x334A3B22)
+                                      : null,
+                                ),
+                                side: WidgetStatePropertyAll<BorderSide>(
+                                  BorderSide(
                                   color: _highlightStyle ==
                                           ScrollingHighlightStyle.fadeLine
                                       ? const Color(0xFFE8C36E)
                                       : Theme.of(context).colorScheme.outline,
+                                  ),
                                 ),
                               ),
                               key: const ValueKey('simple-reading-style-fade'),
@@ -930,16 +933,19 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                               onPressed: () => _selectHighlightStyle(
                                 ScrollingHighlightStyle.wordHighlight,
                               ),
-                              style: OutlinedButton.styleFrom(
-                                backgroundColor:
-                                    _highlightStyle == ScrollingHighlightStyle.wordHighlight
-                                        ? const Color(0x334A3B22)
-                                        : null,
-                                side: BorderSide(
+                              style: ButtonStyle(
+                                backgroundColor: WidgetStatePropertyAll<Color?>(
+                                  _highlightStyle == ScrollingHighlightStyle.wordHighlight
+                                      ? const Color(0x334A3B22)
+                                      : null,
+                                ),
+                                side: WidgetStatePropertyAll<BorderSide>(
+                                  BorderSide(
                                   color: _highlightStyle ==
                                           ScrollingHighlightStyle.wordHighlight
                                       ? const Color(0xFFE8C36E)
                                       : Theme.of(context).colorScheme.outline,
+                                  ),
                                 ),
                               ),
                               key: const ValueKey('simple-reading-style-word'),
@@ -981,11 +987,16 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           ),
                         ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height < 650 ? 190 : 240,
+              ),
+              child: SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                   Row(
                     children: [
                       Expanded(
@@ -1100,7 +1111,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                         ],
                       ),
                     ),
-                ],
+                    ],
+                  ),
+                ),
               ),
             ),
           ],
