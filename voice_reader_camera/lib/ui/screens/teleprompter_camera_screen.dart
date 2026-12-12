@@ -344,12 +344,24 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
 
 
+  bool get _scriptMutationLocked =>
+      _sessionController.isListening ||
+      _sessionController.isRecording ||
+      _isStartingRecording ||
+      _isFinalizingRecording ||
+      _cameraService.isRecordingVideo ||
+      _liveCamera2Service.isActive ||
+      _dualCameraService.isActive;
+
+  void _reportScriptLocked() {
+    _sessionController.setStatusMessage(
+      'Pause Voice Matching and finish recording before changing the script.',
+    );
+  }
+
   Future<void> _loadScriptOnScreen() async {
-    if (_sessionController.isListening || _sessionController.isRecording ||
-        _isStartingRecording || _isFinalizingRecording) {
-      _sessionController.setStatusMessage(
-        'Pause Voice Matching and stop recording before loading a different script.',
-      );
+    if (_scriptMutationLocked) {
+      _reportScriptLocked();
       return;
     }
     final text = _pasteController.text;
@@ -367,11 +379,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _clearScript() async {
-    if (_sessionController.isRecording || _sessionController.isListening ||
-        _isStartingRecording || _isFinalizingRecording) {
-      _sessionController.setStatusMessage(
-        'Stop recording and pause Voice Matching before clearing the script.',
-      );
+    if (_scriptMutationLocked) {
+      _reportScriptLocked();
       return;
     }
     _pauseTimingScroll(clearRemaining: true);
@@ -383,41 +392,54 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _pickTxtFile() async {
-    if (_sessionController.isListening) {
-      _sessionController.setStatusMessage(
-        'Pause Voice Matching before loading a different script.',
-      );
+    if (_scriptMutationLocked) {
+      _reportScriptLocked();
       return;
     }
-    if (_sessionController.isRecording || _isFinalizingRecording) {
-      _sessionController.setStatusMessage(
-        'Stop recording and finish saving the matched clips before loading another script.',
-      );
-      return;
-    }
+
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ScriptLoaderService.supportedTextExtensions,
     );
+    // Picker cancellation is intentionally a no-op: keep the draft, panel,
+    // keyboard and any active timing scroll unchanged.
     if (!mounted || result == null || result.files.isEmpty) return;
 
-    final path = result.files.first.path;
-    if (path != null) {
-      _pauseTimingScroll(clearRemaining: true);
-      await _sessionController.loadScriptFromPath(path);
-      if (!mounted) return;
-      _pasteController.text = _sessionController.lastScriptText;
-    } else if (mounted) {
-      _sessionController.setStatusMessage('Could not access the selected text file');
+    // Recording or voice matching may have started while Android's picker was
+    // open. Re-check the complete lock before reading or replacing the script.
+    if (_scriptMutationLocked) {
+      _reportScriptLocked();
+      return;
     }
+
+    final path = result.files.first.path;
+    if (path == null) {
+      _sessionController.setStatusMessage('Could not access the selected text file');
+      return;
+    }
+
+    final wasTimingScrollRunning = _timingScrollRunning;
+    if (wasTimingScrollRunning) _pauseTimingScroll();
+    final loaded = await _sessionController.loadScriptFromPath(path);
+    if (!mounted) return;
+    if (!loaded) {
+      // A missing/unreadable file must not leave the user's current script
+      // paused or discard its draft.
+      if (wasTimingScrollRunning && !_scriptMutationLocked) {
+        await _toggleTimingScroll();
+      }
+      return;
+    }
+
+    _pauseTimingScroll(clearRemaining: true);
+    _pasteController.text = _sessionController.lastScriptText;
+    setState(() => _isScriptLoaderExpanded = false);
+    FocusScope.of(context).unfocus();
   }
 
   Future<void> _formatCurrentScriptForSpeaking() async {
-    if (_sessionController.isListening || _sessionController.isRecording ||
-        _isStartingRecording || _isFinalizingRecording) {
-      _sessionController.setStatusMessage(
-        'Pause Voice Matching and stop recording before changing the script text.',
-      );
+    if (_scriptMutationLocked) {
+      _reportScriptLocked();
       return;
     }
     if (_pasteController.text.trim().isEmpty) {
@@ -2790,7 +2812,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                             backgroundColor: Colors.transparent,
                             overlayColor: Colors.white12,
                             padding: const EdgeInsets.all(4),
-                            minimumSize: const Size(40, 36),
+                            minimumSize: const Size(48, 48),
                           ),
                           icon: AnimatedRotation(
                             turns: _isScriptLoaderExpanded ? 0.5 : 0,
