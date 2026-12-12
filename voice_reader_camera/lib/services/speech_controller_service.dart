@@ -837,6 +837,15 @@ enum SpeechRecoveryAction { ignore, restart, pause }
 /// Same recovery policy is consumed by Camera and Voice Reading. A provider
 /// error followed by "done" is one failed window, not two retries.
 class SpeechSessionRecoveryTracker {
+  /// Late platform callbacks are ignored after a route is disposed, the app
+  /// leaves the foreground, or the owner stops Voice Matching.
+  static bool shouldAcceptCallback({
+    required bool mounted,
+    required bool appIsActive,
+    required bool isListening,
+  }) =>
+      mounted && appIsActive && isListening;
+
   static const int maxConsecutiveEmptyWindows = 8;
   static const int maxProviderFailureRetries =
       SpeechControllerService.maxProviderFailureRetries;
