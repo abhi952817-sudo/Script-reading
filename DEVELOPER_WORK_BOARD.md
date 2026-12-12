@@ -320,3 +320,12 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - Prior atomic replacement fix: `28efd42` removes delete-before-rename from `_writeAtomically()`.
 - Important validation caveat: the script recovery test and the latest Home Settings test have not yet completed in an exact-head successful CI run. Do not report them as passing.
 - Next immediate action: obtain a runnable exact-head CI result; if it fails, inspect logs and fix the first failing test/build issue. Then complete missing Home card route tests and rerun Home/Script Book regression before advancing.
+
+
+### Android network permission audit — 2026-12-13
+
+- **Confirmed defect:** the checked-in release `AndroidManifest.xml` and Android bootstrap generator did not declare `INTERNET` or `ACCESS_NETWORK_STATE`. The app uses Google UMP / Mobile Ads and optional network speech recognition, so relying on transitive manifests for these core permissions was unsafe.
+- **Fix:** added both normal permissions to the checked-in manifest; made `bootstrap_android.sh` add INTERNET, ACCESS_NETWORK_STATE, CAMERA and RECORD_AUDIO independently and idempotently; added a release merged-manifest CI assertion for both network permissions.
+- **Commits:** `128d5b1` manifest; `ebe8eb6` bootstrap; `d501e90` CI audit.
+- **Validation:** source-level correction committed. Exact-head CI has been triggered but is pending; no APK or device validation is claimed.
+- **Scope:** this is an additional Stage 1 startup/ads prerequisite found during the full PR #28 audit. PR remains Draft/open/unmerged.
