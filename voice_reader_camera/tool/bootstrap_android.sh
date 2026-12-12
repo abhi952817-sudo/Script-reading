@@ -58,7 +58,7 @@ required_permissions = (
 )
 for permission in required_permissions:
     if f'android:name="{permission}"' not in content:
-        declaration = f'    <uses-permission android:name="{permission}" />\\n'
+        declaration = f'    <uses-permission android:name="{permission}" />\n'
         content = content.replace("    <application", declaration + "    <application", 1)
 
 queries = """    <queries>
