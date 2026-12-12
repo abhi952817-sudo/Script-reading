@@ -12,6 +12,10 @@
         android:allowBackup="false"
         android:label="AK TELEPROMP RECORDER"
         android:icon="@mipmap/ic_launcher">
+        <!-- Google's official Android sample App ID; replace only for production release. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3940256099942544~3347511713" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
