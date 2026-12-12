@@ -68,11 +68,18 @@ class _AppStartupGateState extends State<AppStartupGate> {
 
   Future<void> _startAppServices() async {
     if (!_starting && mounted) setState(() => _starting = true);
-    try {
-      await AppAdsService.instance.initializeForAppLaunch();
-    } catch (error) {
-      debugPrint('Ad services stayed disabled after startup error: $error');
-    }
+
+    // UMP and Google Mobile Ads may wait on network/SDK callbacks. They must
+    // never hold the app behind the startup gate; the app can show Splash and
+    // Home while consent/ads initialize independently.
+    unawaited(
+      AppAdsService.instance.initializeForAppLaunch().catchError(
+        (Object error) {
+          debugPrint('Ad services stayed disabled after startup error: $error');
+        },
+      ),
+    );
+
     if (!mounted) return;
     setState(() {
       _starting = false;
