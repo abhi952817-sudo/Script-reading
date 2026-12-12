@@ -45,6 +45,22 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Apply official Dart lint fixes and export patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          dart fix --apply
+          git diff -- voice_reader_camera > "$RUNNER_TEMP/dart-lint-fixes.patch"
+
+      - name: Upload Dart lint fix patch
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dart-lint-fixes-${{ github.run_id }}
+          path: ${{ runner.temp }}/dart-lint-fixes.patch
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Analyze project source
         run: flutter analyze --no-fatal-infos
 
