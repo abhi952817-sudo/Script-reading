@@ -24,6 +24,7 @@ import '../../services/script_loader_service.dart';
 import '../../services/speech_timing_profile_service.dart';
 import '../widgets/camera_background_view.dart';
 import '../widgets/camera_filter_quick_sheet.dart';
+import '../widgets/audio_level_meter.dart';
 import '../widgets/scrolling_script_view.dart';
 import '../widgets/session_control_bar.dart';
 import '../widgets/compact_camera_settings_sheet.dart';
@@ -84,6 +85,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   Offset? _focusIndicator;
   Timer? _focusIndicatorTimer;
   bool _speechRestarting = false;
+  final ValueNotifier<double> _speechSoundLevel = ValueNotifier<double>(0);
   final SpeechSessionRecoveryTracker _speechRecovery =
       SpeechSessionRecoveryTracker();
   bool _isFinalizingRecording = false;
@@ -465,6 +467,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         _speechRecovery.recordResult(text, isFinal: isFinal);
         _sessionController.onSpeechTranscript(text, isFinal: isFinal);
       },
+      onSoundLevelChange: (level) {
+        if (mounted && level.isFinite) _speechSoundLevel.value = level;
+      },
       onStatus: (status) {
         final decision = _speechRecovery.handleStatus(status);
         if (decision == SpeechRecoveryAction.restart) {
@@ -479,6 +484,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               false,
               status: _speechRecovery.pauseMessage,
             );
+            _speechSoundLevel.value = 0;
             unawaited(_speechService.stopListening());
           }
           return;
@@ -492,6 +498,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                 status.startsWith('Speech recognition could not start') ||
                 status.startsWith('On-device recognition unavailable'))) {
           _sessionController.setListeningState(false, status: status);
+          _speechSoundLevel.value = 0;
         }
       },
     );
@@ -722,6 +729,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
     if (_sessionController.isListening) {
       _sessionController.setListeningState(false, status: 'Voice paused');
+      _speechSoundLevel.value = 0;
       await _speechService.stopListening();
       return;
     }
@@ -2563,6 +2571,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       filterPreset: _sessionController.settings.filterPreset,
     ));
     _pasteController.dispose();
+    _speechSoundLevel.dispose();
     super.dispose();
   }
 
@@ -3020,6 +3029,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                       onTapWord: _jumpToTimingWord,
                       cameraWordHighlightStyle: true,
                     ),
+                  ),
+                  AudioLevelMeter(
+                    level: _speechSoundLevel,
+                    isActive: _sessionController.isListening &&
+                        !_sessionController.isRecording &&
+                        !_isStartingRecording &&
+                        !_isFinalizingRecording,
                   ),
                   SessionControlBar(
                     isListening: _sessionController.isListening,
