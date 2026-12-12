@@ -1074,7 +1074,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         }
 
         recordingSaved = matched.videoPath != null &&
-            matched.audioPath != null;
+            matched.videoPath!.isNotEmpty &&
+            matched.audioPath != null &&
+            matched.audioPath!.isNotEmpty;
         _sessionController.setRecordingState(
           false,
           mediaPath: matched.videoPath,

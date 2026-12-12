@@ -155,7 +155,9 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
           );
           unawaited(
             _speech.stopListening().then((_) {
-              return AppAdsService.instance.showInterstitialAfterCompletedWork();
+              unawaited(
+                AppAdsService.instance.showInterstitialAfterCompletedWork(),
+              );
             }),
           );
         }

@@ -42,7 +42,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: SavedRecordingsScreen(library: library, showBannerAd: false),
+        home: SavedRecordingsScreen(library: library),
       ),
     );
     await pumpUi(tester);
@@ -71,7 +71,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: SavedRecordingsScreen(library: library, showBannerAd: false),
+        home: SavedRecordingsScreen(library: library),
       ),
     );
     await pumpUi(tester);
