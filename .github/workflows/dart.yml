@@ -47,7 +47,7 @@ jobs:
           mkdir -p "$fixture"
           tar --exclude='./.git' --exclude='./build' --exclude='./.dart_tool' --exclude='./android' -cf - . | tar -xf - -C "$fixture"
           mkdir -p "$fixture/android/app/src/main"
-          printf '%s\\n' 'preserve-this-native-file' > "$fixture/android/app/src/main/BOOTSTRAP_PRESERVE_MARKER"
+          printf '%s\n' 'preserve-this-native-file' > "$fixture/android/app/src/main/BOOTSTRAP_PRESERVE_MARKER"
           (
             cd "$fixture"
             bash tool/bootstrap_android.sh
