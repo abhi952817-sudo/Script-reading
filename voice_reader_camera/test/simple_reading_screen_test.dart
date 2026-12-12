@@ -123,21 +123,21 @@ void main() {
     ButtonStyle styleOf(Finder finder) =>
         tester.widget<OutlinedButton>(finder).style!;
 
-    expect(styleOf(fadeFinder).backgroundColor!.resolve({}), selectedColor);
-    expect(styleOf(wordFinder).backgroundColor!.resolve({}), isNull);
+    expect(styleOf(fadeFinder).backgroundColor?.resolve({}), selectedColor);
+    expect(styleOf(wordFinder).backgroundColor?.resolve({}), isNull);
 
     await tester.tap(wordFinder);
     await tester.pump();
-    expect(styleOf(wordFinder).backgroundColor!.resolve({}), selectedColor);
-    expect(styleOf(fadeFinder).backgroundColor!.resolve({}), isNull);
+    expect(styleOf(wordFinder).backgroundColor?.resolve({}), selectedColor);
+    expect(styleOf(fadeFinder).backgroundColor?.resolve({}), isNull);
 
     await tester.drag(
       find.byKey(const ValueKey('simple-reading-style-selector')),
       const Offset(180, 0),
     );
     await tester.pump();
-    expect(styleOf(fadeFinder).backgroundColor!.resolve({}), selectedColor);
-    expect(styleOf(wordFinder).backgroundColor!.resolve({}), isNull);
+    expect(styleOf(fadeFinder).backgroundColor?.resolve({}), selectedColor);
+    expect(styleOf(wordFinder).backgroundColor?.resolve({}), isNull);
     expect(tester.takeException(), isNull);
   });
 }
