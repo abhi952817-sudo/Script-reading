@@ -1268,3 +1268,10 @@ The historical December 4–5 ad implementation notes above describe an earlier 
 - Home source audit confirms all four cards route to their intended screens: Simple Reading, Camera, Audio Only, and Final Library. Script Book UI already includes paste/type/import, edit, delete and saved-script open flows; existing widget tests cover create/edit/delete and text-only import guidance.
 - Camera lifecycle/source review also confirms background handling queues stop/finalize before camera disposal, and route PopScope blocks leaving while recording/finalization is active. These are source-level observations, not device-test results.
 - Validation remains pending: Flutter analyze/tests, native JVM tests, ARM64 APK and POCO M6 acceptance. Do not mark the camera race fix passed until exact-head CI and device validation complete.
+
+
+### 2026-12-13 continuation audit — Script Book orphan-file recovery
+- Confirmed failure window: `saveScript` atomically commits the script body first, then updates `library.json`. If the metadata write fails or the process exits between those operations, the body file survives but a still-valid index can omit it indefinitely.
+- Fixed the active app package file `voice_reader_camera/lib/services/script_library_service.dart` (commit `2e69247d02dc523c3b370755d30fdb3823d10dde`): `listScripts()` now scans for valid unindexed `script_<timestamp>_<sequence>.txt` files, rebuilds metadata from their contents/stat, and persists the repaired index. Unreadable body files are left untouched and are not shown.
+- Added a regression test for a valid empty index with an orphaned script body (test commit `2176a8a187409d89ba72ec7785fe751f4e2b7bf4`); corrected its fixture interpolation in `00cf7fd1b10903d37c3f5cd5720d9cf34ef318a1`.
+- Validation: source edits and test authored; execution not yet verified. CI must run against the latest exact branch head. Do not mark Script Book data safety passed until Flutter tests/analyze and the device acceptance checks succeed.
