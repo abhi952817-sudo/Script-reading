@@ -1113,7 +1113,7 @@ class _HomeFeatureGrid extends StatelessWidget {
                             child: _HomeFeatureCard(
                               kind: _FeatureKind.library,
                               title: 'Final Library',
-                              subtitle: 'Saved Videos',
+                              subtitle: 'Photos, Videos & Audio',
                               onTap: onLibrary,
                             ),
                           ),
