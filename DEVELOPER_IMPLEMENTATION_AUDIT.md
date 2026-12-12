@@ -1841,3 +1841,12 @@ The older dossier above is not fully current. Rechecked the active PR #28 source
 - **CAM-02 revalidated:** only the Script Loader arrow is visibly rendered as a file-pick action in the current camera UI; `SessionControlBar.onPickFile` remains an unused callback contract, not a second visible picker. The Script Loader arrow hit target is now 48×48 dp. Remove the dead callback contract only after confirming every constructor/test call site.
 
 These findings belong to the Reading/Camera stages of the sequential audit. Do not advance those stages until Startup/Home and Script Book gates pass.
+
+
+### 2026-12-13 — Script Book import and metadata consistency revalidation
+- **TXT picker failure:** Home Script Book's `_importTxtScript()` awaited FilePicker outside a try/catch. It now reports picker errors without crashing; it also checks that the Home route is still mounted after asynchronous file reading and before saving. An injectable picker seam supports deterministic success/failure widget tests.
+- **Existing-script edit transaction:** a body-file rename could succeed while the following `library.json` update failed, leaving new body text paired with stale metadata. Existing-script edits now restore the previous body if the metadata commit fails. New-script body files remain recoverable through the existing orphan scan.
+- **Stale index cleanup:** `listScripts()` now rewrites metadata when it finds malformed rows or entries whose body files are missing. This repairs the index after a delete succeeds but its index write fails.
+- **Delete feedback:** Home Script Book now distinguishes a script that was actually deleted from one already missing; after a delete error it refreshes so recoverable stale index state can be repaired.
+- Regression tests added for TXT picker error/success, failed metadata commit rollback, delete-index repair and a selected script whose body file is already missing.
+- These changes are source/test additions only; exact-head CI remains the required execution evidence.
