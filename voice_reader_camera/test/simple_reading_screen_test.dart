@@ -103,7 +103,11 @@ void main() {
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: SimpleReadingScreen(session: session, showBannerAd: false),
+        home: SimpleReadingScreen(
+          session: session,
+          showBannerAd: false,
+          voiceRecorder: _FakeSimpleVoiceRecorder(),
+        ),
       ),
     );
     await tester.pump();
