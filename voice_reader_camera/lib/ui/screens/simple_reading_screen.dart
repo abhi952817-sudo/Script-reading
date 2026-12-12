@@ -41,6 +41,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   final SpeechSessionRecoveryTracker _speechRecovery =
       SpeechSessionRecoveryTracker();
   bool _speechRestarting = false;
+  bool _voiceMatchStarting = false;
   bool _voiceRecording = false;
   bool _voiceStarting = false;
   bool _voiceStopping = false;
@@ -241,7 +242,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     _editor.text = _session.lastScriptText;
     setState(() => _hasStartedCurrentScript = false);
     if (_scroll.hasClients) _scroll.jumpTo(0);
-    if (_session.settings.autoScrollEnabled) {
+    if (_session.settings.autoScrollEnabled &&
+        _session.settings.progressionMode != ReaderProgressionMode.voiceMatching) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _start());
     }
   }
@@ -445,7 +447,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   }
 
   Future<void> _toggleVoiceMatch() async {
-    if (!mounted || !_appIsActive) return;
+    if (!mounted || !_appIsActive || _voiceMatchStarting) return;
     if (_session.isListening) {
       _session.setListeningState(false, status: 'Voice Match paused');
       await _speechService.stopListening();
@@ -468,47 +470,52 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       return;
     }
 
-    final permission = await Permission.microphone.request();
-    if (!mounted) return;
-    if (!permission.isGranted) {
-      final permanentlyBlocked =
-          permission.isPermanentlyDenied || permission.isRestricted;
-      _session.setStatusMessage(
-        permanentlyBlocked
-            ? 'Microphone access is blocked. Open Android Settings to allow it.'
-            : 'Microphone permission is required for Voice Match.',
-      );
-      if (permanentlyBlocked) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Enable microphone access in Android Settings.'),
-            action: SnackBarAction(
-              label: 'Open Settings',
-              onPressed: () => unawaited(_openMicrophoneSettings()),
+    setState(() => _voiceMatchStarting = true);
+    try {
+      final permission = await Permission.microphone.request();
+      if (!mounted) return;
+      if (!permission.isGranted) {
+        final permanentlyBlocked =
+            permission.isPermanentlyDenied || permission.isRestricted;
+        _session.setStatusMessage(
+          permanentlyBlocked
+              ? 'Microphone access is blocked. Open Android Settings to allow it.'
+              : 'Microphone permission is required for Voice Match.',
+        );
+        if (permanentlyBlocked) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Enable microphone access in Android Settings.'),
+              action: SnackBarAction(
+                label: 'Open Settings',
+                onPressed: () => unawaited(_openMicrophoneSettings()),
+              ),
             ),
+          );
+        }
+        return;
+      }
+
+      if (_session.settings.progressionMode !=
+          ReaderProgressionMode.voiceMatching) {
+        await _session.updateSettings(
+          _session.settings.copyWith(
+            progressionMode: ReaderProgressionMode.voiceMatching,
           ),
         );
+        if (!mounted) return;
       }
-      return;
-    }
-
-    if (_session.settings.progressionMode !=
-        ReaderProgressionMode.voiceMatching) {
-      await _session.updateSettings(
-        _session.settings.copyWith(
-          progressionMode: ReaderProgressionMode.voiceMatching,
-        ),
+      _speechRecovery.reset();
+      _session.setListeningState(
+        true,
+        status: _session.settings.allowNetworkRecognition
+            ? 'Starting Voice Match (network recognition allowed)…'
+            : 'Starting on-device Voice Match…',
       );
-      if (!mounted) return;
+      await _startVoiceMatchListening();
+    } finally {
+      if (mounted) setState(() => _voiceMatchStarting = false);
     }
-    _speechRecovery.reset();
-    _session.setListeningState(
-      true,
-      status: _session.settings.allowNetworkRecognition
-          ? 'Starting Voice Match (network recognition allowed)…'
-          : 'Starting on-device Voice Match…',
-    );
-    await _startVoiceMatchListening();
   }
 
   Future<void> _restartVoiceMatch() async {
@@ -773,7 +780,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
               child: Column(
                 children: [
                   TextField(
-                    readOnly: _voiceRecording || _voiceStarting || _session.isListening,
+                    readOnly: _voiceRecording || _voiceStarting ||
+                        _voiceMatchStarting || _session.isListening,
                     controller: _editor,
                     style: TextStyle(
                       fontFamily: 'sans-serif',
@@ -793,7 +801,10 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: _voiceRecording || _voiceStarting ? null : _pick,
+                          onPressed: _voiceRecording || _voiceStarting ||
+                                  _voiceMatchStarting || _session.isListening
+                              ? null
+                              : _pick,
                           icon: const Icon(Icons.file_open),
                           label: const Text('Gallery Text'),
                         ),
@@ -801,7 +812,10 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                       const SizedBox(width: 8),
                       Expanded(
                         child: FilledButton.icon(
-                          onPressed: _voiceRecording || _voiceStarting ? null : _load,
+                          onPressed: _voiceRecording || _voiceStarting ||
+                                  _voiceMatchStarting || _session.isListening
+                              ? null
+                              : _load,
                           icon: const Icon(Icons.menu_book),
                           label: const Text('Load to Screen'),
                         ),
@@ -823,7 +837,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                     child: TextButton.icon(
                       onPressed: _editor.text.trim().isEmpty ||
                               _voiceRecording ||
-                              _voiceStarting
+                              _voiceStarting ||
+                              _voiceMatchStarting ||
+                              _session.isListening
                           ? null
                           : _formatScriptForSpeaking,
                       icon: const Icon(Icons.auto_fix_high),
@@ -991,7 +1007,11 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                             color: _session.isListening ? Colors.red : null,
                           ),
                           label: Text(
-                            _session.isListening ? 'Pause Match' : 'Voice Match',
+                            _voiceMatchStarting
+                                ? 'Starting…'
+                                : _session.isListening
+                                    ? 'Pause Match'
+                                    : 'Voice Match',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -1001,6 +1021,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: _session.isListening ||
+                                  _voiceMatchStarting ||
                                   _session.tokens.isEmpty ||
                                   _voiceStarting ||
                                   _voiceStopping
@@ -1031,7 +1052,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
-                        'Voice is saved on this device • No voice matching',
+                        _session.isListening
+                            ? 'Voice Match active · ${_session.liveTranscript.isEmpty ? 'Listening for your next words' : _session.liveTranscript}'
+                            : 'Voice recordings are saved on this device',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
