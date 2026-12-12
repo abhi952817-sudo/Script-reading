@@ -1819,3 +1819,11 @@ Scope: rechecked the live source on `task/SR-2026-12-12-ADS-PLACEMENT-FREQUENCY-
 - Startup/Home, Script Book, Reading, Camera, Final Library, and Settings remain in the six-stage audit order. Findings already fixed in the current branch must be rechecked rather than re-applied from historical audit text.
 - Exact-head Android CI for commit `bc8d7fe207ad75e946253d9973d45ba54f6a27c6` is pending. Flutter tests, Android JVM tests, ARM64 APK, merged-manifest/WorkManager checks, and APK artifact are not yet verified.
 - PR #28 remains Draft/open/unmerged. No APK is being released pending CI and physical-device acceptance.
+
+
+### Confirmed and corrected: Final Library deletion completing after route disposal
+- The delete flow could finish after the Final Library route was disposed and then call `_loadRecordings()`, whose initial `setState` would target a disposed State.
+- Added mounted checks after confirmation, after the awaited delete, and at the start of refresh.
+- Added a delayed-delete widget regression test that disposes the screen while deletion is in flight.
+- Source commits: `26abc1c`, `b99549e`, `a38c7cc`.
+- Test execution remains pending on exact-head CI.
