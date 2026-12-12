@@ -998,7 +998,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                     children: [
                       Expanded(
                         child: FilledButton.icon(
-                          onPressed: _session.isListening
+                          onPressed: _session.isListening || _voiceMatchStarting
                               ? null
                               : _running
                                   ? _pause
