@@ -180,6 +180,12 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   }
 
   Future<void> _pick() async {
+    if (_session.isListening) {
+      _session.setStatusMessage(
+        'Pause Voice Match before loading a different script.',
+      );
+      return;
+    }
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ScriptLoaderService.supportedTextExtensions,
@@ -220,6 +226,12 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   }
 
   Future<void> _load() async {
+    if (_session.isListening) {
+      _session.setStatusMessage(
+        'Pause Voice Match before loading a different script.',
+      );
+      return;
+    }
     _pause();
     _remainingWordDuration = null;
     await _session.loadScriptFromText(_editor.text);
@@ -233,6 +245,10 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   }
 
   Future<void> _clearScript() async {
+    if (_session.isListening) {
+      _session.setStatusMessage('Pause Voice Match before clearing the script.');
+      return;
+    }
     _pause();
     _remainingWordDuration = null;
     _editor.clear();
@@ -659,6 +675,18 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
 
   Future<void> _onSettingsChanged(ReaderSettings nextSettings) async {
     final previous = _session.settings;
+    final restartSpeech = _session.isListening &&
+        (previous.localeId != nextSettings.localeId ||
+            previous.allowNetworkRecognition !=
+                nextSettings.allowNetworkRecognition);
+    if (restartSpeech) {
+      _session.setListeningState(
+        false,
+        status: 'Updating Voice Match settings…',
+      );
+      await _speechService.stopListening();
+      if (!mounted) return;
+    }
     final restart = _running &&
         (previous.focusLineMode != nextSettings.focusLineMode ||
             previous.progressionMode != nextSettings.progressionMode ||
@@ -675,6 +703,11 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     }
     await _session.updateSettings(nextSettings);
     if (!mounted) return;
+    if (restartSpeech) {
+      _speechRecovery.reset();
+      _session.setListeningState(true, status: 'Restarting Voice Match…');
+      await _startVoiceMatchListening();
+    }
     if (restart && nextSettings.autoScrollEnabled) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _start();
@@ -734,7 +767,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
               child: Column(
                 children: [
                   TextField(
-                    readOnly: _voiceRecording || _voiceStarting,
+                    readOnly: _voiceRecording || _voiceStarting || _session.isListening,
                     controller: _editor,
                     style: TextStyle(
                       fontFamily: 'sans-serif',
@@ -930,7 +963,11 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                     children: [
                       Expanded(
                         child: FilledButton.icon(
-                          onPressed: _running ? _pause : _start,
+                          onPressed: _session.isListening
+                              ? null
+                              : _running
+                                  ? _pause
+                                  : _start,
                           icon: Icon(_running ? Icons.pause : Icons.play_arrow),
                           label: Text(_running ? 'Pause' : 'Auto Play'),
                         ),
