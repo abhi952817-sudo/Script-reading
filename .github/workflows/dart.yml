@@ -50,7 +50,7 @@ jobs:
         run: |
           set -euo pipefail
           dart fix --apply
-          git diff -- voice_reader_camera > "$RUNNER_TEMP/dart-lint-fixes.patch"
+          git diff > "$RUNNER_TEMP/dart-lint-fixes.patch"
 
       - name: Upload Dart lint fix patch
         if: always()
