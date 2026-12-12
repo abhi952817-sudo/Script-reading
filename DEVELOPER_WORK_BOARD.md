@@ -329,3 +329,5 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Commits:** `128d5b1` manifest; `ebe8eb6` bootstrap; `d501e90` CI audit.
 - **Validation:** source-level correction committed. Exact-head CI has been triggered but is pending; no APK or device validation is claimed.
 - **Scope:** this is an additional Stage 1 startup/ads prerequisite found during the full PR #28 audit. PR remains Draft/open/unmerged.
+
+- **Follow-up defect found and fixed:** the first bootstrap permission patch used a Python string containing a literal escaped `\\n` rather than a newline. That would have written invalid text into the generated Android manifest. Corrected to a real newline in commit `4d993e6`. The Android bootstrap workflow must execute on exact-head CI to verify generated XML.
