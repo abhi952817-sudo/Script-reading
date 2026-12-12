@@ -39,6 +39,26 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Verify bootstrap preserves pre-existing Android files
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/android-bootstrap-preservation"
+          mkdir -p "$fixture"
+          tar --exclude='./.git' --exclude='./build' --exclude='./.dart_tool' --exclude='./android' -cf - . | tar -xf - -C "$fixture"
+          mkdir -p "$fixture/android/app/src/main"
+          printf '%s\\n' 'preserve-this-native-file' > "$fixture/android/app/src/main/BOOTSTRAP_PRESERVE_MARKER"
+          (
+            cd "$fixture"
+            bash tool/bootstrap_android.sh
+          )
+          test "$(cat "$fixture/android/app/src/main/BOOTSTRAP_PRESERVE_MARKER")" = "preserve-this-native-file"
+          test -s "$fixture/android/app/src/main/AndroidManifest.xml"
+          test -s "$fixture/android/app/src/main/kotlin/com/voicereader/voice_reader_camera/MainActivity.kt"
+          grep -Fq 'androidx.work:work-runtime:2.12.0' "$fixture/android/app/build.gradle.kts"
+          echo "Pre-existing Android marker preserved; generated host files and WorkManager dependency present."
+
       - name: Generate clean Android platform project
         run: bash tool/bootstrap_android.sh
 
