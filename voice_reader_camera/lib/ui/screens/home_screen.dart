@@ -306,7 +306,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   children: [
                     const Text(
-                      'AK TELEPROMP RECORDER',
+                      'AK Teleprompt Recorder',
                       key: ValueKey('home-title'),
                       textAlign: TextAlign.center,
                       maxLines: 1,
@@ -1074,7 +1074,7 @@ class _HomeFeatureGrid extends StatelessWidget {
                             child: _HomeFeatureCard(
                               kind: _FeatureKind.library,
                               title: 'Final Library',
-                              subtitle: 'Photos, Videos & Audio',
+                              subtitle: 'Saved Videos',
                               onTap: onLibrary,
                             ),
                           ),
@@ -1621,7 +1621,7 @@ class _SponsoredAdPanel extends StatelessWidget {
                           ),
                           SizedBox(height: 3),
                           Text(
-                            'Ad text goes here',
+                            '[Ad text goes here]',
                             style: TextStyle(
                               color: Color(0xFF68727C),
                               fontSize: 12,
