@@ -10,9 +10,7 @@ import '../widgets/script_reader_logo.dart';
 import 'home_screen.dart';
 
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key, this.showBannerAd = true});
-
-  final bool showBannerAd;
+  const SplashScreen({super.key});
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -28,7 +26,6 @@ class _SplashScreenState extends State<SplashScreen>
   late final AnimationController _controller;
   bool _openingHome = false;
   int _lastSoundCue = 0;
-  Timer? _navigationFallback;
 
   @override
   void initState() {
@@ -36,21 +33,8 @@ class _SplashScreenState extends State<SplashScreen>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 3400),
-    )
-      ..addListener(_playCueAtMilestone)
-      ..addStatusListener(_handleAnimationStatus);
-    _controller.forward();
-    // Never leave the user trapped on Splash if an animation callback is
-    // interrupted by lifecycle or scheduler behavior.
-    _navigationFallback = Timer(const Duration(milliseconds: 4500), () {
-      if (mounted) unawaited(_openHome());
-    });
-  }
-
-  void _handleAnimationStatus(AnimationStatus status) {
-    if (status == AnimationStatus.completed) {
-      unawaited(_openHome());
-    }
+    )..addListener(_playCueAtMilestone);
+    _controller.forward().whenComplete(_openHome);
   }
 
   void _playCueAtMilestone() {
@@ -77,7 +61,6 @@ class _SplashScreenState extends State<SplashScreen>
   Future<void> _openHome() async {
     if (!mounted || _openingHome) return;
     _openingHome = true;
-    _navigationFallback?.cancel();
     // Do not hold the Hero transition while the local launch counter is saved.
     // The App Open ad is still shown only when it is already loaded and eligible.
     unawaited(
@@ -93,39 +76,31 @@ class _SplashScreenState extends State<SplashScreen>
         return false;
       }),
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      Navigator.of(context).pushReplacement<void, void>(
-        PageRouteBuilder<void>(
-          transitionDuration: const Duration(milliseconds: 880),
-          reverseTransitionDuration: const Duration(milliseconds: 280),
-          pageBuilder: (context, animation, secondaryAnimation) =>
-              HomeScreen(showBannerAd: widget.showBannerAd),
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-            final eased = CurvedAnimation(
-              parent: animation,
-              curve: Curves.easeInOutCubic,
-            );
-            final slide = Tween<Offset>(
-              begin: const Offset(0, 0.025),
-              end: Offset.zero,
-            ).animate(eased);
-            return FadeTransition(
-              opacity: eased,
-              child: SlideTransition(position: slide, child: child),
-            );
-          },
-        ),
-      );
-    });
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement<void, void>(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 880),
+        reverseTransitionDuration: const Duration(milliseconds: 280),
+        pageBuilder: (context, animation, secondaryAnimation) => const HomeScreen(),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          final eased = CurvedAnimation(parent: animation, curve: Curves.easeInOutCubic);
+          final slide = Tween<Offset>(
+            begin: const Offset(0, 0.025),
+            end: Offset.zero,
+          ).animate(eased);
+          return FadeTransition(
+            opacity: eased,
+            child: SlideTransition(position: slide, child: child),
+          );
+        },
+      ),
+    );
   }
 
   @override
   void dispose() {
-    _navigationFallback?.cancel();
     _controller
       ..removeListener(_playCueAtMilestone)
-      ..removeStatusListener(_handleAnimationStatus)
       ..dispose();
     super.dispose();
   }
