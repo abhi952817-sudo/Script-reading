@@ -295,15 +295,15 @@ class ReaderSessionController extends ChangeNotifier {
     }
   }
 
-  Future<void> loadScriptFromPath(String filePath) async {
-    if (_disposed) return;
+  Future<bool> loadScriptFromPath(String filePath) async {
+    if (_disposed) return false;
     late final String content;
     try {
       final file = File(filePath);
       if (!await file.exists()) {
         _statusMessage = 'Selected file is no longer available';
         _notifyIfAlive();
-        return;
+        return false;
       }
       if (_disposed) return;
       final bytes = await file.readAsBytes();
@@ -318,7 +318,7 @@ class ReaderSessionController extends ChangeNotifier {
       if (_disposed) return;
       _statusMessage = 'Could not read selected file: $error';
       _notifyIfAlive();
-      return;
+      return false;
     }
     if (_disposed) return;
     _scriptRevision++;
@@ -345,6 +345,7 @@ class ReaderSessionController extends ChangeNotifier {
       _statusMessage = 'File loaded but could not be saved locally: $error';
       _notifyIfAlive();
     }
+    return true;
   }
 
   /// Advances exactly one focus word only when speed-based progression is active.
