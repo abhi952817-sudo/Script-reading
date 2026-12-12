@@ -152,6 +152,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Home Settings gear opens the Settings screen', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: HomeScreen(showBannerAd: false)),
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('home-settings-control')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump();
+
+    expect(find.text('Settings'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Simple Reading Home card opens the reading screen directly',
       (tester) async {
     await tester.pumpWidget(
