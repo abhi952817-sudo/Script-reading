@@ -297,3 +297,13 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Changed files:** `voice_reader_camera/lib/ui/screens/home_screen.dart`, `voice_reader_camera/test/home_screen_test.dart`.
 - **Commits:** Home copy `ca9db99a5dc9d4118cbb830f0dab0ed915625137`; exact-copy tests `81b4c0538cdc7c6ac7a6715c138020ca847ccad1`.
 - **Validation:** exact-head CI and POCO M6 screenshot/interaction check remain pending. Do not call the Home UI complete until both automated checks and device review are available.
+
+### Home / Script Book data-integrity correction — 2026-12-13
+
+- **Confirmed defect from the prior six-stage audit:** `ScriptLibraryService._writeAtomically()` deleted the existing destination before renaming the flushed temporary file. If the rename failed, the previous script body or `library.json` index could be lost.
+- **Fix committed:** removed the pre-delete. The fully flushed temporary file is now renamed directly over the destination so the filesystem replacement operation preserves the prior file if replacement fails.
+- **Changed file:** `voice_reader_camera/lib/services/script_library_service.dart`.
+- **Commit:** `28efd42fdd1bb2e4754d6daeb3ad0932f21561ee`.
+- **Existing coverage:** `script_library_service_test.dart` already exercises updating an existing script body and reopening the library. These tests still need to pass on the exact new head; no pass is claimed yet.
+- **CI:** new push run #1337 (`49038489811`) is pending. Earlier run #1335 remained in progress on the previous head; it is not validation for this commit.
+- **Scope:** this is a data-safety fix affecting the Script Book portion of the Home UI. Stage 1 remains open until exact-head CI, all Home/Script Book widget tests, and physical device checks succeed.
