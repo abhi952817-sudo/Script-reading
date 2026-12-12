@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,16 +14,19 @@ void main() {
       'privacy.advisory_acknowledged.v1': true,
     });
 
+    final blockedService = Completer<void>();
+
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: AppStartupGate(
-          child: Scaffold(body: Text('startup-child-ready')),
+          initializeServices: () => blockedService.future,
+          child: const Scaffold(body: Text('startup-child-ready')),
         ),
       ),
     );
 
-    // Shared preferences may complete asynchronously, but the ad/UMP
-    // callback must not be part of the app's readiness critical path.
+    // This future deliberately never completes, simulating a stalled UMP/Ads
+    // SDK callback. It must not hold the user behind the startup gate.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
