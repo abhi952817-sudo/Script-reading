@@ -320,7 +320,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
         animation: _session,
         builder: (context, _) => Scaffold(
           appBar: AppBar(
-            title: const Text('Voice Reading'),
+            title: const Text('Audio Only'),
             actions: [
               IconButton(
                 onPressed: _settings,
