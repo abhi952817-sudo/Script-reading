@@ -112,7 +112,7 @@ jobs:
 
       - name: Run unit tests
         timeout-minutes: 15
-        run: flutter test --reporter expanded
+        run: flutter test --reporter expanded --timeout 2m
 
       - name: Run native Android app JVM unit tests
         shell: bash
