@@ -98,8 +98,12 @@ class ScriptLibraryService {
     }
 
     final scripts = <SavedScript>[];
+    var indexNeedsRewrite = false;
     for (final entry in decoded) {
-      if (entry is! Map) continue;
+      if (entry is! Map) {
+        indexNeedsRewrite = true;
+        continue;
+      }
       try {
         final script = SavedScript.fromJson(
           Map<String, dynamic>.from(entry),
@@ -107,12 +111,17 @@ class ScriptLibraryService {
         _validateId(script.id);
         if (await _scriptFile(directory, script.id).exists()) {
           scripts.add(script);
+        } else {
+          indexNeedsRewrite = true;
         }
       } on FormatException {
+        indexNeedsRewrite = true;
         // Ignore an invalid metadata row without losing other saved scripts.
       } on TypeError {
+        indexNeedsRewrite = true;
         // Ignore an invalid metadata row without losing other saved scripts.
       } on ArgumentError {
+        indexNeedsRewrite = true;
         // Ignore an invalid metadata row without losing other saved scripts.
       }
     }
@@ -156,7 +165,9 @@ class ScriptLibraryService {
         // Leave unreadable body files untouched and out of the visible list.
       }
     }
-    if (recoveredOrphan) await _writeIndex(directory, scripts);
+    if (recoveredOrphan || indexNeedsRewrite) {
+      await _writeIndex(directory, scripts);
+    }
     scripts.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     return List.unmodifiable(scripts);
   }
@@ -274,12 +285,24 @@ class ScriptLibraryService {
           .length,
     );
 
-    await _writeAtomically(_scriptFile(directory, effectiveId), text);
+    final bodyFile = _scriptFile(directory, effectiveId);
+    final previousBody = existing == null ? null : await bodyFile.readAsString();
+    await _writeAtomically(bodyFile, text);
     final nextScripts = [
       saved,
       ...existingScripts.where((script) => script.id != effectiveId),
     ]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-    await _writeIndex(directory, nextScripts);
+    try {
+      await _writeIndex(directory, nextScripts);
+    } catch (_) {
+      // An edit is a two-file transaction: if metadata cannot be committed,
+      // restore the previous body so the old index never describes new text.
+      // New scripts remain recoverable as orphans through listScripts().
+      if (previousBody != null) {
+        await _writeAtomically(bodyFile, previousBody);
+      }
+      rethrow;
+    }
     return saved;
   }
 
