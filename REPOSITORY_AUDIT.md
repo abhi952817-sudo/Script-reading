@@ -1309,3 +1309,33 @@ The GitHub branch listing returned 32 branches on 2026-12-12. The complete exact
 32. `test-base/particle-5b4eab9`
 
 This is a dated snapshot, not a statement that all 32 branches have been fully file-by-file audited. Branches 23–25 are integration/baseline refs and must be audited as integration baselines, not counted as ordinary feature branches. Refresh this list before the next batch.
+
+
+## 14. Detailed audit — Branch 21: `fix/phase-2-script-rendering`
+
+**Audited ref:** `2c404cf963ee470e0cf2e731da8943a4c33c128b`  
+**PR:** #5 — “WIP: Phase 2 — script fidelity and rendering”  
+**PR state:** Closed, not merged. 35 changed files; 186 commits; 3,392 additions and 428 deletions in the PR metadata.  
+**CI evidence:** PR workflow run `46348421823` completed successfully. The branch workflow does not run on push for this branch: `.github/workflows/dart.yml` push filter lists only `main` and `fix/phase-1-voice-speech`; the successful PR run is the relevant evidence.  
+**Scope inspected:** recursive branch tree (42 files), README, manifest, app entry, reader controller/settings, script parser/matcher, speech service/locale resolver, camera service, recording persistence/library, home/simple/voice/camera screens, scrolling renderer, settings and control widgets, bootstrap script, and available unit/widget tests.  
+**Limit:** GitHub source review and recorded CI only; no local Flutter execution, APK install, physical-device test, or visual screenshot validation was performed.
+
+### New findings
+
+| ID | Priority | Finding / evidence | Required correction | Required verification |
+|---|---|---|---|---|
+| SR-AUD-023 | P1 | Normal reading renderer divides the token list into 40-word chunks. Each chunk is built as a separate ListView item containing its own Wrap/Column. A continuous paragraph can therefore receive an artificial visual break and extra bottom gap at every chunk boundary, even when the source text has no newline. The current widget test file tests Focus Line mode only; it does not assert normal-mode continuity across token 40/41. | Preserve a continuous text flow across virtualization boundaries, or make chunk boundaries visually seamless and maintain original paragraph/newline metadata. Do not insert a paragraph-like gap solely because a performance chunk ended. | Widget test with a single paragraph of at least 100 words; assert no extra line/paragraph break at indices 40 and 80. Repeat with explicit newlines around chunk boundaries and narrow/large-text layouts. |
+| SR-AUD-024 | P1 | Focus mode groups eight focus blocks under one GlobalKey and calls ensureVisible on the chunk Column, not on the active block. In Three Lines and Paragraph modes, eight blocks can be much taller than the viewport; moving the active block within that chunk does not trigger a new reveal. The existing tests check only that no layout exception occurs, not that the active reading block remains visible. | Reveal/anchor the active focus block (or a bounded sub-chunk) rather than only the containing eight-block Column. Keep scroll work bounded and avoid repeated animated jumps. | Widget tests with long scripts in Three Lines and Paragraph modes; advance the active index from the first to last block within one chunk and assert the active word remains within the visible viewport. Include 240–360px widths and 1x–2x text scale. |
+| SR-AUD-025 | P1 | `CameraRecorderService.initCamera()` uses `orElse: () => cameras.first` when the requested front/rear lens is absent. The UI/settings can still indicate the requested lens while the service silently opens another lens. | Do not silently substitute a different lens. Return a typed unsupported-lens result or expose the actual selected lens and show a clear fallback message; keep settings synchronized with actual hardware. | Fake-camera tests for front-only, rear-only and no-camera devices; device test on hardware without a front or rear camera where available. Confirm UI state matches the active lens. |
+| SR-AUD-026 | P2 | `ReaderSessionController.loadScriptFromPath()` performs file read, token parsing and local preference save in one try block. If the file is read and parsed successfully but saving preferences fails, the catch reports “Could not read selected file”, which is inaccurate even though the script may already be loaded in memory. | Separate file-read/parse failures from persistence failures. Keep the loaded script state and report “file loaded, but could not save locally” when only persistence fails. | Unit tests for missing file, unreadable file, valid file with storage-write failure, and successful import; assert both loaded tokens and exact status message. |
+
+### Existing issue links confirmed on this branch
+
+- SR-AUD-001 remains applicable: `tool/bootstrap_android.sh` begins with unconditional `rm -rf android`; do not run it where generated host files must be preserved without an explicit backup/recovery plan.
+- SR-AUD-021/022 remain applicable: recording-library metadata is collected per file and the screen creates `FutureBuilder(file.stat())` in each row build; action buttons are placed in a fixed trailing Row. Do not create duplicate issue IDs for the same underlying defect.
+- SR-AUD-008 remains applicable: lifecycle/reduced-motion coverage is incomplete for the reading animation/scroll behavior.
+- SR-AUD-009 remains applicable: settings labels and row layout need narrow-width/large-text verification.
+
+### Branch 21 disposition
+
+**Do not merge PR #5 as-is.** It is closed and unmerged, and its source is an older implementation relative to the current integration branches. The PR CI success is useful historical evidence only; it does not prove compatibility with the current integration head or the approved current UI. Selectively reuse any still-needed script-rendering logic only after comparing it with the current renderer and resolving SR-AUD-023/024. No source code was changed by this audit.
