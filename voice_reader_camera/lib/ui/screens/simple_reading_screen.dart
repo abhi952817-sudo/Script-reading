@@ -22,12 +22,14 @@ class SimpleReadingScreen extends StatefulWidget {
     super.key,
     this.session,
     this.showBannerAd = true,
+    this.voiceRecorder,
   });
 
   /// Optional shared session injection for deterministic widget tests.
   /// Production navigation continues to use ReaderSessionController.shared.
   final ReaderSessionController? session;
   final bool showBannerAd;
+  final SimpleVoiceRecordingClient? voiceRecorder;
 
   @override
   State<SimpleReadingScreen> createState() => _SimpleReadingScreenState();
@@ -45,8 +47,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   bool _running = false;
   bool _resumeAfterBackground = false;
   bool _hasStartedCurrentScript = false;
-  final SimpleVoiceRecordingService _voiceRecorder =
-      SimpleVoiceRecordingService();
+  late final SimpleVoiceRecordingClient _voiceRecorder;
   final SpeechControllerService _speechService = SpeechControllerService();
   final SpeechSessionRecoveryTracker _speechRecovery =
       SpeechSessionRecoveryTracker();
@@ -91,6 +92,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   void initState() {
     super.initState();
     _session = widget.session ?? ReaderSessionController.shared;
+    _voiceRecorder = widget.voiceRecorder ?? SimpleVoiceRecordingService();
     WidgetsBinding.instance.addObserver(this);
     _lastRemoteCommandRevision = _session.remoteCommandRevision;
     _session.addListener(_handleRemoteCommand);
