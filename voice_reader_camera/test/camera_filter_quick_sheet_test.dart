@@ -24,6 +24,24 @@ void main() {
     expect(changed?.filterPreset, CameraFilterPreset.warm);
   });
 
+  testWidgets('non-segmented recording explains that the filter applies at final export', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CameraFilterQuickSheet(
+            settings: const ReaderSettings(),
+            isRecording: true,
+            isSegmentedRecording: false,
+            onChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.textContaining('during final export'), findsOneWidget);
+    expect(find.textContaining('next clip segment'), findsNothing);
+  });
+
   testWidgets('filter choices remain enabled while recording', (tester) async {
     ReaderSettings? changed;
 
@@ -33,13 +51,14 @@ void main() {
           body: CameraFilterQuickSheet(
             settings: const ReaderSettings(),
             isRecording: true,
+            isSegmentedRecording: true,
             onChanged: (settings) => changed = settings,
           ),
         ),
       ),
     );
 
-    expect(find.textContaining('Change the look while recording'), findsOneWidget);
+    expect(find.textContaining('next clip segment'), findsOneWidget);
     await tester.tap(find.text('Warm'));
     expect(changed?.filterPreset, CameraFilterPreset.warm);
   });
