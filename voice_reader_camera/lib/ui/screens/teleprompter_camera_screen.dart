@@ -2583,10 +2583,14 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     unawaited(_dualCameraEventSubscription?.cancel());
     unawaited(_dualCameraService.close());
     if (_sessionController.isListening) {
-      _sessionController.setListeningState(
-        false,
-        status: 'Voice Matching stopped when Camera Reading closed',
-      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_sessionController.isListening) {
+          _sessionController.setListeningState(
+            false,
+            status: 'Voice Matching stopped when Camera Reading closed',
+          );
+        }
+      });
     }
     unawaited(_speechService.stopListening());
     unawaited(_cameraService.dispose(
