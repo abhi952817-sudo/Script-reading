@@ -1149,3 +1149,65 @@ These are candidate destinations in the app, not files changed by this branch:
 - **Branch status:** `feature/poco-camera-settings` is audited and is NOT the active work branch. User correction on 2026-12-02: active work is in `feature/unified-reading-recording-modes`, specifically to resolve the script/reading issue fully. Defer any further audit or edits to that active branch until the user says its current work is complete. Current count: 13 of 14 branches audited at the documented scope; `feature/unified-reading-recording-modes` is the active/deferred branch. This remains a source/design audit, not a line-by-line review of every file or a runtime/device validation.
 
 **No application source, branch, PR, workflow or dependency was changed during this branch audit.** This section records findings in the central audit file only.
+
+
+---
+
+## 12. Supplemental branch and missed-file audit — 2026-12-12
+
+**Purpose:** Continue the existing central audit in this file. This section supplements the historical 2026-12-02 audit; it does not replace it. Findings are separated into confirmed code/CI defects, integration risks, and test/device-verification gaps. A CI pass on an older or different commit is not treated as validation of the current integration head.
+
+### 12.1 Evidence reviewed
+
+- Pull request patches and metadata reviewed: #6, #7, #12, #13, #14, #15, #16, #23 and #24.
+- Branch comparisons were previously made against `integration/merge-readiness-fixes`; those comparisons are historical snapshots and must be refreshed before any merge.
+- PRs #12–#16 and #7 were open Draft PRs at the time of review; mergeable status was reported false. Do not merge them wholesale.
+- No physical-device test was performed during this source review.
+- The earlier report of 117 Analyzer diagnostics belongs to one Integration CI run only: 1 warning and 116 info diagnostics. It is not the repository-wide issue count.
+
+### 12.2 Findings from previously missed files
+
+| ID | Source | Finding | Classification | Priority / next action |
+|---|---|---|---|---|
+| SR-AUD-001 | PR #15 — `voice_reader_camera/tool/bootstrap_android.sh` | Script starts with `rm -rf android` before regenerating the Flutter Android host. This deletes any Android project edits not reproduced by the script. | Confirmed destructive behavior; risk depends on whether generated Android files contain hand-maintained changes. | P0: make generation non-destructive or explicitly back up/validate generated inputs before deletion. Audit every custom Gradle, Manifest, Kotlin and resource change before running. |
+| SR-AUD-002 | PR #15 — `camera_recorder_service.dart` | Recording is copied directly to its final destination with `File.copy`; no partial-file staging, byte-size verification, non-empty validation or cleanup of an incomplete destination is shown in this implementation. | Confirmed recording-integrity gap in this branch implementation. | P1: reuse the validated recording-file-store approach already present in later integration work; test interrupted/failed copy and zero-byte source. |
+| SR-AUD-003 | PR #13 — `SpeechRecognitionCapabilityHandler.kt`, `speech_recognition_capability_service.dart` | Android 12/12L can confirm an on-device recognizer but cannot preflight the selected offline locale through the public API used here; policy permits an attempt on API 31–32. | Documented platform limitation, not a confirmed defect. | P1 verification: test Hindi and English on API 31/32 and API 33+; ensure recognition failure is surfaced and never silently falls back to network. |
+| SR-AUD-004 | PR #13 — `tool/bootstrap_android.sh` | Native capability handler is copied from `tool/android/` into generated Android source and registered on the Flutter engine. This only works if bootstrap runs successfully and copies the Kotlin source into the generated package. | Integration dependency / build-path risk. | P1: add a bootstrap test/check that asserts the generated Kotlin file and channel registration exist; verify exact generated package path. |
+| SR-AUD-005 | PR #12 — `script_loader_toggle.dart`, `teleprompter_camera_screen.dart` | Loader button is labelled “Gallery / Upload”, while the parent picker is restricted to custom `.txt` files. The label may imply image/media gallery support that is not implemented. | Confirmed UI-label/scope mismatch; no picker crash demonstrated. | P2: rename to “Import TXT” or implement only the explicitly approved picker scope. |
+| SR-AUD-006 | PR #12 — `script_loader_toggle_test.dart` | Tests cover collapsed/expanded state, paste callback and picker callback, but do not verify narrow-screen/large-text layout, file-picker cancellation/error, or loading a new script while recording. | Test coverage gap. | P2: add focused widget tests and verify the camera screen layout at 240–320 logical px and 2x text scale. |
+| SR-AUD-007 | PR #14 — `scrolling_script_view.dart`, `simple_reading_screen.dart` | Fixed Highlight Scroll forces one visual line and ignores legacy 2/3-line grouping preferences. This appears intentional for the chosen single fixed-focus design, but changes legacy settings behavior. | Compatibility/product-decision check, not automatically a bug. | P1: verify persisted legacy settings are sanitized and the UI does not display a selectable value that the renderer ignores. |
+| SR-AUD-008 | PR #14 — scrolling tests | Tests cover fixed-line behavior and settings sanitization, but source review did not establish coverage for Reduce Motion, lifecycle pause/resume, very long tokens, and all target narrow/text-scale combinations after the Ticker change. | Test coverage gap. | P1: add targeted tests; verify Ticker stops on pause/dispose and resumes only through the intended user action. |
+| SR-AUD-009 | PR #16 — `settings_filter_sheet.dart` | Several new label rows use a plain `Row` with unbounded `Text` rather than an `Expanded/Flexible` constraint. Long labels can overflow on narrow screens or at large system text. | Code-level UI overflow risk; runtime reproduction not yet recorded. | P1: use flexible text layout and add 240px/2x text-scale widget tests. |
+| SR-AUD-010 | PR #16 — `settings_filter_sheet.dart` | Adds multiple decorative leading/secondary icons to settings rows, potentially increasing visual density and conflicting with the approved minimal-icon UI direction. | Design consistency issue, not a runtime bug. | P2: retain only essential icons; compare with the approved reference before selective port. |
+| SR-AUD-011 | PR #7 — `script_reader_logo.dart` | Particle count and Path/Paint allocation were optimized, but no current-head physical-device frame-time or memory evidence was available. | Performance verification gap. | P1: measure startup animation on Poco M6; confirm it appears only during startup/loading and not on Home. |
+| SR-AUD-012 | PR #13 — speech capability bridge | Android API availability flags for segmented recognition/word timing are explicitly marked runtime-only and do not prove provider support. | Documented provider limitation. | P1: do not enable UI/features based solely on API-level flags; handle unsupported provider responses at runtime. |
+
+### 12.3 Previously reported findings retained in the central register
+
+| ID | Source | Finding | Status |
+|---|---|---|---|
+| SR-AUD-013 | PR #24 — Shared Script Workspace | Style Switch selected background assertion failed. | CI failure recorded; later integration fix requires exact-head revalidation. |
+| SR-AUD-014 | PR #24 — Simple Reading | 273px overflow at narrow viewport / 2x text scale. | CI failure recorded; later integration fix requires exact-head revalidation. |
+| SR-AUD-015 | PR #24 — Camera Settings | ListTile trailing status content exceeded available width. | CI failure recorded; later integration fix requires exact-head revalidation. |
+| SR-AUD-016 | PR #24 — Home Script Book / Saved Recordings | Save/Edit/Delete and Photo Viewer tests timed out. | Root cause not established; do not treat timeout extension as a fix. |
+| SR-AUD-017 | PR #24 — Splash Screen | Test could not find expected Home title. | CI failure recorded; confirm the test matches the current approved Home UI. |
+| SR-AUD-018 | PR #24 — Unit Tests | Whole unit-test step reached its 15-minute timeout. | Root cause not established; inspect individual stalled test/logs. |
+| SR-AUD-019 | PR #23 — `teleprompter_camera_screen.dart` | Countdown cancel path may leave the previous countdown display value visible because cancellation does not reset the state value on every exit path. | Static code-review finding; not yet reproduced on device. Add cancellation/focus-tap/dispose tests before marking confirmed fixed. |
+| SR-AUD-020 | PR #6 — Tabler icon branch | Branch changes overlap older UI/scrolling code and are not safe to merge wholesale into current integration; historical implementation includes a full-width active-word background, conflicting with the chosen text-only fixed-focus treatment. | Confirmed integration/design conflict. Select only reusable icon assets/components after source-level comparison. |
+
+### 12.4 Audit-counting rules
+
+1. Do not count an unverified risk or missing test as a reproduced runtime bug.
+2. Count one root cause once, even if it appears in multiple branches or PRs; record every affected branch/file against that issue.
+3. Keep Analyzer diagnostics, failing tests, static code findings, design mismatches, and device-only verification gaps in separate categories.
+4. The 117 diagnostics from the Integration run are not a total-app bug count.
+5. Do not mark an item fixed until the fix commit is identified and the relevant test/CI evidence is successful on that exact commit. Device-only items remain pending until tested on a physical device.
+6. No branch in this supplemental review is authorized for merge by this audit.
+
+### 12.5 Next audit actions
+
+1. Refresh the exact heads and changed-file lists for the remaining branches before further review.
+2. Inspect the current integration versions of the files listed above; determine which PR changes have already been ported and whether the same issue still exists.
+3. Prioritize the destructive Android bootstrap, recording-file integrity, settings-sheet overflow, offline speech provider handling, and Shared Workspace test timeouts.
+4. Continue the remaining branch batches and append findings to this file rather than creating parallel trackers.
+5. Update each row with a fix commit and exact-head test result only after verification.
