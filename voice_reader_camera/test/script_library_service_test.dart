@@ -69,6 +69,30 @@ void main() {
     expect(await service.loadScript(first.id), 'Second version\nWith another line');
   });
 
+  test('restores the previous script body when the metadata index cannot be committed',
+      () async {
+    final service = createService();
+    final original = await service.saveScript(
+      'Original body stays intact.',
+      title: 'Original title',
+    );
+    final blockedIndexTemp =
+        Directory('${temporaryDirectory.path}/scripts/library.json.tmp');
+    await blockedIndexTemp.create();
+
+    await expectLater(
+      service.saveScript(
+        'Uncommitted replacement body.',
+        id: original.id,
+        title: 'Replacement title',
+      ),
+      throwsA(isA<FileSystemException>()),
+    );
+
+    expect(await service.loadScript(original.id), 'Original body stays intact.');
+    expect((await service.listScripts()).single.title, 'Original title');
+  });
+
   test('lists newest saved scripts first and deletes only the selected entry',
       () async {
     final service = createService();
@@ -82,6 +106,27 @@ void main() {
     expect(await service.deleteScript(first.id), isFalse);
     expect((await service.listScripts()).map((item) => item.id), [second.id]);
     expect(await service.loadScript(second.id), 'Second script');
+  });
+
+  test('repairs stale metadata after a delete index write fails', () async {
+    final service = createService();
+    final saved = await service.saveScript('Delete this body', title: 'Delete me');
+    final scriptsDirectory = Directory('${temporaryDirectory.path}/scripts');
+    final blockedIndexTemp = Directory('${scriptsDirectory.path}/library.json.tmp');
+    await blockedIndexTemp.create();
+
+    await expectLater(
+      service.deleteScript(saved.id),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(await File('${scriptsDirectory.path}/${saved.id}.txt').exists(), isFalse);
+
+    await blockedIndexTemp.delete();
+    expect(await service.listScripts(), isEmpty);
+    expect(
+      jsonDecode(await File('${scriptsDirectory.path}/library.json').readAsString()),
+      isEmpty,
+    );
   });
 
   test('derives a safe title from the first non-empty line', () async {
