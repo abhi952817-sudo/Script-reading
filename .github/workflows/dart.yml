@@ -58,11 +58,11 @@ jobs:
 
           gradle_file = Path(sys.argv[1])
           gradle = gradle_file.read_text()
-          legacy = '    implementation("androidx.work:work-runtime:2.7.0")\\n'
+          legacy = '    implementation("androidx.work:work-runtime:2.7.0")\n'
           if "dependencies {" in gradle:
-              gradle = gradle.replace("dependencies {", "dependencies {\\n" + legacy, 1)
+              gradle = gradle.replace("dependencies {", "dependencies {\n" + legacy, 1)
           else:
-              gradle += "\\ndependencies {\\n" + legacy + "}\\n"
+              gradle += "\ndependencies {\n" + legacy + "}\n"
           gradle_file.write_text(gradle)
           PY
           (
