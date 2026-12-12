@@ -1192,3 +1192,13 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - **Physical device:** POCO M6 5G / Android 15 / HyperOS startup acceptance remains **NOT TESTED**. A successful CI build is not device acceptance.
 - **Merge / release boundary:** PR #28 remains Draft/open/unmerged. No merge to Integration or main; no APK handoff.
 - **Next:** inspect exact-head CI and fix every startup/Home test or build failure. Then verify startup, Privacy Notice, UMP consent, 3.4-second Splash-to-Home transition, Home card taps, Settings entry and bottom tabs. Only after this first UI is fully validated should the audit advance to Script Book.
+
+### Stage 1 Home navigation follow-up — 2026-12-13
+
+- **Finding fixed:** Home's Simple Reading card previously opened an intermediate `Reading workspace` with a `Simple Reading` and `Create Video` choice. This duplicated the separate Camera Reading Home card and added an unrequested tap between the Home card and its named destination.
+- **Change:** Home's Simple Reading card now opens `SimpleReadingScreen` directly. Script Book's Play action also opens the loaded script directly in `SimpleReadingScreen`; the existing shared `ReaderSessionController` remains the source of script/session state. The old `ReadingModesScreen` source is left in place but is no longer used by these Home/Script Book entry points.
+- **Test added:** `home_screen_test.dart` now asserts that tapping the Simple Reading card opens the Simple Reading screen and does not show Reading Workspace.
+- **Changed files:** `voice_reader_camera/lib/ui/screens/home_screen.dart`, `voice_reader_camera/test/home_screen_test.dart`.
+- **Commits:** direct route `4fcdfbc963f2587373e258ce79144414be8d99d7`; route widget test `e847cb2c237c8b9d9ec8928b1798dfe3ab552a23`.
+- **Validation:** CI runs for earlier intermediate heads were cancelled by newer pushes; the exact current head must complete before this route change is called test-passed. No device test yet.
+- **Scope:** this is a navigation correction only; the PDF page-one visual layout is unchanged. Do not begin Script Book implementation until Stage 1 startup and Home validation is complete.
