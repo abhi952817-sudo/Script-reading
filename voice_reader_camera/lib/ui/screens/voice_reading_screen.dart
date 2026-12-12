@@ -13,7 +13,14 @@ import '../widgets/scrolling_script_view.dart';
 import '../widgets/settings_filter_sheet.dart';
 
 class VoiceReadingScreen extends StatefulWidget {
-  const VoiceReadingScreen({super.key});
+  const VoiceReadingScreen({
+    super.key,
+    this.session,
+  });
+
+  /// Optional session injection for tests; production Audio Only uses the
+  /// same controller as Simple Reading and Camera Reading.
+  final ReaderSessionController? session;
 
   @override
   State<VoiceReadingScreen> createState() => _VoiceReadingScreenState();
@@ -21,7 +28,7 @@ class VoiceReadingScreen extends StatefulWidget {
 
 class _VoiceReadingScreenState extends State<VoiceReadingScreen>
     with WidgetsBindingObserver {
-  final ReaderSessionController _session = ReaderSessionController();
+  late final ReaderSessionController _session;
   final SpeechControllerService _speech = SpeechControllerService();
   final TextEditingController _editor = TextEditingController();
   bool _restarting = false;
@@ -32,6 +39,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
   @override
   void initState() {
     super.initState();
+    _session = widget.session ?? ReaderSessionController.shared;
     WidgetsBinding.instance.addObserver(this);
     _restore();
   }
@@ -94,9 +102,9 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
     await _commitPendingScript();
     if (!mounted) return;
     final localeId = await _session.ensureSpeechLocaleResolved();
-    // Pause or disposal may happen while the on-device language model is
-    // resolving. Never start the mic from a stale start request.
-    if (!mounted || !_session.isListening) return;
+    // Formatting is an explicit text action; it does not require listening
+    // to be active. Only cancel when this screen has actually been disposed.
+    if (!mounted) return;
     if (localeId == null) {
       _session.setStatusMessage(
         'The script language could not be identified confidently. Text formatting for speech was not started.',
@@ -294,8 +302,15 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
     if (_editor.text != _session.lastScriptText) {
       unawaited(_session.persistScriptText(_editor.text));
     }
+    if (_session.isListening) {
+      _session.setListeningState(
+        false,
+        status: 'Voice Matching stopped when Audio Only closed',
+      );
+    }
     unawaited(_speech.stopListening());
-    _session.dispose();
+    // ReaderSessionController is shared by all three reading modes. A route
+    // leaving must release only its own speech session and editor controller.
     _editor.dispose();
     super.dispose();
   }
