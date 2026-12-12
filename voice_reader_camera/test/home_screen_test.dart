@@ -20,6 +20,28 @@ Future<void> pumpUi(WidgetTester tester) async {
   await tester.pump();
 }
 
+Future<void> pumpUntilFound(WidgetTester tester, Finder finder) async {
+  for (var attempt = 0; attempt < 60; attempt++) {
+    if (finder.evaluate().isNotEmpty) return;
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+  }
+  expect(finder, findsOneWidget);
+}
+
+Future<void> pumpUntilAbsent(WidgetTester tester, Finder finder) async {
+  for (var attempt = 0; attempt < 60; attempt++) {
+    if (finder.evaluate().isEmpty) return;
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+  }
+  expect(finder, findsNothing);
+}
+
 Future<void> pumpDialogExit(WidgetTester tester) async {
   // Allow the dialog reverse transition and overlay removal to finish before
   // starting a second scroll gesture on the underlying Home Info ListView.
@@ -142,6 +164,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('script-editor-save')));
     await pumpUi(tester);
+    await pumpUntilFound(tester, find.text('Morning News'));
 
     final saved = (await tester.runAsync(() => library.listScripts()))!.single;
     expect(saved.title, 'Morning News');
@@ -159,6 +182,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('script-editor-save')));
     await pumpUi(tester);
+    await pumpUntilFound(tester, find.text('Updated News'));
 
     expect((await tester.runAsync(() => library.listScripts()))!.single.title, 'Updated News');
     expect(find.text('Updated News'), findsOneWidget);
@@ -167,6 +191,7 @@ void main() {
     await pumpUi(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await pumpUi(tester);
+    await pumpUntilAbsent(tester, find.text('Updated News'));
 
     expect(await tester.runAsync(() => library.listScripts()), isEmpty);
     expect(find.text('Updated News'), findsNothing);
@@ -228,6 +253,10 @@ void main() {
     await tester.tap(find.text('Script Book'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
+    await pumpUntilFound(
+      tester,
+      find.text('Legacy one-time script migration text.'),
+    );
 
     final migrated = (await tester.runAsync(() => library.listScripts()))!.single;
     expect(migrated.title, 'Legacy one-time script migration text.');
@@ -242,6 +271,10 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
+    await pumpUntilAbsent(
+      tester,
+      find.text('Legacy one-time script migration text.'),
+    );
 
     expect(await tester.runAsync(() => library.listScripts()), isEmpty);
     expect(await storage.loadLastScript(), isNull);
