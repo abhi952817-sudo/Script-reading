@@ -397,10 +397,18 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       return;
     }
 
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ScriptLoaderService.supportedTextExtensions,
-    );
+    final FilePickerResult? result;
+    try {
+      result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ScriptLoaderService.supportedTextExtensions,
+      );
+    } catch (error) {
+      if (mounted) {
+        _sessionController.setStatusMessage('Could not open the text file picker: $error');
+      }
+      return;
+    }
     // Picker cancellation is intentionally a no-op: keep the draft, panel,
     // keyboard and any active timing scroll unchanged.
     if (!mounted || result == null || result.files.isEmpty) return;
@@ -420,11 +428,14 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
     final wasTimingScrollRunning = _timingScrollRunning;
     if (wasTimingScrollRunning) _pauseTimingScroll();
-    final loaded = await _sessionController.loadScriptFromPath(path);
+    final loaded = await _sessionController.loadScriptFromPath(
+      path,
+      canCommit: () => mounted && !_scriptMutationLocked,
+    );
     if (!mounted) return;
     if (!loaded) {
-      // A missing/unreadable file must not leave the user's current script
-      // paused or discard its draft.
+      // A missing/unreadable file or a newly locked session must not leave the
+      // user's current script paused or discard its draft.
       if (wasTimingScrollRunning && !_scriptMutationLocked) {
         await _toggleTimingScroll();
       }
