@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:voice_reader_camera/services/local_app_storage.dart';
 import 'package:voice_reader_camera/services/script_library_service.dart';
 import 'package:voice_reader_camera/ui/screens/home_screen.dart';
 
@@ -183,6 +184,44 @@ void main() {
     expect(find.text('Frequently Asked Questions'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+
+  testWidgets('legacy last script migrates once and stays deleted from Script Book',
+      (tester) async {
+    final storage = LocalAppStorage();
+    await storage.saveLastScript(
+      'Legacy one-time script migration text.',
+    );
+    final library = ScriptLibraryService(
+      documentsDirectoryProvider: () async => temporaryDirectory,
+      timestampProvider: () => 654321,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(home: HomeScreen(scriptLibrary: library)),
+    );
+    await tester.tap(find.text('Script Book'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    final migrated = (await library.listScripts()).single;
+    expect(migrated.title, 'Legacy one-time script migration text.');
+    expect(
+      await library.loadScript(migrated.id),
+      'Legacy one-time script migration text.',
+    );
+    expect(await storage.loadLastScript(), isNull);
+
+    await tester.tap(find.byTooltip('Delete Legacy one-time script migration text.'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(await library.listScripts(), isEmpty);
+    expect(await storage.loadLastScript(), isNull);
     expect(tester.takeException(), isNull);
   });
 
