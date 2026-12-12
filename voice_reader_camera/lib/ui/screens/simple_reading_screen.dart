@@ -174,6 +174,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     setState(() {});
     if (!userDraftExists &&
         _session.settings.autoScrollEnabled &&
+        _session.settings.progressionMode != ReaderProgressionMode.voiceMatching &&
         _session.tokens.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _start());
     }
@@ -202,7 +203,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     if (!mounted) return;
     _editor.text = _session.lastScriptText;
     setState(() => _hasStartedCurrentScript = false);
-    if (_session.settings.autoScrollEnabled) {
+    if (_session.settings.autoScrollEnabled &&
+        _session.settings.progressionMode != ReaderProgressionMode.voiceMatching) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _start());
     }
   }
@@ -675,11 +677,14 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
 
   Future<void> _onSettingsChanged(ReaderSettings nextSettings) async {
     final previous = _session.settings;
-    final restartSpeech = _session.isListening &&
-        (previous.localeId != nextSettings.localeId ||
-            previous.allowNetworkRecognition !=
-                nextSettings.allowNetworkRecognition);
-    if (restartSpeech) {
+    final speechConfigurationChanged =
+        previous.localeId != nextSettings.localeId ||
+        previous.allowNetworkRecognition !=
+            nextSettings.allowNetworkRecognition;
+    final stopSpeechForSettings = _session.isListening &&
+        (speechConfigurationChanged ||
+            previous.progressionMode != nextSettings.progressionMode);
+    if (stopSpeechForSettings) {
       _session.setListeningState(
         false,
         status: 'Updating Voice Match settings…',
@@ -703,7 +708,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     }
     await _session.updateSettings(nextSettings);
     if (!mounted) return;
-    if (restartSpeech) {
+    if (stopSpeechForSettings &&
+        nextSettings.progressionMode == ReaderProgressionMode.voiceMatching) {
       _speechRecovery.reset();
       _session.setListeningState(true, status: 'Restarting Voice Match…');
       await _startVoiceMatchListening();
@@ -872,6 +878,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                                       : Theme.of(context).colorScheme.outline,
                                 ),
                               ),
+                              key: const ValueKey('simple-reading-style-fade'),
                               child: const Text('Style 1 · Line'),
                             ),
                           ),
@@ -893,6 +900,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                                       : Theme.of(context).colorScheme.outline,
                                 ),
                               ),
+                              key: const ValueKey('simple-reading-style-word'),
                               child: const Text('Style 2 · Word'),
                             ),
                           ),
