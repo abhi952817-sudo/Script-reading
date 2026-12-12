@@ -35,8 +35,16 @@ class _SplashScreenState extends State<SplashScreen>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 3400),
-    )..addListener(_playCueAtMilestone);
-    _controller.forward().whenComplete(_openHome);
+    )
+      ..addListener(_playCueAtMilestone)
+      ..addStatusListener(_handleAnimationStatus);
+    _controller.forward();
+  }
+
+  void _handleAnimationStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed) {
+      unawaited(_openHome());
+    }
   }
 
   void _playCueAtMilestone() {
@@ -78,32 +86,38 @@ class _SplashScreenState extends State<SplashScreen>
         return false;
       }),
     );
-    if (!mounted) return;
-    Navigator.of(context).pushReplacement<void, void>(
-      PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 880),
-        reverseTransitionDuration: const Duration(milliseconds: 280),
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            HomeScreen(showBannerAd: widget.showBannerAd),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          final eased = CurvedAnimation(parent: animation, curve: Curves.easeInOutCubic);
-          final slide = Tween<Offset>(
-            begin: const Offset(0, 0.025),
-            end: Offset.zero,
-          ).animate(eased);
-          return FadeTransition(
-            opacity: eased,
-            child: SlideTransition(position: slide, child: child),
-          );
-        },
-      ),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement<void, void>(
+        PageRouteBuilder<void>(
+          transitionDuration: const Duration(milliseconds: 880),
+          reverseTransitionDuration: const Duration(milliseconds: 280),
+          pageBuilder: (context, animation, secondaryAnimation) =>
+              HomeScreen(showBannerAd: widget.showBannerAd),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            final eased = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeInOutCubic,
+            );
+            final slide = Tween<Offset>(
+              begin: const Offset(0, 0.025),
+              end: Offset.zero,
+            ).animate(eased);
+            return FadeTransition(
+              opacity: eased,
+              child: SlideTransition(position: slide, child: child),
+            );
+          },
+        ),
+      );
+    });
   }
 
   @override
   void dispose() {
     _controller
       ..removeListener(_playCueAtMilestone)
+      ..removeStatusListener(_handleAnimationStatus)
       ..dispose();
     super.dispose();
   }
