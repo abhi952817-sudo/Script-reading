@@ -6,7 +6,7 @@ on:
   pull_request:
     # Feature-branch consolidation PRs target integration first; keep main
     # validation enabled for the eventual explicitly approved release PR.
-    branches: ["main", "integration/merge-readiness-fixes"]
+    branches: ["main", "integration/merge-readiness-fixes", "integration/unified-final-apk-2026-12-12"]
   workflow_dispatch:
 
 concurrency:
