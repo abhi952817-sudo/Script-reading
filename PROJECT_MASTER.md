@@ -1202,3 +1202,12 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - **Commits:** direct route `4fcdfbc963f2587373e258ce79144414be8d99d7`; route widget test `e847cb2c237c8b9d9ec8928b1798dfe3ab552a23`.
 - **Validation:** CI runs for earlier intermediate heads were cancelled by newer pushes; the exact current head must complete before this route change is called test-passed. No device test yet.
 - **Scope:** this is a navigation correction only; the PDF page-one visual layout is unchanged. Do not begin Script Book implementation until Stage 1 startup and Home validation is complete.
+
+### Stage 1 Home PDF copy correction — 2026-12-13
+
+- **PDF comparison finding:** page 1 shows the title `AK Teleprompt Recorder`, the Final Library subtitle `Saved Videos`, and the Sponsored Ad placeholder `[Ad text goes here]`. The current Flutter Home had an all-caps title, `Photos, Videos & Audio`, and placeholder text without square brackets.
+- **Change:** updated those three Home text values to match the supplied page-one reference. No card colors, dimensions, navigation bar or ad placement were changed in this copy-only correction.
+- **Test update:** Home widget test now asserts the exact title, `Saved Videos`, and `[Ad text goes here]`.
+- **Changed files:** `voice_reader_camera/lib/ui/screens/home_screen.dart`, `voice_reader_camera/test/home_screen_test.dart`.
+- **Commits:** Home copy `ca9db99a5dc9d4118cbb830f0dab0ed915625137`; exact-copy tests `81b4c0538cdc7c6ac7a6715c138020ca847ccad1`.
+- **Validation:** exact-head CI and POCO M6 screenshot/interaction check remain pending. Do not call the Home UI complete until both automated checks and device review are available.
