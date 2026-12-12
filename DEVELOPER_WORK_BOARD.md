@@ -331,3 +331,5 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Scope:** this is an additional Stage 1 startup/ads prerequisite found during the full PR #28 audit. PR remains Draft/open/unmerged.
 
 - **Follow-up defect found and fixed:** the first bootstrap permission patch used a Python string containing a literal escaped `\\n` rather than a newline. That would have written invalid text into the generated Android manifest. Corrected to a real newline in commit `4d993e6`. The Android bootstrap workflow must execute on exact-head CI to verify generated XML.
+
+- **Audio Only lifecycle completion guard:** A late native speech callback could previously arrive after the app was backgrounded or the Audio Only route was exited, then trigger the completion interstitial. The callback now requires the route to remain mounted, app active, and voice session still listening; the ad is rechecked after native stop completes. Commit: `54efd72`. Exact-head Flutter tests/analyze still pending; this is a source-level fix, not a verified test pass.
