@@ -255,7 +255,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Saved Recordings'),
+        title: const Text('Final Library'),
         actions: [
           IconButton(
             onPressed: _loadRecordings,
