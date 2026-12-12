@@ -61,13 +61,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   String _profileInitials(String name) {
-    final parts = name.trim().split(RegExp(r'\\s+'))
+    final parts = name.trim().split(RegExp(r'\s+'))
         .where((part) => part.isNotEmpty)
         .toList(growable: false);
     if (parts.isEmpty) return 'AK';
-    if (parts.length == 1) return parts.first.characters.first.toUpperCase();
-    return '${parts.first.characters.first}${parts.last.characters.first}'
-        .toUpperCase();
+    final first = String.fromCharCode(parts.first.runes.first);
+    if (parts.length == 1) return first.toUpperCase();
+    final last = String.fromCharCode(parts.last.runes.first);
+    return '$first$last'.toUpperCase();
   }
 
   Future<void> _editLocalProfile() async {
