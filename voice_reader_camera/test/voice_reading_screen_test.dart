@@ -54,7 +54,7 @@ void main() {
         session.lastScriptText);
     expect(find.text('Start voice match'), findsOneWidget);
     expect(find.text('This'), findsOneWidget);
-    expect(find.text('Audio Only'), findsNothing);
+    expect(find.text('Audio Only'), findsOneWidget);
     expect(session.isListening, isFalse);
     expect(tester.takeException(), isNull);
   });
