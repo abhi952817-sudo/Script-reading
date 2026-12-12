@@ -15,6 +15,14 @@ Future<void> pumpUi(WidgetTester tester) async {
   await tester.pump();
 }
 
+Future<void> pumpDialogExit(WidgetTester tester) async {
+  // Allow the dialog reverse transition and overlay removal to finish before
+  // starting a second scroll gesture on the underlying Home Info ListView.
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.pump();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -182,21 +190,18 @@ void main() {
     expect(find.textContaining('PDF files are not supported for script import'),
         findsOneWidget);
     await tester.tap(find.text('Close'));
-    await pumpUi(tester);
+    await pumpDialogExit(tester);
+    expect(find.text('User Guide'), findsNothing);
 
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('info-faq')),
-      260,
-      scrollable: find.descendant(
-        of: find.byKey(const ValueKey('home-info-list')),
-        matching: find.byType(Scrollable),
-      ),
-    );
+    final faqAction = find.byKey(const ValueKey('info-faq'));
+    await tester.ensureVisible(faqAction);
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('info-faq')));
     await pumpUi(tester);
     expect(find.text('Frequently Asked Questions'), findsOneWidget);
     await tester.tap(find.text('Close'));
-    await pumpUi(tester);
+    await pumpDialogExit(tester);
+    expect(find.text('Frequently Asked Questions'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
