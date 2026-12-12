@@ -127,6 +127,29 @@ void main() {
     expect(jsonDecode(await index.readAsString()), isA<List<dynamic>>());
   });
 
+
+  test('recovers orphan body files when the metadata index is valid', () async {
+    final service = createService();
+    final scriptsDirectory = Directory('\${temporaryDirectory.path}/scripts');
+    await scriptsDirectory.create(recursive: true);
+    final orphan = File('\${scriptsDirectory.path}/script_777_0.txt');
+    await orphan.writeAsString('Recovered title\nSecond line here', flush: true);
+    final index = File('\${scriptsDirectory.path}/library.json');
+    await index.writeAsString('[]', flush: true);
+
+    final recovered = await service.listScripts();
+
+    expect(recovered, hasLength(1));
+    expect(recovered.single.id, 'script_777_0');
+    expect(recovered.single.title, 'Recovered title');
+    expect(recovered.single.wordCount, 5);
+    expect(recovered.single.lineCount, 2);
+    expect(await service.loadScript('script_777_0'),
+        'Recovered title\nSecond line here');
+    expect(jsonDecode(await index.readAsString()), isA<List<dynamic>>());
+    expect(jsonDecode(await index.readAsString()), hasLength(1));
+  });
+
   test('a new service instance can reopen the same local library', () async {
     final service = createService();
     final saved = await service.saveScript(
