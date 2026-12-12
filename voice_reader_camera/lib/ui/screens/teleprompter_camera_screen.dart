@@ -3067,6 +3067,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         !_dualCameraService.isActive,
                     onCaptureModeChanged: (photoMode) {
                       if (mounted) {
+                        if (_recordingCountdownCompleter != null) {
+                          _cancelRecordingCountdown();
+                          _sessionController.setStatusMessage(
+                            'Self Timer cancelled because the capture mode changed.',
+                          );
+                        }
                         setState(() => _photoModeSelected = photoMode);
                         if (photoMode) {
                           _sessionController.setStatusMessage(
