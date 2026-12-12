@@ -98,4 +98,49 @@ void main() {
     expect(find.text('Advanced Camera Settings'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('local profile name and email persist only on this device',
+      (tester) async {
+    Widget screen() => MaterialApp(
+          home: SettingsScreen(
+            remoteControlEnabled: false,
+            onRemoteControlChanged: (_) {},
+            onRemoteCommand: (_) {},
+          ),
+        );
+
+    await tester.pumpWidget(screen());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your name'), findsOneWidget);
+    expect(find.text('AK'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('local-profile-card')));
+    await tester.pumpAndSettle();
+    expect(find.text('Local Profile'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('local-profile-name')),
+      'Abhishek Kumar',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('local-profile-email')),
+      'abhishek@example.com',
+    );
+    await tester.tap(find.byKey(const ValueKey('local-profile-save')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Abhishek Kumar'), findsOneWidget);
+    expect(find.text('abhishek@example.com'), findsOneWidget);
+    expect(find.text('AK'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await tester.pumpWidget(screen());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Abhishek Kumar'), findsOneWidget);
+    expect(find.text('abhishek@example.com'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+
 }
