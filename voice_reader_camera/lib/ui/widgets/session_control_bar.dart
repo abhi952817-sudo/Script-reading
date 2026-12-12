@@ -56,7 +56,7 @@ class SessionControlBar extends StatelessWidget {
         : 'Pause unavailable';
 
     final savedRecordingsAction = _RoundAction(
-      tooltip: 'Saved recordings',
+      tooltip: 'Final Library',
       onPressed: onOpenRecordings,
       child: const Icon(
         Icons.photo_library_outlined,
