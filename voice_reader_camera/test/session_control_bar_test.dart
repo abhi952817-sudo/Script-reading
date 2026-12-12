@@ -216,9 +216,12 @@ void main() {
       matching: find.text('Photo'),
     );
     expect(photoSegment, findsOneWidget);
-    await tester.tap(photoSegment, warnIfMissed: false);
+    await tester.tap(photoSegment);
     await tester.pumpAndSettle();
-    expect(photoMode, isFalse);
+    expect(photoMode, isTrue);
+    expect(find.bySemanticsLabel('Photo capture unavailable'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Photo capture unavailable'),
+        warnIfMissed: false);
     expect(photoCount, 0);
     expect(tester.takeException(), isNull);
   });
