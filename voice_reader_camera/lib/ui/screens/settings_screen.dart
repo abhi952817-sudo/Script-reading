@@ -72,63 +72,67 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _editLocalProfile() async {
-    final nameController = TextEditingController(text: _profileName);
-    final emailController = TextEditingController(text: _profileEmail);
+    var name = _profileName;
+    var email = _profileEmail;
     try {
       final result = await showDialog<(String, String)>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Local Profile'),
-          content: SizedBox(
-            width: 420,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  key: const ValueKey('local-profile-name'),
-                  controller: nameController,
-                  textCapitalization: TextCapitalization.words,
-                  maxLength: 40,
-                  decoration: const InputDecoration(
-                    labelText: 'Your name',
-                    prefixIcon: Icon(Icons.person_outline),
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: const Text('Local Profile'),
+            content: SizedBox(
+              width: 420,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    key: const ValueKey('local-profile-name'),
+                    initialValue: name,
+                    textCapitalization: TextCapitalization.words,
+                    maxLength: 40,
+                    decoration: const InputDecoration(
+                      labelText: 'Your name',
+                      prefixIcon: Icon(Icons.person_outline),
+                    ),
+                    onChanged: (value) => setDialogState(() => name = value),
                   ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  key: const ValueKey('local-profile-email'),
-                  controller: emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  maxLength: 80,
-                  decoration: const InputDecoration(
-                    labelText: 'Email address (optional)',
-                    prefixIcon: Icon(Icons.mail_outline),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    key: const ValueKey('local-profile-email'),
+                    initialValue: email,
+                    keyboardType: TextInputType.emailAddress,
+                    maxLength: 80,
+                    decoration: const InputDecoration(
+                      labelText: 'Email address (optional)',
+                      prefixIcon: Icon(Icons.mail_outline),
+                    ),
+                    onChanged: (value) => setDialogState(() => email = value),
                   ),
-                ),
-                const Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'Saved only on this device. This does not create an account or send details to a server.',
-                    style: TextStyle(fontSize: 11, color: Color(0xFF697386)),
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Saved only on this device. This does not create an account or send details to a server.',
+                      style: TextStyle(fontSize: 11, color: Color(0xFF697386)),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                key: const ValueKey('local-profile-save'),
+                onPressed: () => Navigator.of(dialogContext).pop((
+                  name,
+                  email,
+                )),
+                child: const Text('Save Profile'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              key: const ValueKey('local-profile-save'),
-              onPressed: () => Navigator.of(dialogContext).pop((
-                nameController.text,
-                emailController.text,
-              )),
-              child: const Text('Save Profile'),
-            ),
-          ],
         ),
       );
       if (result == null || !mounted) return;
@@ -149,9 +153,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Local profile could not be saved.')),
       );
-    } finally {
-      nameController.dispose();
-      emailController.dispose();
     }
   }
 
