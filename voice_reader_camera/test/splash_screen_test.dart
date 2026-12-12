@@ -18,8 +18,10 @@ void main() {
       findsOneWidget,
     );
 
+    // Home contains persistent decorative animations, so do not use
+    // pumpAndSettle after the splash route is replaced.
     await tester.pump(const Duration(milliseconds: 1600));
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     expect(
       find.byKey(const ValueKey<String>('home-title')),
