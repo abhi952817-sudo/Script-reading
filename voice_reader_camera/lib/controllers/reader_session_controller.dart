@@ -324,7 +324,6 @@ class ReaderSessionController extends ChangeNotifier {
       return false;
     }
     if (_disposed) return false;
-    _scriptRevision++;
     final decodedContent =
         content.startsWith(String.fromCharCode(0xFEFF))
             ? content.substring(1)
@@ -342,6 +341,7 @@ class ReaderSessionController extends ChangeNotifier {
       _notifyIfAlive();
       return false;
     }
+    _scriptRevision++;
     _sourceScriptText = decodedContent;
     final normalizedContent = ScriptLoaderService.normalizeForDisplay(
       _sourceScriptText,
