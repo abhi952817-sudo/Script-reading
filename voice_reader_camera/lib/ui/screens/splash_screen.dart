@@ -61,8 +61,7 @@ class _SplashScreenState extends State<SplashScreen>
   Future<void> _openHome() async {
     if (!mounted || _openingHome) return;
     _openingHome = true;
-    // Do not hold the Hero transition while the local launch counter is saved.
-    // The App Open ad is still shown only when it is already loaded and eligible.
+    // Record a successful app launch; full-screen ads are never shown here.
     unawaited(
       AppAdsService.instance.markAppLaunchSuccessful().catchError((Object error) {
         debugPrint('Could not persist successful launch count: $error');

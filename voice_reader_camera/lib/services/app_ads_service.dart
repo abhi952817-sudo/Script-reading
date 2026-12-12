@@ -248,8 +248,14 @@ class AppAdsService extends ChangeNotifier {
       debugPrint('Interstitial cooldown could not be checked; ad skipped: $error');
       return false;
     }
-    final previousTimestamp = preferences.getInt(lastInterstitialAtKey) ??
+    var previousTimestamp = preferences.getInt(lastInterstitialAtKey);
+    final legacyAppOpenTimestamp =
         preferences.getInt(_legacyLastAppOpenAtKey);
+    if (legacyAppOpenTimestamp != null &&
+        (previousTimestamp == null ||
+            legacyAppOpenTimestamp > previousTimestamp)) {
+      previousTimestamp = legacyAppOpenTimestamp;
+    }
     final lastShownAt = previousTimestamp == null
         ? null
         : DateTime.fromMillisecondsSinceEpoch(previousTimestamp);

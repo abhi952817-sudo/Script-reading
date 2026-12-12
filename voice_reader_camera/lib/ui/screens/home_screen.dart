@@ -351,117 +351,117 @@ class _HomeScreenState extends State<HomeScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(22, 26, 22, 28),
             children: [
-        const Text(
-          'My Scripts',
-          style: TextStyle(
-            color: Color(0xFF1E2F50),
-            fontSize: 26,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const Text(
-          'Text Format Only',
-          style: TextStyle(
-            color: Color(0xFF927126),
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 18),
-        Row(
-          children: [
-            Expanded(
-              child: _ScriptBookAction(
-                key: const ValueKey('script-book-paste'),
-                icon: Icons.content_paste_rounded,
-                label: 'Paste Text',
-                onTap: () => unawaited(_openScriptEditor(pasteMode: true)),
+                const Text(
+                  'My Scripts',
+              style: TextStyle(
+                color: Color(0xFF1E2F50),
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _ScriptBookAction(
-                key: const ValueKey('script-book-type'),
-                icon: Icons.edit_outlined,
-                label: 'Type Script',
-                onTap: () => unawaited(_openScriptEditor()),
+            const Text(
+              'Text Format Only',
+              style: TextStyle(
+                color: Color(0xFF927126),
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _ScriptBookAction(
-                key: const ValueKey('script-book-import'),
-                icon: Icons.file_upload_outlined,
-                label: 'Import TXT',
-                onTap: () => unawaited(_importTxtScript()),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        const Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.info_outline, size: 17, color: Color(0xFF697386)),
-            SizedBox(width: 7),
-            Expanded(
-              child: Text(
-                'PDF files are not allowed. Use .txt only.',
-                style: TextStyle(
-                  color: Color(0xFF697386),
-                  fontSize: 12,
-                  height: 1.4,
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: _ScriptBookAction(
+                    key: const ValueKey('script-book-paste'),
+                    icon: Icons.content_paste_rounded,
+                    label: 'Paste Text',
+                    onTap: () => unawaited(_openScriptEditor(pasteMode: true)),
+                  ),
                 ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 18),
-        if (_scriptLoading)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 28),
-            child: Center(
-              child: Text(
-                'Loading scripts…',
-                style: TextStyle(color: Color(0xFF697386)),
-              ),
-            ),
-          )
-        else if (_scriptLoadError != null)
-          Text(
-            _scriptLoadError!,
-            style: const TextStyle(color: Color(0xFFB42318)),
-          )
-        else if (_savedScripts.isEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Icons.menu_book_outlined, size: 30),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'No saved scripts yet',
-                    style: TextStyle(fontWeight: FontWeight.w700),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _ScriptBookAction(
+                    key: const ValueKey('script-book-type'),
+                    icon: Icons.edit_outlined,
+                    label: 'Type Script',
+                    onTap: () => unawaited(_openScriptEditor()),
                   ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Paste text, type a script or import a supported TXT file. Your scripts stay on this device.',
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _ScriptBookAction(
+                    key: const ValueKey('script-book-import'),
+                    icon: Icons.file_upload_outlined,
+                    label: 'Import TXT',
+                    onTap: () => unawaited(_importTxtScript()),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          )
-        else
-          for (final script in _savedScripts)
-            _SavedScriptTile(
-              key: ValueKey('saved-script-${script.id}'),
-              script: script,
-              onPlay: () => unawaited(_playSavedScript(script)),
-              onEdit: () => unawaited(_openScriptEditor(existing: script)),
-              onDelete: () => unawaited(_deleteSavedScript(script)),
+            const SizedBox(height: 12),
+            const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline, size: 17, color: Color(0xFF697386)),
+                SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    'PDF files are not allowed. Use .txt only.',
+                    style: TextStyle(
+                      color: Color(0xFF697386),
+                      fontSize: 12,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
             ),
+            const SizedBox(height: 18),
+            if (_scriptLoading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 28),
+                child: Center(
+                  child: Text(
+                    'Loading scripts…',
+                    style: TextStyle(color: Color(0xFF697386)),
+                  ),
+                ),
+              )
+            else if (_scriptLoadError != null)
+              Text(
+                _scriptLoadError!,
+                style: const TextStyle(color: Color(0xFFB42318)),
+              )
+            else if (_savedScripts.isEmpty)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.menu_book_outlined, size: 30),
+                      const SizedBox(height: 10),
+                      const Text(
+                        'No saved scripts yet',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Paste text, type a script or import a supported TXT file. Your scripts stay on this device.',
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              for (final script in _savedScripts)
+                _SavedScriptTile(
+                  key: ValueKey('saved-script-${script.id}'),
+                  script: script,
+                  onPlay: () => unawaited(_playSavedScript(script)),
+                  onEdit: () => unawaited(_openScriptEditor(existing: script)),
+                  onDelete: () => unawaited(_deleteSavedScript(script)),
+                ),
             ],
           ),
         ),
