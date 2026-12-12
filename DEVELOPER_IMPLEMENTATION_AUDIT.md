@@ -1784,3 +1784,38 @@ No `androidTest`, Kotlin `src/test`, or native test source was present in the re
 The reviewed source sections show bounded recognition queueing with explicit overflow failure, disk-backed AAC capture, a 512 MB Strict Live storage reserve, fail-closed on-device recognition, and explicit export error handling. No additional reproducible production defect is declared from this limited static review. This is not a statement that the native engines are runtime-correct.
 
 CI runs #785 and #786 passed on source head `8f26895`; documentation head `1360397` is a separate later commit and its CI must be checked independently. POCO M6 5G physical acceptance remains NOT RUN.
+
+
+---
+
+## 2026-12-13 — Active PR #28 revalidation and fixes
+
+Scope: rechecked the live source on `task/SR-2026-12-12-ADS-PLACEMENT-FREQUENCY-01` (PR #28), rather than copying conclusions from the older candidate-branch audit. The entries below are source changes only until exact-head CI and device checks pass.
+
+### Confirmed and corrected: camera Script Loader import race
+- `ReaderSessionController.loadScriptFromPath` now reports success/failure, rejects empty files, and preserves the currently loaded script when a selected file is missing, unreadable, empty, or rejected by the commit guard.
+- Added a post-file-read `canCommit` check so a recording/Voice Matching session that starts while the Android picker is open or the file is being read prevents the script from being replaced.
+- `TeleprompterCameraScreen` now uses one script-mutation lock across Voice Matching, recording start/finalization, CameraX recording, Live Camera2, and Dual Camera; it rechecks after the picker returns, handles picker exceptions, restores timing scroll after a failed import, and only synchronizes/closes the editor after a successful import.
+- Script Loader open control hit target raised to 48×48 dp while retaining the compact icon.
+- Regression tests added for successful import, missing file, empty file, and a lock that becomes active before commit.
+- Source commits: `9ddb520`, `31b1ff2`, `918f13f`, `e51f87b`, `1a652f5`, `38487b0`, `89194ae`, `2c79df1`, `ac37317`, `05fb448`.
+
+### Confirmed and corrected: late speech callbacks after background/stop
+- The Camera screen previously accepted transcript callbacks while the app was already inactive but the queued lifecycle handler had not yet stopped the recognizer.
+- A shared `SpeechSessionRecoveryTracker.shouldAcceptCallback` gate now requires the screen to be mounted, the app to be foreground-active, and the shared reader session to still be listening.
+- Applied to Camera speech start-after-locale-resolution, transcript, sound-level, and status callbacks; applied to Voice Reading transcript and status callbacks as well.
+- Added unit coverage for disposed, backgrounded, and stopped callback rejection.
+- Source commits: `d4cf432`, `3aba835`, `9c086d4`, `1eb4f9b`.
+
+### Confirmed and corrected: unverified media left in visible library after rename
+- `RecordingFileStore.persistRecordingToDirectory` could rename a partial copy to its final name, fail the post-rename size check, and leave that unverified final file visible.
+- It now tracks the renamed destination and removes it if post-rename verification fails, while preserving the original source file for recovery.
+- Added an injectable file-length reader and a regression test that simulates a failed final-size verification and checks that neither the partial nor unverified final file remains.
+- Source commits: `31ba6d7`, `bc8d7fe`.
+
+### Revalidation status
+- Speech adapter/coordinator, shared bounded recovery tracker, transcript-to-cursor integration tests, and language-detection tests are present in the active branch; they are not considered CI-verified until the latest-head workflow passes.
+- Native speech capability bridge and Strict Live timing/segmented-media pipeline remain **DEVICE PENDING**; source inspection is not a substitute for POCO M6 validation.
+- Startup/Home, Script Book, Reading, Camera, Final Library, and Settings remain in the six-stage audit order. Findings already fixed in the current branch must be rechecked rather than re-applied from historical audit text.
+- Exact-head Android CI for commit `bc8d7fe207ad75e946253d9973d45ba54f6a27c6` is pending. Flutter tests, Android JVM tests, ARM64 APK, merged-manifest/WorkManager checks, and APK artifact are not yet verified.
+- PR #28 remains Draft/open/unmerged. No APK is being released pending CI and physical-device acceptance.
