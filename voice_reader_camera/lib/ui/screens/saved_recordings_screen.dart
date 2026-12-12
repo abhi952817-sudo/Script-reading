@@ -561,7 +561,7 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> with 
   Future<void> _shareVideo() async {
     try {
       await RecordingShareService().share(widget.file,
-          subject: 'Voice Reader recording', title: 'Share recording');
+          subject: 'AK TELEPROMP RECORDER recording', title: 'Share recording');
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not share recording: $error')));
