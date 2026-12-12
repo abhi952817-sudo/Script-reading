@@ -309,6 +309,33 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Script Book reports when a selected script is already missing',
+      (tester) async {
+    final library = ScriptLibraryService(
+      documentsDirectoryProvider: () async => temporaryDirectory,
+      timestampProvider: () => 765432,
+    );
+    final saved = await library.saveScript('Saved body', title: 'Missing Later');
+    final scriptsDirectory = await library.getScriptsDirectory();
+
+    await tester.pumpWidget(
+      MaterialApp(home: HomeScreen(scriptLibrary: library, showBannerAd: false)),
+    );
+    await tester.tap(find.text('Script Book'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    await File('${scriptsDirectory.path}/${saved.id}.txt').delete();
+    await tester.tap(find.byTooltip('Delete Missing Later'));
+    await pumpUi(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await pumpUi(tester);
+
+    expect(find.text('This script was already unavailable.'), findsOneWidget);
+    expect(await library.listScripts(), isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Info tab opens the guide and FAQ content', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: HomeScreen(showBannerAd: false)));
     await tester.tap(find.text('Info'));
