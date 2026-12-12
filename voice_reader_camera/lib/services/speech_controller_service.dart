@@ -561,7 +561,9 @@ class SpeechRecognitionSessionCoordinator {
         final recognizer = _recognizer;
         if (onSoundLevelChange != null &&
             recognizer is SpeechSoundLevelRecognizerAdapter) {
-          await recognizer.listenWithSoundLevel(
+          final soundLevelRecognizer =
+              recognizer as SpeechSoundLevelRecognizerAdapter;
+          await soundLevelRecognizer.listenWithSoundLevel(
             localeId: resolvedLocale,
             onDevice: !allowNetworkRecognition,
             onResult: guardedResult,
