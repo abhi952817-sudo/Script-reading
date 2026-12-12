@@ -92,19 +92,18 @@ jobs:
           grep -Fq 'androidx.work:work-runtime:2.12.0' tool/bootstrap_android.sh
           echo "Safe bootstrap and explicit WorkManager 2.12.0 override are present."
 
-      - name: Apply official Dart lint fixes and export patch
+      - name: Report available Dart fixes without changing source
         shell: bash
         run: |
           set -euo pipefail
-          dart fix --apply
-          git diff > "$RUNNER_TEMP/dart-lint-fixes.patch"
+          dart fix --dry-run 2>&1 | tee "$RUNNER_TEMP/dart-fix-report.txt"
 
-      - name: Upload Dart lint fix patch
+      - name: Upload Dart fix report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: dart-lint-fixes-${{ github.run_id }}
-          path: ${{ runner.temp }}/dart-lint-fixes.patch
+          name: dart-fix-report-${{ github.run_id }}
+          path: ${{ runner.temp }}/dart-fix-report.txt
           if-no-files-found: warn
           retention-days: 7
 
