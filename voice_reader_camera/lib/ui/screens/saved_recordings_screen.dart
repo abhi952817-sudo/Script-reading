@@ -107,7 +107,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
     try {
       await RecordingShareService().share(
         file,
-        subject: isPhoto ? 'AK Teleprompt Recorder photo' : 'AK Teleprompt Recorder recording',
+        subject: isPhoto ? 'AK TELEPROMP RECORDER photo' : 'AK TELEPROMP RECORDER recording',
         title: isPhoto ? 'Share photo' : 'Share recording',
       );
     } catch (error) {
@@ -676,7 +676,7 @@ class SavedPhotoPreviewScreen extends StatelessWidget {
               try {
                 await RecordingShareService().share(
                   file,
-                  subject: 'AK Teleprompt Recorder photo',
+                  subject: 'AK TELEPROMP RECORDER photo',
                   title: 'Share photo',
                 );
               } catch (_) {
