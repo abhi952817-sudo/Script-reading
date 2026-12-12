@@ -46,8 +46,25 @@ jobs:
           fixture="$RUNNER_TEMP/android-bootstrap-preservation"
           mkdir -p "$fixture"
           tar --exclude='./.git' --exclude='./build' --exclude='./.dart_tool' --exclude='./android' -cf - . | tar -xf - -C "$fixture"
+          (
+            cd "$fixture"
+            flutter create --platforms=android --org com.voicereader --project-name voice_reader_camera .
+          )
           mkdir -p "$fixture/android/app/src/main"
           printf '%s\n' 'preserve-this-native-file' > "$fixture/android/app/src/main/BOOTSTRAP_PRESERVE_MARKER"
+          python3 - "$fixture/android/app/build.gradle.kts" <<'PY'
+          import sys
+          from pathlib import Path
+
+          gradle_file = Path(sys.argv[1])
+          gradle = gradle_file.read_text()
+          legacy = '    implementation("androidx.work:work-runtime:2.7.0")\\n'
+          if "dependencies {" in gradle:
+              gradle = gradle.replace("dependencies {", "dependencies {\\n" + legacy, 1)
+          else:
+              gradle += "\\ndependencies {\\n" + legacy + "}\\n"
+          gradle_file.write_text(gradle)
+          PY
           (
             cd "$fixture"
             bash tool/bootstrap_android.sh
