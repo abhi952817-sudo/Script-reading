@@ -68,11 +68,13 @@ class _SplashScreenState extends State<SplashScreen>
         debugPrint('Could not persist successful launch count: $error');
       }),
     );
-    try {
-      await AppAdsService.instance.showAppOpenOnStartup();
-    } catch (error) {
-      debugPrint('Startup ad was skipped safely: $error');
-    }
+    // Startup navigation must not wait for an ad SDK callback. The ad
+    // service itself decides whether a loaded, eligible ad can be shown.
+    unawaited(
+      AppAdsService.instance.showAppOpenOnStartup().catchError((Object error) {
+        debugPrint('Startup ad was skipped safely: $error');
+      }),
+    );
     if (!mounted) return;
     Navigator.of(context).pushReplacement<void, void>(
       PageRouteBuilder<void>(
