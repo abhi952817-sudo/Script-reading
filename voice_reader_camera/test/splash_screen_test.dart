@@ -10,21 +10,27 @@ void main() {
     expect(find.byKey(const ValueKey<String>('splash-brand-logo')), findsOneWidget);
     expect(find.text('Your reading studio'), findsNothing);
 
-    await tester.pump(const Duration(milliseconds: 3500));
-    await tester.pump(const Duration(milliseconds: 420));
+    // Inspect the painted logo sparkle while the splash animation is active,
+    // before the route is replaced by Home.
+    await tester.pump(const Duration(milliseconds: 2800));
     expect(
       find.byKey(const ValueKey<String>('script-reader-particle-flight')),
       findsOneWidget,
     );
 
-    await tester.pump(const Duration(milliseconds: 520));
+    await tester.pump(const Duration(milliseconds: 1600));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey<String>('home-brand-logo')), findsOneWidget);
-    expect(find.text('Your reading studio'), findsOneWidget);
-    expect(find.text('Reading workspace'), findsOneWidget);
-    expect(find.text('Camera recording'), findsOneWidget);
-    expect(find.text('Saved library'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('home-title')),
+      findsOneWidget,
+    );
+    expect(find.text('AK TELEPROMPT RECORDER'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-card-simple')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-card-camera')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-card-audio')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-card-library')), findsOneWidget);
+    expect(find.text('Script Book'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

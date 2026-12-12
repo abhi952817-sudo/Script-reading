@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../widgets/consented_banner_ad.dart';
 
 import 'simple_reading_screen.dart';
-import 'voice_reading_screen.dart';
+import 'teleprompter_camera_screen.dart';
 
 class ReadingModesScreen extends StatelessWidget {
   const ReadingModesScreen({super.key});
@@ -27,7 +27,7 @@ class ReadingModesScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Both modes use the same focus-line style and saved reading preferences. Choose voice matching only when you need it.',
+                'Your saved script and reading position are shared. Choose whether to read quietly or record a video.',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -36,7 +36,7 @@ class ReadingModesScreen extends StatelessWidget {
               _ReadingModeCard(
                 icon: Icons.menu_book_rounded,
                 title: 'Simple Reading',
-                subtitle: 'Read scripts with smooth auto-scroll. No camera or speech matching; optional local voice recording is available.',
+                subtitle: 'Read scripts with smooth auto-scroll or Voice Match. Optional local voice recording is available; no camera preview is shown.',
                 points: const [
                   'Fixed reading highlight and adjustable focus group',
                   'Font size, speed and reading position controls',
@@ -47,14 +47,14 @@ class ReadingModesScreen extends StatelessWidget {
               const SizedBox(height: 14),
               _ReadingModeCard(
                 icon: Icons.record_voice_over_rounded,
-                title: 'Voice Reading',
-                subtitle: 'Follow your spoken words with optional speech matching.',
+                title: 'Create Video',
+                subtitle: 'Open the camera teleprompter and record your script as a video.',
                 points: const [
-                  'Hindi and English recognition options',
-                  'Live preview with confirmed word matching',
-                  'Microphone starts only when you press Listen',
+                  'Uses the same script loaded in Simple Reading',
+                  'Camera, recording and teleprompter controls',
+                  'Your script remains saved on this device',
                 ],
-                onTap: () => _open(context, const VoiceReadingScreen()),
+                onTap: () => _open(context, const TeleprompterCameraScreen()),
               ),
               const SizedBox(height: 18),
               Card(

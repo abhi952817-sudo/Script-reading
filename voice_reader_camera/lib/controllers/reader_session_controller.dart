@@ -13,7 +13,19 @@ import '../services/voice_matcher_service.dart';
 import '../services/script_language_detection_service.dart';
 import '../utils/speech_locale_resolver.dart';
 
+enum ReaderRemoteCommand {
+  togglePlayback,
+  play,
+  pause,
+  scrollUp,
+  scrollDown,
+}
+
 class ReaderSessionController extends ChangeNotifier {
+  /// One in-memory reading session shared by Simple Reading and Camera.
+  /// It keeps the loaded script, settings and reading cursor in one place.
+  static final ReaderSessionController shared = ReaderSessionController();
+
   ReaderSessionController({
     LocalAppStorage? localStorage,
     ScriptLanguageDetectionService? languageDetectionService,
@@ -39,6 +51,10 @@ class ReaderSessionController extends ChangeNotifier {
   ReaderSettings _settings = const ReaderSettings();
   RecordingSession? _activeSession;
   bool _disposed = false;
+  bool _initialized = false;
+  int _scriptRevision = 0;
+  int _remoteCommandRevision = 0;
+  ReaderRemoteCommand? _lastRemoteCommand;
   int _speechProfileSampleCount = 0;
   String? _resolvedSpeechLocaleId;
   bool _speechLocaleDetectionPending = false;
@@ -130,6 +146,48 @@ class ReaderSessionController extends ChangeNotifier {
   String? get resolvedSpeechLocaleId => _resolvedSpeechLocaleId;
   bool get isSpeechLocaleDetectionPending => _speechLocaleDetectionPending;
   RecordingSession? get activeSession => _activeSession;
+  int get remoteCommandRevision => _remoteCommandRevision;
+  ReaderRemoteCommand? get lastRemoteCommand => _lastRemoteCommand;
+
+  /// Routes a hardware remote or Settings control through the one shared
+  /// reader session. Scroll commands move the existing focus cursor; playback
+  /// commands are consumed by whichever reading mode is currently visible.
+  void dispatchRemoteCommand(ReaderRemoteCommand command) {
+    if (_disposed) return;
+    _lastRemoteCommand = command;
+    _remoteCommandRevision++;
+
+    if (_tokens.isEmpty) {
+      _statusMessage = 'Load a script before using remote reading controls.';
+      _notifyIfAlive();
+      return;
+    }
+
+    switch (command) {
+      case ReaderRemoteCommand.scrollUp:
+        _currentIndex = (_currentIndex - 1).clamp(0, _tokens.length - 1).toInt();
+        _displayIndex = _currentIndex;
+        _isLiveMatchPreview = false;
+        _statusMessage = 'Remote · Previous word';
+        break;
+      case ReaderRemoteCommand.scrollDown:
+        _currentIndex = (_currentIndex + 1).clamp(0, _tokens.length - 1).toInt();
+        _displayIndex = _currentIndex;
+        _isLiveMatchPreview = false;
+        _statusMessage = 'Remote · Next word';
+        break;
+      case ReaderRemoteCommand.togglePlayback:
+        _statusMessage = 'Remote · Play/Pause';
+        break;
+      case ReaderRemoteCommand.play:
+        _statusMessage = 'Remote · Play';
+        break;
+      case ReaderRemoteCommand.pause:
+        _statusMessage = 'Remote · Pause';
+        break;
+    }
+    _notifyIfAlive();
+  }
 
   bool get _shouldReflowHardWrappedLines =>
       _settings.focusLineMode &&
@@ -137,7 +195,11 @@ class ReaderSessionController extends ChangeNotifier {
       _settings.matchedRecordingMode == MatchedRecordingMode.normalVideo;
 
   Future<void> initialize() async {
-    if (_disposed) return;
+    if (_disposed || _initialized) return;
+    final scriptRevisionAtStart = _scriptRevision;
+    // Set before the first await so two screens opening together cannot race
+    // and restore over a newer script or reading position.
+    _initialized = true;
     try {
       final storedSettings = await _localStorage.loadSettings();
       if (_disposed) return;
@@ -147,7 +209,9 @@ class ReaderSessionController extends ChangeNotifier {
           : storedSettings.copyWith(localeId: 'auto');
       final savedScript = await _localStorage.loadLastScript();
       if (_disposed) return;
-      if (savedScript != null) {
+      // A script loaded/cleared while preferences were restoring always wins
+      // over this older asynchronous snapshot.
+      if (savedScript != null && scriptRevisionAtStart == _scriptRevision) {
         _sourceScriptText = savedScript;
         _lastScriptText = ScriptLoaderService.normalizeForDisplay(
           _sourceScriptText,
@@ -171,6 +235,7 @@ class ReaderSessionController extends ChangeNotifier {
     bool? reflowHardWrappedLines,
   }) async {
     if (_disposed) return;
+    _scriptRevision++;
     _sourceScriptText = text;
     final normalizedText = ScriptLoaderService.normalizeForDisplay(
       _sourceScriptText,
@@ -189,6 +254,33 @@ class ReaderSessionController extends ChangeNotifier {
     } catch (error) {
       if (_disposed) return;
       _statusMessage = 'Script loaded but could not be saved locally: $error';
+      _notifyIfAlive();
+    }
+  }
+
+  /// Clears the one shared script source for both reading modes.
+  Future<void> clearScript() async {
+    if (_disposed) return;
+    _scriptRevision++;
+    _sourceScriptText = '';
+    _lastScriptText = '';
+    _tokens = const [];
+    _currentIndex = 0;
+    _displayIndex = 0;
+    _isLiveMatchPreview = false;
+    _liveTranscript = '';
+    _resolvedSpeechLocaleId = null;
+    _speechLocaleGeneration++;
+    _speechLocaleDetectionPending = false;
+    _speechLocaleDetectionComplete = true;
+    _speechLocaleResolution = Future<String?>.value();
+    _statusMessage = 'Script cleared';
+    _notifyIfAlive();
+    try {
+      await _localStorage.saveLastScript('');
+    } catch (error) {
+      if (_disposed) return;
+      _statusMessage = 'Script cleared from memory but could not be cleared from local storage: $error';
       _notifyIfAlive();
     }
   }
@@ -229,6 +321,7 @@ class ReaderSessionController extends ChangeNotifier {
       return;
     }
     if (_disposed) return;
+    _scriptRevision++;
     final decodedContent =
         content.startsWith(String.fromCharCode(0xFEFF))
             ? content.substring(1)

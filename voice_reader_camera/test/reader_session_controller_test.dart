@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:voice_reader_camera/controllers/reader_session_controller.dart';
 import 'package:voice_reader_camera/models/reader_settings.dart';
 import 'package:voice_reader_camera/services/local_app_storage.dart';
@@ -57,6 +59,19 @@ class DelayedSettingsStorage extends FakeLocalAppStorage {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+  });
+
+  test('Simple Reading and Camera use one shared reader session', () {
+    final simpleReadingSession = ReaderSessionController.shared;
+    final cameraReadingSession = ReaderSessionController.shared;
+
+    expect(identical(simpleReadingSession, cameraReadingSession), isTrue);
+  });
 
   test('does not notify after the controller is disposed during initialization', () async {
     final storage = DelayedSettingsStorage();
@@ -435,4 +450,31 @@ void main() {
     controller.dispose();
     nextLaunch.dispose();
   });
+  test('remote commands update the shared reader cursor and command revision', () async {
+    final controller = ReaderSessionController(
+      localStorage: FakeLocalAppStorage(),
+    );
+    await controller.loadScriptFromText('alpha beta gamma');
+
+    expect(controller.currentIndex, 0);
+    final initialRevision = controller.remoteCommandRevision;
+
+    controller.dispatchRemoteCommand(ReaderRemoteCommand.scrollDown);
+    expect(controller.currentIndex, 1);
+    expect(controller.lastRemoteCommand, ReaderRemoteCommand.scrollDown);
+    expect(controller.remoteCommandRevision, initialRevision + 1);
+
+    controller.dispatchRemoteCommand(ReaderRemoteCommand.scrollUp);
+    expect(controller.currentIndex, 0);
+
+    controller.dispatchRemoteCommand(ReaderRemoteCommand.play);
+    expect(controller.lastRemoteCommand, ReaderRemoteCommand.play);
+    expect(controller.remoteCommandRevision, initialRevision + 3);
+
+    controller.dispatchRemoteCommand(ReaderRemoteCommand.pause);
+    expect(controller.lastRemoteCommand, ReaderRemoteCommand.pause);
+    controller.dispose();
+  });
+
+
 }

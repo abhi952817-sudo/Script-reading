@@ -254,4 +254,30 @@ void main() {
   });
 
 
+  test('lists saved camera photos separately from recordings and audio', () async {
+    final directory = await service.getRecordingsDirectory();
+    final photo = File('${directory.path}/photo_123.jpg');
+    final image = File('${directory.path}/photo_456.png');
+    final unrelated = File('${directory.path}/notes.jpg');
+    final video = File('${directory.path}/recording_789.mp4');
+    await photo.writeAsBytes([0xFF, 0xD8, 0xFF, 0xD9]);
+    await image.writeAsBytes([1, 2, 3]);
+    await unrelated.writeAsBytes([4, 5, 6]);
+    await video.writeAsBytes([7, 8, 9]);
+
+    final photos = await service.listPhotos();
+
+    expect(
+      photos.map((file) => file.uri.pathSegments.last).toSet(),
+      {'photo_123.jpg', 'photo_456.png'},
+    );
+    expect(
+      (await service.listRecordings())
+          .map((file) => file.uri.pathSegments.last)
+          .toList(),
+      ['recording_789.mp4'],
+    );
+  });
+
+
 }

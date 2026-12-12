@@ -21,6 +21,9 @@ permissions:
 
 jobs:
   build:
+    # Bound a stalled test/build job so it cannot hold later PR verification
+    # runs indefinitely.
+    timeout-minutes: 45
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -42,10 +45,27 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Apply official Dart lint fixes and export patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          dart fix --apply
+          git diff > "$RUNNER_TEMP/dart-lint-fixes.patch"
+
+      - name: Upload Dart lint fix patch
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dart-lint-fixes-${{ github.run_id }}
+          path: ${{ runner.temp }}/dart-lint-fixes.patch
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Analyze project source
         run: flutter analyze --no-fatal-infos
 
       - name: Run unit tests
+        timeout-minutes: 15
         run: flutter test --reporter expanded
 
       - name: Run native Android app JVM unit tests

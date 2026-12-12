@@ -4,9 +4,16 @@ import 'package:record/record.dart';
 
 import 'recording_file_store.dart';
 
+abstract interface class SimpleVoiceRecordingClient {
+  Future<void> start();
+  Future<File> stopAndSave();
+  Future<void> cancel();
+  Future<void> dispose();
+}
+
 /// Records a user's own narration in Simple Reading and saves it privately
 /// into the same recordings folder used by the Saved Recordings gallery.
-class SimpleVoiceRecordingService {
+class SimpleVoiceRecordingService implements SimpleVoiceRecordingClient {
   SimpleVoiceRecordingService({
     AudioRecorder? recorder,
     RecordingFileStore? fileStore,

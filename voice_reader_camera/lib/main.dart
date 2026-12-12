@@ -14,7 +14,7 @@ class VoiceReaderCameraApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Voice Reader',
+        title: 'AK TELEPROMP RECORDER',
         debugShowCheckedModeBanner: false,
         theme: ThemeData.dark(useMaterial3: true),
         navigatorObservers: [appRouteObserver],

@@ -72,6 +72,32 @@ class FakeSpeechRecognizerAdapter implements SpeechRecognizerAdapter {
   }
 }
 
+class FakeSoundLevelSpeechRecognizerAdapter extends FakeSpeechRecognizerAdapter
+    implements SpeechSoundLevelRecognizerAdapter {
+  SpeechRecognizerSoundLevelCallback? soundLevelHandler;
+
+  @override
+  Future<void> listenWithSoundLevel({
+    required String localeId,
+    required bool onDevice,
+    required SpeechRecognizerResultCallback onResult,
+    required SpeechRecognizerSoundLevelCallback onSoundLevelChange,
+  }) async {
+    if (failListen) {
+      failListen = false;
+      throw StateError('fake listen failure');
+    }
+    lastLocaleId = localeId;
+    lastOnDevice = onDevice;
+    listening = true;
+    resultHandlers.add(onResult);
+    soundLevelHandler = onSoundLevelChange;
+    statusHandler?.call('listening');
+  }
+
+  void emitSoundLevel(double level) => soundLevelHandler?.call(level);
+}
+
 class FakeSpeechCapabilityReader implements SpeechRecognitionCapabilityReader {
   FakeSpeechCapabilityReader({
     required this.isAndroid,
@@ -943,4 +969,34 @@ void main() {
       expect(SpeechControllerService.isSessionCompletedStatus(''), isFalse);
     });
   });
+  test('forwards microphone sound levels only to the active recognition owner',
+      () async {
+    final adapter = FakeSoundLevelSpeechRecognizerAdapter();
+    final service = SpeechControllerService(
+      coordinator: SpeechRecognitionSessionCoordinator(adapter),
+      capabilityReader: FakeSpeechCapabilityReader(
+        isAndroid: false,
+        capabilities: null,
+      ),
+    );
+    final levels = <double>[];
+
+    final started = await service.startListening(
+      localeId: 'hi_IN',
+      allowNetworkRecognition: false,
+      onResult: (text, isFinal) {},
+      onSoundLevelChange: levels.add,
+    );
+
+    expect(started, isTrue);
+    adapter.emitSoundLevel(2.5);
+    adapter.emitSoundLevel(7.0);
+    expect(levels, [2.5, 7.0]);
+
+    await service.stopListening();
+    adapter.emitSoundLevel(9.0);
+    expect(levels, [2.5, 7.0]);
+  });
+
+
 }

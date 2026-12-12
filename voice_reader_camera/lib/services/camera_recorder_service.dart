@@ -133,6 +133,10 @@ class CameraRecorderService {
       ? null
       : _controller!.description.lensDirection == CameraLensDirection.front;
   bool get isRecordingVideo => _isRecordingVideo;
+  bool get canTakePhoto {
+    final active = _controller;
+    return active != null && active.value.isInitialized && !_isRecordingVideo;
+  }
   bool get isRecordingPaused => _controller?.value.isRecordingPaused ?? false;
   double get minimumZoomLevel => _minimumZoomLevel;
   double get maximumZoomLevel => _maximumZoomLevel;
@@ -449,6 +453,26 @@ class CameraRecorderService {
       prefix: prefix,
       extension: extension,
     );
+  }
+
+  /// Captures a still image through the already-initialized CameraX controller.
+  /// The resulting JPEG is saved to the same private library used by videos.
+  Future<String> takePhoto() {
+    return _serialize(() async {
+      final ctrl = _controller;
+      if (ctrl == null || !ctrl.value.isInitialized) {
+        throw UnsupportedError(
+          'Photo capture is unavailable in the active camera mode. Return to the standard camera preview and try again.',
+        );
+      }
+      if (_isRecordingVideo || ctrl.value.isRecordingVideo) {
+        throw StateError('Stop video recording before taking a photo.');
+      }
+
+      final captured = await ctrl.takePicture();
+      final saved = await _recordingFileStore.persistPhoto(File(captured.path));
+      return saved.path;
+    });
   }
 
   Future<void> startVideoRecording({bool requireAudio = true}) {

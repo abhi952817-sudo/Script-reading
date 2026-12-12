@@ -38,6 +38,8 @@ class LocalAppStorage {
   static const _pipHorizontalPositionKey = 'dual_camera_pip_x';
   static const _pipVerticalPositionKey = 'dual_camera_pip_y';
   static const _maximumRecordingDurationKey = 'maximum_recording_duration_minutes';
+  static const _recordingCountdownKey = 'recording_countdown_seconds';
+  static const _cameraGridEnabledKey = 'camera_grid_enabled';
 
   final SharedPreferencesAsync _preferences = SharedPreferencesAsync();
 
@@ -139,6 +141,8 @@ class LocalAppStorage {
       pipHorizontalPosition: await _preferences.getDouble(_pipHorizontalPositionKey) ?? 0.98,
       pipVerticalPosition: await _preferences.getDouble(_pipVerticalPositionKey) ?? 0.98,
       maximumRecordingDurationMinutes: await _preferences.getInt(_maximumRecordingDurationKey) ?? 0,
+      recordingCountdownSeconds: await _preferences.getInt(_recordingCountdownKey) ?? 0,
+      cameraGridEnabled: await _preferences.getBool(_cameraGridEnabledKey) ?? false,
     ).sanitized();
   }
 
@@ -183,5 +187,44 @@ class LocalAppStorage {
     await _preferences.setDouble(_pipHorizontalPositionKey, settings.pipHorizontalPosition);
     await _preferences.setDouble(_pipVerticalPositionKey, settings.pipVerticalPosition);
     await _preferences.setInt(_maximumRecordingDurationKey, settings.maximumRecordingDurationMinutes);
+    await _preferences.setInt(_recordingCountdownKey, settings.recordingCountdownSeconds);
+    await _preferences.setBool(_cameraGridEnabledKey, settings.cameraGridEnabled);
+  }
+}
+
+extension LocalAppStorageClearAll on LocalAppStorage {
+  Future<void> clearAll() => _preferences.clear();
+}
+
+extension LocalAppStorageClearLastScript on LocalAppStorage {
+  /// Removes the legacy single-script key only after it has been copied into
+  /// the new Script Book file library successfully.
+  Future<void> clearLastScript() =>
+      _preferences.remove(LocalAppStorage._scriptKey);
+}
+
+extension LocalDeviceProfileStorage on LocalAppStorage {
+  static const _profileNameKey = 'local_profile_name';
+  static const _profileEmailKey = 'local_profile_email';
+
+  Future<String?> loadProfileName() => _preferences.getString(_profileNameKey);
+  Future<String?> loadProfileEmail() => _preferences.getString(_profileEmailKey);
+
+  Future<void> saveLocalProfile({
+    required String name,
+    required String email,
+  }) async {
+    final safeName = name.trim();
+    final safeEmail = email.trim();
+    if (safeName.isEmpty) {
+      await _preferences.remove(_profileNameKey);
+    } else {
+      await _preferences.setString(_profileNameKey, safeName);
+    }
+    if (safeEmail.isEmpty) {
+      await _preferences.remove(_profileEmailKey);
+    } else {
+      await _preferences.setString(_profileEmailKey, safeEmail);
+    }
   }
 }

@@ -3,14 +3,21 @@ import 'package:material_ui/material_ui.dart';
 class SessionControlBar extends StatelessWidget {
   final bool isListening;
   final bool isRecording;
+  final bool isPhotoMode;
+  final bool canTakePhoto;
+  final ValueChanged<bool>? onCaptureModeChanged;
+  final VoidCallback? onTakePhoto;
   final VoidCallback onPickFile;
   final VoidCallback onToggleListen;
   final VoidCallback onToggleRecord;
   final VoidCallback onOpenSettings;
   final VoidCallback onOpenRecordings;
   final VoidCallback? onOpenQuickControls;
+  final VoidCallback? onSwitchCamera;
   final bool isTimingScrollRunning;
   final VoidCallback? onToggleTimingScroll;
+  final ValueChanged<double>? onAdjustAutoScrollSpeed;
+  final ValueChanged<double>? onAdjustScriptFontSize;
   final bool canPause;
   final bool isPaused;
   final VoidCallback? onTogglePause;
@@ -19,14 +26,21 @@ class SessionControlBar extends StatelessWidget {
     super.key,
     required this.isListening,
     required this.isRecording,
+    this.isPhotoMode = false,
+    this.canTakePhoto = false,
+    this.onCaptureModeChanged,
+    this.onTakePhoto,
     required this.onPickFile,
     required this.onToggleListen,
     required this.onToggleRecord,
     required this.onOpenSettings,
     required this.onOpenRecordings,
     this.onOpenQuickControls,
+    this.onSwitchCamera,
     this.isTimingScrollRunning = false,
     this.onToggleTimingScroll,
+    this.onAdjustAutoScrollSpeed,
+    this.onAdjustScriptFontSize,
     this.canPause = false,
     this.isPaused = false,
     this.onTogglePause,
@@ -34,64 +48,209 @@ class SessionControlBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pauseAction = canPause ? onTogglePause : null;
+    final pauseIcon =
+        isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded;
+    final pauseLabel = canPause
+        ? (isPaused ? 'Resume recording' : 'Pause recording')
+        : 'Pause unavailable';
+
+    final savedRecordingsAction = _RoundAction(
+      tooltip: 'Final Library',
+      onPressed: onOpenRecordings,
+      child: const Icon(
+        Icons.photo_library_outlined,
+        color: Colors.white,
+        size: 25,
+      ),
+    );
+    final recordingPauseAction = _RoundAction(
+      tooltip: pauseLabel,
+      onPressed: pauseAction,
+      child: Icon(pauseIcon, color: Colors.white, size: 25),
+    );
+    final captureAction = isPhotoMode ? onTakePhoto : onToggleRecord;
+    final captureLabel = isPhotoMode
+        ? (canTakePhoto ? 'Take photo' : 'Photo capture unavailable')
+        : isRecording
+            ? 'Stop video recording'
+            : 'Start video recording';
+    final recordAction = Semantics(
+      button: true,
+      label: captureLabel,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: isPhotoMode && !canTakePhoto ? null : captureAction,
+          child: Container(
+            width: 70,
+            height: 70,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isPhotoMode
+                  ? const Color(0xFFF0F0F0)
+                  : isRecording
+                      ? const Color(0xFFB92D35)
+                      : const Color(0xFFE83F43),
+              border: Border.all(color: Colors.white, width: 3),
+              boxShadow: const [
+                BoxShadow(
+                  color: Colors.black54,
+                  blurRadius: 10,
+                  offset: Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Center(
+              child: isPhotoMode
+                  ? const Icon(
+                      Icons.camera_alt_rounded,
+                      color: Color(0xFF202226),
+                      size: 30,
+                    )
+                  : isRecording
+                      ? Container(
+                          width: 23,
+                          height: 23,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      ),
+    );
+    final switchCameraAction = _RoundAction(
+      tooltip: 'Switch camera',
+      onPressed: onSwitchCamera,
+      child: const Icon(
+        Icons.cameraswitch_rounded,
+        color: Colors.white,
+        size: 24,
+      ),
+    );
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      color: Colors.black.withValues(alpha: 0.65),
-      child: Wrap(
-        alignment: WrapAlignment.spaceEvenly,
-        runAlignment: WrapAlignment.center,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 8,
-        runSpacing: 8,
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
+      decoration: BoxDecoration(
+        color: const Color(0xD9232428),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black54,
+            blurRadius: 18,
+            offset: Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          _ControlAction(
-            icon: Icons.note_add_outlined,
-            label: 'फ़ाइल जोड़ें',
-            onPressed: onPickFile,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
+            runSpacing: 2,
+            children: [
+              IconButton(
+                tooltip: 'Filters',
+                onPressed: onOpenSettings,
+                color: Colors.white,
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(
+                  Icons.keyboard_double_arrow_left_rounded,
+                  size: 22,
+                ),
+              ),
+              _AutoScrollDPad(
+                isRunning: isTimingScrollRunning,
+                onToggle: onToggleTimingScroll,
+                onSpeedChanged: onAdjustAutoScrollSpeed,
+                onFontSizeChanged: onAdjustScriptFontSize,
+              ),
+              IconButton(
+                tooltip: 'Quick controls',
+                onPressed: onOpenQuickControls,
+                color: Colors.white,
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.more_vert_rounded, size: 22),
+              ),
+            ],
           ),
-          if (onToggleTimingScroll != null)
-            _ControlAction(
-              icon: isTimingScrollRunning
-                  ? Icons.pause_circle_filled
-                  : Icons.play_circle_fill,
-              label: isTimingScrollRunning ? 'टाइमिंग रोकें' : 'टाइमिंग शुरू',
-              onPressed: onToggleTimingScroll!,
-              highlighted: isTimingScrollRunning,
+          if (onCaptureModeChanged != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 2),
+              child: SegmentedButton<bool>(
+                key: const ValueKey('camera-capture-mode'),
+                showSelectedIcon: false,
+                segments: [
+                  const ButtonSegment<bool>(
+                    value: true,
+                    icon: Icon(Icons.photo_camera_outlined, size: 17),
+                    label: const Text('Photo'),
+                  ),
+                  const ButtonSegment<bool>(
+                    value: false,
+                    icon: Icon(Icons.videocam_outlined, size: 17),
+                    label: Text('Video'),
+                  ),
+                ],
+                selected: {isPhotoMode},
+                onSelectionChanged: (selection) =>
+                    onCaptureModeChanged!(selection.first),
+              ),
             ),
-          _ControlAction(
-            icon: isListening ? Icons.mic_off : Icons.mic,
-            label: isListening ? 'आवाज़ बंद' : 'आवाज़ से चलाएँ',
-            onPressed: onToggleListen,
-            highlighted: isListening,
-          ),
-          if (canPause && onTogglePause != null)
-            _ControlAction(
-              icon: isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-              label: isPaused ? 'फिर शुरू करें' : 'रोकें',
-              onPressed: onTogglePause!,
-              highlighted: isPaused,
-            ),
-          _ControlAction(
-            icon: isRecording ? Icons.stop_circle : Icons.fiber_manual_record,
-            label: isRecording ? 'रिकॉर्ड रोकें' : 'रिकॉर्ड करें',
-            onPressed: onToggleRecord,
-            highlighted: isRecording,
-          ),
-          _ControlAction(
-            icon: Icons.video_library_outlined,
-            label: 'रिकॉर्डिंग',
-            onPressed: onOpenRecordings,
-          ),
-          if (onOpenQuickControls != null)
-            _ControlAction(
-              icon: Icons.tune_rounded,
-              label: 'Quick',
-              onPressed: onOpenQuickControls!,
-            ),
-          _ControlAction(
-            icon: Icons.settings_outlined,
-            label: 'सेटिंग',
-            onPressed: onOpenSettings,
+          const SizedBox(height: 2),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth >= 300) {
+                return SizedBox(
+                  height: 70,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            savedRecordingsAction,
+                            const SizedBox(width: 4),
+                            recordingPauseAction,
+                          ],
+                        ),
+                      ),
+                      Align(
+                        alignment: Alignment.center,
+                        child: recordAction,
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: switchCameraAction,
+                      ),
+                    ],
+                  ),
+                );
+              }
+              return Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: constraints.maxWidth < 280 ? 4 : 8,
+                runSpacing: 6,
+                children: [
+                  savedRecordingsAction,
+                  recordingPauseAction,
+                  recordAction,
+                  switchCameraAction,
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -99,33 +258,147 @@ class SessionControlBar extends StatelessWidget {
   }
 }
 
+class _AutoScrollDPad extends StatelessWidget {
+  const _AutoScrollDPad({
+    required this.isRunning,
+    required this.onToggle,
+    required this.onSpeedChanged,
+    required this.onFontSizeChanged,
+  });
 
-class _ControlAction extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onPressed;
-  final bool highlighted;
+  final bool isRunning;
+  final VoidCallback? onToggle;
+  final ValueChanged<double>? onSpeedChanged;
+  final ValueChanged<double>? onFontSizeChanged;
 
-  const _ControlAction({
-    required this.icon,
-    required this.label,
+  Widget _direction({
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback? onPressed,
+    Color iconColor = Colors.white70,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: SizedBox(
+        width: 28,
+        height: 24,
+        child: Material(
+          color: const Color(0xFF383A40),
+          borderRadius: BorderRadius.circular(7),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(7),
+            onTap: onPressed,
+            child: Center(
+              child: Icon(icon, color: iconColor, size: 15),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: 'Auto Scroll and script size controls',
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _direction(
+              tooltip: 'Increase reading speed',
+              icon: Icons.keyboard_arrow_up_rounded,
+              onPressed: onSpeedChanged == null
+                  ? null
+                  : () => onSpeedChanged!(2),
+              iconColor: const Color(0xFFE9C04D),
+            ),
+            const SizedBox(height: 2),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _direction(
+                  tooltip: 'Decrease script text size',
+                  icon: Icons.keyboard_arrow_left_rounded,
+                  onPressed: onFontSizeChanged == null
+                      ? null
+                      : () => onFontSizeChanged!(-1),
+                ),
+                const SizedBox(width: 2),
+                Tooltip(
+                  message: isRunning ? 'Pause Auto Scroll' : 'Start Auto Scroll',
+                  child: SizedBox(
+                    width: 30,
+                    height: 30,
+                    child: Material(
+                      color: isRunning
+                          ? const Color(0xFFE9C04D)
+                          : const Color(0xFF4A4C53),
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: onToggle,
+                        child: Icon(
+                          isRunning
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
+                          color: isRunning
+                              ? const Color(0xFF17181B)
+                              : Colors.white,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 2),
+                _direction(
+                  tooltip: 'Increase script text size',
+                  icon: Icons.keyboard_arrow_right_rounded,
+                  onPressed: onFontSizeChanged == null
+                      ? null
+                      : () => onFontSizeChanged!(1),
+                ),
+              ],
+            ),
+            const SizedBox(height: 2),
+            _direction(
+              tooltip: 'Decrease reading speed',
+              icon: Icons.keyboard_arrow_down_rounded,
+              onPressed: onSpeedChanged == null
+                  ? null
+                  : () => onSpeedChanged!(-2),
+              iconColor: const Color(0xFFE9C04D),
+            ),
+          ],
+        ),
+      );
+}
+
+class _RoundAction extends StatelessWidget {
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final Widget child;
+
+  const _RoundAction({
+    required this.tooltip,
     required this.onPressed,
-    this.highlighted = false,
+    required this.child,
   });
 
   @override
   Widget build(BuildContext context) {
-    return FilledButton.tonalIcon(
-      onPressed: onPressed,
-      style: FilledButton.styleFrom(
-        minimumSize: const Size(0, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        backgroundColor: highlighted ? Colors.teal.shade700 : Colors.blueGrey.shade800,
-        foregroundColor: Colors.white,
-        visualDensity: VisualDensity.compact,
+    return SizedBox(
+      width: 54,
+      height: 54,
+      child: Material(
+        color: const Color(0xFF37383D),
+        shape: const CircleBorder(),
+        child: IconButton(
+          tooltip: tooltip,
+          onPressed: onPressed,
+          padding: EdgeInsets.zero,
+          icon: child,
+        ),
       ),
-      icon: Icon(icon, size: 19),
-      label: Text(label, maxLines: 1),
     );
   }
 }
