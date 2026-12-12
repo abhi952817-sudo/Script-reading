@@ -6,10 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ads_frequency_policy.dart';
 
-/// Central, consent-gated Google Mobile Ads integration.
-///
-/// All IDs intentionally remain Google's Android demo IDs until the owner
-/// supplies production IDs. AdRequest never contains user content.
+/// Consent-gated Google Mobile Ads integration for the two approved formats:
+/// adaptive Banner and completion-triggered Interstitial.
+/// All IDs remain Google's Android demo IDs until the owner supplies production IDs.
 class AppAdsService extends ChangeNotifier {
   AppAdsService._();
 
@@ -17,14 +16,16 @@ class AppAdsService extends ChangeNotifier {
 
   static const String _interstitialTestId =
       'ca-app-pub-3940256099942544/1033173712';
-  static const String _appOpenTestId =
-      'ca-app-pub-3940256099942544/9257395921';
 
   static const String successfulLaunchCountKey =
       'ads.successful_launch_count.v1';
-  static const String lastAppOpenAtKey = 'ads.last_app_open_at_ms.v1';
   static const String lastInterstitialAtKey =
       'ads.last_interstitial_at_ms.v1';
+
+  // Preserve a recent legacy App Open timestamp as a cooldown on upgrade.
+  // The App Open ad format itself is no longer requested or displayed.
+  static const String _legacyLastAppOpenAtKey =
+      'ads.last_app_open_at_ms.v1';
 
   SharedPreferences? _preferences;
   Future<void>? _startupFuture;
@@ -32,15 +33,12 @@ class AppAdsService extends ChangeNotifier {
 
   bool _canRequestAds = false;
   bool _sdkInitialized = false;
-  bool _appOpenEligibleThisLaunch = false;
   bool _successfulLaunchRecorded = false;
-  int _successfulLaunchesBeforeThisLaunch = 0;
-  int _interstitialsShownThisSession = 0;
-
-  InterstitialAd? _interstitialAd;
-  AppOpenAd? _appOpenAd;
   bool _loadingInterstitial = false;
-  bool _loadingAppOpen = false;
+  bool _showingInterstitial = false;
+
+  int _successfulLaunchesBeforeThisLaunch = 0;
+  InterstitialAd? _interstitialAd;
 
   bool get canRequestAds => _canRequestAds && _sdkInitialized;
   bool get isSdkInitialized => _sdkInitialized;
@@ -56,16 +54,6 @@ class AppAdsService extends ChangeNotifier {
       _preferences = await SharedPreferences.getInstance();
       _successfulLaunchesBeforeThisLaunch =
           _preferences!.getInt(successfulLaunchCountKey) ?? 0;
-
-      final lastMs = _preferences!.getInt(lastAppOpenAtKey);
-      final lastShownAt =
-          lastMs == null ? null : DateTime.fromMillisecondsSinceEpoch(lastMs);
-      _appOpenEligibleThisLaunch = AdsFrequencyPolicy.shouldShowAppOpen(
-        previousSuccessfulLaunches: _successfulLaunchesBeforeThisLaunch,
-        now: DateTime.now(),
-        lastShownAt: lastShownAt,
-      );
-
       await _refreshConsentAndAdsPermission();
     } catch (error, stackTrace) {
       debugPrint('Ad startup is safely disabled: $error\n$stackTrace');
@@ -74,7 +62,7 @@ class AppAdsService extends ChangeNotifier {
     }
   }
 
-  /// Count only after the branded splash reaches the Home hand-off.
+  /// Count only after the branded splash reaches its Home hand-off.
   Future<void> markAppLaunchSuccessful() async {
     if (_successfulLaunchRecorded ||
         defaultTargetPlatform != TargetPlatform.android) {
@@ -137,8 +125,7 @@ class AppAdsService extends ChangeNotifier {
     try {
       await completed.future.timeout(const Duration(seconds: 12));
     } on TimeoutException {
-      // Fail closed if UMP cannot reply; a late valid callback can still
-      // refresh consent and enable ads without blocking app navigation.
+      // Fail closed if UMP cannot reply; app navigation remains independent.
       debugPrint('UMP consent update timed out; ad requests remain disabled.');
       _canRequestAds = false;
       notifyListeners();
@@ -154,7 +141,7 @@ class AppAdsService extends ChangeNotifier {
     }
 
     _canRequestAds = allowed;
-    if (!_canRequestAds) _disposeFullscreenAds();
+    if (!_canRequestAds) _disposeInterstitial();
     notifyListeners();
   }
 
@@ -170,7 +157,6 @@ class AppAdsService extends ChangeNotifier {
       _sdkInitialized = true;
       notifyListeners();
       unawaited(_loadInterstitial());
-      if (_appOpenEligibleThisLaunch) unawaited(_loadAppOpen());
     });
     _sdkInitializationFuture = initialization;
 
@@ -246,37 +232,80 @@ class AppAdsService extends ChangeNotifier {
     }
   }
 
-  /// Only natural end-of-script completion may call this method.
-  Future<bool> showInterstitialAfterNaturalCompletion() async {
-    if (!canRequestAds || _interstitialAd == null) return false;
+  /// Call only after natural completion in Simple Reading or Audio Only.
+  /// Camera recording, navigation, app startup and background stops never call this.
+  /// No App Open or scheduled interstitial requests are supported.
+  Future<bool> showInterstitialAfterCompletedWork() async {
+    // Acquire synchronously, before any await. Multiple completion callbacks
+    // can arrive in the same frame (for example stop + save completion).
+    if (!canRequestAds || _interstitialAd == null || _showingInterstitial) {
+      return false;
+    }
+    _showingInterstitial = true;
 
-    final preferences =
-        _preferences ??= await SharedPreferences.getInstance();
-    final lastMs = preferences.getInt(lastInterstitialAtKey);
-    final lastShownAt =
-        lastMs == null ? null : DateTime.fromMillisecondsSinceEpoch(lastMs);
+    SharedPreferences preferences;
+    try {
+      preferences =
+          _preferences ??= await SharedPreferences.getInstance();
+    } catch (error) {
+      _showingInterstitial = false;
+      debugPrint('Interstitial cooldown could not be checked; ad skipped: $error');
+      return false;
+    }
+
+    // Consent may have changed while preferences were being read.
+    if (!canRequestAds || _interstitialAd == null) {
+      _showingInterstitial = false;
+      return false;
+    }
+
+    var previousTimestamp = preferences.getInt(lastInterstitialAtKey);
+    final legacyAppOpenTimestamp =
+        preferences.getInt(_legacyLastAppOpenAtKey);
+    if (legacyAppOpenTimestamp != null &&
+        (previousTimestamp == null ||
+            legacyAppOpenTimestamp > previousTimestamp)) {
+      previousTimestamp = legacyAppOpenTimestamp;
+    }
+    final lastShownAt = previousTimestamp == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(previousTimestamp);
     final now = DateTime.now();
 
     if (!AdsFrequencyPolicy.canShowInterstitial(
-      shownThisSession: _interstitialsShownThisSession,
+      successfulLaunchesBeforeThisLaunch: _successfulLaunchesBeforeThisLaunch,
       now: now,
       lastShownAt: lastShownAt,
     )) {
+      _showingInterstitial = false;
       return false;
     }
 
     final ad = _interstitialAd!;
     _interstitialAd = null;
-    _interstitialsShownThisSession++;
-    await preferences.setInt(lastInterstitialAtKey, now.millisecondsSinceEpoch);
+
+    // Persist before display to survive process death during the ad.
+    try {
+      await preferences.setInt(lastInterstitialAtKey, now.millisecondsSinceEpoch);
+    } catch (error) {
+      _showingInterstitial = false;
+      _interstitialAd = ad;
+      debugPrint('Interstitial cooldown could not be saved; ad skipped: $error');
+      return false;
+    }
+    var failureHandled = false;
 
     ad.fullScreenContentCallback = FullScreenContentCallback<InterstitialAd>(
       onAdDismissedFullScreenContent: (dismissedAd) {
+        _showingInterstitial = false;
         unawaited(dismissedAd.dispose());
         unawaited(_loadInterstitial());
       },
       onAdFailedToShowFullScreenContent: (failedAd, error) {
+        failureHandled = true;
+        _showingInterstitial = false;
         debugPrint('Interstitial ad failed to show: $error');
+        unawaited(_restoreLastInterstitialTimestamp(previousTimestamp));
         unawaited(failedAd.dispose());
         unawaited(_loadInterstitial());
       },
@@ -287,108 +316,42 @@ class AppAdsService extends ChangeNotifier {
       return true;
     } catch (error) {
       debugPrint('Interstitial ad show failed: $error');
-      unawaited(ad.dispose());
-      unawaited(_loadInterstitial());
+      if (!failureHandled) {
+        _showingInterstitial = false;
+        await _restoreLastInterstitialTimestamp(previousTimestamp);
+        unawaited(ad.dispose());
+        unawaited(_loadInterstitial());
+      }
       return false;
     }
   }
 
-  Future<void> _loadAppOpen() async {
-    if (!canRequestAds ||
-        !_appOpenEligibleThisLaunch ||
-        _loadingAppOpen ||
-        _appOpenAd != null) {
-      return;
-    }
-    _loadingAppOpen = true;
+  Future<void> _restoreLastInterstitialTimestamp(
+    int? previousTimestamp,
+  ) async {
     try {
-      await AppOpenAd.load(
-        adUnitId: _appOpenTestId,
-        request: const AdRequest(),
-        adLoadCallback: AppOpenAdLoadCallback(
-          onAdLoaded: (ad) {
-            _loadingAppOpen = false;
-            if (!canRequestAds || !_appOpenEligibleThisLaunch) {
-              unawaited(ad.dispose());
-              return;
-            }
-            _appOpenAd = ad;
-          },
-          onAdFailedToLoad: (error) {
-            _loadingAppOpen = false;
-            debugPrint('App-open test ad failed to load: $error');
-          },
-        ),
-      );
+      final preferences =
+          _preferences ??= await SharedPreferences.getInstance();
+      if (previousTimestamp == null) {
+        await preferences.remove(lastInterstitialAtKey);
+      } else {
+        await preferences.setInt(lastInterstitialAtKey, previousTimestamp);
+      }
     } catch (error) {
-      _loadingAppOpen = false;
-      debugPrint('App-open test ad request failed: $error');
+      debugPrint('Could not restore interstitial cooldown timestamp: $error');
     }
   }
 
-  /// Called only at the end of the startup splash, never during navigation.
-  /// If the ad is not already loaded, Home opens immediately.
-  Future<bool> showAppOpenOnStartup() async {
-    if (!canRequestAds || !_appOpenEligibleThisLaunch || _appOpenAd == null) {
-      return false;
-    }
-
-    final preferences =
-        _preferences ??= await SharedPreferences.getInstance();
-    final previousTimestamp = preferences.getInt(lastAppOpenAtKey);
-    final now = DateTime.now();
-    final ad = _appOpenAd!;
-    _appOpenAd = null;
-    _appOpenEligibleThisLaunch = false;
-    await preferences.setInt(lastAppOpenAtKey, now.millisecondsSinceEpoch);
-
-    final completed = Completer<bool>();
-    ad.fullScreenContentCallback = FullScreenContentCallback<AppOpenAd>(
-      onAdDismissedFullScreenContent: (dismissedAd) {
-        unawaited(dismissedAd.dispose());
-        if (!completed.isCompleted) completed.complete(true);
-      },
-      onAdFailedToShowFullScreenContent: (failedAd, error) {
-        debugPrint('App-open ad failed to show: $error');
-        unawaited(failedAd.dispose());
-        unawaited(_restoreLastAppOpenTimestamp(previousTimestamp));
-        if (!completed.isCompleted) completed.complete(false);
-      },
-    );
-
-    try {
-      await ad.show();
-      return await completed.future;
-    } catch (error) {
-      debugPrint('App-open ad show failed: $error');
-      unawaited(ad.dispose());
-      await _restoreLastAppOpenTimestamp(previousTimestamp);
-      return false;
-    }
-  }
-
-  Future<void> _restoreLastAppOpenTimestamp(int? previousTimestamp) async {
-    final preferences =
-        _preferences ??= await SharedPreferences.getInstance();
-    if (previousTimestamp == null) {
-      await preferences.remove(lastAppOpenAtKey);
-    } else {
-      await preferences.setInt(lastAppOpenAtKey, previousTimestamp);
-    }
-  }
-
-  void _disposeFullscreenAds() {
-    final interstitial = _interstitialAd;
-    final appOpen = _appOpenAd;
+  void _disposeInterstitial() {
+    final ad = _interstitialAd;
     _interstitialAd = null;
-    _appOpenAd = null;
-    if (interstitial != null) unawaited(interstitial.dispose());
-    if (appOpen != null) unawaited(appOpen.dispose());
+    if (ad != null) unawaited(ad.dispose());
+    _showingInterstitial = false;
   }
 
   @override
   void dispose() {
-    _disposeFullscreenAds();
+    _disposeInterstitial();
     super.dispose();
   }
 }

@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../utils/app_foreground_state.dart';
 import '../../utils/permission_access_state.dart';
 import '../../controllers/reader_session_controller.dart';
+import '../../services/app_ads_service.dart';
 import '../../models/reader_settings.dart';
 import '../../services/camera_recorder_service.dart';
 import '../../services/matched_recording_processor_service.dart';

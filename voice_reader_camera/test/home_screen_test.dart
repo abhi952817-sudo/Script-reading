@@ -74,6 +74,47 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('banner placement is limited to Home and Script Book tabs',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey<String>('home-sponsored-ad')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('script-book-sponsored-ad')), findsNothing);
+
+    final homeBannerRect = tester.getRect(
+      find.byKey(const ValueKey<String>('home-sponsored-ad')),
+    );
+    final homeNavigationRect = tester.getRect(
+      find.byKey(const ValueKey<String>('home-bottom-navigation')),
+    );
+    final lastHomeCardRect = tester.getRect(
+      find.byKey(const ValueKey<String>('home-card-library')),
+    );
+    expect(homeBannerRect.top, greaterThan(lastHomeCardRect.bottom));
+    expect(homeBannerRect.bottom, lessThanOrEqualTo(homeNavigationRect.top));
+
+    await tester.tap(find.text('Script Book'));
+    await pumpUi(tester);
+
+    expect(find.byKey(const ValueKey<String>('home-sponsored-ad')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('script-book-sponsored-ad')), findsOneWidget);
+    final scriptBannerRect = tester.getRect(
+      find.byKey(const ValueKey<String>('script-book-sponsored-ad')),
+    );
+    final scriptNavigationRect = tester.getRect(
+      find.byKey(const ValueKey<String>('home-bottom-navigation')),
+    );
+    expect(scriptBannerRect.bottom, lessThanOrEqualTo(scriptNavigationRect.top));
+
+    await tester.tap(find.text('Info'));
+    await pumpUi(tester);
+
+    expect(find.byKey(const ValueKey<String>('home-sponsored-ad')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('script-book-sponsored-ad')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('home navigation remains within the viewport on compact width',
       (tester) async {
     tester.view.devicePixelRatio = 1;
