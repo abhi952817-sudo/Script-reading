@@ -333,3 +333,11 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Follow-up defect found and fixed:** the first bootstrap permission patch used a Python string containing a literal escaped `\\n` rather than a newline. That would have written invalid text into the generated Android manifest. Corrected to a real newline in commit `4d993e6`. The Android bootstrap workflow must execute on exact-head CI to verify generated XML.
 
 - **Audio Only lifecycle completion guard:** A late native speech callback could previously arrive after the app was backgrounded or the Audio Only route was exited, then trigger the completion interstitial. The callback now requires the route to remain mounted, app active, and voice session still listening; the ad is rechecked after native stop completes. Commit: `54efd72`. Exact-head Flutter tests/analyze still pending; this is a source-level fix, not a verified test pass.
+
+
+### 2026-12-13 continuation audit — Simple Reading short-content completion
+- Confirmed edge case: when a script fits entirely inside the scroll viewport (`maxScrollExtent == 0`), the first Auto Play timer tick could treat it as natural completion and request an interstitial without meaningful reading progress.
+- Fixed in `voice_reader_camera/lib/ui/screens/simple_reading_screen.dart` (commit `44981a2511ff4f1f67041333ec9064681d07e5c2`): zero-scroll-extent sessions now stop Auto Play without calling the completion/ad path. Scrollable scripts retain the natural-end behavior.
+- Source-level camera audit: background/inactive lifecycle is serialized; active recording is stopped/finalized before camera disposal. `PopScope` blocks route exit while a recording is active/finalizing. No camera-screen call to `showInterstitialAfterCompletedWork()` was found in the inspected camera screen.
+- Final Library audit: video/audio playback pauses when app leaves foreground; player listeners and lifecycle observers are removed on dispose. Deletion routes through `RecordingLibraryService.deleteRecording`, which rejects non-regular files and paths outside the recordings root.
+- Validation boundary: this is source inspection only. Exact-head Flutter analyze/tests, ARM64 APK, and POCO M6 physical acceptance remain unverified until CI/device results are available.
