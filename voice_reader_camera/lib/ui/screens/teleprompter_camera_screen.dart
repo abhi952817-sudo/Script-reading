@@ -3059,6 +3059,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     isPhotoMode: _photoModeSelected,
                     canTakePhoto: _cameraService.canTakePhoto &&
                         !_isTakingPhoto &&
+                        _recordingCountdownCompleter == null &&
                         !_sessionController.isRecording &&
                         !_isStartingRecording &&
                         !_isFinalizingRecording &&
