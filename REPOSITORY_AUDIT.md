@@ -1178,3 +1178,26 @@ These are candidate destinations in the app, not files changed by this branch:
 
 ### Disposition
 Implementation changes are committed to the draft PR only. Do not merge or mark Phase 3 complete until CI succeeds, bootstrap is exercised in both clean and pre-existing Android project states, and a release APK passes startup verification. Physical device verification is still outstanding.
+
+### Phase 3 completion update — 2026-12-12 (supersedes the pending-validation note above)
+
+**CI run:** [48954878397](https://github.com/abhi952817-sudo/Script-reading/actions/runs/48954878397) — **completed successfully** on head `145c1513a3e80c0afb78b319083417c85807a0a6`.
+
+Completed checks:
+- Flutter source analysis — passed.
+- Flutter Unit/Widget Tests — passed.
+- Native Android app JVM unit tests — passed.
+- Safe bootstrap checks — passed for a pre-existing Android project and clean Android project generation.
+- ARM64 release APK build — passed.
+- Release APK WorkManager runtime version — verified as `2.12.0`.
+- Packaged `WorkDatabase_Impl` — verified.
+- Merged APK permission audit — passed.
+- APK artifact upload — completed.
+
+**APK artifact:** `voice-reader-camera-arm64-apk`  
+Artifact ID: `16608568038`  
+Size: 15,021,036 bytes  
+SHA-256 digest reported by GitHub: `ff156d7fc8a895bb0ee595cf820638f919b633a6d40b6698b30eb7cf47bbc2b4`  
+Artifact expires: 2026-12-26.
+
+**Disposition:** Phase 3 implementation and automated CI validation are complete. The earlier pending-CI statements above are historical and superseded by this update. No merge to `main` is recorded here. Physical Poco M6 cold-start/relaunch validation is not evidenced by GitHub Actions; it must only be marked device-verified after the on-device result is explicitly recorded.
