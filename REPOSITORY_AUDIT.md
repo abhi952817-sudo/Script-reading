@@ -1339,3 +1339,38 @@ This is a dated snapshot, not a statement that all 32 branches have been fully f
 ### Branch 21 disposition
 
 **Do not merge PR #5 as-is.** It is closed and unmerged, and its source is an older implementation relative to the current integration branches. The PR CI success is useful historical evidence only; it does not prove compatibility with the current integration head or the approved current UI. Selectively reuse any still-needed script-rendering logic only after comparing it with the current renderer and resolving SR-AUD-023/024. No source code was changed by this audit.
+
+
+## 15. Detailed audit — Branch 22: `fix/poco-hyperos2-speech-controls`
+
+**Audited ref:** `7aa161ba0e70860c78a8be5b4dac6bcb51b31682`  
+**PR:** #16 — “[DRAFT] Review POCO HyperOS speech controls without replacing current Android bootstrap”  
+**PR state:** Open draft; GitHub reports `mergeable=false`. The PR changes only two files (settings UI and Android bootstrap), with 43 additions and 7 deletions. It does not change the speech-recognition service or add speech tests.  
+**Base divergence:** Compared with `integration/merge-readiness-fixes`, this branch is 3 commits ahead and 794 commits behind; only two files differ in the comparison result.  
+**CI evidence:** No push or pull-request workflow run was returned for this head SHA. The workflow's pull-request trigger targets `main`, while PR #16 targets `integration/merge-readiness-fixes`; therefore this PR currently has no demonstrated CI validation.  
+**Scope inspected:** recursive branch tree (30 files), README, manifest, app entry, controller/models, speech service/matcher, camera service and screen, script renderer, settings/control widgets, recording library/player, bootstrap script and available tests.  
+**Limit:** Source review only. No local Flutter run, APK build/install, Poco device test, microphone permission test or UI screenshot validation was performed.
+
+### New findings
+
+| ID | Priority | Finding / evidence | Required correction | Required verification |
+|---|---|---|---|---|
+| SR-AUD-027 | P1 | The camera screen receives speech callback `(text, _) => _sessionController.onSpeechTranscript(text)`; the final/interim flag from `SpeechToText` is discarded. The controller advances the confirmed cursor and writes match logs for every callback. Cumulative or corrected interim transcripts can therefore permanently advance the script before a phrase is final. | Carry `isFinal` through the controller. Interim results must update a preview-only cursor; only final results may advance the confirmed cursor and write match logs. | Fake speech callback sequence with cumulative and corrected interim results followed by final result; assert confirmed cursor/logs do not advance until final. |
+| SR-AUD-028 | P1 | `VoiceMatcherService.matchTranscript()` returns only the next cursor, but `ReaderSessionController.onSpeechTranscript()` logs every token from the old cursor to the returned cursor. If speech matches “alpha gamma” while the script is “alpha beta gamma”, the skipped “beta” is incorrectly recorded as spoken. | Return exact matched token indices and write logs only for those indices. Keep cursor advancement based on the last confirmed match. | Unit tests for skipped words, repeated words, look-ahead matches, corrected phrases and no-match results; assert exact logged indices. |
+| SR-AUD-029 | P1 | `CameraRecorderService` has no operation queue/serialization. Lifecycle handling is serialized only inside the screen's lifecycle queue; user camera-switch, start/stop-recording and dispose calls do not share that queue. A background/resume or settings action can overlap camera initialization/disposal/recording. | Serialize all camera operations inside the service (init, switch, start, stop, dispose) and make disposal awaitable. Screen lifecycle and user actions must use the same service queue. | Deterministic fake-camera tests for rapid switch/start/stop/background/resume/dispose sequences; assert no double dispose, overlapping capture or orphaned recording. |
+| SR-AUD-030 | P1 | `RecordingLibraryService.deleteRecording()` relies on an absolute-path string-prefix check. A path such as `recordings/../outside.mp4` can retain the recordings prefix while resolving outside the directory; the check does not canonicalize the target before deletion. | Resolve the recordings directory and target file to canonical paths, reject symlinks/non-regular files and verify the resolved parent equals the recordings directory before deletion. | Regression tests for `../` traversal, absolute outside paths, symlinks and valid in-folder files. |
+| SR-AUD-031 | P1 | `ReaderSessionController.initialize()` awaits local settings/script reads and then calls `notifyListeners()` without a disposed/lifecycle guard. If the screen is closed while initialization is pending, completion can notify a disposed ChangeNotifier. | Add disposed-state guards before/after each await and centralize safe notification; make controller disposal idempotent. | Delayed fake-storage test: dispose during settings load and during script load; initialization must complete without notifying after disposal. |
+| SR-AUD-032 | P2 | The branch's `ScrollingScriptView` maps every token into a widget and materializes the full list in a single `Wrap`; there is no chunked/lazy rendering. Long scripts can create a large widget tree and increase layout/memory cost on lower-memory phones. | Use bounded/chunked or sliver-based rendering while preserving script order, word tap navigation and stable scroll position. | Profile 5k/10k-word scripts on a low-memory Android target; record frame time and memory; verify jump-to-word and auto-follow remain correct. |
+| SR-AUD-033 | P1 | PR #16 targets `integration/merge-readiness-fixes`, but the branch workflow only triggers pull requests targeting `main`; no workflow run exists for this head SHA. Thus the proposed PR has no CI evidence at its current target. | Add an explicit integration-branch CI trigger or run the same validation workflow on the exact integration PR head before review/merge. | Attach a successful exact-head run covering analyze, unit tests and ARM64 release build; retain the run ID in this audit. |
+
+### Existing issue links confirmed on this branch
+
+- SR-AUD-001 remains applicable: bootstrap still starts with unconditional `rm -rf android`. The PR adds launcher-icon generation but does not remove the destructive regeneration behavior.
+- SR-AUD-002 remains applicable: this branch copies camera output directly to the final recordings path without temporary staging, byte-count verification or atomic rename.
+- SR-AUD-009 remains applicable: settings labels are placed in unconstrained Rows and need narrow-width/large-text checks.
+- SR-AUD-021/022 remain applicable: `listRecordings()` sorts with synchronous `statSync()`; each row creates a new `FutureBuilder(file.stat())`; Share/Delete actions occupy a trailing Row.
+- SR-AUD-025 remains applicable: camera selection silently falls back to the first available lens if the requested front/rear lens is missing.
+
+### Branch 22 disposition
+
+**Do not merge PR #16 as-is.** It is a draft, GitHub reports it is not mergeable, its head is 794 commits behind the intended integration base, and its two-file patch does not implement the speech-recognition improvements implied by its title. Its settings icons/launcher-icon additions can be considered separately after the current UI requirements are checked. No source code was changed by this audit.
