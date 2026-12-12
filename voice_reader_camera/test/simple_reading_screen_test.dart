@@ -16,6 +16,21 @@ class _FakeLanguageIdentifier implements LanguageIdentificationClient {
   Future<void> close() async {}
 }
 
+class _FakeSimpleVoiceRecorder implements SimpleVoiceRecordingClient {
+  @override
+  Future<void> start() async {}
+
+  @override
+  Future<File> stopAndSave() async =>
+      throw StateError('No recording is expected in this widget test.');
+
+  @override
+  Future<void> cancel() async {}
+
+  @override
+  Future<void> dispose() async {}
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -52,7 +67,11 @@ void main() {
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: SimpleReadingScreen(session: session, showBannerAd: false),
+        home: SimpleReadingScreen(
+          session: session,
+          showBannerAd: false,
+          voiceRecorder: _FakeSimpleVoiceRecorder(),
+        ),
       ),
     );
     await tester.pump();
