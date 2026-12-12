@@ -738,8 +738,8 @@ class _HomeScreenState extends State<HomeScreen> {
             '1. Home: choose Simple Reading, Camera Reading, Audio Only or the recording Library.\n\n'
             '2. Script Book: use Paste Text, Type Script or Import TXT. PDF files are not supported for script import. Saved scripts remain in app-private storage.\n\n'
             '3. Open a saved script with its Play button, or edit and delete it from the same row.\n\n'
-            '4. Simple Reading: load text, choose Fade Line or Word Highlight, then use the existing Play/Pause and speed controls.\n\n'
-            '5. Camera Reading: expand the script loader to paste or select text, format it, then load it onto the camera screen. Use the existing recording, voice matching, filter and camera settings controls.\n\n'
+            '4. Simple Reading: load text using Gallery Text, format it with Ag Format, then choose Load to Screen. Select Style 1 · Line or Style 2 · Word, or swipe horizontally across the style selector. Use Auto Play for timed scrolling, or Voice Match to advance with your spoken words. Voice Match needs microphone permission.\n\n'
+            '5. Camera Reading: expand the script loader to paste or import supported text, format it, then load it onto the camera screen. Choose Photo or Video above the shutter. Photos are saved in the Photos section of Saved Recordings, where they can be previewed, shared or deleted. Self Timer works for both capture modes; Grid adds a 3×3 framing guide. Use the existing recording, Voice Match, filter and camera settings controls.\n\n'
             '6. External remote: pair a standard Bluetooth HID remote or keyboard in Android Bluetooth Settings, then enable Connect on the Settings page. Hardware support depends on the remote sending supported key events.',
           )),
         ),
@@ -752,8 +752,8 @@ class _HomeScreenState extends State<HomeScreen> {
             'Frequently Asked Questions',
             'Q: Can I import a PDF as a script?\n'
             'A: No. Script Book import is TXT-only. Copy text from the document and paste it into the editor.\n\n'
-            'Q: Where are my scripts and recordings stored?\n'
-            'A: They are stored in app-private folders on this device. This build does not provide cloud sync.\n\n'
+            'Q: Where are my scripts, photos and recordings stored?\n'
+            'A: Scripts, photos, videos and audio are stored in app-private folders on this device. Photos appear in the Photos section of Saved Recordings. This build does not provide cloud sync.\n\n'
             'Q: Does Voice Matching always use the internet?\n'
             'A: The app requests on-device speech recognition by default. The optional network-recognition setting can allow the selected speech provider to send microphone audio to its service.\n\n'
             'Q: Why does a Bluetooth remote not respond?\n'
