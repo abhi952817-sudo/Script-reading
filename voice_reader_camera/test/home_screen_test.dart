@@ -173,8 +173,9 @@ void main() {
     expect(find.text('Morning News'), findsOneWidget);
     expect(find.text('7 words · 2 lines'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Edit Morning News'));
+    await tester.tap(find.byKey(ValueKey('script-edit-${saved.id}')));
     await pumpUi(tester);
+    await pumpUntilFound(tester, find.byType(TextField));
     await tester.enterText(find.byType(TextField).at(0), 'Updated News');
     await tester.enterText(
       find.byType(TextField).at(1),
@@ -187,7 +188,7 @@ void main() {
     expect((await tester.runAsync(() => library.listScripts()))!.single.title, 'Updated News');
     expect(find.text('Updated News'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Delete Updated News'));
+    await tester.tap(find.byKey(ValueKey('script-delete-${saved.id}')));
     await pumpUi(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await pumpUi(tester);
