@@ -30,12 +30,128 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final LocalAppStorage _storage = LocalAppStorage();
   late Future<ReaderSettings> _settingsFuture;
   late bool _remoteEnabled;
+  String _profileName = '';
+  String _profileEmail = '';
+  bool _profileLoading = true;
 
   @override
   void initState() {
     super.initState();
     _settingsFuture = _storage.loadSettings();
     _remoteEnabled = widget.remoteControlEnabled;
+    unawaited(_loadLocalProfile());
+  }
+
+  Future<void> _loadLocalProfile() async {
+    try {
+      final values = await Future.wait<String?>([
+        _storage.loadProfileName(),
+        _storage.loadProfileEmail(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _profileName = values[0] ?? '';
+        _profileEmail = values[1] ?? '';
+        _profileLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _profileLoading = false);
+    }
+  }
+
+  String _profileInitials(String name) {
+    final parts = name.trim().split(RegExp(r'\\s+'))
+        .where((part) => part.isNotEmpty)
+        .toList(growable: false);
+    if (parts.isEmpty) return 'AK';
+    if (parts.length == 1) return parts.first.characters.first.toUpperCase();
+    return '${parts.first.characters.first}${parts.last.characters.first}'
+        .toUpperCase();
+  }
+
+  Future<void> _editLocalProfile() async {
+    final nameController = TextEditingController(text: _profileName);
+    final emailController = TextEditingController(text: _profileEmail);
+    try {
+      final result = await showDialog<(String, String)>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Local Profile'),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  key: const ValueKey('local-profile-name'),
+                  controller: nameController,
+                  textCapitalization: TextCapitalization.words,
+                  maxLength: 40,
+                  decoration: const InputDecoration(
+                    labelText: 'Your name',
+                    prefixIcon: Icon(Icons.person_outline),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  key: const ValueKey('local-profile-email'),
+                  controller: emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  maxLength: 80,
+                  decoration: const InputDecoration(
+                    labelText: 'Email address (optional)',
+                    prefixIcon: Icon(Icons.mail_outline),
+                  ),
+                ),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Saved only on this device. This does not create an account or send details to a server.',
+                    style: TextStyle(fontSize: 11, color: Color(0xFF697386)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              key: const ValueKey('local-profile-save'),
+              onPressed: () => Navigator.of(dialogContext).pop((
+                nameController.text,
+                emailController.text,
+              )),
+              child: const Text('Save Profile'),
+            ),
+          ],
+        ),
+      );
+      if (result == null || !mounted) return;
+      await _storage.saveLocalProfile(
+        name: result.$1,
+        email: result.$2,
+      );
+      if (!mounted) return;
+      setState(() {
+        _profileName = result.$1.trim();
+        _profileEmail = result.$2.trim();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Local profile saved on this device.')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Local profile could not be saved.')),
+      );
+    } finally {
+      nameController.dispose();
+      emailController.dispose();
+    }
   }
 
   Future<void> _openSettingsPanel({
@@ -134,7 +250,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await RecordingFileStore().clearAllRecordings();
       await _storage.clearAll();
       if (!mounted) return;
-      setState(() => _settingsFuture = Future.value(const ReaderSettings()));
+      setState(() {
+        _settingsFuture = Future.value(const ReaderSettings());
+        _profileName = '';
+        _profileEmail = '';
+        _profileLoading = false;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('App-private scripts, recordings and settings were deleted.'),
@@ -208,17 +329,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
             children: [
               Card(
+                key: const ValueKey('local-profile-card'),
                 child: ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFFFF0CD),
-                    child: Icon(Icons.phone_android, color: Color(0xFF98752B)),
+                  onTap: _profileLoading ? null : _editLocalProfile,
+                  leading: CircleAvatar(
+                    radius: 28,
+                    backgroundColor: const Color(0xFFFFF0CD),
+                    child: Text(
+                      _profileLoading ? '…' : _profileInitials(_profileName),
+                      style: const TextStyle(
+                        color: Color(0xFF98752B),
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
-                  title: const Text(
-                    'AK Teleprompt Recorder',
-                    style: TextStyle(fontWeight: FontWeight.w700),
+                  title: Text(
+                    _profileName.isEmpty ? 'Your name' : _profileName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
-                  subtitle: const Text('Local device profile · No account required'),
-                  trailing: const Icon(Icons.verified_user_outlined),
+                  subtitle: Text(
+                    _profileEmail.isEmpty
+                        ? 'AK Teleprompt Recorder · Local profile'
+                        : _profileEmail,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: const Icon(
+                    Icons.edit_outlined,
+                    color: Color(0xFF98752B),
+                  ),
                 ),
               ),
               const SizedBox(height: 8),
