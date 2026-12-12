@@ -83,7 +83,7 @@ class ScriptLibraryService {
   Future<List<SavedScript>> listScripts() async {
     final directory = await getScriptsDirectory();
     final index = _indexFile(directory);
-    if (!await index.exists()) return const [];
+    if (!await index.exists()) return _recoverScriptsFromFiles(directory, index);
 
     dynamic decoded;
     try {
@@ -204,13 +204,15 @@ class ScriptLibraryService {
     recovered.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
     // Preserve the damaged index before rebuilding it from script body files.
-    var backup = File(damagedIndex.path + '.corrupt');
-    var suffix = 1;
-    while (await backup.exists()) {
-      backup = File(damagedIndex.path + '.corrupt.' + suffix.toString());
-      suffix++;
+    if (await damagedIndex.exists()) {
+      var backup = File(damagedIndex.path + '.corrupt');
+      var suffix = 1;
+      while (await backup.exists()) {
+        backup = File(damagedIndex.path + '.corrupt.' + suffix.toString());
+        suffix++;
+      }
+      await damagedIndex.copy(backup.path);
     }
-    await damagedIndex.copy(backup.path);
     await _writeIndex(directory, recovered);
     return List.unmodifiable(recovered);
   }
