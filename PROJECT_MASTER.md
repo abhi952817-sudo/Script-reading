@@ -1243,3 +1243,8 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - **Commits:** `128d5b1` manifest; `ebe8eb6` bootstrap; `d501e90` CI audit.
 - **Validation:** source-level correction committed. Exact-head CI has been triggered but is pending; no APK or device validation is claimed.
 - **Scope:** this is an additional Stage 1 startup/ads prerequisite found during the full PR #28 audit. PR remains Draft/open/unmerged.
+
+
+## Ad policy and navigation supersession note — 2026-12-13
+
+The historical December 4–5 ad implementation notes above describe an earlier design and are superseded by the owner-approved policy recorded in PR #28: banners only on Home and Script Book; no App Open ads; completion-triggered interstitials only after natural completion in Simple Reading or Audio Only Voice Match; first ten successful launches skipped; minimum four-hour global cooldown. Likewise, the earlier Home Reading Workspace entry point is superseded by the December 13 direct-route correction: Simple Reading and Script Book Play open SimpleReadingScreen directly. Treat the later dated correction entries as current behavior; the older entries remain only as historical change records.
