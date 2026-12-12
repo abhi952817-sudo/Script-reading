@@ -575,6 +575,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildUpdatesTab() {
     return ListView(
+      key: const ValueKey('home-info-list'),
       padding: const EdgeInsets.fromLTRB(22, 26, 22, 28),
       children: [
         const Text(
