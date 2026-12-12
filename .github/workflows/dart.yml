@@ -11,10 +11,9 @@ on:
 
 concurrency:
   group: android-apk-${{ github.ref }}
-  # Keep an active verification run alive when the same branch receives
-  # later audit/documentation commits. Newer pending runs replace older
-  # pending runs, while the running APK build is allowed to finish.
-  cancel-in-progress: false
+  # Validate the current branch head promptly. A newer commit supersedes
+  # stale in-flight validation so outdated tests cannot block the latest PR.
+  cancel-in-progress: true
 
 permissions:
   contents: read
