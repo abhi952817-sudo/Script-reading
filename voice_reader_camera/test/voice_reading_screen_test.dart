@@ -49,6 +49,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
 
     final editor = find.byType(TextField).first;
+    expect(find.text('Audio Only'), findsOneWidget);
     expect(tester.widget<TextField>(editor).controller!.text,
         session.lastScriptText);
     expect(find.text('Start voice match'), findsOneWidget);
