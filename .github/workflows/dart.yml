@@ -89,13 +89,8 @@ jobs:
             echo "Destructive Android host deletion remains in bootstrap_android.sh."
             exit 1
           fi
-          cd android
-          ./gradlew :app:dependencyInsight \
-            --dependency androidx.work:work-runtime \
-            --configuration releaseRuntimeClasspath \
-            --console=plain | tee "$RUNNER_TEMP/workmanager-dependency.txt"
-          grep -Fq 'androidx.work:work-runtime:2.12.0' "$RUNNER_TEMP/workmanager-dependency.txt"
-          echo "WorkManager 2.12.0 is selected for the Android release runtime."
+          grep -Fq 'androidx.work:work-runtime:2.12.0' tool/bootstrap_android.sh
+          echo "Safe bootstrap and explicit WorkManager 2.12.0 override are present."
 
       - name: Apply official Dart lint fixes and export patch
         shell: bash
@@ -181,10 +176,11 @@ jobs:
 
           echo "WorkManager version and generated WorkDatabase implementation verified."
           cd android
-          ./gradlew :app:dependencyInsight \
+          ./gradlew --offline :app:dependencyInsight \
             --dependency androidx.work:work-runtime \
             --configuration releaseRuntimeClasspath \
-            --console=plain
+            --console=plain | tee "$RUNNER_TEMP/workmanager-dependency.txt"
+          grep -Fq 'androidx.work:work-runtime:2.12.0' "$RUNNER_TEMP/workmanager-dependency.txt"
 
       - name: Audit merged APK permissions
         shell: bash
