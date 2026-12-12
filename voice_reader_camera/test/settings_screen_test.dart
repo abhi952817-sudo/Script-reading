@@ -72,8 +72,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Camera Settings'), findsOneWidget);
-    expect(find.text('Camera & Effects'), findsOneWidget);
-    await tester.tap(find.text('Camera & Effects'));
+    final cameraEffects = find.text('Camera & Effects');
+    await tester.ensureVisible(cameraEffects);
+    expect(cameraEffects, findsOneWidget);
+    await tester.tap(cameraEffects);
     await tester.pumpAndSettle();
     expect(find.text('Use front camera'), findsOneWidget);
     expect(find.text('Video quality (Normal Video)'), findsOneWidget);
