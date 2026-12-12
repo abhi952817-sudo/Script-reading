@@ -1211,3 +1211,11 @@ These are candidate destinations in the app, not files changed by this branch:
 3. Prioritize the destructive Android bootstrap, recording-file integrity, settings-sheet overflow, offline speech provider handling, and Shared Workspace test timeouts.
 4. Continue the remaining branch batches and append findings to this file rather than creating parallel trackers.
 5. Update each row with a fix commit and exact-head test result only after verification.
+
+
+### 12.6 Additional missed-file findings — PR #15 Saved Recordings and storage
+
+| ID | Source | Finding | Classification | Priority / next action |
+|---|---|---|---|---|
+| SR-AUD-021 | PR #15 — `recording_library_service.dart` | `listRecordings()` sorts files by calling `statSync()` for each item. This performs synchronous filesystem I/O on the calling isolate and can block the UI as the library grows or storage is slow. | Confirmed main-isolate blocking risk in this implementation. | P1: fetch modification times asynchronously before sorting, or use an indexed metadata list; test with a large recording library. |
+| SR-AUD-022 | PR #15 — `saved_recordings_screen.dart` | Each list row uses a `FutureBuilder` whose `future: file.stat()` is created in build. Parent rebuilds can recreate file-stat futures and repeat I/O; the trailing Share + Delete buttons also consume substantial horizontal space on narrow screens. | Confirmed repeated-I/O design risk and responsive-layout coverage gap; overflow not yet reproduced. | P1: cache stat futures/metadata outside build and test list rows at 240–320 logical px with 2x text scale. |
