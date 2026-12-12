@@ -171,7 +171,10 @@ void main() {
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('info-user-guide')),
       260,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.descendant(
+        of: find.byKey(const ValueKey('home-info-list')),
+        matching: find.byType(Scrollable),
+      ),
     );
     await tester.tap(find.byKey(const ValueKey('info-user-guide')));
     await pumpUi(tester);
@@ -184,7 +187,10 @@ void main() {
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('info-faq')),
       260,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.descendant(
+        of: find.byKey(const ValueKey('home-info-list')),
+        matching: find.byType(Scrollable),
+      ),
     );
     await tester.tap(find.byKey(const ValueKey('info-faq')));
     await pumpUi(tester);
