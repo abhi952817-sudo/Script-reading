@@ -87,9 +87,14 @@ class _HomeScreenState extends State<HomeScreen> {
       // Migrate the earlier single-script preference once, without discarding
       // it or seeding sample content into a new installation.
       if (scripts.isEmpty) {
-        final legacyScript = await LocalAppStorage().loadLastScript();
+        final legacyStorage = LocalAppStorage();
+        final legacyScript = await legacyStorage.loadLastScript();
         if (legacyScript != null && legacyScript.trim().isNotEmpty) {
+          // Remove the old single-script key only after the new file and index
+          // were saved successfully. Otherwise the next refresh can duplicate
+          // a script that the user intentionally deleted from Script Book.
           await _scriptLibrary.saveScript(legacyScript);
+          await legacyStorage.clearLastScript();
           scripts = await _scriptLibrary.listScripts();
         }
       }
