@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -13,6 +14,19 @@ Future<void> pumpUi(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 350));
   await tester.pump();
+}
+
+class _DelayedDeleteLibrary extends RecordingLibraryService {
+  _DelayedDeleteLibrary({required Future<Directory> Function() provider})
+      : super(documentsDirectoryProvider: provider);
+
+  final Completer<void> deleteGate = Completer<void>();
+
+  @override
+  Future<void> deleteRecording(File file) async {
+    await deleteGate.future;
+    await super.deleteRecording(file);
+  }
 }
 
 void main() {
@@ -89,4 +103,35 @@ void main() {
     expect(find.text('recording_789.mp4'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('does not refresh Final Library after delete completes on a disposed route',
+      (tester) async {
+    final recordings = await library.getRecordingsDirectory();
+    final video = File('${recordings.path}/recording_321.mp4');
+    await video.writeAsBytes([1, 2, 3, 4]);
+    final delayedLibrary = _DelayedDeleteLibrary(
+      provider: () async => temporaryDirectory,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(home: SavedRecordingsScreen(library: delayedLibrary)),
+    );
+    await pumpUi(tester);
+    expect(find.text('recording_321.mp4'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Delete recording'));
+    await pumpUi(tester);
+    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await tester.pump();
+
+    // Dispose the route while deletion is still waiting on the fake store.
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    delayedLibrary.deleteGate.complete();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(await video.exists(), isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+
 }
