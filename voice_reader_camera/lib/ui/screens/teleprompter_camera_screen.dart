@@ -290,8 +290,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
 
   Future<void> _loadScriptOnScreen() async {
-    if (_sessionController.isListening || _sessionController.isRecording ||
-        _isStartingRecording || _isFinalizingRecording) {
+    if (_sessionController.isListening ||
+        _sessionController.isRecording ||
+        _isStartingRecording ||
+        _isFinalizingRecording ||
+        _cameraService.isRecordingVideo ||
+        _liveCamera2Service.isActive ||
+        _dualCameraService.isActive) {
       _sessionController.setStatusMessage(
         'Pause Voice Matching and stop recording before loading a different script.',
       );
@@ -318,9 +323,14 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       );
       return;
     }
-    if (_sessionController.isRecording || _isFinalizingRecording) {
+    if (_sessionController.isRecording ||
+        _isStartingRecording ||
+        _isFinalizingRecording ||
+        _cameraService.isRecordingVideo ||
+        _liveCamera2Service.isActive ||
+        _dualCameraService.isActive) {
       _sessionController.setStatusMessage(
-        'Stop recording and finish saving the matched clips before loading another script.',
+        'Stop recording and finish saving the current video before loading another script.',
       );
       return;
     }
@@ -329,6 +339,21 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       allowedExtensions: ScriptLoaderService.supportedTextExtensions,
     );
     if (!mounted || result == null || result.files.isEmpty) return;
+
+    // Recording or Voice Matching may have started while the system picker
+    // was open. Re-check before mutating the shared script session.
+    if (_sessionController.isListening ||
+        _sessionController.isRecording ||
+        _isStartingRecording ||
+        _isFinalizingRecording ||
+        _cameraService.isRecordingVideo ||
+        _liveCamera2Service.isActive ||
+        _dualCameraService.isActive) {
+      _sessionController.setStatusMessage(
+        'The script was not changed because a recording or Voice Matching session started while the file picker was open.',
+      );
+      return;
+    }
 
     final path = result.files.first.path;
     if (path != null) {
@@ -658,9 +683,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       return;
     }
 
-    // Commit the editor before language identification so pasted text and the
-    // recognizer locale always refer to the same script revision.
-    await _sessionController.loadScriptFromText(_pasteController.text);
+    // Commit only an edited script. Re-loading unchanged text resets the
+    // reading cursor to word zero, which is incorrect when Voice Matching is
+    // started part-way through a script or during normal video recording.
+    if (_pasteController.text != _sessionController.lastScriptText) {
+      await _sessionController.loadScriptFromText(_pasteController.text);
+    }
     if (!mounted) return;
     if (_sessionController.tokens.isEmpty) {
       _sessionController.setStatusMessage('Paste or load a script before starting Voice Matching.');
