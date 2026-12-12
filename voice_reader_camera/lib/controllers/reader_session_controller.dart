@@ -295,7 +295,10 @@ class ReaderSessionController extends ChangeNotifier {
     }
   }
 
-  Future<bool> loadScriptFromPath(String filePath) async {
+  Future<bool> loadScriptFromPath(
+    String filePath, {
+    bool Function()? canCommit,
+  }) async {
     if (_disposed) return false;
     late final String content;
     try {
@@ -328,6 +331,14 @@ class ReaderSessionController extends ChangeNotifier {
             : content;
     if (decodedContent.trim().isEmpty) {
       _statusMessage = 'Selected text file is empty';
+      _notifyIfAlive();
+      return false;
+    }
+    // File I/O is asynchronous. Let the screen re-check its recording and
+    // voice-matching lock immediately before the loaded text replaces state.
+    if (canCommit != null && !canCommit()) {
+      _statusMessage =
+          'Script import cancelled because recording or Voice Matching started.';
       _notifyIfAlive();
       return false;
     }
