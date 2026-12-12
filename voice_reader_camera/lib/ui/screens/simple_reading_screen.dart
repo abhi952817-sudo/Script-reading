@@ -282,6 +282,14 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
 
     _timer = Timer.periodic(const Duration(milliseconds: 40), (_) {
       if (!_scroll.hasClients) return;
+      // A short script may fit entirely in the viewport. That is not a
+      // completed scroll session and must never trigger a completion ad.
+      if (_scroll.position.maxScrollExtent <= 0) {
+        _timer?.cancel();
+        _timer = null;
+        if (mounted && _running) setState(() => _running = false);
+        return;
+      }
       final next = _scroll.offset + _session.settings.autoScrollSpeed / 25;
       if (next >= _scroll.position.maxScrollExtent) {
         _scroll.jumpTo(_scroll.position.maxScrollExtent);
