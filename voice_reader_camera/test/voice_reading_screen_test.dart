@@ -69,17 +69,14 @@ void main() {
 
     final editor = find.byType(TextField).first;
     await tester.enterText(editor, 'Updated from Audio Only. Shared with every mode.');
-    tester.widget<TextField>(editor).onEditingComplete!();
+    // Close immediately, before the 450ms editor debounce can fire.
+    await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
 
     expect(
       session.lastScriptText,
       'Updated from Audio Only. Shared with every mode.',
     );
-
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
 
     await session.loadScriptFromText('The shared controller survived route close.');
     expect(
