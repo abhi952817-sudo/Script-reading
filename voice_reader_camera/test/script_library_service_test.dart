@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -102,6 +103,28 @@ void main() {
       throwsArgumentError,
     );
     expect(await service.listScripts(), isEmpty);
+  });
+
+  test('recovers saved scripts and preserves a backup when the index is corrupt',
+      () async {
+    final service = createService();
+    final saved = await service.saveScript(
+      'Morning update\nRecover this saved script.',
+      title: 'Morning News',
+    );
+    final index = File('${temporaryDirectory.path}/scripts/library.json');
+    await index.writeAsString('{truncated json', flush: true);
+
+    final recovered = await service.listScripts();
+
+    expect(recovered, hasLength(1));
+    expect(recovered.single.id, saved.id);
+    expect(recovered.single.title, 'Morning update');
+    expect(await service.loadScript(saved.id),
+        'Morning update\nRecover this saved script.');
+    expect(await File('${index.path}.corrupt').readAsString(),
+        '{truncated json');
+    expect(jsonDecode(await index.readAsString()), isA<List<dynamic>>());
   });
 
   test('a new service instance can reopen the same local library', () async {
