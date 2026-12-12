@@ -20,10 +20,15 @@ import 'teleprompter_camera_screen.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.scriptLibrary});
+  const HomeScreen({
+    super.key,
+    this.scriptLibrary,
+    this.showBannerAd = true,
+  });
 
   /// Injectable local library for tests; production uses the app-private store.
   final ScriptLibraryService? scriptLibrary;
+  final bool showBannerAd;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -389,7 +394,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const SizedBox(height: 33),
-              if (_selectedTab == 0) const _SponsoredAdPanel(),
+              if (_selectedTab == 0 && widget.showBannerAd) const _SponsoredAdPanel(),
             ],
           ),
         );
