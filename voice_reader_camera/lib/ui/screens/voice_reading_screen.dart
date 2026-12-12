@@ -309,10 +309,14 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
       });
     }
     if (_session.isListening) {
-      _session.setListeningState(
-        false,
-        status: 'Voice Matching stopped when Audio Only closed',
-      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_session.isListening) {
+          _session.setListeningState(
+            false,
+            status: 'Voice Matching stopped when Audio Only closed',
+          );
+        }
+      });
     }
     unawaited(_speech.stopListening());
     // ReaderSessionController is shared by all three reading modes. A route
