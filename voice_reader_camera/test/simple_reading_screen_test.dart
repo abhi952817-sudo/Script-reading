@@ -189,4 +189,36 @@ void main() {
   });
 
 
+  testWidgets('short script that fits viewport stops without false completion',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 640);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await session.loadScriptFromText('A short script.');
+    await session.updateSettings(
+      session.settings.copyWith(autoScrollEnabled: false),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SimpleReadingScreen(
+          session: session,
+          voiceRecorder: _FakeSimpleVoiceRecorder(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    await tester.tap(find.text('Auto Play'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Auto Play'), findsOneWidget);
+    expect(find.text('Pause'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
 }
