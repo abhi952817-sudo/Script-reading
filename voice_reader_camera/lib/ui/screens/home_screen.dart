@@ -345,9 +345,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildScriptTab() {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(22, 26, 22, 28),
+    return Column(
       children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(22, 26, 22, 28),
+            children: [
         const Text(
           'My Scripts',
           style: TextStyle(
@@ -459,6 +462,14 @@ class _HomeScreenState extends State<HomeScreen> {
               onEdit: () => unawaited(_openScriptEditor(existing: script)),
               onDelete: () => unawaited(_deleteSavedScript(script)),
             ),
+            ],
+          ),
+        ),
+        if (_selectedTab == 1 && widget.showBannerAd)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(18, 0, 18, 8),
+            child: _SponsoredAdPanel(placement: 'script-book'),
+          ),
       ],
     );
   }
@@ -1529,7 +1540,9 @@ class _LiquidConnectorPainter extends CustomPainter {
 }
 
 class _SponsoredAdPanel extends StatelessWidget {
-  const _SponsoredAdPanel();
+  const _SponsoredAdPanel({this.placement = 'home'});
+
+  final String placement;
 
   @override
   Widget build(BuildContext context) {
@@ -1544,7 +1557,7 @@ class _SponsoredAdPanel extends StatelessWidget {
         );
 
         return Container(
-          key: const ValueKey('home-sponsored-ad'),
+          key: ValueKey<String>('$placement-sponsored-ad'),
           width: double.infinity,
           constraints: const BoxConstraints(minHeight: 62),
           decoration: BoxDecoration(
@@ -1572,7 +1585,7 @@ class _SponsoredAdPanel extends StatelessWidget {
                 child: Row(
                   children: [
                     Container(
-                      key: const ValueKey('home-sponsored-ad-icon'),
+                      key: ValueKey<String>('$placement-sponsored-ad-icon'),
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(

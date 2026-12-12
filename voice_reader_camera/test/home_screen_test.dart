@@ -74,6 +74,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('banner placement is limited to Home and Script Book tabs',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey<String>('home-sponsored-ad')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('script-book-sponsored-ad')), findsNothing);
+
+    await tester.tap(find.text('Script Book'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('home-sponsored-ad')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('script-book-sponsored-ad')), findsOneWidget);
+
+    await tester.tap(find.text('Info'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('home-sponsored-ad')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('script-book-sponsored-ad')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('home navigation remains within the viewport on compact width',
       (tester) async {
     tester.view.devicePixelRatio = 1;
