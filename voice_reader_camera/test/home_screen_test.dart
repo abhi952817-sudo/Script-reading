@@ -95,7 +95,7 @@ void main() {
     expect(homeBannerRect.bottom, lessThanOrEqualTo(homeNavigationRect.top));
 
     await tester.tap(find.text('Script Book'));
-    await tester.pumpAndSettle();
+    await pumpUi(tester);
 
     expect(find.byKey(const ValueKey<String>('home-sponsored-ad')), findsNothing);
     expect(find.byKey(const ValueKey<String>('script-book-sponsored-ad')), findsOneWidget);
@@ -108,7 +108,7 @@ void main() {
     expect(scriptBannerRect.bottom, lessThanOrEqualTo(scriptNavigationRect.top));
 
     await tester.tap(find.text('Info'));
-    await tester.pumpAndSettle();
+    await pumpUi(tester);
 
     expect(find.byKey(const ValueKey<String>('home-sponsored-ad')), findsNothing);
     expect(find.byKey(const ValueKey<String>('script-book-sponsored-ad')), findsNothing);
