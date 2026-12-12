@@ -73,6 +73,7 @@ class _SplashScreenState extends State<SplashScreen>
     unawaited(
       AppAdsService.instance.showAppOpenOnStartup().catchError((Object error) {
         debugPrint('Startup ad was skipped safely: $error');
+        return false;
       }),
     );
     if (!mounted) return;
