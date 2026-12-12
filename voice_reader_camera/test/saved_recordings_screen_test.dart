@@ -87,8 +87,20 @@ void main() {
     await pumpUntilFound(tester, find.byType(InteractiveViewer));
 
     expect(find.byType(InteractiveViewer), findsOneWidget);
-    expect(find.text('photo_123.png'), findsOneWidget);
-    expect(find.byTooltip('Share photo'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(SavedPhotoPreviewScreen),
+        matching: find.text('photo_123.png'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(SavedPhotoPreviewScreen),
+        matching: find.byTooltip('Share photo'),
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -100,6 +112,7 @@ void main() {
     await tester.runAsync(() => photo.writeAsBytes(base64Decode(_onePixelPng)));
     await tester.runAsync(() => video.writeAsBytes([1, 2, 3, 4]));
     expect(await tester.runAsync(() => library.listPhotos()), hasLength(1));
+    expect(await tester.runAsync(() => library.listRecordings()), hasLength(1));
 
     await tester.pumpWidget(
       MaterialApp(
@@ -116,6 +129,7 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'Delete'));
     await pumpUi(tester);
     await pumpUntilAbsent(tester, find.text('photo_456.png'));
+    await pumpUntilFound(tester, find.text('recording_789.mp4'));
 
     expect(await tester.runAsync(() => photo.exists()), isFalse);
     expect(await tester.runAsync(() => video.exists()), isTrue);
