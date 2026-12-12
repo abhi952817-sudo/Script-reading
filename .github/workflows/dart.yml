@@ -121,6 +121,35 @@ jobs:
       - name: Build lightweight ARM64 release APK
         run: flutter build apk --release --target-platform android-arm64
 
+      - name: Verify WorkManager runtime in release APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="build/app/outputs/flutter-apk/app-release.apk"
+          test -s "$apk"
+
+          work_version="$(unzip -p "$apk" META-INF/androidx.work_work-runtime.version | tr -d '\\r\\n')"
+          room_version="$(unzip -p "$apk" META-INF/androidx.room_room-runtime.version | tr -d '\\r\\n' || true)"
+          echo "Resolved WorkManager runtime: $work_version"
+          echo "Resolved Room runtime: ${room_version:-not packaged}"
+
+          if [[ "$work_version" != "2.12.0" ]]; then
+            echo "Expected WorkManager 2.12.0; found $work_version"
+            exit 1
+          fi
+
+          if ! unzip -p "$apk" classes.dex | strings | grep -Fq 'Landroidx/work/impl/WorkDatabase_Impl;'; then
+            echo "WorkDatabase_Impl is missing from the release APK."
+            exit 1
+          fi
+
+          echo "WorkManager version and generated WorkDatabase implementation verified."
+          cd android
+          ./gradlew :app:dependencyInsight \
+            --dependency androidx.work:work-runtime \
+            --configuration releaseRuntimeClasspath \
+            --console=plain
+
       - name: Audit merged APK permissions
         shell: bash
         run: |
