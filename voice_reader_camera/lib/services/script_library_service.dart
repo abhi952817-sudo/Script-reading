@@ -241,7 +241,9 @@ class ScriptLibraryService {
     final temporary = File('${destination.path}.tmp');
     if (await temporary.exists()) await temporary.delete();
     await temporary.writeAsString(contents, flush: true);
-    if (await destination.exists()) await destination.delete();
+    // Rename the fully flushed temporary file over the destination in one
+    // filesystem operation. Deleting the destination first could permanently
+    // lose the last good script/index if the rename then failed.
     await temporary.rename(destination.path);
   }
 }
