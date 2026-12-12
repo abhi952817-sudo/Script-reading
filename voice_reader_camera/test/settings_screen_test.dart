@@ -97,5 +97,5 @@ void main() {
     expect(find.text('Presenter profile'), findsOneWidget);
     expect(find.text('Advanced Camera Settings'), findsNothing);
     expect(tester.takeException(), isNull);
-  });;
+  });
 }
