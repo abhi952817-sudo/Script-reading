@@ -758,7 +758,7 @@ class _HomeScreenState extends State<HomeScreen> {
             'Q: Can I import a PDF as a script?\n'
             'A: No. Script Book import is TXT-only. Copy text from the document and paste it into the editor.\n\n'
             'Q: Where are my scripts, photos and recordings stored?\n'
-            'A: Scripts, photos, videos and audio are stored in app-private folders on this device. Photos appear in the Photos section of Saved Recordings. This build does not provide cloud sync.\n\n'
+            'A: Scripts, photos, videos and audio are stored in app-private folders on this device. Photos appear in the Photos section of Final Library. This build does not provide cloud sync.\n\n'
             'Q: Does Voice Matching always use the internet?\n'
             'A: The app requests on-device speech recognition by default. The optional network-recognition setting can allow the selected speech provider to send microphone audio to its service.\n\n'
             'Q: Why does a Bluetooth remote not respond?\n'
