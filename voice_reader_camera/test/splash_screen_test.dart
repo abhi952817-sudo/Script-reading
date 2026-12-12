@@ -2,6 +2,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:voice_reader_camera/ui/screens/splash_screen.dart';
 
+class _SplashNavigationObserver extends NavigatorObserver {
+  bool didReplaceHome = false;
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    didReplaceHome = true;
+    super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
+  }
+}
+
 void main() {
   testWidgets('splash animates logo effects then opens home with all cards',
       (tester) async {
