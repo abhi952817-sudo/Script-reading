@@ -100,7 +100,11 @@ void main() {
     );
 
     await tester.tap(find.text('Script Book'));
-    await tester.pumpAndSettle();
+    // Home contains persistent decorative animations; pump the tab transition
+    // and allow the asynchronous local file refresh to complete without
+    // waiting for every unrelated animation to settle.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.text('My Scripts'), findsOneWidget);
     expect(find.byKey(const ValueKey('script-book-paste')), findsOneWidget);
@@ -177,6 +181,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('info-faq')));
     await tester.pumpAndSettle();
     expect(find.text('Frequently Asked Questions'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 
