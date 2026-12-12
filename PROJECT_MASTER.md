@@ -1,10 +1,10 @@
 # PROJECT MASTER — Script Reading
 
-Last updated: 2026-12-07
+Last updated: 2026-12-13
 
 ## Repository guardrails
 - Repository: `abhi952817-sudo/Script-reading`.
-- Active development branch: `integration/merge-readiness-fixes`.
+- Current working branch: `task/SR-2026-12-12-ADS-PLACEMENT-FREQUENCY-01` (Draft PR #28) targeting `integration/unified-final-apk-2026-12-12`. The integration branch is the PR base; keep all current changes on the task branch until review and explicit approval.
 - Do not modify or merge into `main` unless the user explicitly approves.
 - Keep work on the active feature branch; do not mix files from other branches without a file-level comparison.
 - Treat CI success, automated tests, and physical-device verification as separate evidence.
@@ -26,13 +26,18 @@ Last updated: 2026-12-07
 - No merge to `main` is recorded here.
 
 ## Next development target
-- Resume the previously identified landscape recording aspect-ratio issue on this same branch. First inspect the current camera preview/recording orientation and export paths, then reproduce the issue with tests before changing implementation.
-- After the landscape issue, continue the remaining ordered feature/audit backlog; inspect the icon branch separately and do not merge it blindly.
+- Use `DEVELOPER_IMPLEMENTATION_AUDIT.md` as the detailed defect ledger. Revalidate each historical finding against the current PR #28 branch before reapplying a fix; mark stale/superseded items explicitly.
+- Follow the user's six-stage sequence: (1) Startup/Privacy/Splash/Home, (2) Script Book, (3) Reading, (4) Camera, (5) Final Library, (6) Settings/device compatibility. Complete and verify each stage before moving to the next.
+- For every confirmed issue: identify the exact current method, make the smallest safe change, add a focused regression test, rerun prior completed-scope regression checks, then verify exact-head CI. Source inspection is not a test result.
+- Revisit the landscape recording aspect-ratio issue during Stage 4; reproduce it against the current camera preview/recording/export path before changing code.
+- PR #28 remains Draft/open/unmerged. Do not merge to the integration branch or main without explicit user approval; do not distribute an APK until exact-head CI and POCO M6 acceptance pass.
 
 ## Open verification
-- Physical-device verification on the target POCO M6 5G / Android 15 / HyperOS 2 remains pending unless the user supplies new test results.
+- Exact-head CI for the current PR #28 head is pending; Flutter Analyze/tests, Android app JVM tests, ARM64 release APK, WorkManager DEX and merged-manifest checks are not yet verified for the latest code.
+- Physical-device verification on POCO M6 5G / Android 15 / HyperOS 2 remains pending.
 - Verify all three reading routes, quick-focus 1/2/3-line behavior, long Hindi/English scripts, scaling and orientation changes.
 - Verify camera preview aspect ratio, landscape recording/export orientation, front/rear switching, recording audio, playback/share/delete and lifecycle recovery.
+- Verify native speech provider/locale behavior and Strict Live/Camera2/MediaCodec output only on real supported hardware.
 - Do not mark any physical-device check complete based only on CI.
 
 ## Change log
@@ -1277,3 +1282,10 @@ The historical December 4–5 ad implementation notes above describe an earlier 
 - Validation: source edits and test authored; execution not yet verified. CI must run against the latest exact branch head. Do not mark Script Book data safety passed until Flutter tests/analyze and the device acceptance checks succeed.
 
 - Follow-up hardening: recovery now also runs when `library.json` is entirely missing (not only corrupt/valid-but-incomplete); backup copy is skipped safely when no index exists. Added a missing-index regression test. Commits `0ba0e64942a37343c157fda2746ddb3dc073cb6e` and `5a4c4835acb32c343d9662ab659039435bafc697`.
+
+
+## 2026-12-13 — current PR #28 audit checkpoint
+- The detailed defect ledger is `DEVELOPER_IMPLEMENTATION_AUDIT.md`; `REPOSITORY_AUDIT.md` and `AUDIT_REPORT.md` are historical branch/audit evidence and must be reconciled against the active source before treating an old item as open.
+- Current task branch: `task/SR-2026-12-12-ADS-PLACEMENT-FREQUENCY-01`, PR #28 to `integration/unified-final-apk-2026-12-12`.
+- Confirmed source fixes on the current task branch: guarded Camera Script Loader import/empty-file handling, foreground-only speech callbacks, post-rename recording-file verification cleanup, and Final Library delete-after-dispose protection. Focused regression tests were added; execution remains pending on exact-head CI.
+- The PR is still Draft/open/unmerged. No APK is approved for distribution. Physical POCO M6 acceptance remains pending.
