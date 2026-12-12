@@ -10,7 +10,9 @@ import '../widgets/script_reader_logo.dart';
 import 'home_screen.dart';
 
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+  const SplashScreen({super.key, this.showBannerAd = true});
+
+  final bool showBannerAd;
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -81,7 +83,8 @@ class _SplashScreenState extends State<SplashScreen>
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 880),
         reverseTransitionDuration: const Duration(milliseconds: 280),
-        pageBuilder: (context, animation, secondaryAnimation) => const HomeScreen(),
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            HomeScreen(showBannerAd: widget.showBannerAd),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           final eased = CurvedAnimation(parent: animation, curve: Curves.easeInOutCubic);
           final slide = Tween<Offset>(
