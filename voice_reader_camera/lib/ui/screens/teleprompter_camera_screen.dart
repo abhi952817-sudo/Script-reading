@@ -1899,7 +1899,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       return;
     }
     await SharePlus.instance.share(
-      ShareParams(text: script, subject: 'Voice Reader script', title: 'Share script'),
+      ShareParams(text: script, subject: 'AK TELEPROMP RECORDER script', title: 'Share script'),
     );
   }
 
