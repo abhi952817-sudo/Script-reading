@@ -227,4 +227,78 @@ void main() {
   });
 
 
+  testWidgets('Photo and Video selector and controls fit 240px at large text scale',
+      (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.physicalSize = const Size(240, 420);
+    tester.view.devicePixelRatio = 1;
+
+    var photoMode = true;
+    var photos = 0;
+    var videos = 0;
+
+    Widget buildBar() => MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(240, 420),
+              textScaler: TextScaler.linear(2),
+            ),
+            child: Scaffold(
+              body: SizedBox(
+                width: 240,
+                child: SingleChildScrollView(
+                  child: StatefulBuilder(
+                    builder: (context, setState) => SessionControlBar(
+                      isListening: false,
+                      isRecording: false,
+                      isPhotoMode: photoMode,
+                      canTakePhoto: true,
+                      onCaptureModeChanged: (value) =>
+                          setState(() => photoMode = value),
+                      onTakePhoto: () => photos++,
+                      onPickFile: () {},
+                      onToggleListen: () {},
+                      onToggleRecord: () => videos++,
+                      onOpenSettings: () {},
+                      onOpenRecordings: () {},
+                      onOpenQuickControls: () {},
+                      onSwitchCamera: () {},
+                      onToggleTimingScroll: () {},
+                      onAdjustAutoScrollSpeed: (_) {},
+                      onAdjustScriptFontSize: (_) {},
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+    await tester.pumpWidget(buildBar());
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('camera-capture-mode')), findsOneWidget);
+    expect(find.text('Photo'), findsOneWidget);
+    expect(find.text('Video'), findsOneWidget);
+    expect(find.bySemanticsLabel('Take photo'), findsOneWidget);
+    expect(find.byTooltip('Final Library'), findsOneWidget);
+    expect(find.byTooltip('Switch camera'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Video'));
+    await tester.pumpAndSettle();
+    expect(photoMode, isFalse);
+    await tester.tap(find.bySemanticsLabel('Start video recording'));
+    expect(videos, 1);
+
+    await tester.tap(find.text('Photo'));
+    await tester.pumpAndSettle();
+    expect(photoMode, isTrue);
+    await tester.tap(find.bySemanticsLabel('Take photo'));
+    expect(photos, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+
 }
