@@ -18,14 +18,24 @@ import '../widgets/scrolling_script_view.dart';
 import '../widgets/settings_filter_sheet.dart';
 
 class SimpleReadingScreen extends StatefulWidget {
-  const SimpleReadingScreen({super.key});
+  const SimpleReadingScreen({
+    super.key,
+    this.session,
+    this.showBannerAd = true,
+  });
+
+  /// Optional shared session injection for deterministic widget tests.
+  /// Production navigation continues to use ReaderSessionController.shared.
+  final ReaderSessionController? session;
+  final bool showBannerAd;
+
   @override
   State<SimpleReadingScreen> createState() => _SimpleReadingScreenState();
 }
 
 class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     with WidgetsBindingObserver {
-  final ReaderSessionController _session = ReaderSessionController.shared;
+  late final ReaderSessionController _session;
   final TextEditingController _editor = TextEditingController();
   final ScrollController _scroll = ScrollController();
   Timer? _timer;
@@ -80,6 +90,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   @override
   void initState() {
     super.initState();
+    _session = widget.session ?? ReaderSessionController.shared;
     WidgetsBinding.instance.addObserver(this);
     _lastRemoteCommandRevision = _session.remoteCommandRevision;
     _session.addListener(_handleRemoteCommand);
@@ -1076,7 +1087,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
           ],
         ),
       ),
-      bottomNavigationBar: _hasStartedCurrentScript
+      bottomNavigationBar: _hasStartedCurrentScript || !widget.showBannerAd
           ? null
           : const ConsentedBannerAd(),
     ),
