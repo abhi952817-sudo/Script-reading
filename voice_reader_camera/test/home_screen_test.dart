@@ -47,7 +47,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
 
     expect(find.text('Script Book'), findsOneWidget);
-    expect(find.text('AK TELEPROMP RECORDER'), findsOneWidget);
+    expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-settings-control')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-settings-gear')), findsOneWidget);
     expect(find.text('Settings'), findsNothing);
@@ -63,10 +63,11 @@ void main() {
     expect(find.byKey(const ValueKey<String>('home-card-camera')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-card-audio')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-card-library')), findsOneWidget);
+    expect(find.text('Saved Videos'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-sponsored-ad')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-sponsored-ad-icon')), findsOneWidget);
     expect(find.text('Sponsored Ad'), findsOneWidget);
-    expect(find.text('Ad text goes here'), findsOneWidget);
+    expect(find.text('[Ad text goes here]'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-bottom-navigation')), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Script Book'), findsOneWidget);
@@ -147,7 +148,7 @@ void main() {
 
     await tester.tap(find.text('Home'));
     await pumpUi(tester);
-    expect(find.text('AK TELEPROMP RECORDER'), findsOneWidget);
+    expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
