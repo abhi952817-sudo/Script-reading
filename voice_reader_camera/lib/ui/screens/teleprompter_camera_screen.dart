@@ -867,7 +867,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     if (_isFinalizingRecording) return;
     _isFinalizingRecording = true;
     _clearRecordingDurationLimit();
-    var recordingSaved = false;
     if (mounted) setState(() {});
 
     try {
@@ -880,7 +879,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
       if (_dualCameraOutputPath != null) {
         if (_dualCameraService.isActive) {
-          recordingSaved = await _finalizeDualCameraRecording();
+          await _finalizeDualCameraRecording();
         } else {
           // Native "stopped" and a user Stop tap can race. Recover the dual
           // output instead of entering the unrelated CameraX stop path.
@@ -922,7 +921,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               aspectRatio: settings.cameraAspectRatio,
               cropMode: settings.cameraCropMode,
             );
-            recordingSaved = savedPath.isNotEmpty;
             _cameraXSegmentPaths.clear();
             _cameraXSegmentFilterPresets.clear();
             _cameraXSegmentDirectory = null;
@@ -947,7 +945,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               aspectRatio: settings.cameraAspectRatio,
               cropMode: settings.cameraCropMode,
             );
-            recordingSaved = savedPath != null && savedPath.isNotEmpty;
             _sessionController.setRecordingState(
               false,
               mediaPath: savedPath,
@@ -1061,10 +1058,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           return;
         }
 
-        recordingSaved = matched.videoPath != null &&
-            matched.videoPath!.isNotEmpty &&
-            matched.audioPath != null &&
-            matched.audioPath!.isNotEmpty;
         _sessionController.setRecordingState(
           false,
           mediaPath: matched.videoPath,
@@ -1799,9 +1792,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     return (file: saved, warning: warning);
   }
 
-  Future<bool> _finalizeDualCameraRecording() async {
+  Future<void> _finalizeDualCameraRecording() async {
     final outputPath = _dualCameraOutputPath;
-    var savedSuccessfully = false;
     try {
       final result = await _dualCameraService.stopRecording();
       final persisted = await _persistDualCameraOutput(result.path);
@@ -1811,7 +1803,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         status: 'Dual Camera video saved: ${persisted.file.path} (${result.width}×${result.height}, ${result.durationMs ~/ 1000}s, audio included).' +
             (persisted.warning == null ? '' : ' ${persisted.warning}'),
       );
-      savedSuccessfully = persisted.file.path.isNotEmpty;
     } catch (error) {
       try {
         await _dualCameraService.close();
@@ -1830,7 +1821,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       if (mounted) setState(() {});
       await _restoreSilentPreview();
     }
-    return savedSuccessfully;
   }
 
   Future<void> _recoverUnexpectedDualCameraStop(
