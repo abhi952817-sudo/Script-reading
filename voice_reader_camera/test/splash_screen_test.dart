@@ -18,9 +18,12 @@ void main() {
       findsOneWidget,
     );
 
-    // Home contains persistent decorative animations, so do not use
-    // pumpAndSettle after the splash route is replaced.
-    await tester.pump(const Duration(milliseconds: 1600));
+    // Finish the remaining splash animation, flush the route replacement,
+    // then advance the Home transition explicitly. Home has persistent
+    // decorative animations, so pumpAndSettle would never settle.
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 900));
     await tester.pump();
 
     expect(
