@@ -872,7 +872,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     try {
       final switchCompletion = _cameraSwitchCompletion;
       if (switchCompletion != null) await switchCompletion.future;
-      if (!_sessionController.isRecording) return;
+      // The controller flag can lag behind native CameraX/Camera2 stop
+      // events. Do not abandon finalization solely because that UI flag is
+      // already false: native sources or a dual-camera output may still exist.
       final settings = _sessionController.settings;
       final strictMode =
           settings.matchedRecordingMode == MatchedRecordingMode.strictMatchedClips;
