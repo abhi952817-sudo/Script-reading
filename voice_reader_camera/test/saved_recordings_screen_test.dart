@@ -7,7 +7,7 @@ import 'package:voice_reader_camera/services/recording_library_service.dart';
 import 'package:voice_reader_camera/ui/screens/saved_recordings_screen.dart';
 
 const _onePixelPng =
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=';
 
 Future<void> pumpUi(WidgetTester tester) async {
   await tester.pump();
