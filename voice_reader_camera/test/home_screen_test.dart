@@ -9,7 +9,12 @@ import 'package:voice_reader_camera/services/script_library_service.dart';
 import 'package:voice_reader_camera/ui/screens/home_screen.dart';
 
 Future<void> pumpUi(WidgetTester tester) async {
-  // Home has decorative animations that intentionally remain active.
+  // Home has decorative animations that intentionally remain active. Give
+  // real local file I/O a real async turn before advancing widget frames.
+  await tester.pump();
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 50)),
+  );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 350));
   await tester.pump();
@@ -138,7 +143,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('script-editor-save')));
     await pumpUi(tester);
 
-    final saved = (await library.listScripts()).single;
+    final saved = (await tester.runAsync(() => library.listScripts()))!.single;
     expect(saved.title, 'Morning News');
     expect(saved.wordCount, 7);
     expect(saved.lineCount, 2);
@@ -163,7 +168,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await pumpUi(tester);
 
-    expect(await library.listScripts(), isEmpty);
+    expect(await tester.runAsync(() => library.listScripts()), isEmpty);
     expect(find.text('Updated News'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -227,7 +232,7 @@ void main() {
     final migrated = (await library.listScripts()).single;
     expect(migrated.title, 'Legacy one-time script migration text.');
     expect(
-      await library.loadScript(migrated.id),
+      (await tester.runAsync(() => library.loadScript(migrated.id)))!,
       'Legacy one-time script migration text.',
     );
     expect(await storage.loadLastScript(), isNull);
