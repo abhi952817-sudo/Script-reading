@@ -148,77 +148,19 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
     }
 
-    final titleController = TextEditingController(text: existing?.title ?? '');
-    final scriptController = TextEditingController(text: initialText);
-    (String, String)? result;
-    try {
-      result = await showDialog<(String, String)>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(
-            existing != null
-                ? 'Edit Script'
-                : pasteMode
-                    ? 'Paste Text'
-                    : 'Type Script',
-          ),
-          content: SizedBox(
-            width: 440,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: titleController,
-                    maxLength: 48,
-                    decoration: const InputDecoration(
-                      labelText: 'Script name',
-                      hintText: 'Example: Morning News Read',
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: scriptController,
-                    autofocus: true,
-                    minLines: 7,
-                    maxLines: 12,
-                    keyboardType: TextInputType.multiline,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(
-                      alignLabelWithHint: true,
-                      labelText: pasteMode ? 'Paste your text here' : 'Type your script',
-                      hintText: 'Your script text…',
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
-            ),
-            FilledButton.icon(
-              key: const ValueKey('script-editor-save'),
-              onPressed: () {
-                if (scriptController.text.trim().isEmpty) return;
-                Navigator.of(dialogContext).pop((
-                  titleController.text,
-                  scriptController.text,
-                ));
-              },
-              icon: const Icon(Icons.save_outlined),
-              label: const Text('Save Script'),
-            ),
-          ],
-        ),
-      );
-    } finally {
-      titleController.dispose();
-      scriptController.dispose();
-    }
+    // The dialog owns its controllers. showDialog completes when pop begins,
+    // before the reverse route animation has fully disposed its TextFields.
+    // Keeping controller disposal in the dialog State prevents a listener
+    // from observing a disposed controller during that transition.
+    final result = await showDialog<(String, String)>(
+      context: context,
+      builder: (_) => _ScriptEditorDialog(
+        initialTitle: existing?.title ?? '',
+        initialText: initialText,
+        isEditing: existing != null,
+        pasteMode: pasteMode,
+      ),
+    );
 
     if (result == null || !mounted) return;
     try {
@@ -1834,6 +1776,107 @@ class _HomeNavigationItem extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ScriptEditorDialog extends StatefulWidget {
+  const _ScriptEditorDialog({
+    required this.initialTitle,
+    required this.initialText,
+    required this.isEditing,
+    required this.pasteMode,
+  });
+
+  final String initialTitle;
+  final String initialText;
+  final bool isEditing;
+  final bool pasteMode;
+
+  @override
+  State<_ScriptEditorDialog> createState() => _ScriptEditorDialogState();
+}
+
+class _ScriptEditorDialogState extends State<_ScriptEditorDialog> {
+  late final TextEditingController _titleController;
+  late final TextEditingController _scriptController;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleController = TextEditingController(text: widget.initialTitle);
+    _scriptController = TextEditingController(text: widget.initialText);
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _scriptController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(
+        widget.isEditing
+            ? 'Edit Script'
+            : widget.pasteMode
+                ? 'Paste Text'
+                : 'Type Script',
+      ),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: _titleController,
+                maxLength: 48,
+                decoration: const InputDecoration(
+                  labelText: 'Script name',
+                  hintText: 'Example: Morning News Read',
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _scriptController,
+                autofocus: true,
+                minLines: 7,
+                maxLines: 12,
+                keyboardType: TextInputType.multiline,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  alignLabelWithHint: true,
+                  labelText:
+                      widget.pasteMode ? 'Paste your text here' : 'Type your script',
+                  hintText: 'Your script text…',
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton.icon(
+          key: const ValueKey('script-editor-save'),
+          onPressed: () {
+            if (_scriptController.text.trim().isEmpty) return;
+            Navigator.of(context).pop((
+              _titleController.text,
+              _scriptController.text,
+            ));
+          },
+          icon: const Icon(Icons.save_outlined),
+          label: const Text('Save Script'),
+        ),
+      ],
     );
   }
 }
