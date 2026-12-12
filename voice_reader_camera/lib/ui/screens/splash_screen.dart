@@ -28,6 +28,7 @@ class _SplashScreenState extends State<SplashScreen>
   late final AnimationController _controller;
   bool _openingHome = false;
   int _lastSoundCue = 0;
+  Timer? _navigationFallback;
 
   @override
   void initState() {
@@ -39,6 +40,11 @@ class _SplashScreenState extends State<SplashScreen>
       ..addListener(_playCueAtMilestone)
       ..addStatusListener(_handleAnimationStatus);
     _controller.forward();
+    // Never leave the user trapped on Splash if an animation callback is
+    // interrupted by lifecycle or scheduler behavior.
+    _navigationFallback = Timer(const Duration(milliseconds: 4500), () {
+      if (mounted) unawaited(_openHome());
+    });
   }
 
   void _handleAnimationStatus(AnimationStatus status) {
@@ -71,6 +77,7 @@ class _SplashScreenState extends State<SplashScreen>
   Future<void> _openHome() async {
     if (!mounted || _openingHome) return;
     _openingHome = true;
+    _navigationFallback?.cancel();
     // Do not hold the Hero transition while the local launch counter is saved.
     // The App Open ad is still shown only when it is already loaded and eligible.
     unawaited(
@@ -115,6 +122,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   void dispose() {
+    _navigationFallback?.cancel();
     _controller
       ..removeListener(_playCueAtMilestone)
       ..removeStatusListener(_handleAnimationStatus)
