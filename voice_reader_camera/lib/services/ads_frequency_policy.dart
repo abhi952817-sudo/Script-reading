@@ -3,6 +3,7 @@ class AdsFrequencyPolicy {
   /// successfully completed app launches.
   static const minimumSuccessfulLaunchesBeforeFullscreenAd = 10;
   static const interstitialCooldown = Duration(hours: 4);
+
   static bool canShowInterstitial({
     required int successfulLaunchesBeforeThisLaunch,
     required DateTime now,

@@ -1550,7 +1550,7 @@ class _SponsoredAdPanel extends StatelessWidget {
       builder: (context, constraints) {
         final screenSize = MediaQuery.sizeOf(context);
         // ConsentedBannerAd sizes its adaptive request from MediaQuery width.
-        // Give it the actual Home panel width so the native ad cannot overflow
+        // Give it the actual placement width so the native ad cannot overflow
         // the rounded sponsored tile.
         final adMedia = MediaQuery.of(context).copyWith(
           size: Size(constraints.maxWidth, screenSize.height),

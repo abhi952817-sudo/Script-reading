@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../controllers/reader_session_controller.dart';
-import '../../services/app_ads_service.dart';
 import '../../models/reader_settings.dart';
+import '../../services/app_ads_service.dart';
 import '../../services/script_loader_service.dart';
 import '../../services/speech_controller_service.dart';
 import '../widgets/script_format_dialog.dart';
@@ -144,7 +144,8 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
       onResult: (text, isFinal) {
         _speechRecovery.recordResult(text, isFinal: isFinal);
         _session.onSpeechTranscript(text, isFinal: isFinal);
-        if (isFinal &&
+        if (mounted &&
+            isFinal &&
             !_completionHandled &&
             _session.tokens.isNotEmpty &&
             _session.confirmedIndex >= _session.tokens.length) {
