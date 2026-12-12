@@ -240,8 +240,14 @@ class AppAdsService extends ChangeNotifier {
       return false;
     }
 
-    final preferences =
-        _preferences ??= await SharedPreferences.getInstance();
+    SharedPreferences preferences;
+    try {
+      preferences =
+          _preferences ??= await SharedPreferences.getInstance();
+    } catch (error) {
+      debugPrint('Interstitial cooldown could not be checked; ad skipped: $error');
+      return false;
+    }
     final previousTimestamp = preferences.getInt(lastInterstitialAtKey) ??
         preferences.getInt(_legacyLastAppOpenAtKey);
     final lastShownAt = previousTimestamp == null
@@ -264,7 +270,15 @@ class AppAdsService extends ChangeNotifier {
     _interstitialsShownThisSession++;
 
     // Persist before display to survive process death during the ad.
-    await preferences.setInt(lastInterstitialAtKey, now.millisecondsSinceEpoch);
+    try {
+      await preferences.setInt(lastInterstitialAtKey, now.millisecondsSinceEpoch);
+    } catch (error) {
+      _showingInterstitial = false;
+      _interstitialsShownThisSession--;
+      _interstitialAd = ad;
+      debugPrint('Interstitial cooldown could not be saved; ad skipped: $error');
+      return false;
+    }
     var failureHandled = false;
 
     ad.fullScreenContentCallback = FullScreenContentCallback<InterstitialAd>(
@@ -307,12 +321,16 @@ class AppAdsService extends ChangeNotifier {
   Future<void> _restoreLastInterstitialTimestamp(
     int? previousTimestamp,
   ) async {
-    final preferences =
-        _preferences ??= await SharedPreferences.getInstance();
-    if (previousTimestamp == null) {
-      await preferences.remove(lastInterstitialAtKey);
-    } else {
-      await preferences.setInt(lastInterstitialAtKey, previousTimestamp);
+    try {
+      final preferences =
+          _preferences ??= await SharedPreferences.getInstance();
+      if (previousTimestamp == null) {
+        await preferences.remove(lastInterstitialAtKey);
+      } else {
+        await preferences.setInt(lastInterstitialAtKey, previousTimestamp);
+      }
+    } catch (error) {
+      debugPrint('Could not restore interstitial cooldown timestamp: $error');
     }
   }
 
