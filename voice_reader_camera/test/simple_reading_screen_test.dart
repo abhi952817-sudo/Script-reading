@@ -144,7 +144,7 @@ void main() {
       const ValueKey('simple-reading-style-selector'),
     );
     await tester.ensureVisible(styleSelector);
-    await tester.drag(styleSelector, const Offset(180, 0));
+    await tester.fling(styleSelector, const Offset(180, 0), 1000);
     await tester.pump();
     expect(styleOf(fadeFinder).backgroundColor?.resolve({}), selectedColor);
     expect(styleOf(wordFinder).backgroundColor?.resolve({}), isNull);
