@@ -3,13 +3,14 @@ import 'package:voice_reader_camera/services/ads_frequency_policy.dart';
 
 void main() {
   group('AdsFrequencyPolicy', () {
-    final now = DateTime(2026, 12, 4, 12);
+    final now = DateTime(2026, 12, 12, 12);
 
-    test('skips app-open ads during the first ten successful launches', () {
+    test('blocks full-screen ads during the first ten successful app launches', () {
       for (var launches = 0; launches < 10; launches++) {
         expect(
-          AdsFrequencyPolicy.shouldShowAppOpen(
-            previousSuccessfulLaunches: launches,
+          AdsFrequencyPolicy.canShowInterstitial(
+            successfulLaunchesBeforeThisLaunch: launches,
+            shownThisSession: 0,
             now: now,
           ),
           isFalse,
@@ -17,38 +18,53 @@ void main() {
       }
     });
 
-    test('allows app-open from the eleventh launch when cooldown passed', () {
+    test('allows a completion ad starting with the eleventh launch', () {
       expect(
-        AdsFrequencyPolicy.shouldShowAppOpen(
-          previousSuccessfulLaunches: 10,
+        AdsFrequencyPolicy.canShowInterstitial(
+          successfulLaunchesBeforeThisLaunch: 10,
+          shownThisSession: 0,
           now: now,
         ),
         isTrue,
       );
+    });
+
+    test('requires four complete hours since the previous full-screen ad', () {
       expect(
-        AdsFrequencyPolicy.shouldShowAppOpen(
-          previousSuccessfulLaunches: 10,
+        AdsFrequencyPolicy.canShowInterstitial(
+          successfulLaunchesBeforeThisLaunch: 10,
+          shownThisSession: 0,
+          now: now,
+          lastShownAt: now.subtract(
+            const Duration(hours: 3, minutes: 59, seconds: 59),
+          ),
+        ),
+        isFalse,
+      );
+      expect(
+        AdsFrequencyPolicy.canShowInterstitial(
+          successfulLaunchesBeforeThisLaunch: 10,
+          shownThisSession: 0,
           now: now,
           lastShownAt: now.subtract(const Duration(hours: 4)),
         ),
         isTrue,
       );
-    });
-
-    test('blocks app-open until four hours have elapsed', () {
       expect(
-        AdsFrequencyPolicy.shouldShowAppOpen(
-          previousSuccessfulLaunches: 20,
+        AdsFrequencyPolicy.canShowInterstitial(
+          successfulLaunchesBeforeThisLaunch: 10,
+          shownThisSession: 0,
           now: now,
-          lastShownAt: now.subtract(const Duration(hours: 3, minutes: 59)),
+          lastShownAt: now.subtract(const Duration(hours: 6)),
         ),
-        isFalse,
+        isTrue,
       );
     });
 
-    test('allows at most one interstitial in a session', () {
+    test('allows at most one full-screen ad in a running app session', () {
       expect(
         AdsFrequencyPolicy.canShowInterstitial(
+          successfulLaunchesBeforeThisLaunch: 10,
           shownThisSession: 0,
           now: now,
         ),
@@ -56,29 +72,11 @@ void main() {
       );
       expect(
         AdsFrequencyPolicy.canShowInterstitial(
+          successfulLaunchesBeforeThisLaunch: 10,
           shownThisSession: 1,
           now: now,
         ),
         isFalse,
-      );
-    });
-
-    test('enforces the global fifteen-minute interstitial cooldown', () {
-      expect(
-        AdsFrequencyPolicy.canShowInterstitial(
-          shownThisSession: 0,
-          now: now,
-          lastShownAt: now.subtract(const Duration(minutes: 14, seconds: 59)),
-        ),
-        isFalse,
-      );
-      expect(
-        AdsFrequencyPolicy.canShowInterstitial(
-          shownThisSession: 0,
-          now: now,
-          lastShownAt: now.subtract(const Duration(minutes: 15)),
-        ),
-        isTrue,
       );
     });
   });

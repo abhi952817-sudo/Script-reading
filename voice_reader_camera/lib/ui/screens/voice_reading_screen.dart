@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../controllers/reader_session_controller.dart';
+import '../../services/app_ads_service.dart';
 import '../../models/reader_settings.dart';
 import '../../services/script_loader_service.dart';
 import '../../services/speech_controller_service.dart';
@@ -32,6 +33,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
   final SpeechControllerService _speech = SpeechControllerService();
   final TextEditingController _editor = TextEditingController();
   bool _restarting = false;
+  bool _completionHandled = false;
   final SpeechSessionRecoveryTracker _speechRecovery =
       SpeechSessionRecoveryTracker();
   Timer? _scriptEditDebounce;
@@ -142,6 +144,21 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
       onResult: (text, isFinal) {
         _speechRecovery.recordResult(text, isFinal: isFinal);
         _session.onSpeechTranscript(text, isFinal: isFinal);
+        if (isFinal &&
+            !_completionHandled &&
+            _session.tokens.isNotEmpty &&
+            _session.confirmedIndex >= _session.tokens.length) {
+          _completionHandled = true;
+          _session.setListeningState(
+            false,
+            status: 'Script completed.',
+          );
+          unawaited(
+            _speech.stopListening().then((_) {
+              return AppAdsService.instance.showInterstitialAfterCompletedWork();
+            }),
+          );
+        }
       },
       onStatus: (status) {
         final decision = _speechRecovery.handleStatus(status);
@@ -257,6 +274,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
       if (!mounted) return;
     }
     _speechRecovery.reset();
+    _completionHandled = false;
     _session.setListeningState(true, status: 'Starting voice matching…');
     await _listen();
   }
