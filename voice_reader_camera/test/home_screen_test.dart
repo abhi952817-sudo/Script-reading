@@ -32,7 +32,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
 
     expect(find.text('Script Book'), findsOneWidget);
-    expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
+    expect(find.text('AK TELEPROMP RECORDER'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-settings-control')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-settings-gear')), findsOneWidget);
     expect(find.text('Settings'), findsNothing);
@@ -88,7 +88,7 @@ void main() {
 
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
-    expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
+    expect(find.text('AK TELEPROMP RECORDER'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets('Script Book saves, edits and deletes local scripts', (tester) async {
