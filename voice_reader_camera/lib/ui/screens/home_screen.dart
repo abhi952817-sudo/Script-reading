@@ -24,11 +24,13 @@ class HomeScreen extends StatefulWidget {
     super.key,
     this.scriptLibrary,
     this.showBannerAd = true,
+    this.pickTxtFile,
   });
 
   /// Injectable local library for tests; production uses the app-private store.
   final ScriptLibraryService? scriptLibrary;
   final bool showBannerAd;
+  final Future<FilePickerResult?> Function()? pickTxtFile;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -179,10 +181,17 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _importTxtScript() async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['txt'],
-    );
+    final FilePickerResult? result;
+    try {
+      result = await (widget.pickTxtFile?.call() ??
+          FilePicker.platform.pickFiles(
+            type: FileType.custom,
+            allowedExtensions: const ['txt'],
+          ));
+    } catch (_) {
+      _showScriptMessage('Could not open the selected text file.');
+      return;
+    }
     if (!mounted || result == null || result.files.isEmpty) return;
 
     final selected = result.files.first;
@@ -205,10 +214,12 @@ class _HomeScreenState extends State<HomeScreen> {
         _showScriptMessage('The selected text file is empty.');
         return;
       }
+      if (!mounted) return;
       final title = selected.name.toLowerCase().endsWith('.txt')
           ? selected.name.substring(0, selected.name.length - 4)
           : selected.name;
       await _scriptLibrary.saveScript(text, title: title);
+      if (!mounted) return;
       await _refreshScripts();
       _showScriptMessage('Text file imported into Script Book.');
     } catch (_) {
