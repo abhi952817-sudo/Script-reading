@@ -126,7 +126,7 @@ void main() {
         ),
       );
 
-      await controller.loadScriptFromPath(file.path);
+      expect(await controller.loadScriptFromPath(file.path), isTrue);
 
       expect(await controller.ensureSpeechLocaleResolved(), 'fr_FR');
       expect(controller.lastScriptText, contains('bonjour'));
@@ -134,6 +134,19 @@ void main() {
     } finally {
       await directory.delete(recursive: true);
     }
+  });
+
+  test('reports a missing script file as an unsuccessful import without replacing the current script', () async {
+    final storage = FakeLocalAppStorage()..script = 'keep this script';
+    final controller = ReaderSessionController(localStorage: storage);
+    await controller.initialize();
+    final missingPath =
+        '${Directory.systemTemp.path}/missing_script_${DateTime.now().microsecondsSinceEpoch}.txt';
+
+    expect(await controller.loadScriptFromPath(missingPath), isFalse);
+    expect(controller.lastScriptText, 'keep this script');
+
+    controller.dispose();
   });
 
   test('saves a pasted script before completing the load', () async {
