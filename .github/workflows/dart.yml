@@ -2,7 +2,7 @@ name: Android APK CI
 
 on:
   push:
-    branches: ["main", "fix/phase-1-voice-speech", "feature/matched-audio-video-recording", "feature/unified-reading-recording-modes", "integration/merge-readiness-fixes"]
+    branches: ["main", "fix/phase-1-voice-speech", "feature/matched-audio-video-recording", "feature/unified-reading-recording-modes", "integration/merge-readiness-fixes", "task/SR-2026-12-12-ADS-PLACEMENT-FREQUENCY-01"]
   pull_request:
     # Feature-branch consolidation PRs target integration first; keep main
     # validation enabled for the eventual explicitly approved release PR.
