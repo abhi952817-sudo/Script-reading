@@ -87,6 +87,22 @@ if "android.hardware.camera" not in content:
     content = content.replace("    <application", '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.microphone" android:required="false" />\n    <application', 1)
 content = content.replace('android:label="voice_reader_camera"', 'android:label="Voice Reader"')
 content = content.replace('android:label="Voice Reader Camera"', 'android:label="Voice Reader"')
+# Preserve Flutter's V2 embedding markers when restoring the checked-in manifest.
+if 'android:name="${applicationName}"' not in content:
+    content = content.replace(
+        "<application",
+        '<application\\n        android:name="${applicationName}"',
+        1,
+    )
+flutter_embedding_metadata = (
+    '        <meta-data android:name="flutterEmbedding" android:value="2" />\\n'
+)
+if 'android:name="flutterEmbedding"' not in content:
+    content = content.replace(
+        "    </application>",
+        flutter_embedding_metadata + "    </application>",
+        1,
+    )
 if 'android:allowBackup=' not in content:
     content = content.replace('<application', '<application\n        android:allowBackup="false"', 1)
 else:
