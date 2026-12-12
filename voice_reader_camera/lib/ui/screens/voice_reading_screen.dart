@@ -34,6 +34,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
   final TextEditingController _editor = TextEditingController();
   bool _restarting = false;
   bool _completionHandled = false;
+  bool _appIsActive = true;
   final SpeechSessionRecoveryTracker _speechRecovery =
       SpeechSessionRecoveryTracker();
   Timer? _scriptEditDebounce;
@@ -48,6 +49,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _appIsActive = state == AppLifecycleState.resumed;
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
@@ -142,10 +144,11 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
       localeId: localeId,
       allowNetworkRecognition: _session.settings.allowNetworkRecognition,
       onResult: (text, isFinal) {
+        // Ignore late native callbacks after pause, backgrounding or route exit.
+        if (!mounted || !_appIsActive || !_session.isListening) return;
         _speechRecovery.recordResult(text, isFinal: isFinal);
         _session.onSpeechTranscript(text, isFinal: isFinal);
-        if (mounted &&
-            isFinal &&
+        if (isFinal &&
             !_completionHandled &&
             _session.tokens.isNotEmpty &&
             _session.confirmedIndex >= _session.tokens.length) {
@@ -156,9 +159,13 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
           );
           unawaited(
             _speech.stopListening().then<void>((_) {
-              unawaited(
-                AppAdsService.instance.showInterstitialAfterCompletedWork(),
-              );
+              // The user may leave Audio Only or background the app while the
+              // native recognizer is stopping. Neither event is completion ad intent.
+              if (mounted && _appIsActive) {
+                unawaited(
+                  AppAdsService.instance.showInterstitialAfterCompletedWork(),
+                );
+              }
             }).catchError((Object _) {
               // If the microphone cannot be stopped cleanly, skip the ad.
             }),
