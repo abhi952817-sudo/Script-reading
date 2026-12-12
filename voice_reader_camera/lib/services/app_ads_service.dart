@@ -292,8 +292,6 @@ class AppAdsService extends ChangeNotifier {
       onAdFailedToShowFullScreenContent: (failedAd, error) {
         failureHandled = true;
         _showingInterstitial = false;
-        if (_interstitialsShownThisSession > 0) {
-            }
         debugPrint('Interstitial ad failed to show: $error');
         unawaited(_restoreLastInterstitialTimestamp(previousTimestamp));
         unawaited(failedAd.dispose());
@@ -308,8 +306,6 @@ class AppAdsService extends ChangeNotifier {
       debugPrint('Interstitial ad show failed: $error');
       if (!failureHandled) {
         _showingInterstitial = false;
-        if (_interstitialsShownThisSession > 0) {
-            }
         await _restoreLastInterstitialTimestamp(previousTimestamp);
         unawaited(ad.dispose());
         unawaited(_loadInterstitial());
