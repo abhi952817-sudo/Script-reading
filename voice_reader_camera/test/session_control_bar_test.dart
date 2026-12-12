@@ -49,7 +49,7 @@ void main() {
     expect(find.text('VIDEO'), findsNothing);
     expect(find.byTooltip('Filters'), findsOneWidget);
     expect(find.byTooltip('Quick controls'), findsOneWidget);
-    expect(find.byTooltip('Saved recordings'), findsOneWidget);
+    expect(find.byTooltip('Final Library'), findsOneWidget);
     expect(find.byTooltip('Pause recording'), findsOneWidget);
     expect(find.bySemanticsLabel('Start video recording'), findsOneWidget);
     expect(find.byTooltip('Switch camera'), findsOneWidget);
