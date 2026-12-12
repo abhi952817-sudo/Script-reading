@@ -68,6 +68,11 @@ void main() {
 
   testWidgets('Simple Reading shows the PDF script and reading controls',
       (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 640);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(
       MaterialApp(
         home: SimpleReadingScreen(
@@ -104,6 +109,11 @@ void main() {
 
   testWidgets('Simple Reading style buttons and swipe switch the shared style',
       (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 640);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(
       MaterialApp(
         home: SimpleReadingScreen(
@@ -126,15 +136,17 @@ void main() {
     expect(styleOf(fadeFinder).backgroundColor?.resolve({}), selectedColor);
     expect(styleOf(wordFinder).backgroundColor?.resolve({}), isNull);
 
+    await tester.ensureVisible(wordFinder);
     await tester.tap(wordFinder);
     await tester.pump();
     expect(styleOf(wordFinder).backgroundColor?.resolve({}), selectedColor);
     expect(styleOf(fadeFinder).backgroundColor?.resolve({}), isNull);
 
-    await tester.drag(
-      find.byKey(const ValueKey('simple-reading-style-selector')),
-      const Offset(180, 0),
+    final styleSelector = find.byKey(
+      const ValueKey('simple-reading-style-selector'),
     );
+    await tester.ensureVisible(styleSelector);
+    await tester.drag(styleSelector, const Offset(180, 0));
     await tester.pump();
     expect(styleOf(fadeFinder).backgroundColor?.resolve({}), selectedColor);
     expect(styleOf(wordFinder).backgroundColor?.resolve({}), isNull);
