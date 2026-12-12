@@ -264,7 +264,10 @@ class QuickReaderControlsSheet extends StatelessWidget {
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Focus Line mode'),
+                  title: const Text('Highlight Mode'),
+                  subtitle: const Text(
+                    'Keep the active reading line highlighted while the camera is running.',
+                  ),
                   value: settings.focusLineMode,
                   onChanged: (value) =>
                       onChanged(settings.copyWith(focusLineMode: value)),
