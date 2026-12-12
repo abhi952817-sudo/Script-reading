@@ -113,11 +113,25 @@ void main() {
 
     final nextService = ScriptLibraryService(
       documentsDirectoryProvider: () async => temporaryDirectory,
-      timestampProvider: () => 9000,
+      // Simulate a timestamp collision after an app/service restart.
+      timestampProvider: () => 1000,
     );
 
     expect((await nextService.listScripts()).single.id, saved.id);
     expect(await nextService.loadScript(saved.id),
         'This script survives service recreation.');
+
+    final second = await nextService.saveScript(
+      'A second script must not replace the first file.',
+      title: 'Second',
+    );
+    expect(second.id, isNot(saved.id));
+    expect(await nextService.listScripts(), hasLength(2));
+    expect(await nextService.loadScript(saved.id),
+        'This script survives service recreation.');
+    expect(
+      await nextService.loadScript(second.id),
+      'A second script must not replace the first file.',
+    );
   });
 }
