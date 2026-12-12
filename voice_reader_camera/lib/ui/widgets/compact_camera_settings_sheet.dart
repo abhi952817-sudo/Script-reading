@@ -391,6 +391,96 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                       onChanged: (value) => onChanged(settings.copyWith(retainOriginalRecording: value)),
                     ),
                   ],
+                  const Divider(height: 18),
+                  Theme(
+                    data: Theme.of(context).copyWith(
+                      dividerColor: Colors.transparent,
+                    ),
+                    child: ExpansionTile(
+                      key: const ValueKey('camera-capability-notes'),
+                      tilePadding: EdgeInsets.zero,
+                      childrenPadding: const EdgeInsets.only(left: 38),
+                      title: const Text(
+                        'Camera capabilities',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      subtitle: const Text(
+                        'Some advanced options depend on the active camera API.',
+                        style: TextStyle(fontSize: 11, color: Colors.white60),
+                      ),
+                      children: const [
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(Icons.center_focus_strong, size: 18),
+                          title: Text('Focus', style: TextStyle(fontSize: 12)),
+                          subtitle: Text(
+                            'Auto focus and exposure metering; tap the preview to refocus.',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                          trailing: Text('Auto', style: TextStyle(fontSize: 11)),
+                        ),
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(Icons.photo_outlined, size: 18),
+                          title: Text('RAW / JPEG', style: TextStyle(fontSize: 12)),
+                          subtitle: Text(
+                            'Still photos are saved as JPEG. RAW/DNG capture is not exposed by this camera backend.',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                          trailing: Text('JPEG only', style: TextStyle(fontSize: 11)),
+                        ),
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(Icons.thermostat_auto, size: 18),
+                          title: Text('White Balance', style: TextStyle(fontSize: 12)),
+                          subtitle: Text(
+                            'Automatic white balance is managed by the camera. Manual temperature control is unavailable.',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                          trailing: Text('Auto', style: TextStyle(fontSize: 11)),
+                        ),
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(Icons.nightlight_outlined, size: 18),
+                          title: Text('Night Vision', style: TextStyle(fontSize: 12)),
+                          subtitle: Text(
+                            'Dedicated low-light enhancement is not available in this lightweight build.',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                          trailing: Text('Unavailable', style: TextStyle(fontSize: 11)),
+                        ),
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(Icons.blur_on_outlined, size: 18),
+                          title: Text('Background Blur', style: TextStyle(fontSize: 12)),
+                          subtitle: Text(
+                            'Live subject segmentation is not enabled; no artificial blur is applied.',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                          trailing: Text('Unavailable', style: TextStyle(fontSize: 11)),
+                        ),
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(Icons.mic_none_outlined, size: 18),
+                          title: Text('Microphone Source', style: TextStyle(fontSize: 12)),
+                          subtitle: Text(
+                            'Android selects the active built-in or connected input. Manual source selection is not exposed.',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                          trailing: Text('System', style: TextStyle(fontSize: 11)),
+                        ),
+                      ],
+                    ),
+                  ),
 
                 ],
               ),
