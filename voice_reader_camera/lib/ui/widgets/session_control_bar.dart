@@ -190,10 +190,9 @@ class SessionControlBar extends StatelessWidget {
                 key: const ValueKey('camera-capture-mode'),
                 showSelectedIcon: false,
                 segments: [
-                  ButtonSegment<bool>(
+                  const ButtonSegment<bool>(
                     value: true,
-                    enabled: canTakePhoto,
-                    icon: const Icon(Icons.photo_camera_outlined, size: 17),
+                    icon: Icon(Icons.photo_camera_outlined, size: 17),
                     label: const Text('Photo'),
                   ),
                   const ButtonSegment<bool>(
