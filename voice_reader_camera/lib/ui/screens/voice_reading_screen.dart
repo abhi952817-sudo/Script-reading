@@ -299,12 +299,14 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _scriptEditDebounce?.cancel();
-    if (_editor.text != _session.lastScriptText) {
-      // This controller remains alive for Simple Reading and Camera Reading.
-      // Commit pending editor text into its in-memory tokens as well as storage
-      // before this route disappears; persistence-only would leave other
-      // reading modes showing the previous script until the next app launch.
-      unawaited(_session.loadScriptFromText(_editor.text));
+    final pendingScript = _editor.text;
+    if (pendingScript != _session.lastScriptText) {
+      // The controller is shared by the other reading modes. Commit after this
+      // route's descendants have detached so their AnimatedBuilder listeners
+      // are not notified while this screen is being disposed.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(_session.loadScriptFromText(pendingScript));
+      });
     }
     if (_session.isListening) {
       _session.setListeningState(
