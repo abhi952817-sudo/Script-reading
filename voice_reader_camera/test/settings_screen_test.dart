@@ -4,6 +4,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:voice_reader_camera/controllers/reader_session_controller.dart';
 import 'package:voice_reader_camera/models/reader_settings.dart';
+import 'package:voice_reader_camera/services/local_app_storage.dart';
 import 'package:voice_reader_camera/ui/screens/settings_screen.dart';
 import 'package:voice_reader_camera/ui/widgets/settings_filter_sheet.dart';
 
@@ -139,6 +140,12 @@ void main() {
 
     expect(find.text('Abhishek Kumar'), findsOneWidget);
     expect(find.text('abhishek@example.com'), findsOneWidget);
+
+    // The same app-data clear operation used by Delete App Data also removes
+    // the optional profile fields from local preferences.
+    await LocalAppStorage().clearAll();
+    expect(await LocalAppStorage().loadProfileName(), isNull);
+    expect(await LocalAppStorage().loadProfileEmail(), isNull);
     expect(tester.takeException(), isNull);
   });
 
