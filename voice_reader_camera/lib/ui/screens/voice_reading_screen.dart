@@ -155,10 +155,12 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
             status: 'Script completed.',
           );
           unawaited(
-            _speech.stopListening().then((_) {
+            _speech.stopListening().then<void>((_) {
               unawaited(
                 AppAdsService.instance.showInterstitialAfterCompletedWork(),
               );
+            }).catchError((Object _) {
+              // If the microphone cannot be stopped cleanly, skip the ad.
             }),
           );
         }
