@@ -82,15 +82,18 @@ void main() {
     expect(find.byKey(const ValueKey<String>('home-sponsored-ad')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('script-book-sponsored-ad')), findsNothing);
 
+    final lastHomeCardFinder =
+        find.byKey(const ValueKey<String>('home-card-library'));
+    await tester.ensureVisible(lastHomeCardFinder);
+    await tester.pump();
+
     final homeBannerRect = tester.getRect(
       find.byKey(const ValueKey<String>('home-sponsored-ad')),
     );
     final homeNavigationRect = tester.getRect(
       find.byKey(const ValueKey<String>('home-bottom-navigation')),
     );
-    final lastHomeCardRect = tester.getRect(
-      find.byKey(const ValueKey<String>('home-card-library')),
-    );
+    final lastHomeCardRect = tester.getRect(lastHomeCardFinder);
     expect(homeBannerRect.top, greaterThan(lastHomeCardRect.bottom));
     expect(homeBannerRect.bottom, lessThanOrEqualTo(homeNavigationRect.top));
 
