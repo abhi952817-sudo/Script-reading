@@ -156,6 +156,12 @@ jobs:
             echo "Unexpected broad shared-storage permission found in the merged APK manifest."
             exit 1
           fi
+          for required_permission in android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE; do
+            if ! grep -Fq "$required_permission" build/android-merged-permissions.txt; then
+              echo "Required network permission is missing from the merged APK: $required_permission"
+              exit 1
+            fi
+          done
           if grep -Fq 'com.google.android.gms.ads.MobileAdsInitProvider' build/android-merged-manifest-tree.txt; then
             echo "The GMA startup provider remains in the merged manifest; UMP cannot gate process-start initialization."
             exit 1
