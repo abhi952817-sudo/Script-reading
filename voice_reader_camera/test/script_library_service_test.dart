@@ -130,11 +130,11 @@ void main() {
 
   test('recovers orphan body files when the metadata index is valid', () async {
     final service = createService();
-    final scriptsDirectory = Directory('\${temporaryDirectory.path}/scripts');
+    final scriptsDirectory = Directory('${temporaryDirectory.path}/scripts');
     await scriptsDirectory.create(recursive: true);
-    final orphan = File('\${scriptsDirectory.path}/script_777_0.txt');
+    final orphan = File('${scriptsDirectory.path}/script_777_0.txt');
     await orphan.writeAsString('Recovered title\nSecond line here', flush: true);
-    final index = File('\${scriptsDirectory.path}/library.json');
+    final index = File('${scriptsDirectory.path}/library.json');
     await index.writeAsString('[]', flush: true);
 
     final recovered = await service.listScripts();
