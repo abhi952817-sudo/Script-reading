@@ -87,10 +87,10 @@ class _AppStartupGateState extends State<AppStartupGate> {
     try {
       final initialization = widget.initializeServices?.call() ??
           AppAdsService.instance.initializeForAppLaunch();
-      unawaited(initialization.catchError((Object error, StackTrace stackTrace) {
+      unawaited(initialization.catchError((Object error) {
         debugPrint('Ad services stayed disabled after startup error: $error');
       }));
-    } catch (error, stackTrace) {
+    } catch (error) {
       debugPrint('Ad services stayed disabled after startup error: $error');
     }
 
