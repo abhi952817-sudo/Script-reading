@@ -1152,3 +1152,29 @@ These are candidate destinations in the app, not files changed by this branch:
 - **Branch status:** `feature/poco-camera-settings` is audited and is NOT the active work branch. User correction on 2026-12-02: active work is in `feature/unified-reading-recording-modes`, specifically to resolve the script/reading issue fully. Defer any further audit or edits to that active branch until the user says its current work is complete. Current count: 13 of 14 branches audited at the documented scope; `feature/unified-reading-recording-modes` is the active/deferred branch. This remains a source/design audit, not a line-by-line review of every file or a runtime/device validation.
 
 **No application source, branch, PR, workflow or dependency was changed during this branch audit.** This section records findings in the central audit file only.
+
+---
+
+## Android Phase 3 — Startup/Core hardening (2026-12-12)
+
+**Task:** `SR-ANDROID-P3-STARTUP`  
+**Work branch:** `fix/android-phase-3-startup-core`  
+**Base:** `integration/unified-final-apk-2026-12-12` at `91b74ee80ae568dbcb084d3f55d5dbe68869b676`  
+**PR:** [#27 — Android Phase 3 startup/core](https://github.com/abhi952817-sudo/Script-reading/pull/27) (Draft; not merged)
+
+### Changes made
+- `voice_reader_camera/tool/bootstrap_android.sh`: removed unconditional deletion of the Android host directory. Existing Android files are backed up and restored over Flutter-generated defaults; newly generated missing host files remain available.
+- The bootstrap-generated app Gradle file now adds `androidx.work:work-runtime:2.12.0` idempotently.
+- `voice_reader_camera/lib/ui/screens/app_startup_gate.dart`: UMP/Google Mobile Ads initialization is now launched asynchronously and no longer blocks the transition to Splash/Home for its consent timeout.
+- `.github/workflows/dart.yml`: CI now includes the selected integration branch and checks bootstrap safety, resolved WorkManager runtime, packaged WorkManager version, and `WorkDatabase_Impl`.
+
+### Evidence and remaining validation
+- Static GitHub source inspection confirms the destructive `rm -rf android` command is absent, backup/restore logic is present, and the WorkManager dependency is included.
+- The app entry point still calls `WidgetsFlutterBinding.ensureInitialized()` before `runApp()`.
+- The checked-in Android manifest requests Camera and Microphone permissions, marks both hardware features optional, and does not declare `MobileAdsInitProvider`.
+- Push workflow run `48944482863` was pending at the time of this record; no job result, APK artifact, or passing CI result is claimed.
+- Existing Flutter test failures recorded in CI run `48938107221` remain unresolved, including Simple Reading style switch, Splash/Home title assertion, Saved Recordings viewer timeout, and Script Book save/edit/delete timeout.
+- Clean-checkout and pre-existing-Android-folder bootstrap execution, ARM64 APK inspection, and physical Poco M6 cold-start/restart tests remain required.
+
+### Disposition
+Implementation changes are committed to the draft PR only. Do not merge or mark Phase 3 complete until CI succeeds, bootstrap is exercised in both clean and pre-existing Android project states, and a release APK passes startup verification. Physical device verification is still outstanding.
