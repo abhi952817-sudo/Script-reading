@@ -85,9 +85,16 @@ class ScriptLibraryService {
     final index = _indexFile(directory);
     if (!await index.exists()) return const [];
 
-    final decoded = jsonDecode(await index.readAsString());
-    if (decoded is! List) {
-      throw const FormatException('The local script index is invalid.');
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(await index.readAsString());
+      if (decoded is! List) {
+        throw const FormatException('The local script index is invalid.');
+      }
+    } on FormatException {
+      // Keep the user's script body files recoverable if the small metadata
+      // index is truncated or corrupted by an interrupted write.
+      return _recoverScriptsFromFiles(directory, index);
     }
 
     final scripts = <SavedScript>[];
@@ -111,6 +118,194 @@ class ScriptLibraryService {
     }
     scripts.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     return List.unmodifiable(scripts);
+  }
+
+  Future<List<SavedScript>> _recoverScriptsFromFiles(
+    Directory directory,
+    File damagedIndex,
+  ) async {
+    final recovered = <SavedScript>[];
+    await for (final entity in directory.list(followLinks: false)) {
+      if (entity is! File) continue;
+      final name = entity.uri.pathSegments.last;
+      if (!RegExp(r'^script_[0-9]+_[0-9]+\.txt
+    final directory = await getScriptsDirectory();
+    final file = _scriptFile(directory, id);
+    if (!await file.exists()) {
+      throw FileSystemException('Saved script was not found.', file.path);
+    }
+    return file.readAsString();
+  }
+
+  Future<SavedScript> saveScript(
+    String text, {
+    String? title,
+    String? id,
+  }) async {
+    if (text.trim().isEmpty) {
+      throw ArgumentError.value(text, 'text', 'Script text cannot be empty.');
+    }
+
+    final directory = await getScriptsDirectory();
+    final existingScripts = await listScripts();
+    SavedScript? existing;
+    if (id != null) {
+      _validateId(id);
+      for (final script in existingScripts) {
+        if (script.id == id) {
+          existing = script;
+          break;
+        }
+      }
+      if (existing == null) {
+        throw ArgumentError.value(id, 'id', 'Saved script does not exist.');
+      }
+    }
+
+    final effectiveId = id ?? await _nextAvailableId(directory, existingScripts);
+    final now = DateTime.now().toUtc();
+    final firstLine = text
+        .split(RegExp(r'\r?\n'))
+        .map((line) => line.trim())
+        .firstWhere((line) => line.isNotEmpty, orElse: () => 'Untitled Script');
+    final requestedTitle = title?.trim();
+    final effectiveTitle = (requestedTitle == null || requestedTitle.isEmpty)
+        ? (existing?.title ?? _truncateTitle(firstLine))
+        : _truncateTitle(requestedTitle);
+
+    final saved = SavedScript(
+      id: effectiveId,
+      title: effectiveTitle,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+      wordCount: RegExp(r'\S+').allMatches(text).length,
+      lineCount: text
+          .split(RegExp(r'\r?\n'))
+          .where((line) => line.trim().isNotEmpty)
+          .length,
+    );
+
+    await _writeAtomically(_scriptFile(directory, effectiveId), text);
+    final nextScripts = [
+      saved,
+      ...existingScripts.where((script) => script.id != effectiveId),
+    ]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    await _writeIndex(directory, nextScripts);
+    return saved;
+  }
+
+  Future<void> clearAll() async {
+    final directory = await getScriptsDirectory();
+    if (await directory.exists()) {
+      await directory.delete(recursive: true);
+    }
+  }
+
+  Future<bool> deleteScript(String id) async {
+    _validateId(id);
+    final directory = await getScriptsDirectory();
+    final existingScripts = await listScripts();
+    final exists = existingScripts.any((script) => script.id == id);
+    if (!exists) return false;
+
+    final file = _scriptFile(directory, id);
+    if (await file.exists()) await file.delete();
+    await _writeIndex(
+      directory,
+      existingScripts.where((script) => script.id != id).toList(),
+    );
+    return true;
+  }
+
+  Future<String> _nextAvailableId(
+    Directory directory,
+    List<SavedScript> existingScripts,
+  ) async {
+    final knownIds = existingScripts.map((script) => script.id).toSet();
+    while (true) {
+      final candidate = _nextId();
+      if (knownIds.contains(candidate)) continue;
+      if (await _scriptFile(directory, candidate).exists()) continue;
+      return candidate;
+    }
+  }
+
+  String _nextId() {
+    final stamp = _timestampProvider();
+    final sequence = _allocationSequence++;
+    return 'script_${stamp}_$sequence';
+  }
+
+  String _truncateTitle(String value) {
+    final title = value.trim();
+    if (title.length <= 48) return title;
+    return '${title.substring(0, 45).trimRight()}…';
+  }
+
+  Future<void> _writeIndex(
+    Directory directory,
+    List<SavedScript> scripts,
+  ) async {
+    await _writeAtomically(
+      _indexFile(directory),
+      jsonEncode(scripts.map((script) => script.toJson()).toList()),
+    );
+  }
+
+  Future<void> _writeAtomically(File destination, String contents) async {
+    final temporary = File('${destination.path}.tmp');
+    if (await temporary.exists()) await temporary.delete();
+    await temporary.writeAsString(contents, flush: true);
+    // Rename the fully flushed temporary file over the destination in one
+    // filesystem operation. Deleting the destination first could permanently
+    // lose the last good script/index if the rename then failed.
+    await temporary.rename(destination.path);
+  }
+}
+).hasMatch(name)) {
+        continue;
+      }
+      final id = name.substring(0, name.length - 4);
+      try {
+        final contents = await entity.readAsString();
+        final stat = await entity.stat();
+        final firstLine = contents
+            .split(RegExp(r'\r?\n'))
+            .map((line) => line.trim())
+            .firstWhere(
+              (line) => line.isNotEmpty,
+              orElse: () => 'Untitled Script',
+            );
+        recovered.add(
+          SavedScript(
+            id: id,
+            title: _truncateTitle(firstLine),
+            createdAt: stat.changed.toUtc(),
+            updatedAt: stat.modified.toUtc(),
+            wordCount: RegExp(r'\S+').allMatches(contents).length,
+            lineCount: contents
+                .split(RegExp(r'\r?\n'))
+                .where((line) => line.trim().isNotEmpty)
+                .length,
+          ),
+        );
+      } on FileSystemException {
+        // A file that cannot be read is not advertised as a usable script.
+      }
+    }
+
+    recovered.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+
+    // Preserve the damaged index for diagnosis/recovery before rebuilding it.
+    var backup = File('${damagedIndex.path}.corrupt');
+    var suffix = 1;
+    while (await backup.exists()) {
+      backup = File('${damagedIndex.path}.corrupt.$suffix');
+      suffix++;
+    }
+    await damagedIndex.copy(backup.path);
+    await _writeIndex(directory, recovered);
+    return List.unmodifiable(recovered);
   }
 
   Future<String> loadScript(String id) async {
