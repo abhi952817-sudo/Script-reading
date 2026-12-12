@@ -150,6 +150,22 @@ void main() {
     expect(find.text('AK TELEPROMP RECORDER'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Simple Reading Home card opens the reading screen directly',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: HomeScreen(showBannerAd: false)),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('home-card-simple')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump();
+
+    expect(find.text('Simple Reading'), findsOneWidget);
+    expect(find.text('Reading workspace'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('Script Book saves, edits and deletes local scripts', (tester) async {
     final library = ScriptLibraryService(
       documentsDirectoryProvider: () async => temporaryDirectory,
