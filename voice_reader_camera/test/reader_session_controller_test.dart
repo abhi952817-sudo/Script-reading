@@ -136,6 +136,24 @@ void main() {
     }
   });
 
+  test('rejects an empty text file without replacing the current script', () async {
+    final directory = await Directory.systemTemp.createTemp('voice_reader_empty_');
+    try {
+      final file = File('${directory.path}/empty.txt');
+      await file.writeAsString(' \n\t ');
+      final storage = FakeLocalAppStorage()..script = 'keep this script';
+      final controller = ReaderSessionController(localStorage: storage);
+      await controller.initialize();
+
+      expect(await controller.loadScriptFromPath(file.path), isFalse);
+      expect(controller.lastScriptText, 'keep this script');
+
+      controller.dispose();
+    } finally {
+      await directory.delete(recursive: true);
+    }
+  });
+
   test('reports a missing script file as an unsuccessful import without replacing the current script', () async {
     final storage = FakeLocalAppStorage()..script = 'keep this script';
     final controller = ReaderSessionController(localStorage: storage);
