@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:voice_reader_camera/ui/screens/splash_screen.dart';
 
 void main() {
-  testWidgets('splash animates logo effects then opens home with all cards',
+  testWidgets('splash animation is temporary and home opens without a duplicate brand logo',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
 
@@ -25,7 +25,8 @@ void main() {
       find.byKey(const ValueKey<String>('home-title')),
       findsOneWidget,
     );
-    expect(find.text('AK TELEPROMPT RECORDER'), findsOneWidget);
+    // The brand animation belongs only to the splash; Home intentionally has no logo/title duplication.
+    expect(find.byKey(const ValueKey<String>('splash-brand-logo')), findsNothing);
     expect(find.byKey(const ValueKey<String>('home-card-simple')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-card-camera')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-card-audio')), findsOneWidget);
