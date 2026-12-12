@@ -65,6 +65,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   bool _handleRemoteKeyEvent(KeyEvent event) {
     if (!_remoteControlEnabled || event is! KeyDownEvent) return false;
+
+    // Never consume normal typing/navigation from a hardware keyboard while
+    // an editor is focused. Dedicated media keys remain available elsewhere.
+    final focusedContext = FocusManager.instance.primaryFocus?.context;
+    if (focusedContext?.findAncestorWidgetOfExactType<EditableText>() != null) {
+      return false;
+    }
+
     final command = switch (event.logicalKey) {
       LogicalKeyboardKey.mediaPlayPause || LogicalKeyboardKey.space =>
         ReaderRemoteCommand.togglePlayback,
