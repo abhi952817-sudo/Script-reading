@@ -10,6 +10,7 @@ void main() {
 
     expect(find.text('Reading workspace'), findsOneWidget);
     expect(find.text('Simple Reading'), findsOneWidget);
+    expect(find.textContaining('smooth auto-scroll or Voice Match'), findsOneWidget);
     expect(find.text('Create Video'), findsOneWidget);
     expect(
       find.textContaining('record your script as a video'),
