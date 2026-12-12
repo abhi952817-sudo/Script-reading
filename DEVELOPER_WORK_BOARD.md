@@ -1,7 +1,7 @@
 # Developer Work Board — Script Reading
 
-Last updated: 2026-12-07
-Active development branch: `integration/merge-readiness-fixes`
+Last updated: 2026-12-13
+Current task branch for PR #28: `task/SR-2026-12-12-ADS-PLACEMENT-FREQUENCY-01` -> `integration/unified-final-apk-2026-12-12`
 Latest known Integration HEAD before this board update: `aea7a2f37ef39cd9d683da1fd188461d88c1f0e3`
 Protected-by-process main baseline: `773cd175b8aa70dd055c72556808c5de3c894eb7`
 
@@ -358,3 +358,12 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - Validation: source edits and test authored; execution not yet verified. CI must run against the latest exact branch head. Do not mark Script Book data safety passed until Flutter tests/analyze and the device acceptance checks succeed.
 
 - Follow-up hardening: recovery now also runs when `library.json` is entirely missing (not only corrupt/valid-but-incomplete); backup copy is skipped safely when no index exists. Added a missing-index regression test. Commits `0ba0e64942a37343c157fda2746ddb3dc073cb6e` and `5a4c4835acb32c343d9662ab659039435bafc697`.
+
+
+### 2026-12-13 continuation — defect-ledger revalidation
+- Primary detailed defect ledger: `DEVELOPER_IMPLEMENTATION_AUDIT.md`. `REPOSITORY_AUDIT.md` and `AUDIT_REPORT.md` remain historical and must be reconciled with current source before old findings are reapplied.
+- Current PR #28 source fixes: Script Loader file import now rejects missing/empty files, rechecks recording/Voice Matching locks after asynchronous read, handles picker errors and synchronizes the editor only on success; Camera and Voice Reading ignore speech callbacks when disposed, backgrounded or no longer listening; recording persistence removes an unverified final file after post-rename size-check failure; Final Library avoids refreshing state after route disposal.
+- Focused regression tests added for script import outcomes/lock recheck, speech callback lifecycle gating, post-rename media verification failure, and delayed Final Library deletion after disposal.
+- Exact-head CI for the latest source/documentation head is pending; no test pass, Android APK, or merged-manifest/WorkManager audit is claimed.
+- Stage sequence remains Startup/Privacy/Splash/Home -> Script Book -> Reading -> Camera -> Final Library -> Settings/device compatibility. The defect ledger can be read across stages, but stage completion gates remain sequential.
+- PR #28 remains Draft/open/unmerged. No APK distribution until exact-head CI and POCO M6 physical acceptance pass.
