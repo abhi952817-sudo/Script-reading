@@ -82,7 +82,7 @@ jobs:
             echo "Flutter V2 embedding metadata was not preserved."
             exit 1
           fi
-          if grep -Eq 'io\\.flutter\\.app\\.Flutter(Application|Activity|FragmentActivity)' "$fixture/android/app/src/main/AndroidManifest.xml"; then
+          if grep -Eq 'io\.flutter\.app\.Flutter(Application|Activity|FragmentActivity)' "$fixture/android/app/src/main/AndroidManifest.xml"; then
             echo "Legacy Flutter Android v1 embedding reference remains in the manifest."
             exit 1
           fi
