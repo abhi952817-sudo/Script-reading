@@ -7,9 +7,14 @@ import '../widgets/consented_banner_ad.dart';
 import '../../services/recording_share_service.dart';
 
 class SavedRecordingsScreen extends StatefulWidget {
-  const SavedRecordingsScreen({super.key, this.library});
+  const SavedRecordingsScreen({
+    super.key,
+    this.library,
+    this.showBannerAd = true,
+  });
 
   final RecordingLibraryService? library;
+  final bool showBannerAd;
 
   @override
   State<SavedRecordingsScreen> createState() => _SavedRecordingsScreenState();
@@ -357,7 +362,9 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
                         },
                       ),
                     ),
-      bottomNavigationBar: const ConsentedBannerAd(),
+      bottomNavigationBar: widget.showBannerAd
+          ? const ConsentedBannerAd()
+          : null,
     );
   }
 }
