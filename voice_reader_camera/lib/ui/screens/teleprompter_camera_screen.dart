@@ -881,12 +881,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       if (_dualCameraOutputPath != null) {
         if (_dualCameraService.isActive) {
           recordingSaved = await _finalizeDualCameraRecording();
-          if (recordingSaved &&
-              !backgrounded &&
-              mounted &&
-              _foregroundState.isForeground) {
-            await AppAdsService.instance.showInterstitialAfterCompletedWork();
-          }
         } else {
           // Native "stopped" and a user Stop tap can race. Recover the dual
           // output instead of entering the unrelated CameraX stop path.
@@ -967,12 +961,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               status: 'Could not stop recording safely: ' + error.toString(),
             );
           }
-        }
-        if (recordingSaved &&
-            !backgrounded &&
-            mounted &&
-            _foregroundState.isForeground) {
-          await AppAdsService.instance.showInterstitialAfterCompletedWork();
         }
         return;
       }
@@ -1122,9 +1110,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     // to the in-app preview when the screen remains foregrounded.
     if (!backgrounded && mounted) {
       await _restoreSilentPreview();
-      if (recordingSaved && _foregroundState.isForeground) {
-        await AppAdsService.instance.showInterstitialAfterCompletedWork();
-      }
     }
   }
 
