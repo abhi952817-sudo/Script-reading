@@ -261,11 +261,18 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     if (confirmed != true || !mounted) return;
     try {
-      await _scriptLibrary.deleteScript(script.id);
+      final deleted = await _scriptLibrary.deleteScript(script.id);
       await _refreshScripts();
-      _showScriptMessage('Script deleted from this device.');
+      _showScriptMessage(
+        deleted
+            ? 'Script deleted from this device.'
+            : 'This script was already unavailable.',
+      );
     } catch (_) {
-      _showScriptMessage('The selected script could not be deleted.');
+      // A body file may already have been removed when the metadata index
+      // write failed. Refresh so the library can repair the stale index row.
+      await _refreshScripts();
+      _showScriptMessage('The selected script could not be deleted. Check device storage.');
     }
   }
 
