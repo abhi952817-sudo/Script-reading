@@ -1827,3 +1827,17 @@ Scope: rechecked the live source on `task/SR-2026-12-12-ADS-PLACEMENT-FREQUENCY-
 - Added a delayed-delete widget regression test that disposes the screen while deletion is in flight.
 - Source commits: `26abc1c`, `b99549e`, `a38c7cc`.
 - Test execution remains pending on exact-head CI.
+
+
+### 2026-12-13 — revalidation of historical Fixed Highlight and Script Loader findings
+The older dossier above is not fully current. Rechecked the active PR #28 source before assigning status:
+
+- **FH-01 remains open:** current `_createFocusBlocks()` groups 1/2/3 lines and reveal still anchors the whole block; the active line is not independently keyed/revealed when the cursor crosses lines within the same block.
+- **FH-02 is already implemented in the active branch:** `_buildFocusBlock()` includes `blankRowsBefore * scaledFontSize * lineHeight`; the current widget test `paragraph gap keeps the next paragraph line in the fixed focus lane` exercises the behavior. Do not reapply the historical candidate patch. Exact-head test validation is still pending.
+- **FH-03 remains open:** current active word is color-highlighted, but focus-style words all use opacity 1 and active word size is unchanged. Preserve text-only styling; no background strip/chip.
+- **FH-04 remains open:** `_revealFocusBlock()` still uses fixed 260/360 ms transition durations rather than the active word's `SpeechTimingProfileService` dwell.
+- **FH-05 remains open:** normal non-focus Simple Reading still uses a 40 ms `Timer.periodic` tick rather than frame-elapsed px/s motion. Port only the ticker behavior, not the older candidate screen/lifecycle code.
+- **FH-06 remains open, with corrected evidence:** `QuickReaderControlsSheet` (not the inspected `SettingsFilterSheet` section) exposes `FocusContentMode` and `focusWordCount`. The active `ScrollingScriptView` does not use either to determine rendered focus content; `focusWordCount` is only included in layout-cache invalidation. Trace and define each option before implementing; keep it separate from the 1/2/3-line context setting.
+- **CAM-02 revalidated:** only the Script Loader arrow is visibly rendered as a file-pick action in the current camera UI; `SessionControlBar.onPickFile` remains an unused callback contract, not a second visible picker. The Script Loader arrow hit target is now 48×48 dp. Remove the dead callback contract only after confirming every constructor/test call site.
+
+These findings belong to the Reading/Camera stages of the sequential audit. Do not advance those stages until Startup/Home and Script Book gates pass.
