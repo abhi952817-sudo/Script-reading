@@ -199,7 +199,8 @@ extension LocalAppStorageClearAll on LocalAppStorage {
 extension LocalAppStorageClearLastScript on LocalAppStorage {
   /// Removes the legacy single-script key only after it has been copied into
   /// the new Script Book file library successfully.
-  Future<void> clearLastScript() => _preferences.remove(_scriptKey);
+  Future<void> clearLastScript() =>
+      _preferences.remove(LocalAppStorage._scriptKey);
 }
 
 extension LocalDeviceProfileStorage on LocalAppStorage {
