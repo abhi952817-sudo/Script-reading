@@ -413,7 +413,7 @@ class _AudioPlaybackScreenState extends State<AudioPlaybackScreen> with WidgetsB
   Future<void> _shareAudio() async {
     try {
       await RecordingShareService().share(widget.file,
-          subject: 'Voice Reader ${widget.title.toLowerCase()}', title: 'Share audio');
+          subject: 'AK TELEPROMP RECORDER ${widget.title.toLowerCase()}', title: 'Share audio');
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not share audio: $error')));
