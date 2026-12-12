@@ -36,7 +36,7 @@ class ReadingModesScreen extends StatelessWidget {
               _ReadingModeCard(
                 icon: Icons.menu_book_rounded,
                 title: 'Simple Reading',
-                subtitle: 'Read scripts with smooth auto-scroll. No camera or speech matching; optional local voice recording is available.',
+                subtitle: 'Read scripts with smooth auto-scroll or Voice Match. Optional local voice recording is available; no camera preview is shown.',
                 points: const [
                   'Fixed reading highlight and adjustable focus group',
                   'Font size, speed and reading position controls',
