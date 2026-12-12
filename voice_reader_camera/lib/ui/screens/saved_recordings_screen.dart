@@ -7,14 +7,16 @@ import '../widgets/consented_banner_ad.dart';
 import '../../services/recording_share_service.dart';
 
 class SavedRecordingsScreen extends StatefulWidget {
-  const SavedRecordingsScreen({super.key});
+  const SavedRecordingsScreen({super.key, this.library});
+
+  final RecordingLibraryService? library;
 
   @override
   State<SavedRecordingsScreen> createState() => _SavedRecordingsScreenState();
 }
 
 class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
-  final RecordingLibraryService _library = RecordingLibraryService();
+  late final RecordingLibraryService _library;
   List<File> _recordings = const [];
   List<File> _photos = const [];
   List<File> _audioRecordings = const [];
@@ -25,6 +27,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
   @override
   void initState() {
     super.initState();
+    _library = widget.library ?? RecordingLibraryService();
     _loadRecordings();
   }
 
@@ -66,7 +69,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete recording?'),
+        title: Text(_isPhotoFile(file) ? 'Delete photo?' : 'Delete recording?'),
         content: Text('This will permanently delete ${file.uri.pathSegments.last}.'),
         actions: [
           TextButton(
@@ -94,10 +97,19 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
     }
   }
 
+  bool _isPhotoFile(File file) {
+    final path = file.path.toLowerCase();
+    return path.endsWith('.jpg') || path.endsWith('.jpeg') || path.endsWith('.png');
+  }
+
   Future<void> _shareRecording(File file) async {
+    final isPhoto = _isPhotoFile(file);
     try {
-      await RecordingShareService().share(file,
-          subject: 'Voice Reader recording', title: 'Share recording');
+      await RecordingShareService().share(
+        file,
+        subject: isPhoto ? 'AK Teleprompt Recorder photo' : 'AK Teleprompt Recorder recording',
+        title: isPhoto ? 'Share photo' : 'Share recording',
+      );
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
