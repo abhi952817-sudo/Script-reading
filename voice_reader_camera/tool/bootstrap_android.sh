@@ -202,6 +202,15 @@ from pathlib import Path
 
 app_gradle = Path("android/app/build.gradle.kts")
 gradle = app_gradle.read_text()
+# Override the legacy WorkManager runtime pulled transitively by Google Mobile
+# Ads. The old 2.7.0 + Room 2.2.x combination crashes during WorkDatabase
+# initialization on newer Android release builds. Keep this patch idempotent.
+workmanager_dependency = '    implementation("androidx.work:work-runtime:2.12.0")\\n'
+if "androidx.work:work-runtime" not in gradle:
+    if "dependencies {" in gradle:
+        gradle = gradle.replace("dependencies {", "dependencies {\\n" + workmanager_dependency, 1)
+    else:
+        gradle += "\\ndependencies {\\n" + workmanager_dependency + "}\\n"
 dependencies = (
     '    implementation("androidx.media3:media3-transformer:1.8.0")\n'
     '    implementation("androidx.media3:media3-effect:1.8.0")\n'
