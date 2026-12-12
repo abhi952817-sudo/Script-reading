@@ -21,6 +21,28 @@ Future<void> pumpUi(WidgetTester tester) async {
   await tester.pump();
 }
 
+Future<void> pumpUntilFound(WidgetTester tester, Finder finder) async {
+  for (var attempt = 0; attempt < 60; attempt++) {
+    if (finder.evaluate().isNotEmpty) return;
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+  }
+  expect(finder, findsOneWidget);
+}
+
+Future<void> pumpUntilAbsent(WidgetTester tester, Finder finder) async {
+  for (var attempt = 0; attempt < 60; attempt++) {
+    if (finder.evaluate().isEmpty) return;
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+  }
+  expect(finder, findsNothing);
+}
+
 void main() {
   late Directory temporaryDirectory;
   late RecordingLibraryService library;
@@ -45,6 +67,7 @@ void main() {
     final recordings = (await tester.runAsync(() => library.getRecordingsDirectory()))!;
     final photo = File('${recordings.path}/photo_123.png');
     await tester.runAsync(() => photo.writeAsBytes(base64Decode(_onePixelPng)));
+    expect(await tester.runAsync(() => library.listPhotos()), hasLength(1));
 
     await tester.pumpWidget(
       MaterialApp(
@@ -52,6 +75,7 @@ void main() {
       ),
     );
     await pumpUi(tester);
+    await pumpUntilFound(tester, find.text('Photos'));
 
     expect(find.text('Photos'), findsOneWidget);
     expect(find.text('photo_123.png'), findsOneWidget);
@@ -60,6 +84,7 @@ void main() {
 
     await tester.tap(find.text('photo_123.png'));
     await pumpUi(tester);
+    await pumpUntilFound(tester, find.byType(InteractiveViewer));
 
     expect(find.byType(InteractiveViewer), findsOneWidget);
     expect(find.text('photo_123.png'), findsOneWidget);
@@ -74,6 +99,7 @@ void main() {
     final video = File('${recordings.path}/recording_789.mp4');
     await tester.runAsync(() => photo.writeAsBytes(base64Decode(_onePixelPng)));
     await tester.runAsync(() => video.writeAsBytes([1, 2, 3, 4]));
+    expect(await tester.runAsync(() => library.listPhotos()), hasLength(1));
 
     await tester.pumpWidget(
       MaterialApp(
@@ -81,6 +107,7 @@ void main() {
       ),
     );
     await pumpUi(tester);
+    await pumpUntilFound(tester, find.text('Photos'));
 
     await tester.tap(find.byTooltip('Delete photo'));
     await pumpUi(tester);
@@ -88,6 +115,7 @@ void main() {
 
     await tester.tap(find.widgetWithText(TextButton, 'Delete'));
     await pumpUi(tester);
+    await pumpUntilAbsent(tester, find.text('photo_456.png'));
 
     expect(await tester.runAsync(() => photo.exists()), isFalse);
     expect(await tester.runAsync(() => video.exists()), isTrue);
