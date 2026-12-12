@@ -1221,3 +1221,16 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - **Existing coverage:** `script_library_service_test.dart` already exercises updating an existing script body and reopening the library. These tests still need to pass on the exact new head; no pass is claimed yet.
 - **CI:** new push run #1337 (`49038489811`) is pending. Earlier run #1335 remained in progress on the previous head; it is not validation for this commit.
 - **Scope:** this is a data-safety fix affecting the Script Book portion of the Home UI. Stage 1 remains open until exact-head CI, all Home/Script Book widget tests, and physical device checks succeed.
+
+### Sequential fix-and-regression protocol — 2026-12-13
+
+- User confirmed the execution rule: complete one issue at a time; after each fix, rerun the relevant tests and regression checks for previously completed work before advancing.
+- Required loop: re-confirm finding on active branch -> minimal fix -> targeted regression test -> exact-head CI (analyze, Flutter tests, native JVM tests, ARM64 APK and APK audits) -> review previous completed scopes -> update this tracker. No issue is complete on source inspection alone.
+- Stage order remains Startup/Privacy/Splash/Home, then Script Book, Reading, Camera, Final Library, Settings/device compatibility. Do not start the next screen group until the current group passes its gates.
+- PR #28 remains Draft/open/unmerged. No APK distribution before exact-head CI and POCO M6 acceptance.
+- Latest known active branch head at checkpoint: `74ec3589e1c2cac27517acd47fa43cefe1bb9639`.
+- Latest exact-head push run: `49038715636`; PR run: `49038719525`. Both were still reported pending with no jobs exposed by GitHub at the last check. Treat as queued/unverified, not passed.
+- Additional source fixes on this branch: `591657a` adds script-file recovery when `library.json` JSON is corrupt; `5e3c300` adds a corruption-recovery test; `358633a` repairs the recovery helper after source verification; `74ec358` adds a Home Settings gear navigation test.
+- Prior atomic replacement fix: `28efd42` removes delete-before-rename from `_writeAtomically()`.
+- Important validation caveat: the script recovery test and the latest Home Settings test have not yet completed in an exact-head successful CI run. Do not report them as passing.
+- Next immediate action: obtain a runnable exact-head CI result; if it fails, inspect logs and fix the first failing test/build issue. Then complete missing Home card route tests and rerun Home/Script Book regression before advancing.
