@@ -450,7 +450,16 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                             'Auto focus and exposure metering; tap the preview to refocus.',
                             style: TextStyle(fontSize: 11),
                           ),
-                          trailing: Text('Auto', style: TextStyle(fontSize: 11)),
+                          trailing: SizedBox(
+                            width: 68,
+                            child: Text(
+                              'Auto',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.end,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
                         ),
                         ListTile(
                           dense: true,
@@ -461,7 +470,16 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                             'Still photos are saved as original JPEG. RAW/DNG capture, video aspect-ratio presets and post-export video filters are not applied to still images.',
                             style: TextStyle(fontSize: 11),
                           ),
-                          trailing: Text('JPEG only', style: TextStyle(fontSize: 11)),
+                          trailing: SizedBox(
+                            width: 68,
+                            child: Text(
+                              'JPEG only',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.end,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
                         ),
                         ListTile(
                           dense: true,
@@ -472,7 +490,16 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                             'Automatic white balance is managed by the camera. Manual temperature control is unavailable.',
                             style: TextStyle(fontSize: 11),
                           ),
-                          trailing: Text('Auto', style: TextStyle(fontSize: 11)),
+                          trailing: SizedBox(
+                            width: 68,
+                            child: Text(
+                              'Auto',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.end,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
                         ),
                         ListTile(
                           dense: true,
@@ -483,7 +510,16 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                             'Dedicated low-light enhancement is not available in this lightweight build.',
                             style: TextStyle(fontSize: 11),
                           ),
-                          trailing: Text('Unavailable', style: TextStyle(fontSize: 11)),
+                          trailing: SizedBox(
+                            width: 68,
+                            child: Text(
+                              'Unavailable',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.end,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
                         ),
                         ListTile(
                           dense: true,
@@ -494,7 +530,16 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                             'Live subject segmentation is not enabled; no artificial blur is applied.',
                             style: TextStyle(fontSize: 11),
                           ),
-                          trailing: Text('Unavailable', style: TextStyle(fontSize: 11)),
+                          trailing: SizedBox(
+                            width: 68,
+                            child: Text(
+                              'Unavailable',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.end,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
                         ),
                         ListTile(
                           dense: true,
@@ -505,7 +550,16 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                             'Android selects the active built-in or connected input. Manual source selection is not exposed.',
                             style: TextStyle(fontSize: 11),
                           ),
-                          trailing: Text('System', style: TextStyle(fontSize: 11)),
+                          trailing: SizedBox(
+                            width: 68,
+                            child: Text(
+                              'System',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.end,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
                         ),
                       ],
                     ),
