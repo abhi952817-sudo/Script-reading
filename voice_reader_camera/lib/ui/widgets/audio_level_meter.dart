@@ -71,7 +71,7 @@ class _AudioLevelArcPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height - 5);
-    final outerRadius = math.min(size.width * 0.43, size.height - 8);
+    final outerRadius = math.min(size.width * 0.43, size.height - 8).toDouble();
     final rings = <({double inset, Color color})>[
       (inset: 0.0, color: const Color(0xFFE65B55)),
       (inset: 10.0, color: const Color(0xFF35B878)),
