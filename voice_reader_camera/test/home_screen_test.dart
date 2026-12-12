@@ -73,7 +73,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    await tester.pumpWidget(const MaterialApp(home: HomeScreen(showBannerAd: false)));
     await tester.pump();
 
     final nav = tester.getRect(
@@ -86,7 +86,7 @@ void main() {
 
   testWidgets('home bottom navigation opens the Info tab and returns Home',
       (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    await tester.pumpWidget(const MaterialApp(home: HomeScreen(showBannerAd: false)));
 
     await tester.tap(find.text('Info'));
     await pumpUi(tester);
@@ -161,7 +161,7 @@ void main() {
   });
 
   testWidgets('Info tab opens the guide and FAQ content', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    await tester.pumpWidget(const MaterialApp(home: HomeScreen(showBannerAd: false)));
     await tester.tap(find.text('Info'));
     await pumpUi(tester);
 
@@ -207,7 +207,7 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MaterialApp(home: HomeScreen(scriptLibrary: library)),
+      MaterialApp(home: HomeScreen(scriptLibrary: library, showBannerAd: false)),
     );
     await tester.tap(find.text('Script Book'));
     await tester.pump();
