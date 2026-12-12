@@ -10,11 +10,13 @@ class CameraFilterQuickSheet extends StatelessWidget {
     required this.settings,
     required this.onChanged,
     required this.isRecording,
+    this.isSegmentedRecording = false,
   });
 
   final ReaderSettings settings;
   final ValueChanged<ReaderSettings> onChanged;
   final bool isRecording;
+  final bool isSegmentedRecording;
 
   static const _labels = <CameraFilterPreset, String>{
     CameraFilterPreset.none: 'Original',
@@ -52,9 +54,11 @@ class CameraFilterQuickSheet extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              isRecording
-                  ? 'Change the look while recording. The new look starts with the next clip segment.'
-                  : 'Choose a live preview look for your camera and recording.',
+              !isRecording
+                  ? 'Choose a live preview look for your camera and recording.'
+                  : isSegmentedRecording
+                      ? 'Change the look while recording. The new look starts with the next clip segment.'
+                      : 'The preview updates now. This recording uses the selected look during final export.',
               style: const TextStyle(fontSize: 12),
             ),
             const SizedBox(height: 14),
