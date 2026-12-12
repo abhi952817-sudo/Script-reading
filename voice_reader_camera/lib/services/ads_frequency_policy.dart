@@ -3,11 +3,8 @@ class AdsFrequencyPolicy {
   /// successfully completed app launches.
   static const minimumSuccessfulLaunchesBeforeFullscreenAd = 10;
   static const interstitialCooldown = Duration(hours: 4);
-  static const maxInterstitialsPerSession = 1;
-
   static bool canShowInterstitial({
     required int successfulLaunchesBeforeThisLaunch,
-    required int shownThisSession,
     required DateTime now,
     DateTime? lastShownAt,
   }) {
@@ -15,7 +12,6 @@ class AdsFrequencyPolicy {
         minimumSuccessfulLaunchesBeforeFullscreenAd) {
       return false;
     }
-    if (shownThisSession >= maxInterstitialsPerSession) return false;
     if (lastShownAt == null) return true;
     return !now.isBefore(lastShownAt.add(interstitialCooldown));
   }

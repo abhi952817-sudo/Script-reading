@@ -10,7 +10,6 @@ void main() {
         expect(
           AdsFrequencyPolicy.canShowInterstitial(
             successfulLaunchesBeforeThisLaunch: launches,
-            shownThisSession: 0,
             now: now,
           ),
           isFalse,
@@ -22,7 +21,6 @@ void main() {
       expect(
         AdsFrequencyPolicy.canShowInterstitial(
           successfulLaunchesBeforeThisLaunch: 10,
-          shownThisSession: 0,
           now: now,
         ),
         isTrue,
@@ -33,7 +31,6 @@ void main() {
       expect(
         AdsFrequencyPolicy.canShowInterstitial(
           successfulLaunchesBeforeThisLaunch: 10,
-          shownThisSession: 0,
           now: now,
           lastShownAt: now.subtract(
             const Duration(hours: 3, minutes: 59, seconds: 59),
@@ -44,7 +41,6 @@ void main() {
       expect(
         AdsFrequencyPolicy.canShowInterstitial(
           successfulLaunchesBeforeThisLaunch: 10,
-          shownThisSession: 0,
           now: now,
           lastShownAt: now.subtract(const Duration(hours: 4)),
         ),
@@ -53,7 +49,6 @@ void main() {
       expect(
         AdsFrequencyPolicy.canShowInterstitial(
           successfulLaunchesBeforeThisLaunch: 10,
-          shownThisSession: 0,
           now: now,
           lastShownAt: now.subtract(const Duration(hours: 6)),
         ),
@@ -61,22 +56,15 @@ void main() {
       );
     });
 
-    test('allows at most one full-screen ad in a running app session', () {
+    test('allows another completed-work ad in a long-running app after four hours', () {
+      // There is no app-session counter. The global cooldown is the limit.
       expect(
         AdsFrequencyPolicy.canShowInterstitial(
           successfulLaunchesBeforeThisLaunch: 10,
-          shownThisSession: 0,
           now: now,
+          lastShownAt: now.subtract(const Duration(hours: 4)),
         ),
         isTrue,
-      );
-      expect(
-        AdsFrequencyPolicy.canShowInterstitial(
-          successfulLaunchesBeforeThisLaunch: 10,
-          shownThisSession: 1,
-          now: now,
-        ),
-        isFalse,
       );
     });
   });

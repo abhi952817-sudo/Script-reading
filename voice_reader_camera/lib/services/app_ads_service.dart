@@ -38,7 +38,6 @@ class AppAdsService extends ChangeNotifier {
   bool _showingInterstitial = false;
 
   int _successfulLaunchesBeforeThisLaunch = 0;
-  int _interstitialsShownThisSession = 0;
   InterstitialAd? _interstitialAd;
 
   bool get canRequestAds => _canRequestAds && _sdkInitialized;
@@ -263,7 +262,6 @@ class AppAdsService extends ChangeNotifier {
 
     if (!AdsFrequencyPolicy.canShowInterstitial(
       successfulLaunchesBeforeThisLaunch: _successfulLaunchesBeforeThisLaunch,
-      shownThisSession: _interstitialsShownThisSession,
       now: now,
       lastShownAt: lastShownAt,
     )) {
@@ -273,14 +271,12 @@ class AppAdsService extends ChangeNotifier {
     final ad = _interstitialAd!;
     _interstitialAd = null;
     _showingInterstitial = true;
-    _interstitialsShownThisSession++;
 
     // Persist before display to survive process death during the ad.
     try {
       await preferences.setInt(lastInterstitialAtKey, now.millisecondsSinceEpoch);
     } catch (error) {
       _showingInterstitial = false;
-      _interstitialsShownThisSession--;
       _interstitialAd = ad;
       debugPrint('Interstitial cooldown could not be saved; ad skipped: $error');
       return false;
@@ -297,8 +293,7 @@ class AppAdsService extends ChangeNotifier {
         failureHandled = true;
         _showingInterstitial = false;
         if (_interstitialsShownThisSession > 0) {
-          _interstitialsShownThisSession--;
-        }
+            }
         debugPrint('Interstitial ad failed to show: $error');
         unawaited(_restoreLastInterstitialTimestamp(previousTimestamp));
         unawaited(failedAd.dispose());
@@ -314,8 +309,7 @@ class AppAdsService extends ChangeNotifier {
       if (!failureHandled) {
         _showingInterstitial = false;
         if (_interstitialsShownThisSession > 0) {
-          _interstitialsShownThisSession--;
-        }
+            }
         await _restoreLastInterstitialTimestamp(previousTimestamp);
         unawaited(ad.dispose());
         unawaited(_loadInterstitial());
