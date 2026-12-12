@@ -788,6 +788,15 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       body: SafeArea(
         child: Column(
           children: [
+            SizedBox(
+              // Keep the editor and highlight selector reachable on short
+              // phone screens; their area scrolls instead of pushing the
+              // reading viewport and bottom controls off-screen.
+              height: MediaQuery.sizeOf(context).height < 650 ? 205 : 285,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
             Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
@@ -939,6 +948,10 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   ),
                 ),
               ),
+                  ],
+                ),
+              ),
+            ),
             Expanded(
               child: _session.tokens.isEmpty
                   ? const Center(child: Text('Paste text or open a supported text file to begin'))
