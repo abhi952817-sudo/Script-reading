@@ -693,6 +693,24 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               ListTile(
                 dense: true,
+                leading: Icon(Icons.photo_camera_outlined),
+                title: Text('Photo Capture & Photos Gallery'),
+                subtitle: Text('Capture still images, preview, share and delete them locally.'),
+              ),
+              ListTile(
+                dense: true,
+                leading: Icon(Icons.graphic_eq_outlined),
+                title: Text('Voice Match Audio Level'),
+                subtitle: Text('Shows the active recognition input level without opening a second microphone.'),
+              ),
+              ListTile(
+                dense: true,
+                leading: Icon(Icons.grid_3x3_outlined),
+                title: Text('Self Timer & Camera Grid'),
+                subtitle: Text('Use the same countdown for Photo/Video and a 3×3 framing guide.'),
+              ),
+              ListTile(
+                dense: true,
                 leading: Icon(Icons.bluetooth_outlined),
                 title: Text('External remote key controls'),
                 subtitle: Text('Use supported key events from a paired HID remote or keyboard.'),
