@@ -218,6 +218,35 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                       settings.copyWith(cameraGridEnabled: enabled),
                     ),
                   ),
+                  DropdownButtonFormField<int>(
+                    key: const ValueKey('camera-self-timer'),
+                    initialValue: settings.recordingCountdownSeconds,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Self Timer',
+                      helperText: 'Applies to Photo and Video capture.',
+                      prefixIcon: Icon(Icons.timer_3_outlined),
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: 0, child: Text('Off')),
+                      DropdownMenuItem(value: 3, child: Text('3 seconds')),
+                      DropdownMenuItem(value: 4, child: Text('4 seconds')),
+                      DropdownMenuItem(value: 5, child: Text('5 seconds')),
+                      DropdownMenuItem(value: 6, child: Text('6 seconds')),
+                      DropdownMenuItem(value: 7, child: Text('7 seconds')),
+                      DropdownMenuItem(value: 8, child: Text('8 seconds')),
+                      DropdownMenuItem(value: 9, child: Text('9 seconds')),
+                      DropdownMenuItem(value: 10, child: Text('10 seconds')),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        onChanged(
+                          settings.copyWith(recordingCountdownSeconds: value),
+                        );
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 8),
                   _row<CameraCropMode>(
                     icon: Icons.crop,
                     title: 'Frame Handling',
