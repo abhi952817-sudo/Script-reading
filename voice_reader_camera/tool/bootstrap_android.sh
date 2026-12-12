@@ -1,10 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Generate the Android host project from the checked-in Flutter source.
+# Generate the Android host project without discarding checked-in or local
+# Android files. Existing files are backed up and restored over generated
+# defaults; missing Flutter host files are still created.
 # Run from voice_reader_camera/ on a machine with Flutter and Python 3 installed.
-rm -rf android
+android_backup="$(mktemp -d)"
+restore_android_files() {
+  if [[ -d "$android_backup/android" ]]; then
+    mkdir -p android
+    cp -a "$android_backup/android/." android/
+  fi
+  rm -rf "$android_backup"
+}
+if [[ -d android ]]; then
+  cp -a android "$android_backup/android"
+fi
+trap restore_android_files EXIT
 flutter create --platforms=android --org com.voicereader --project-name voice_reader_camera .
+restore_android_files
+trap - EXIT
 
 # flutter create generates a demo widget test for MyApp, which this app does not use.
 rm -f test/widget_test.dart
@@ -206,6 +221,12 @@ dependencies = (
     '    implementation("androidx.media3:media3-transformer:1.8.0")\n'
     '    implementation("androidx.media3:media3-effect:1.8.0")\n'
 )
+workmanager_dependency = '    implementation("androidx.work:work-runtime:2.12.0")\n'
+if "androidx.work:work-runtime:" not in gradle:
+    if "dependencies {" in gradle:
+        gradle = gradle.replace("dependencies {", "dependencies {\n" + workmanager_dependency, 1)
+    else:
+        gradle += "\ndependencies {\n" + workmanager_dependency + "}\n"
 if "androidx.media3:media3-transformer" not in gradle:
     if "dependencies {" in gradle:
         gradle = gradle.replace("dependencies {", "dependencies {\n" + dependencies, 1)
