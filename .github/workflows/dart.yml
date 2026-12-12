@@ -45,6 +45,22 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Verify safe Android bootstrap and WorkManager runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -Eq '^[[:space:]]*rm[[:space:]]+-rf[[:space:]]+android([[:space:]]|$)' tool/bootstrap_android.sh; then
+            echo "Destructive Android host deletion remains in bootstrap_android.sh."
+            exit 1
+          fi
+          cd android
+          ./gradlew :app:dependencyInsight \
+            --dependency androidx.work:work-runtime \
+            --configuration releaseRuntimeClasspath \
+            --console=plain | tee "$RUNNER_TEMP/workmanager-dependency.txt"
+          grep -Fq 'androidx.work:work-runtime:2.12.0' "$RUNNER_TEMP/workmanager-dependency.txt"
+          echo "WorkManager 2.12.0 is selected for the Android release runtime."
+
       - name: Apply official Dart lint fixes and export patch
         shell: bash
         run: |
