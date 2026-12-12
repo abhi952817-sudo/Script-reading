@@ -13,6 +13,7 @@ typedef SpeechRecognizerErrorCallback = void Function(
   String message,
   bool permanent,
 );
+typedef SpeechRecognizerSoundLevelCallback = void Function(double level);
 
 /// Narrow adapter around speech_to_text. Tests can replace the Android/iOS
 /// plugin with a deterministic fake without changing production recognition.
@@ -37,9 +38,22 @@ abstract interface class SpeechRecognizerAdapter {
   Future<void> stop();
 }
 
+/// Optional capability implemented by recognizers that expose microphone
+/// input-level updates. Kept separate so existing injected recognizer fakes
+/// and adapters do not need a second microphone or a new required API.
+abstract interface class SpeechSoundLevelRecognizerAdapter {
+  Future<void> listenWithSoundLevel({
+    required String localeId,
+    required bool onDevice,
+    required SpeechRecognizerResultCallback onResult,
+    required SpeechRecognizerSoundLevelCallback onSoundLevelChange,
+  });
+}
+
 /// Production adapter. The app creates one instance inside the shared
 /// coordinator so the process-wide plugin has exactly one owner.
-class SpeechToTextRecognizerAdapter implements SpeechRecognizerAdapter {
+class SpeechToTextRecognizerAdapter
+    implements SpeechRecognizerAdapter, SpeechSoundLevelRecognizerAdapter {
   SpeechToTextRecognizerAdapter(this._speech);
 
   final SpeechToText _speech;
@@ -75,6 +89,32 @@ class SpeechToTextRecognizerAdapter implements SpeechRecognizerAdapter {
     required String localeId,
     required bool onDevice,
     required SpeechRecognizerResultCallback onResult,
+  }) =>
+      _listen(
+        localeId: localeId,
+        onDevice: onDevice,
+        onResult: onResult,
+      );
+
+  @override
+  Future<void> listenWithSoundLevel({
+    required String localeId,
+    required bool onDevice,
+    required SpeechRecognizerResultCallback onResult,
+    required SpeechRecognizerSoundLevelCallback onSoundLevelChange,
+  }) =>
+      _listen(
+        localeId: localeId,
+        onDevice: onDevice,
+        onResult: onResult,
+        onSoundLevelChange: onSoundLevelChange,
+      );
+
+  Future<void> _listen({
+    required String localeId,
+    required bool onDevice,
+    required SpeechRecognizerResultCallback onResult,
+    SpeechRecognizerSoundLevelCallback? onSoundLevelChange,
   }) async {
     await _speech.listen(
       listenOptions: SpeechListenOptions(
@@ -86,6 +126,7 @@ class SpeechToTextRecognizerAdapter implements SpeechRecognizerAdapter {
       onResult: (result) {
         onResult(result.recognizedWords, result.finalResult);
       },
+      onSoundLevelChange: onSoundLevelChange,
     );
   }
 
@@ -324,6 +365,7 @@ class SpeechRecognitionSessionCoordinator {
     required bool allowNetworkRecognition,
     required SpeechRecognizerResultCallback onResult,
     void Function(String status)? onStatus,
+    SpeechRecognizerSoundLevelCallback? onSoundLevelChange,
   }) {
     if (_startRequestInFlight && _startRequestOwnerId == ownerId) {
       final pending = _pendingStartCompleter;
@@ -360,6 +402,7 @@ class SpeechRecognitionSessionCoordinator {
       allowNetworkRecognition: allowNetworkRecognition,
       onResult: onResult,
       onStatus: onStatus,
+      onSoundLevelChange: onSoundLevelChange,
       requestGeneration: requestGeneration,
     );
     unawaited(operation.then(
@@ -382,6 +425,7 @@ class SpeechRecognitionSessionCoordinator {
     required bool allowNetworkRecognition,
     required SpeechRecognizerResultCallback onResult,
     void Function(String status)? onStatus,
+    SpeechRecognizerSoundLevelCallback? onSoundLevelChange,
     required int requestGeneration,
   }) async {
     try {
@@ -511,17 +555,31 @@ class SpeechRecognitionSessionCoordinator {
         if (requestGeneration != _startRequestGeneration || !_owns(ownerId, generation)) return false;
         _listenAttemptInFlight = true;
         _hasListeningStatus = false;
-        await _recognizer.listen(
-          localeId: resolvedLocale,
-          // Local-only remains the default. A false value is used only after
-          // the explicit network-recognition setting has been enabled.
-          onDevice: !allowNetworkRecognition,
-          onResult: (text, isFinal) {
-            if (_owns(ownerId, generation)) {
-              onResult(text, isFinal);
-            }
-          },
-        );
+        final guardedResult = (String text, bool isFinal) {
+          if (_owns(ownerId, generation)) onResult(text, isFinal);
+        };
+        final recognizer = _recognizer;
+        if (onSoundLevelChange != null &&
+            recognizer is SpeechSoundLevelRecognizerAdapter) {
+          await recognizer.listenWithSoundLevel(
+            localeId: resolvedLocale,
+            onDevice: !allowNetworkRecognition,
+            onResult: guardedResult,
+            onSoundLevelChange: (level) {
+              if (_owns(ownerId, generation) && level.isFinite) {
+                onSoundLevelChange(level);
+              }
+            },
+          );
+        } else {
+          await recognizer.listen(
+            localeId: resolvedLocale,
+            // Local-only remains the default. A false value is used only after
+            // the explicit network-recognition setting has been enabled.
+            onDevice: !allowNetworkRecognition,
+            onResult: guardedResult,
+          );
+        }
         return true;
       });
 
@@ -757,6 +815,7 @@ class SpeechControllerService {
     required bool allowNetworkRecognition,
     required void Function(String text, bool isFinal) onResult,
     void Function(String status)? onStatus,
+    SpeechRecognizerSoundLevelCallback? onSoundLevelChange,
   }) =>
       _coordinator.startListening(
         ownerId: _ownerId,
@@ -765,6 +824,7 @@ class SpeechControllerService {
         allowNetworkRecognition: allowNetworkRecognition,
         onResult: onResult,
         onStatus: onStatus,
+        onSoundLevelChange: onSoundLevelChange,
       );
 
   Future<void> stopListening() => _coordinator.stopListening(_ownerId);
