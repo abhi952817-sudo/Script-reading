@@ -150,6 +150,21 @@ void main() {
     expect(jsonDecode(await index.readAsString()), hasLength(1));
   });
 
+  test('recovers orphan body files when the metadata index is missing', () async {
+    final service = createService();
+    final scriptsDirectory = Directory(temporaryDirectory.path + '/scripts');
+    await scriptsDirectory.create(recursive: true);
+    final orphan = File(scriptsDirectory.path + '/script_778_0.txt');
+    await orphan.writeAsString('Missing index recovery', flush: true);
+
+    final recovered = await service.listScripts();
+
+    expect(recovered, hasLength(1));
+    expect(recovered.single.id, 'script_778_0');
+    expect(await service.loadScript('script_778_0'), 'Missing index recovery');
+    expect(await File(scriptsDirectory.path + '/library.json').exists(), isTrue);
+  });
+
   test('a new service instance can reopen the same local library', () async {
     final service = createService();
     final saved = await service.saveScript(
