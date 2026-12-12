@@ -1204,6 +1204,22 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       );
       return;
     }
+    if (_recordingCountdownCompleter != null) return;
+
+    // The PDF Self Timer applies to both still photos and video capture.
+    final countdownCompleted = await _runRecordingCountdown();
+    if (!countdownCompleted || !mounted || !_foregroundState.isForeground) {
+      return;
+    }
+    if (!_cameraService.canTakePhoto ||
+        _sessionController.isRecording ||
+        _liveCamera2Service.isActive ||
+        _dualCameraService.isActive) {
+      _sessionController.setStatusMessage(
+        'Photo capture is no longer available in the active camera mode.',
+      );
+      return;
+    }
 
     setState(() => _isTakingPhoto = true);
     _sessionController.setStatusMessage('Capturing photo…');
