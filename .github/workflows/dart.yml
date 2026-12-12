@@ -126,7 +126,15 @@ jobs:
             echo "The GMA startup provider remains in the merged manifest; UMP cannot gate process-start initialization."
             exit 1
           fi
-          echo "No broad shared-storage permissions or automatic GMA startup provider found."
+          if ! grep -Fq 'com.google.android.gms.ads.APPLICATION_ID' build/android-merged-manifest-tree.txt; then
+            echo "Required Google Mobile Ads APPLICATION_ID metadata is missing."
+            exit 1
+          fi
+          if ! grep -Fq 'ca-app-pub-3940256099942544~3347511713' build/android-merged-manifest-tree.txt; then
+            echo "The expected Google Android test App ID is missing from this test build."
+            exit 1
+          fi
+          echo "No broad shared-storage permissions or automatic GMA startup provider found; UMP-gated test App ID is present."
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
