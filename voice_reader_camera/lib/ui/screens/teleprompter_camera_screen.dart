@@ -69,6 +69,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   bool _cameraXHasSwitched = false;
   bool _isCameraSwitching = false;
   bool _isFilterSwitching = false;
+  Future<void> _filterSwitchQueue = Future<void>.value();
   Completer<void>? _cameraSwitchCompletion;
   int? _lastPinnedPendingId;
   int _lastPinnedPendingEndMs = 0;
@@ -2181,6 +2182,18 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
+  void _queueCameraFilterPreset(CameraFilterPreset preset) {
+    _filterSwitchQueue = _filterSwitchQueue.then((_) async {
+      if (!mounted) return;
+      final updated = _sessionController.settings.copyWith(filterPreset: preset);
+      await _applyCameraFilterPreset(updated);
+    }).catchError((Object error) {
+      if (mounted) {
+        _sessionController.setStatusMessage('Filter change failed: $error');
+      }
+    });
+  }
+
   Future<void> _applyCameraFilterPreset(ReaderSettings updated) async {
     if (_isFilterSwitching) return;
     _isFilterSwitching = true;
@@ -2291,7 +2304,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
             isRecording: recordingActive,
             isSegmentedRecording: cameraXRecording,
             onChanged: (updated) {
-              unawaited(_applyCameraFilterPreset(updated));
+              _queueCameraFilterPreset(updated.filterPreset);
             },
           );
         },
