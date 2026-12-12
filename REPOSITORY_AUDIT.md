@@ -1219,3 +1219,93 @@ These are candidate destinations in the app, not files changed by this branch:
 |---|---|---|---|---|
 | SR-AUD-021 | PR #15 — `recording_library_service.dart` | `listRecordings()` sorts files by calling `statSync()` for each item. This performs synchronous filesystem I/O on the calling isolate and can block the UI as the library grows or storage is slow. | Confirmed main-isolate blocking risk in this implementation. | P1: fetch modification times asynchronously before sorting, or use an indexed metadata list; test with a large recording library. |
 | SR-AUD-022 | PR #15 — `saved_recordings_screen.dart` | Each list row uses a `FutureBuilder` whose `future: file.stat()` is created in build. Parent rebuilds can recreate file-stat futures and repeat I/O; the trailing Share + Delete buttons also consume substantial horizontal space on narrow screens. | Confirmed repeated-I/O design risk and responsive-layout coverage gap; overflow not yet reproduced. | P1: cache stat futures/metadata outside build and test list rows at 240–320 logical px with 2x text scale. |
+
+
+---
+
+## 13. Remediation playbook — how each tracked issue should be fixed
+
+**Rule:** This is an implementation plan, not a claim that fixes have already been applied. Before changing code, compare the affected PR branch with the current integration head and inspect the current file. Port only the required behavior; do not copy an old branch wholesale. After implementation, run the listed tests on the exact fix commit and record the commit SHA and CI run.
+
+| Issue ID | Files / area | Required correction | Required verification |
+|---|---|---|---|
+| SR-AUD-001 | `tool/bootstrap_android.sh` | Remove unconditional destructive `rm -rf android`. Prefer idempotent generation: create/update only known generated files; if regeneration is unavoidable, require an explicit clean flag, back up the existing host, and validate custom Manifest/Gradle/Kotlin/resources before replacement. | Run bootstrap twice; prove second run is idempotent; diff host files before/after; run Gradle assemble and Android unit tests. |
+| SR-AUD-002 | `camera_recorder_service.dart` and recording storage service | Copy/encode to a unique temporary file in the destination directory; await completion; validate non-zero size and playable container metadata; flush/close; atomically rename to final filename; delete temp on error/cancel. Preserve existing file if copy fails. | Unit tests for success, empty source, interrupted copy, disk-full/permission failure, duplicate filename, and cleanup. Verify playback of final file. |
+| SR-AUD-003 | Speech capability service + native Kotlin bridge | Keep API 31–32 as “service exists, locale unknown until runtime”; API 33+ accept only installed on-device locale. Treat provider errors/no-match as unavailable; never silently use network or a different locale in offline-only mode. | Android 12/12L and 13+ tests with installed/missing Hindi and English models; confirm no network fallback. |
+| SR-AUD-004 | `tool/bootstrap_android.sh`, Kotlin bridge, MainActivity | Make the native bridge part of a reproducible generated-host template or patch step. Verify package declaration, destination path, MethodChannel name and registration agree exactly. Fail bootstrap with a clear error if any expected source is missing. | Clean generation from empty host; assert Kotlin file exists at package path; compile Android host; Dart↔Kotlin MethodChannel smoke test. |
+| SR-AUD-005 | `script_loader_toggle.dart`, camera script picker | Rename “Gallery / Upload” to “Import TXT” if only text files are supported. Keep allowed extensions/MIME types and user-facing copy consistent; do not imply PDF/image import. | Widget test for label and picker contract; verify TXT import and cancellation. |
+| SR-AUD-006 | Script Loader widget + camera screen tests | Add narrow-width and large-text tests, picker cancellation/error tests, and a test that loading/replacing a script during active recording follows the intended safe rule (disable or defer replacement; never corrupt active session). | Widget tests at 240, 280, 320 logical px and text scale 2.0; fake picker tests; active-recording interaction test. |
+| SR-AUD-007 | `ReaderSettings.sanitized()`, settings UI, scrolling renderer | Make the single-line fixed-focus mode a single source of truth. When fixed mode is active, sanitize persisted legacy 2/3-line values to 1 and hide/remove incompatible controls. Preserve legacy 2/3-line behavior only in the non-fixed mode if that mode remains supported. | Migration/sanitization tests for old stored values; UI test proving no ignored option is selectable; renderer test for both modes. |
+| SR-AUD-008 | `scrolling_script_view.dart` and lifecycle | Own and dispose the Ticker/animation controller with widget lifecycle; stop on app inactive/paused and when reduced-motion is enabled; resume only according to product behavior. Ensure long words/paragraph gaps do not jump the focus lane. | Tests for pause/resume/dispose, Reduce Motion, long token, paragraph transition, narrow screen and 2x text. |
+| SR-AUD-009 | `settings_filter_sheet.dart` | Constrain long labels with `Expanded`/`Flexible`, allow wrapping or ellipsis according to hierarchy, and keep trailing controls within bounded width. Avoid fixed widths that fail at 240px. | Widget tests at 240/280/320 logical px and text scale 2.0; assert no Flutter layout exception. |
+| SR-AUD-010 | Settings UI / approved reference | Remove decorative duplicate icons; keep only action/category icons needed for recognition. Align icon size, spacing, labels and bottom-thumb reach with the approved PDF/image reference. | Compare screenshots at same viewport/device density; record reference page/image and any intentional deviations. |
+| SR-AUD-011 | Startup logo animation | Keep animation only in the startup/loading gate. Use bounded particle count, reuse Paint/Path objects, avoid expensive blur/shader work, and skip animation under reduced-motion or constrained conditions if frame-time is poor. | Profile cold and warm startup on Poco M6; record frame raster/build times and memory; verify animation ends before Home and never overlays Home. |
+| SR-AUD-012 | Speech capability UI/state | Separate “Android API exposes feature” from “installed provider actually returned feature data”. Gate segmented recognition/word timing on actual callback/data; expose unsupported status and stop safely when absent. | Fake-provider tests for supported/unsupported/error callbacks; physical provider tests on supported and unsupported devices. |
+| SR-AUD-013 | Shared Workspace Style Switch | Make selected/unselected state styling explicit in one shared style resolver; ensure tap updates controller state and visual selection together. Update test to assert user-visible state, not fragile implementation details. | Widget test initial selection, switch to each style, rebuild/restore state; run on exact integration SHA. |
+| SR-AUD-014 | Simple Reading layout | Replace fixed-width/oversized horizontal controls with responsive constraints, scrollable/wrapping controls and flexible text. Preserve readable script area and thumb-reachable primary actions. | Re-run failing 273px/2x test plus 240/280/320 widths and 1x/1.5x/2x text scales. |
+| SR-AUD-015 | Camera Settings status ListTile | Bound trailing status with Flexible/ConstrainedBox, use compact status text or wrap to a second line; avoid competing unconstrained trailing widgets. | Widget test for longest status at 240/280/320 widths and 2x text; no overflow exception. |
+| SR-AUD-016 | Script Book and Saved Recordings async tests | Find the first awaited operation that never completes. Inject fake storage/picker/player/share services; ensure dialogs, futures and controllers settle; close/dispose routes and streams in teardown. Do not simply lengthen timeout. | Isolate each timed-out test; add deterministic fake-service tests; run tests repeatedly and capture per-test durations. |
+| SR-AUD-017 | Splash / Home navigation test | Update test expectations only after comparing the approved current Home design. Assert the actual navigation destination and stable semantic keys rather than a removed title string. Keep startup gate/ad callback non-blocking. | Splash cold-start route test with ad SDK success, failure and never-completing callback; verify Home becomes reachable. |
+| SR-AUD-018 | Unit test workflow | Split test suite into deterministic groups, identify slow/hanging tests and emit per-test timing. Cache dependencies; do not mask hangs by raising timeout as the only change. | Re-run each test group; demonstrate full suite under CI budget with no skipped tests. |
+| SR-AUD-019 | Recording countdown state | Centralize countdown cancellation in one method that cancels timer, resets visible countdown value, clears pending start state and prevents late callbacks. Call it for cancel, focus tap, route disposal, lifecycle interruption and permission failure. | Tests for each exit path, repeated tap, dispose during countdown and no recording started after cancel. |
+| SR-AUD-020 | Icon branch / fixed-focus renderer | Port only reusable icon assets/components. Do not port the legacy full-width active-word background into the fixed-focus text-only renderer. Keep visual treatment owned by the current design system. | Screenshot tests against approved PDF/images; run icon accessibility/touch-target tests and current reading-mode tests. |
+| SR-AUD-021 | `recording_library_service.dart` | Replace per-file `statSync()` sort with asynchronous metadata collection (e.g. list entries, await stats, sort metadata) or a maintained local index. Handle deleted/unreadable files without failing the entire list. | Unit test with many files, unreadable/deleted entries and deterministic modified-time ordering; profile UI responsiveness. |
+| SR-AUD-022 | `saved_recordings_screen.dart` | Load recording metadata once in controller/service rather than creating new `file.stat()` futures during every build. Cache by stable path/id. Make trailing actions compact/overflow-menu or otherwise responsive while preserving accessible labels. | Rebuild-count test for stat calls; 240/280/320px + 2x text test; playback/share/delete regression tests. |
+
+### 13.1 Fix workflow and tracking fields
+
+For every issue, update the same row or add a linked resolution row with:
+- **Status:** Open / In progress / Fixed in code / CI verified / Device verified / Won't fix (with reason).
+- **Owner / working branch:** exact branch name; never infer.
+- **Affected current files:** paths on the current integration head, not only old PR paths.
+- **Fix commit:** exact commit SHA.
+- **Tests:** exact test names and CI run URL/ID.
+- **Device evidence:** device model, Android version, steps, result, and recording/screenshot reference when applicable.
+- **Remaining risk:** what is not yet verified.
+
+Do not mark “Fixed” merely because a proposed solution is written here. The code change, exact-head CI and required device test must be recorded separately.
+
+### 13.2 Reference assets and source-of-truth
+
+- The approved UI reference PDF previously identified in project context is `AK Teleprompter V3 Glass Concept - Reference UI (1).pdf`; use its pages as design evidence where available in the repository/library. The Home must not gain a logo; startup animation belongs only in loading.
+- Use the repository's current source and exact branch/commit as code evidence. Historical PR patches are not proof that the same code still exists on the current integration head.
+- If a reference image/PDF is not present in the repository or accessible Library in a future session, do not claim it was re-opened; ask for it only if the GitHub-tracked copy is unavailable.
+- This tracking document is the durable handoff. A future session should read this file first, then refresh branches, integration head, PRs, workflows and source files before continuing.
+
+### 13.3 Current branch inventory snapshot
+
+The GitHub branch listing returned 32 branches on 2026-12-12. The complete exact names are:
+1. `audit/processing-recovery-test-plan-2026-12-07`
+2. `audit/strict-live-native-test-plan-2026-12-07`
+3. `docs/audit-report-2026-11-30`
+4. `docs/icon-audit`
+5. `docs/ui-reference-gallery-2026-12-10`
+6. `feat/complete-app-icons-launcher`
+7. `feat/professional-tabler-icons`
+8. `feat/universal-reading-modes`
+9. `feature/SR-2026-12-11-recording-countdown`
+10. `feature/SR-2026-12-11-shared-script-workspace`
+11. `feature/matched-audio-video-recording`
+12. `feature/poco-camera-settings`
+13. `feature/unified-reading-recording-modes`
+14. `feature/universal-speech-recognition-compat`
+15. `fix/SR-2026-12-12-camera-ui-guards`
+16. `fix/fixed-highlight-scroll-ux`
+17. `fix/flutter-analyzer-camera-speech`
+18. `fix/flutter-ci-analysis`
+19. `fix/logo-particle-animation-performance`
+20. `fix/phase-1-voice-speech`
+21. `fix/phase-2-script-rendering`
+22. `fix/poco-hyperos2-speech-controls`
+23. `integration/merge-readiness-fixes`
+24. `integration/unified-final-apk-2026-12-12`
+25. `main`
+26. `task/SR-2026-12-07-F-icon-branch-audit`
+27. `task/SR-2026-12-09-HOME-NAV-01-home-script-updates`
+28. `task/SR-2026-12-09-SIMPLE-READING-UI-01-dual-highlight-scroll`
+29. `task/SR-2026-12-09-TELEPROMPTER-UI-01-style1-style2`
+30. `task/SR-2026-12-11-ANDROID-STARTUP-DIAG-01`
+31. `task/SR-2026-12-11-LEGACY-APK-STARTUP-DIAG-01`
+32. `test-base/particle-5b4eab9`
+
+This is a dated snapshot, not a statement that all 32 branches have been fully file-by-file audited. Branches 23–25 are integration/baseline refs and must be audited as integration baselines, not counted as ordinary feature branches. Refresh this list before the next batch.
