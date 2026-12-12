@@ -224,7 +224,7 @@ dependencies = (
     '    implementation("androidx.media3:media3-effect:1.8.0")\n'
 )
 workmanager_dependency = '    implementation("androidx.work:work-runtime:2.12.0")\n'
-if "androidx.work:work-runtime:" not in gradle:
+if 'implementation("androidx.work:work-runtime:2.12.0")' not in gradle:
     if "dependencies {" in gradle:
         gradle = gradle.replace("dependencies {", "dependencies {\n" + workmanager_dependency, 1)
     else:
