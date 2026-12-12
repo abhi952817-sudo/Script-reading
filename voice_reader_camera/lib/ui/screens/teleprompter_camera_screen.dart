@@ -483,7 +483,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   Future<bool> _startSpeechListening() async {
     final localeId = await _sessionController.ensureSpeechLocaleResolved();
     // Pause/dispose may happen while the on-device language model is resolving.
-    if (!mounted || !_sessionController.isListening) return false;
+    if (!SpeechSessionRecoveryTracker.shouldAcceptCallback(
+      mounted: mounted,
+      appIsActive: _foregroundState.isForeground,
+      isListening: _sessionController.isListening,
+    )) {
+      return false;
+    }
     if (localeId == null) {
       _sessionController.setListeningState(
         false,
@@ -498,13 +504,34 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       allowNetworkRecognition:
           _sessionController.settings.allowNetworkRecognition,
       onResult: (text, isFinal) {
+        if (!SpeechSessionRecoveryTracker.shouldAcceptCallback(
+          mounted: mounted,
+          appIsActive: _foregroundState.isForeground,
+          isListening: _sessionController.isListening,
+        )) {
+          return;
+        }
         _speechRecovery.recordResult(text, isFinal: isFinal);
         _sessionController.onSpeechTranscript(text, isFinal: isFinal);
       },
       onSoundLevelChange: (level) {
-        if (mounted && level.isFinite) _speechSoundLevel.value = level;
+        if (SpeechSessionRecoveryTracker.shouldAcceptCallback(
+              mounted: mounted,
+              appIsActive: _foregroundState.isForeground,
+              isListening: _sessionController.isListening,
+            ) &&
+            level.isFinite) {
+          _speechSoundLevel.value = level;
+        }
       },
       onStatus: (status) {
+        if (!SpeechSessionRecoveryTracker.shouldAcceptCallback(
+          mounted: mounted,
+          appIsActive: _foregroundState.isForeground,
+          isListening: _sessionController.isListening,
+        )) {
+          return;
+        }
         final decision = _speechRecovery.handleStatus(status);
         if (decision == SpeechRecoveryAction.restart) {
           if (mounted && _sessionController.isListening) {
