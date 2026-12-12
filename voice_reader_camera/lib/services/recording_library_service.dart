@@ -223,6 +223,34 @@ class RecordingLibraryService {
     );
   }
 
+  /// Returns still photos captured by the camera and saved in the same
+  /// private media directory as videos and audio.
+  Future<List<File>> listPhotos() async {
+    final directory = await getRecordingsDirectory();
+    final entries = <({File file, DateTime modified})>[];
+    await for (final entity in directory.list(followLinks: false)) {
+      if (entity is! File) continue;
+      final path = entity.path.toLowerCase();
+      final name = entity.uri.pathSegments.last.toLowerCase();
+      if (!name.startsWith('photo_') ||
+          (!path.endsWith('.jpg') &&
+              !path.endsWith('.jpeg') &&
+              !path.endsWith('.png'))) {
+        continue;
+      }
+      try {
+        final stat = await entity.stat();
+        if (stat.size > 0) {
+          entries.add((file: entity, modified: stat.modified));
+        }
+      } on FileSystemException {
+        // A photo may be removed while the gallery is refreshing.
+      }
+    }
+    entries.sort((a, b) => b.modified.compareTo(a.modified));
+    return entries.map((entry) => entry.file).toList(growable: false);
+  }
+
   Future<List<File>> listRecordings() async {
     final directory = await getRecordingsDirectory();
     await _recoverInterruptedFilterExports(directory);

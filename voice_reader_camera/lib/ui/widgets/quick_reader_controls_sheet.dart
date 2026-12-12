@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/reader_settings.dart';
+import '../../services/speech_timing_profile_service.dart';
 
 class QuickReaderControlsSheet extends StatelessWidget {
   const QuickReaderControlsSheet({
@@ -70,7 +71,48 @@ class QuickReaderControlsSheet extends StatelessWidget {
                   style: const TextStyle(fontSize: 12),
                 ),
                 const SizedBox(height: 14),
-                const Text('How the script advances'),
+                const Text('Text appearance',
+                    style: TextStyle(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                DropdownButtonFormField<ReaderFontWeight>(
+                  initialValue: settings.fontWeight,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Font weight',
+                    prefixIcon: Icon(Icons.format_bold),
+                  ),
+                  items: ReaderFontWeight.values
+                      .map((weight) => DropdownMenuItem(
+                            value: weight,
+                            child: Text(switch (weight) {
+                              ReaderFontWeight.light => 'Light',
+                              ReaderFontWeight.normal => 'Normal',
+                              ReaderFontWeight.medium => 'Medium',
+                              ReaderFontWeight.bold => 'Bold',
+                            }),
+                          ))
+                      .toList(),
+                  onChanged: (weight) {
+                    if (weight != null) {
+                      onChanged(settings.copyWith(fontWeight: weight));
+                    }
+                  },
+                ),
+                _ControlLabel(
+                  label: 'Line spacing · ${settings.lineHeight.toStringAsFixed(1)}',
+                  icon: Icons.format_line_spacing,
+                ),
+                Slider(
+                  min: 1.1,
+                  max: 2.2,
+                  divisions: 11,
+                  value: settings.lineHeight.clamp(1.1, 2.2).toDouble(),
+                  onChanged: (value) =>
+                      onChanged(settings.copyWith(lineHeight: value)),
+                ),
+                const SizedBox(height: 8),
+                const Text('How the script advances',
+                    style: TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 8,
@@ -123,6 +165,45 @@ class QuickReaderControlsSheet extends StatelessWidget {
                   ),
                 ],
                 if (settings.focusLineMode) ...[
+                  DropdownButtonFormField<FocusContentMode>(
+                    initialValue: settings.focusContentMode,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Focus content',
+                      prefixIcon: Icon(Icons.center_focus_strong),
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: FocusContentMode.automatic,
+                        child: Text('Automatic'),
+                      ),
+                      DropdownMenuItem(
+                        value: FocusContentMode.oneWord,
+                        child: Text('One word'),
+                      ),
+                      DropdownMenuItem(
+                        value: FocusContentMode.twoWords,
+                        child: Text('Two words'),
+                      ),
+                      DropdownMenuItem(
+                        value: FocusContentMode.oneLine,
+                        child: Text('One line'),
+                      ),
+                      DropdownMenuItem(
+                        value: FocusContentMode.threeLines,
+                        child: Text('Three lines'),
+                      ),
+                      DropdownMenuItem(
+                        value: FocusContentMode.paragraph,
+                        child: Text('Paragraph'),
+                      ),
+                    ],
+                    onChanged: (mode) {
+                      if (mode != null) {
+                        onChanged(settings.copyWith(focusContentMode: mode));
+                      }
+                    },
+                  ),
                   _ControlLabel(
                     label: 'Highlight words · ' +
                         settings.focusWordCount.toString(),
@@ -174,7 +255,19 @@ class QuickReaderControlsSheet extends StatelessWidget {
                 ],
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Focus Line mode'),
+                  secondary: const Icon(Icons.vertical_align_center),
+                  title: const Text('Auto-scroll by default'),
+                  value: settings.autoScrollEnabled,
+                  onChanged: (value) => onChanged(
+                    settings.copyWith(autoScrollEnabled: value),
+                  ),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Highlight Mode'),
+                  subtitle: const Text(
+                    'Keep the active reading line highlighted while the camera is running.',
+                  ),
                   value: settings.focusLineMode,
                   onChanged: (value) =>
                       onChanged(settings.copyWith(focusLineMode: value)),
@@ -209,6 +302,19 @@ class QuickReaderControlsSheet extends StatelessWidget {
                   const Divider(height: 28),
                   const Text('Voice recognition',
                       style: TextStyle(fontWeight: FontWeight.w700)),
+                  _ControlLabel(
+                    label: 'Word matching look-ahead · ${settings.lookAheadWindow}',
+                    icon: Icons.manage_search,
+                  ),
+                  Slider(
+                    min: 3,
+                    max: 20,
+                    divisions: 17,
+                    value: settings.lookAheadWindow.clamp(3, 20).toDouble(),
+                    onChanged: (value) => onChanged(
+                      settings.copyWith(lookAheadWindow: value.round()),
+                    ),
+                  ),
                   const ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(Icons.language),
@@ -236,6 +342,42 @@ class QuickReaderControlsSheet extends StatelessWidget {
                       'Stop recording before changing speech language or network recognition.',
                       style: TextStyle(fontSize: 12),
                     ),
+                ],
+                if (settings.focusLineMode &&
+                    settings.progressionMode == ReaderProgressionMode.speedAutoScroll) ...[
+                  DropdownButtonFormField<String>(
+                    initialValue: SpeechTimingProfileService.isKnownProfile(
+                      settings.timingProfileId,
+                    )
+                        ? settings.timingProfileId
+                        : SpeechTimingProfileService.none,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Analyzed timing profile',
+                      prefixIcon: Icon(Icons.timeline),
+                    ),
+                    items: [
+                      const DropdownMenuItem<String>(
+                        value: SpeechTimingProfileService.none,
+                        child: Text('Manual speed'),
+                      ),
+                      ...SpeechTimingProfileService.patterns.map(
+                        (pattern) => DropdownMenuItem<String>(
+                          value: pattern.id,
+                          child: Text(
+                            pattern.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        onChanged(settings.copyWith(timingProfileId: value));
+                      }
+                    },
+                  ),
                 ],
                 const SizedBox(height: 8),
                 const Text(

@@ -49,6 +49,33 @@ void main() {
     expect(middle.inMilliseconds, lessThan(end.inMilliseconds));
   });
 
+  test('manual speed control scales analyzed timing profiles', () {
+    final tokens = <ScriptToken>[
+      const ScriptToken(index: 0, rawText: 'hello', normalized: 'hello'),
+    ];
+    final slower = SpeechTimingProfileService.durationForWord(
+      tokens: tokens,
+      index: 0,
+      profileId: 'fnjan_phase_3',
+      fallbackSpeed: 24,
+    );
+    final neutral = SpeechTimingProfileService.durationForWord(
+      tokens: tokens,
+      index: 0,
+      profileId: 'fnjan_phase_3',
+      fallbackSpeed: 32,
+    );
+    final faster = SpeechTimingProfileService.durationForWord(
+      tokens: tokens,
+      index: 0,
+      profileId: 'fnjan_phase_3',
+      fallbackSpeed: 40,
+    );
+
+    expect(slower, greaterThan(neutral));
+    expect(faster, lessThan(neutral));
+  });
+
   test('separates phases at blank paragraph boundaries', () {
     final tokens = <ScriptToken>[
       const ScriptToken(index: 0, rawText: 'opening', normalized: 'opening'),

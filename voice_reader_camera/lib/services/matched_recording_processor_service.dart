@@ -53,6 +53,7 @@ class MatchedRecordingProcessorService {
     required List<String> segmentPaths,
     required String segmentDirectoryPath,
     required CameraFilterPreset filterPreset,
+    List<CameraFilterPreset>? segmentFilterPresets,
     CameraAspectRatio aspectRatio = CameraAspectRatio.source,
     CameraCropMode cropMode = CameraCropMode.fit,
   }) async {
@@ -66,6 +67,40 @@ class MatchedRecordingProcessorService {
       }
     }
 
+    final effectivePresets = segmentFilterPresets ??
+        List<CameraFilterPreset>.filled(segmentPaths.length, filterPreset);
+    if (effectivePresets.length != segmentPaths.length) {
+      throw ArgumentError('Every camera segment must have exactly one filter preset.');
+    }
+
+    // Each recording segment keeps the filter that was active when it was
+    // captured. Processing segments separately preserves mid-recording filter
+    // changes instead of applying only the final selected preset to the whole
+    // merged video.
+    final mergePaths = <String>[];
+    for (var index = 0; index < segmentPaths.length; index++) {
+      final preset = effectivePresets[index];
+      if (preset == CameraFilterPreset.none &&
+          aspectRatio == CameraAspectRatio.source) {
+        mergePaths.add(segmentPaths[index]);
+        continue;
+      }
+      final processedPath =
+          '$segmentDirectoryPath/filtered_segment_$index.mp4';
+      await _videoFilterExportService.applyCaptureProfile(
+        inputPath: segmentPaths[index],
+        outputPath: processedPath,
+        preset: preset,
+        aspectRatio: aspectRatio,
+        cropMode: cropMode,
+      );
+      final processed = File(processedPath);
+      if (!await processed.exists() || await processed.length() <= 0) {
+        throw StateError('Camera segment $index filter export produced no usable output.');
+      }
+      mergePaths.add(processedPath);
+    }
+
     final outputPath = await _recordingFileStore.createOutputFilePath(
       prefix: 'camera_switch',
       extension: 'mp4',
@@ -73,7 +108,7 @@ class MatchedRecordingProcessorService {
     final merged = await _channel.invokeMapMethod<String, dynamic>(
       'mergeCameraXSegments',
       <String, Object>{
-        'segmentPaths': segmentPaths,
+        'segmentPaths': mergePaths,
         'outputPath': outputPath,
       },
     );
@@ -88,38 +123,6 @@ class MatchedRecordingProcessorService {
     final output = File(merged['outputPath'] as String? ?? outputPath);
     if (!await output.exists() || await output.length() <= 0) {
       throw StateError('Media3 reported completion without a usable merged recording.');
-    }
-
-    if (filterPreset != CameraFilterPreset.none ||
-        aspectRatio != CameraAspectRatio.source) {
-      final filteredPath = await _recordingFileStore.createProcessingFilePath(
-        prefix: 'camera_switch_profiled',
-        extension: 'mp4',
-      );
-      await _videoFilterExportService.applyCaptureProfile(
-        inputPath: output.path,
-        outputPath: filteredPath,
-        preset: filterPreset,
-        aspectRatio: aspectRatio,
-        cropMode: cropMode,
-      );
-      final filtered = File(filteredPath);
-      if (!await filtered.exists() || await filtered.length() <= 0) {
-        throw StateError('The camera-switch filter export produced no usable video.');
-      }
-      final backup = File(output.path + '.original.tmp');
-      await output.rename(backup.path);
-      try {
-        await filtered.rename(output.path);
-      } catch (_) {
-        await backup.rename(output.path);
-        rethrow;
-      }
-      try {
-        await backup.delete();
-      } on FileSystemException {
-        // The filtered recording is already safely saved.
-      }
     }
 
     try {

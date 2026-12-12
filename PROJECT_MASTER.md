@@ -1028,3 +1028,151 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - **Branch protection warning:** GitHub branch-list metadata currently reports `main.protected=false`, and repository rulesets query returned an empty list. Reading the classic branch-protection endpoint was denied to this connector (403), so the exact settings could not be inspected. Before release merges, enable PR-only protection, required CI checks and review requirements in GitHub settings. Do not rely only on process instructions.
 - **Next order:** (1) refresh B/C report branches from latest Integration; (2) complete Strict Live/recovery audits; (3) build the branch-to-feature dependency matrix and identify the first main-release vertical slice; (4) complete that feature with only minimal functional UI; (5) test on POCO; (6) release through a narrowly scoped PR to main.
 - **Status:** branch inventory and two-lane workflow documented; no merge or application code change performed.
+
+
+## Task SR-2026-12-09-TELEPROMPTER-UI-01 — Teleprompter Recorder Style 1 / Style 2 UI
+
+- **Owner:** Developer A — current ChatGPT implementation session.
+- **Priority:** P1 — next user-approved screen UI after Home.
+- **Status:** TASK REGISTERED; source review complete; implementation not started.
+- **Branch:** \`task/SR-2026-12-09-TELEPROMPTER-UI-01-style1-style2\`.
+- **Base Integration HEAD:** \`27e3491001da36f8d2794dab9317767bd1d81d81\`.
+- **Reference basis:** Library reference images \`31145(1).webp\` (Teleprompter Recorder / Style 1 Fade), \`31146(1).webp\` (Teleprompter Recorder / Style 2 centered line highlight), plus \`image_2100964f-c4eb-40a6-bfad-338640704530.webp\` (workflow overview identifying screens 04 and 05).
+- **Scope decision:** Style 1 and Style 2 are two display modes inside the existing Camera Teleprompter screen, not two separate navigation routes or two camera engines. The one camera preview, script session, recording service and speech service remain shared.
+- **Writable application files (exclusive to this task):**
+  1. \`voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart\` — existing screen shell integration only.
+  2. \`voice_reader_camera/lib/ui/widgets/teleprompter_reader_workspace.dart\` — new UI-only presentation widget for loader, mode switch, reading surface and thumb-reachable action layout.
+  3. \`voice_reader_camera/test/teleprompter_reader_workspace_test.dart\` — new isolated widget regression tests.
+  4. \`PROJECT_MASTER.md\` and \`DEVELOPER_WORK_BOARD.md\` — task tracking only.
+- **Read-only dependencies:** \`ReaderSessionController\`, \`ReaderSettings\`, \`ScriptLoaderService\`, \`ScrollingScriptView\`, \`CameraBackgroundView\`, \`CameraRecorderService\`, \`SpeechControllerService\`, \`SessionControlBar\`, \`QuickReaderControlsSheet\`, \`SettingsFilterSheet\`, \`LocalAppStorage\`. Do not change their source or service contracts in this task.
+- **Reference details to implement:** dark camera preview behind compact translucent glass panels; Android-safe top bar with back/title/settings; centered recording indicator/timer; anchored Script Loader chevron with editor, truthful local text-file import, paste/format/load actions and no reserved space while collapsed; clear Style 1 Fade / Style 2 Word Highlight switch; large unobstructed reading area; compact bottom actions for speed down/up, Record, Voice Match and Auto Play; keep camera lens/torch/advanced controls available through contextual controls without cluttering the reading lane.
+- **Behavior mapping:** Style 1 uses the existing normal/fade rendering path; Style 2 uses the existing focus-line/text-only word-highlight path and honors saved 1/2/3 focus-line and focus-word preferences. Switching visual styles must not start/stop recording, toggle Voice Matching, reset the reader cursor, or change the saved progression mode. Buttons call the existing callbacks/service paths only.
+- **Explicit exclusions:** no fake Gallery OCR (current importer accepts text files, not image OCR); no new VAD implementation; no cloud/AI; no ML Kit/MediaPipe, face tracking, gestures, dual-camera engine rewrite, new recorder/service, new navigation route, or broad camera Settings redesign. PiP/Split remain capability-gated; Normal Video remains fallback. Do not port the old UI source from PR #12 or the global icon redesign from PR #6.
+- **Dependencies:** existing reader state and camera/speech services only. No new packages, icons or network dependency.
+- **Acceptance criteria:** (1) one screen with explicit accessible Style 1/Style 2 selection and swipe or tap switching; (2) existing camera preview/recording/microphone/voice progression paths preserved; (3) collapsed loader leaves only its chevron and zero editor gap; (4) active line remains the largest stable region and is never hidden by controls; (5) previous/current/next context and saved 1/2/3 focus-line preference remain intact; (6) every interactive hit target at least 48×48 dp; (7) 320/360/393 dp widths, 1×/2× text scale, portrait/landscape produce no clipped controls or overflow; (8) no invented image OCR/VAD/unsupported camera features; (9) no regression in recording, voice matching, timing scroll, camera switch, pause/resume, settings or library routes.
+- **Test plan:** Flutter Analyze; new pure widget tests for both display modes, switch behavior, loader expanded/collapsed geometry, action callback wiring, touch target sizes and no side effects to reader/recording state; existing \`scrolling_script_view_test.dart\`, \`reader_settings_test.dart\`, \`session_control_bar_test.dart\`, speech/recording tests; full Flutter test suite; native JVM tests; ARM64 release APK; merged manifest permission audit; artifact upload; physical POCO M6 5G visual and behavior checks separately.
+- **File conflict audit:** Home PR #18 owns \`home_screen.dart\`, \`saved_recordings_screen.dart\`, Home/Splash tests and task tracking on its own branch. This task will not touch those files. Parallel Developer B/C tasks own only their isolated audit-report files. PR #12 is an old unmergeable camera/Script Loader candidate and PR #6 is a stale shared-icon candidate; their source is not an active file owner and will not be ported.
+- **Progress:** 0% implementation; source/reference audit complete. Remaining: implement presentation widget; integrate screen shell; add tests; run exact-head CI; create Draft PR to Integration; obtain review and user approval before merge.
+- **Merge boundary:** no direct Integration/main edits. No merge performed or authorized.
+
+
+### Scope correction — 2026-12-09
+
+- **Task disposition:** SUPERSEDED / CANCELLED BEFORE IMPLEMENTATION. User clarified that the next requested work is Simple Reading with two scrolling/highlight presentations, not Camera Teleprompter Style 1/2.
+- No application source or test files were changed on this branch. Do not create a PR from this task.
+- Replaced by `SR-2026-12-09-SIMPLE-READING-UI-01` on `task/SR-2026-12-09-SIMPLE-READING-UI-01-dual-highlight-scroll`.
+
+
+## Phase 4 — Camera Reading UI (PDF pages 7–8)
+
+- **Task ID:** `SR-2026-12-11-PHASE-04-CAMERA-UI-01`.
+- **Status:** STARTED — source audit complete; implementation not yet committed.
+- **Owner:** Current Implementation Developer & Tester.
+- **Branch:** `task/SR-2026-12-09-TELEPROMPTER-UI-01-style1-style2` (reusing the existing, previously empty camera-UI task branch; the earlier Style 1/Style 2 task remains recorded as cancelled and is not being revived).
+- **Base Integration HEAD:** `27e3491001da36f8d2794dab9317767bd1d81d81`.
+- **PDF authority:** the supplied 8-page PDF, pages 7 and 8 only for this phase: Camera Reading with Script Loader expanded and collapsed.
+- **Files under initial review:** `voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart`, `voice_reader_camera/lib/ui/widgets/camera_background_view.dart`, `voice_reader_camera/lib/ui/widgets/session_control_bar.dart`, `voice_reader_camera/lib/ui/widgets/quick_reader_controls_sheet.dart`, and existing camera/settings/recording tests.
+- **Initial source findings:** camera preview, camera permission lifecycle, torch, lens switch, zoom/exposure, script paste/TXT import/load, voice matching, timing scroll, recording, pause/resume, quick controls and advanced settings already exist. Current UI is a standard AppBar + vertical column + large wrapping button bar and does not match the PDF's compact camera-first layout. Camera service has no existing photo-capture method or photo-library path; no HDR or countdown timer implementation was found. Do not display nonfunctional HDR/timer/photo controls as if they work.
+- **UI target:** dark full-screen camera preview; compact top controls; centered recording status/time; expandable translucent Script Loader with paste/editor/TXT import/format/load actions; collapsed state with no empty editor gap; compact left-side hardware-bounded adjustments; bottom PHOTO/VIDEO, gallery/library, pause, record, quick controls and camera switch positions; large script overlay in collapsed state. Preserve portrait/landscape responsiveness and the existing quick-controls sheet (do not create a duplicate).
+- **Feature/capability rule:** torch is the existing flash control. Microphone state must reflect actual permission/recording audio state. HDR must remain absent unless a real supported API and capability check are implemented. Countdown and photo capture require real behavior, safe local persistence and tests before their controls are exposed. Never ship decorative/fake controls.
+- **Protected dependencies:** do not rewrite camera, speech, recording, dual-camera or lifecycle services as part of a visual refactor. Reuse current callbacks and services; any necessary photo/timer service change requires explicit file-scope and test review before editing.
+- **Acceptance:** pages 7/8 states render; opening/closing loader preserves text and does not leave a blank gap; recording/voice/timing states remain correct; camera preview stays visible; no overflow at 320/360/393 dp, large text, portrait/landscape; all touch targets at least 48dp; unavailable hardware features are hidden or clearly disabled with explanation; no regression to recording, camera switching, torch, permissions, or existing quick controls.
+- **Validation:** add isolated widget tests for loader state, responsive layout, control visibility/callbacks and state preservation; run relevant existing camera/quick-control tests, Flutter Analyze/full Flutter tests, native JVM tests, ARM64 release APK, merged manifest audit and artifact upload. POCO M6 physical checks remain a separate acceptance gate.
+- **Phase closeout:** when implementation and validation are complete, append a dated Phase 4 Completion Record to both `PROJECT_MASTER.md` and `DEVELOPER_WORK_BOARD.md`, listing every changed file, exact commit(s), tests/CI run IDs and results, APK artifact, known limitations and POCO device status. Do not mark the phase complete while required automated or device checks remain unverified.
+- **Merge boundary:** no direct Integration or main changes. Keep changes on this task branch and open a focused Draft PR to Integration after exact-head validation. No merge without explicit user approval.
+
+## Phase 4 progress checkpoint — 2026-12-11
+
+- **Task:** `SR-2026-12-11-PHASE-04-CAMERA-UI-01`.
+- **Status:** IN PROGRESS; this is not a phase completion record.
+- **Scope clarification from user:** implement the camera UI around features already present and functional in the codebase. Do not create decorative controls or expand the feature scope to unfinished capabilities. The four PDF color-grading looks are not confirmed as a complete grading feature; defer their full development to a later task/phase. Any capability not present in the current code must remain hidden or clearly unavailable rather than being represented as working.
+- **Source changes so far:** `voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart` — compact branded header (`AK Teleprompter Recorder`, 52dp toolbar, ellipsized title, dark transparent app bar) and translucent rounded Script Loader surface. Commits: `f7482573be050ff98bbdf0397e4b11136d0c467c`, `6077d3e7d899d96fa8be68575f6586eca2ade105`.
+- **Preserved behavior:** no camera/recording/speech/dual-camera services changed; existing script paste, TXT import, format, load, voice matching, recording and quick controls remain wired to their existing handlers.
+- **Explicit deferrals:** no new color-grading engine/presets, HDR, countdown timer, photo capture, gallery photo storage, cloud AI or other not-yet-implemented capability was added.
+- **Validation:** not yet run. GitHub Actions lookup for push runs on `6077d3e7d899d96fa8be68575f6586eca2ade105` returned no workflow runs. Flutter Analyze, widget/unit tests, native JVM tests, ARM64 APK and physical POCO M6 checks remain pending.
+- **Next:** finish the compact camera-first layout using only existing controls; add focused tests; verify the exact branch head with CI before opening a focused Draft PR. Do not mark Phase 4 complete until all required checks are verified.
+
+
+## Phase 4 implementation checkpoint — 2026-12-11 (camera-first UI pass)
+
+- **Task:** `SR-2026-12-11-PHASE-04-CAMERA-UI-01`; branch remains `task/SR-2026-12-09-TELEPROMPTER-UI-01-style1-style2`.
+- **Status:** IN PROGRESS — first camera-first UI source pass committed; validation pending. This is not a phase completion record.
+- **User-approved visual behavior:** PDF camera references are pages 7–11 of the actual 11-page PDF. The camera preview is the transparent/dark underlying surface; do not move the reference icons. The left vertical control is exposure compensation with neutral EV at its midpoint (zero); upward increases exposure and downward decreases it. The double-chevron on the opposite side is reserved for the filter panel. The microphone beside flash is Voice Matching. The bottom library shortcut opens the saved-video library.
+- **Source commits:** `5c02da57f9af2c7cc7f38e25f21d145ab2c635b5` — removed the conventional AppBar, added compact translucent top camera controls, moved supported exposure compensation to a vertical EV slider, and reserved vertical space for the top capsule; `b6857353c99e93fccd270734e0e9de2e109eff97` — added the Script Loader heading and aligned Import Text/Load labels; `51403c2270b0ba5d4362457a9961763af341ba8e` — restyled existing recording controls as a translucent rounded glass panel.
+- **Files changed:** `voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart`; `voice_reader_camera/lib/ui/widgets/session_control_bar.dart`.
+- **Existing behavior reused:** torch, Voice Matching callback, camera lens switch, camera settings sheet, existing script paste/TXT import/format/load, video recording, pause/resume, Quick Controls, and saved recordings library. No camera, speech, recording, or lifecycle service was rewritten.
+- **Feature limits respected:** no fake PHOTO capture control, HDR, countdown timer, audio-level visualization, background blur, or new color-grading engine was added. Existing exposure is shown only when the active camera reports an adjustable EV range. Existing filter presets remain available through the existing settings path; the dedicated double-chevron filter interaction is not yet wired.
+- **Validation:** GitHub Actions push-run lookup for current head `51403c2270b0ba5d4362457a9961763af341ba8e` returned no push-triggered runs. No local Flutter SDK/runtime is available through the GitHub file-edit path, so Analyze/widget/unit/JVM/ARM64 tests are still pending. Do not claim test success.
+- **Next:** wire the dedicated filter-chevron action to the existing filter controls without changing its PDF position; refine the bottom capsule/control placement; add targeted widget coverage; run exact-head PR CI and review responsive geometry. POCO M6 physical acceptance remains pending.
+- **Historical record correction:** the earlier progress checkpoint listed short SHAs `f748257` and `6077d3e` as source commits. Those are not the source commits verified on the current branch head; use the full source commit SHAs listed in this checkpoint as the verified implementation record.
+
+
+## Phase 4 CI checkpoint — 2026-12-11
+
+- **Draft PR:** #22 — https://github.com/abhi952817-sudo/Script-reading/pull/22 (base: `integration/merge-readiness-fixes`; no merge performed).
+- **Exact PR head:** `920c55ac1218cbd2a7fd48eb4b57812be539208d`.
+- **GitHub Actions run:** `48701069836` / run #966 — https://github.com/abhi952817-sudo/Script-reading/actions/runs/48701069836.
+- **Observed state:** build job started; Flutter setup was still in progress at last check. Analyze, tests, native JVM tests, ARM64 APK, manifest audit and artifact upload have not yet reported results.
+- **Phase status:** IN PROGRESS. Keep PR draft; no merge until CI passes, code review is complete, and POCO M6 visual/device acceptance is checked.
+
+
+## Phase 4 whole-screen layout checkpoint — 2026-12-11
+
+- **User direction:** compare directly with the supplied PDF pages before changing layout; finish the complete screen composition first, then audit and implement individual icon actions. Ask the user if a reference detail is ambiguous.
+- **Reference checked:** actual PDF pages 7–11 were visually inspected. Page 7 is the expanded Script Loader; page 8 is the collapsed Loader and active reading state. Page 9 is the filter/effects state, page 10 Audio Level/photo state, and page 11 advanced settings. Keep these states distinct.
+- **New verified source commits:** `e65e126dcc49ec9fa44ec8d26ee355372eb1c185` — moved Script Loader chevron above the expanded panel, matching page 7/8; `671f5fa35286a9914e5d0e7ffc82496e68d19879` — rebuilt bottom camera panel into the PDF's two-row composition; `667a026d0c20e57e6278c21ed245a3645308078b` — moved camera-switch control from the top capsule to the bottom-right location.
+- **Files changed in this pass:** `voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart`; `voice_reader_camera/lib/ui/widgets/session_control_bar.dart`.
+- **Current screen composition:** top translucent camera capsule; Loader chevron above its expandable editor; centered reading viewport; vertical left EV exposure control where supported; bottom two-row capsule with mode selector/filters shortcut/Quick and saved recordings/pause/record/camera switch positions.
+- **Capability caveat:** PHOTO is currently shown as a visually inactive mode label only; no photo-capture handler or photo persistence path has been verified. HDR remains absent as a working control. The filter-chevron currently routes to the existing settings/filter sheet; its dedicated filter-only behavior is part of the next icon-function pass and must be checked against PDF page 9.
+- **Validation:** exact PR head `667a026d0c20e57e6278c21ed245a3645308078b`; no pull_request workflow run was returned by the GitHub Actions lookup. Flutter Analyze, widget tests, JVM tests, ARM64 build and POCO M6 visual verification remain pending. Phase 4 remains IN PROGRESS; PR #22 remains draft and unmerged.
+
+
+## Phase 4 filter shortcut + CI repair checkpoint — 2026-12-11
+
+- **Task:** `SR-2026-12-11-PHASE-04-CAMERA-UI-01`; status remains IN PROGRESS.
+- **Current PR #22 head:** `873cde39599c9bf313858c5c547370fff67a81ca`; PR remains Draft/open and unmerged.
+- **CI finding at prior head:** run #976 (`48707412833`) failed only in `session_control_bar_test.dart` after Analyze succeeded. The narrow-screen test expected the wrong pause tooltip (`Pause reading` while the test configured recording pause), and the wrapped top row retained `Spacer` flex children inside a `Wrap`, which is invalid parent-data usage.
+- **Repair commits:** `a8f3472abdddc4c2ddb888edfd8194e6461e52a8` replaces invalid Spacer children with fixed gaps; `1209f784da8b13bf2a23ec15e9b9448d6789833a` corrects the expected tooltip to `Pause recording`.
+- **Filter shortcut implementation:** `9bb6845557fe4149a0c1f4678d118f628be59dff` adds `camera_filter_quick_sheet.dart`; `7847c9225057df7cc037dea4010420ba00dd5e0b` connects the bottom double-chevron to this dedicated filter-only sheet while the top gear retains full Camera Settings; `873cde39599c9bf313858c5c547370fff67a81ca` adds widget tests for preset selection and recording-time lockout.
+- **Filter behavior:** five existing presets (Original/none, Vivid, Warm, Cool, Mono) are exposed; changes are blocked while recording. This reuses existing preview/export filter behavior; it does not claim a new grading engine or background blur.
+- **Validation status:** no Actions run was returned for current PR head `873cde39599c9bf313858c5c547370fff67a81ca` by the latest pull_request or push run lookup. Therefore the repairs and new tests are committed but NOT yet CI-verified. JVM tests, ARM64 APK, manifest audit, artifact upload and POCO M6 acceptance remain unverified.
+- **Next:** obtain a fresh exact-head Actions run; resolve any failures before continuing to advanced camera feature capability audits. No merge without explicit user approval.
+
+
+## Phase 4 live filter switching checkpoint — 2026-12-11
+
+- **User correction:** camera filters must remain selectable during video recording. The earlier recording-time lockout was removed.
+- **Current behavior — standard CameraX video:** selecting a different preset closes the current short recording segment, stores the preset associated with that segment, and immediately starts the next segment. The live Flutter preview updates to the newly selected preset. On Stop, each segment is exported with its own captured preset before Media3 joins the segments, preserving the filter changes over the recording timeline.
+- **Code commits:** `287ec2f4cfaad3b94ac88c24898cdd8b620b72a2` enables filter selection while recording; `3de841a5067a2b12fc56ea5003a0c933ec17bdb3` adds CameraX filter-change segment handling; `e6ab42b6bcc9e7d63225483a7b60a6e8531501fb` processes each segment with its own preset before merge; `46d0d9379d9e94caf76b85418e6f7b0f834fc1e2` updates widget tests; `305138a632b3cccc694d344dc78eb1105c408241`, `84e747f00a6cbcc09be9b11d18b42b1581900ed4`, and `8f21150d1e44449bbab3bafdc77f85314cba769d` complete recovery metadata alignment and preview documentation.
+- **Important limitation:** segment switching can create a short recording boundary while CameraX closes and reopens the recording stream. Smoothness/audio continuity must be verified on device. Strict Live/dual-camera matched capture paths still use their existing final-export preset path and do not yet preserve a separate filter timeline; do not claim identical behavior for those modes.
+- **Safety:** source segments are retained until the merged output is verified; per-segment filter export failures must preserve source files. No new filter engine or cloud dependency was introduced.
+- **CI:** exact current head `8f21150d1e44449bbab3bafdc77f85314cba769d`; GitHub Actions run #988 (`48708776675`) was pending at last check, with no jobs returned yet. No CI pass or device acceptance is claimed.
+- **Next:** verify exact-head CI, add service-level coverage for preset-to-segment mapping if test infrastructure permits, then test filter changes during video on Poco M6 for frame/audio gaps and recovery. Continue remaining PDF camera features only after this path is stable.
+
+## Phase 4 Auto Scroll D-pad implementation checkpoint — 2026-12-11
+
+- **Task:** `SR-2026-12-11-PHASE-04-CAMERA-UI-01`; status remains IN PROGRESS.
+- **User-approved UI:** remove the PHOTO/VIDEO selector from the upper center of the bottom camera capsule and replace it with a very compact four-direction keypad control directly above the record action. Reduce the record control from 82dp to 70dp; reduce adjacent round controls to 54dp.
+- **D-pad mapping:** Up/Down adjust reading speed by 2 units per tap (bounded 5–100); center toggles Auto Scroll; Left/Right adjust script font size by 1sp per tap (bounded 16–42). No visible text label is added. Active Auto Scroll center is gold and changes from Play to Pause.
+- **Behavior:** Auto Scroll now starts with any loaded script; it no longer requires Focus Line mode. It still switches from Voice Matching to speed progression using the existing controller and refuses to start in Strict Matched Clips recording. Bottom Pause remains reserved for recording pause/resume and is disabled when recording cannot be paused. Speed changes while scrolling preserve the fraction of the current word's remaining time. Manual speed now scales analyzed timing profiles as well as the fallback cadence.
+- **Changed files:** `voice_reader_camera/lib/ui/widgets/session_control_bar.dart`, `voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart`, `voice_reader_camera/lib/services/speech_timing_profile_service.dart`, `voice_reader_camera/test/session_control_bar_test.dart`, `voice_reader_camera/test/speech_timing_profile_service_test.dart`.
+- **Commits:** D-pad widget `e46d57a9af14de726583f1dd72246abcee5f2fd3`; screen wiring `dcbe3d184b9bdee56a982d299cb36d349dfbc016`; recording pause separation `6cde8d9e22e005d3ab67464be7e36cb9ffc7a7ab`; timing profile speed scaling `96803510ee2f35bbd65dd8214dc25cae4d983edf`; timing profile test `cab816062a3f6127eaa98e0fc9dd7a3ae955a752`; control-bar tests `24a7dd15e43b3b88264a850961d87749d9ee0104`.
+- **Validation:** source files and test edits are committed. No GitHub Actions run was returned for the latest head by the initial push-event lookup. Flutter format/analyze/widget tests, native JVM tests, ARM64 APK, manifest audit, artifact upload and physical POCO M6 interaction testing remain NOT VERIFIED. Do not claim success until exact-head checks complete.
+- **Merge boundary:** PR #22 remains Draft/open/unmerged. No merge to Integration or main.
+
+
+- **Implementation clarification (2026-12-11):** tapping Auto Scroll automatically enables the existing Focus Line reading lane as well as speed-based progression. This is required because the normal reading view only reveals a 40-word chunk, whereas the focus lane continuously keeps the active word in the viewport. The choice is automatic on the first Auto Scroll start; users can turn Focus Line mode off later in Quick Controls.
+- **Latest source follow-up:** `f7094746fa2d1991826788665d1c92b280da993a`.
+
+
+- **Alignment refinement (2026-12-11):** at normal phone widths the bottom control row now uses a centered Stack layout so the 70dp record button is horizontally aligned with the D-pad above it. At narrow widths it falls back to Wrap to avoid overflow. Added a widget test asserting the D-pad and record-button centers align within 1dp.
+- **Latest UI/test commits:** `645a74b8e4052a7ba76f5b6025974a0acb036583` (centered record row), `d8ffc12beee86762e169d65ccc3f507be6ff878f` (alignment test).
+
+
+## CI verification update — 2026-12-11
+
+- Exact PR head `a0eb741b145b85c83852663062a9c07197c43260` passed GitHub Actions run **#1004** (`48721194579`).
+- All 11 workflow steps succeeded: checkout, Flutter setup, clean Android project generation, dependency installation, Flutter analyze, unit tests, native Android JVM tests, lightweight ARM64 release APK build, merged APK permissions audit, artifact upload, and job completion.
+- Artifact: `voice-reader-camera-arm64-apk`; artifact ID `16490699936`; SHA-256 digest of uploaded artifact ZIP: `a3bd36126daa20ccd8cefb5b741aba129fbaad4b802e105bb94e051448de731c`; expires 2026-12-25.
+- **Still pending:** install and physical interaction test on POCO M6. CI success does not verify touch accuracy, real camera layout, recording start/stop, speed adjustment feel, font resizing, or Auto Scroll behavior on device.
+- PR #22 remains Draft/open/unmerged. No merge performed.

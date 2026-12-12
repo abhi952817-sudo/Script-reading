@@ -21,6 +21,9 @@ permissions:
 
 jobs:
   build:
+    # Bound a stalled test/build job so it cannot hold later PR verification
+    # runs indefinitely.
+    timeout-minutes: 45
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -46,6 +49,7 @@ jobs:
         run: flutter analyze --no-fatal-infos
 
       - name: Run unit tests
+        timeout-minutes: 15
         run: flutter test --reporter expanded
 
       - name: Run native Android app JVM unit tests

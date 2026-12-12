@@ -10,7 +10,7 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <application
         android:allowBackup="false"
-        android:label="Voice Reader"
+        android:label="AK TELEPROMP RECORDER"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"

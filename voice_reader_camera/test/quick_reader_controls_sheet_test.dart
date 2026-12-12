@@ -48,6 +48,43 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('quick controls expose existing typography, focus and timing settings',
+      (tester) async {
+    var settings = const ReaderSettings(focusLineMode: true);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: QuickReaderControlsSheet(
+              settings: settings,
+              onChanged: (next) => setState(() => settings = next),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Font weight'), findsOneWidget);
+    expect(find.textContaining('Line spacing'), findsOneWidget);
+    expect(find.text('Focus content'), findsOneWidget);
+    expect(find.text('Analyzed timing profile'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Focus content'));
+    await tester.tap(find.byType(DropdownButtonFormField<FocusContentMode>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Paragraph').last);
+    await tester.pumpAndSettle();
+    expect(settings.focusContentMode, FocusContentMode.paragraph);
+
+    await tester.ensureVisible(find.text('Analyzed timing profile'));
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Slow · steady').last);
+    await tester.pumpAndSettle();
+    expect(settings.timingProfileId, 'fnjan_phase_1');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('voice controls show automatic language detection only in Voice Matching mode', (tester) async {
     var settings = const ReaderSettings();
     await tester.pumpWidget(
@@ -73,7 +110,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('focus-only quick controls stay hidden until Focus Line mode is enabled', (tester) async {
+  testWidgets('focus-only quick controls stay hidden until Highlight Mode is enabled', (tester) async {
     var settings = const ReaderSettings(focusLineMode: false);
     await tester.pumpWidget(
       MaterialApp(
@@ -92,7 +129,9 @@ void main() {
     expect(find.text('Top'), findsNothing);
     expect(find.text('1 line'), findsNothing);
 
-    await tester.tap(find.text('Focus Line mode'));
+    await tester.ensureVisible(find.text('Highlight Mode'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Highlight Mode'));
     await tester.pump();
     expect(find.text('Highlight words · 3'), findsOneWidget);
     expect(find.text('Top'), findsOneWidget);
