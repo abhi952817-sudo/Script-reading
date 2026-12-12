@@ -232,7 +232,8 @@ class AppAdsService extends ChangeNotifier {
     }
   }
 
-  /// Call only after natural reading completion or a successfully saved recording.
+  /// Call only after natural completion in Simple Reading or Audio Only.
+  /// Camera recording, navigation, app startup and background stops never call this.
   /// No App Open or scheduled interstitial requests are supported.
   Future<bool> showInterstitialAfterCompletedWork() async {
     // Acquire synchronously, before any await. Multiple completion callbacks
