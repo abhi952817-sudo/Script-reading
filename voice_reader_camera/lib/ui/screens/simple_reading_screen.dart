@@ -8,6 +8,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../../controllers/reader_session_controller.dart';
 import '../../services/app_ads_service.dart';
 import '../../services/simple_voice_recording_service.dart';
+import '../../services/speech_controller_service.dart';
 import '../../models/reader_settings.dart';
 import '../../services/script_loader_service.dart';
 import '../../services/speech_timing_profile_service.dart';
@@ -36,6 +37,10 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   bool _hasStartedCurrentScript = false;
   final SimpleVoiceRecordingService _voiceRecorder =
       SimpleVoiceRecordingService();
+  final SpeechControllerService _speechService = SpeechControllerService();
+  final SpeechSessionRecoveryTracker _speechRecovery =
+      SpeechSessionRecoveryTracker();
+  bool _speechRestarting = false;
   bool _voiceRecording = false;
   bool _voiceStarting = false;
   bool _voiceStopping = false;
@@ -87,17 +92,30 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
 
     switch (_session.lastRemoteCommand) {
       case ReaderRemoteCommand.togglePlayback:
-        if (_running) {
+        if (_session.settings.progressionMode ==
+            ReaderProgressionMode.voiceMatching) {
+          unawaited(_toggleVoiceMatch());
+        } else if (_running) {
           _pause();
         } else {
           _start();
         }
         break;
       case ReaderRemoteCommand.play:
-        _start();
+        if (_session.settings.progressionMode ==
+            ReaderProgressionMode.voiceMatching) {
+          if (!_session.isListening) unawaited(_toggleVoiceMatch());
+        } else {
+          _start();
+        }
         break;
       case ReaderRemoteCommand.pause:
-        _pause();
+        if (_session.settings.progressionMode ==
+            ReaderProgressionMode.voiceMatching) {
+          if (_session.isListening) unawaited(_toggleVoiceMatch());
+        } else {
+          _pause();
+        }
         break;
       case ReaderRemoteCommand.scrollUp:
       case ReaderRemoteCommand.scrollDown:
@@ -130,6 +148,13 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         state == AppLifecycleState.hidden) {
       _resumeAfterBackground = _running;
       _pause();
+      if (_session.isListening) {
+        _session.setListeningState(
+          false,
+          status: 'Voice Matching paused while app is in background',
+        );
+        unawaited(_speechService.stopListening());
+      }
       if (_voiceRecording) {
         unawaited(_stopVoiceRecording(showSavedMessage: false));
       }
@@ -177,6 +202,12 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   }
 
   Future<void> _formatScriptForSpeaking() async {
+    if (_session.isListening) {
+      _session.setStatusMessage(
+        'Pause Voice Match before changing the script text.',
+      );
+      return;
+    }
     final formatted = await ScriptFormatDialog.show(
       context,
       sourceText: _editor.text,
@@ -336,8 +367,153 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     );
   }
 
+  Future<bool> _startVoiceMatchListening() async {
+    final localeId = await _session.ensureSpeechLocaleResolved();
+    // A pause, route change or lifecycle event may arrive while language
+    // identification is pending. Do not let that stale request reopen mic.
+    if (!mounted || !_session.isListening) return false;
+    if (localeId == null) {
+      _session.setListeningState(
+        false,
+        status: 'Voice Match paused: the script language was not identified confidently.',
+      );
+      return false;
+    }
+
+    _speechRecovery.beginWindow();
+    final started = await _speechService.startListening(
+      localeId: localeId,
+      allowNetworkRecognition: _session.settings.allowNetworkRecognition,
+      onResult: (text, isFinal) {
+        if (!mounted || !_session.isListening) return;
+        _speechRecovery.recordResult(text, isFinal: isFinal);
+        _session.onSpeechTranscript(text, isFinal: isFinal);
+      },
+      onStatus: (status) {
+        if (!mounted || !_session.isListening) return;
+        final decision = _speechRecovery.handleStatus(status);
+        if (decision == SpeechRecoveryAction.restart) {
+          unawaited(_restartVoiceMatch());
+          return;
+        }
+        if (decision == SpeechRecoveryAction.pause) {
+          _session.setListeningState(
+            false,
+            status: _speechRecovery.pauseMessage,
+          );
+          unawaited(_speechService.stopListening());
+          return;
+        }
+        if (status.startsWith('Speech warning:')) {
+          _session.setStatusMessage(status);
+        } else if (status.startsWith('Speech error:') ||
+            status.startsWith('Speech recognition unavailable:') ||
+            status.startsWith('Speech recognition could not start') ||
+            status.startsWith('On-device recognition unavailable')) {
+          _session.setListeningState(false, status: status);
+        }
+      },
+    );
+    if (!started && mounted && _session.isListening) {
+      final previousStatus = _session.statusMessage;
+      _session.setListeningState(
+        false,
+        status: previousStatus.startsWith('Starting')
+            ? 'Voice Match is unavailable. Check microphone permission, installed speech services and the selected language.'
+            : previousStatus,
+      );
+    }
+    return started;
+  }
+
+  Future<void> _toggleVoiceMatch() async {
+    if (!mounted || !_appIsActive) return;
+    if (_session.isListening) {
+      _session.setListeningState(false, status: 'Voice Match paused');
+      await _speechService.stopListening();
+      return;
+    }
+    if (_voiceRecording || _voiceStarting || _voiceStopping) {
+      _session.setStatusMessage(
+        'Stop the separate voice recording before starting Voice Match. Both features use the microphone.',
+      );
+      return;
+    }
+
+    _pause();
+    if (_editor.text != _session.lastScriptText) {
+      await _session.loadScriptFromText(_editor.text);
+    }
+    if (!mounted) return;
+    if (_session.tokens.isEmpty) {
+      _session.setStatusMessage('Paste or load a script before starting Voice Match.');
+      return;
+    }
+
+    final permission = await Permission.microphone.request();
+    if (!mounted) return;
+    if (!permission.isGranted) {
+      final permanentlyBlocked =
+          permission.isPermanentlyDenied || permission.isRestricted;
+      _session.setStatusMessage(
+        permanentlyBlocked
+            ? 'Microphone access is blocked. Open Android Settings to allow it.'
+            : 'Microphone permission is required for Voice Match.',
+      );
+      if (permanentlyBlocked) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Enable microphone access in Android Settings.'),
+            action: SnackBarAction(
+              label: 'Open Settings',
+              onPressed: () => unawaited(_openMicrophoneSettings()),
+            ),
+          ),
+        );
+      }
+      return;
+    }
+
+    if (_session.settings.progressionMode !=
+        ReaderProgressionMode.voiceMatching) {
+      await _session.updateSettings(
+        _session.settings.copyWith(
+          progressionMode: ReaderProgressionMode.voiceMatching,
+        ),
+      );
+      if (!mounted) return;
+    }
+    _speechRecovery.reset();
+    _session.setListeningState(
+      true,
+      status: _session.settings.allowNetworkRecognition
+          ? 'Starting Voice Match (network recognition allowed)…'
+          : 'Starting on-device Voice Match…',
+    );
+    await _startVoiceMatchListening();
+  }
+
+  Future<void> _restartVoiceMatch() async {
+    if (_speechRestarting || !mounted || !_session.isListening) return;
+    _speechRestarting = true;
+    try {
+      await Future<void>.delayed(_speechRecovery.retryDelay);
+      if (!mounted || !_session.isListening) return;
+      await _speechService.stopListening();
+      await _startVoiceMatchListening();
+    } finally {
+      _speechRestarting = false;
+    }
+  }
+
   Future<void> _startVoiceRecording() async {
     if (_voiceRecording || _voiceStarting || _session.tokens.isEmpty) return;
+    if (_session.isListening) {
+      _session.setStatusMessage(
+        'Pause Voice Match before starting a separate voice recording. Both features use the microphone.',
+      );
+      return;
+    }
     setState(() => _voiceStarting = true);
     final startCompleter = Completer<void>();
     _voiceStartCompleter = startCompleter;
@@ -527,6 +703,13 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     _timer?.cancel();
     _wordStopwatch?.stop();
     _voiceTicker?.cancel();
+    if (_session.isListening) {
+      _session.setListeningState(
+        false,
+        status: 'Voice Match stopped when Simple Reading closed',
+      );
+    }
+    unawaited(_speechService.stopListening());
     unawaited(_disposeVoiceRecorder());
     _editor.dispose();
     _scroll.dispose();
@@ -573,7 +756,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                         child: OutlinedButton.icon(
                           onPressed: _voiceRecording || _voiceStarting ? null : _pick,
                           icon: const Icon(Icons.file_open),
-                          label: const Text('Open text'),
+                          label: const Text('Gallery Text'),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -581,7 +764,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                         child: FilledButton.icon(
                           onPressed: _voiceRecording || _voiceStarting ? null : _load,
                           icon: const Icon(Icons.menu_book),
-                          label: const Text('Load text'),
+                          label: const Text('Load to Screen'),
                         ),
                       ),
                     ],
@@ -605,7 +788,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           ? null
                           : _formatScriptForSpeaking,
                       icon: const Icon(Icons.auto_fix_high),
-                      label: const Text('Format for speaking'),
+                      label: const Text('Ag Format'),
                     ),
                   ),
                 ],
@@ -614,46 +797,76 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
             if (_session.tokens.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => _selectHighlightStyle(
-                          ScrollingHighlightStyle.fadeLine,
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: _highlightStyle == ScrollingHighlightStyle.fadeLine
-                              ? const Color(0x334A3B22)
-                              : null,
-                          side: BorderSide(
-                            color: _highlightStyle == ScrollingHighlightStyle.fadeLine
-                                ? const Color(0xFFE8C36E)
-                                : Theme.of(context).colorScheme.outline,
-                          ),
-                        ),
-                        child: const Text('Style 1 · Fade'),
+                child: GestureDetector(
+                  key: const ValueKey('simple-reading-style-selector'),
+                  behavior: HitTestBehavior.opaque,
+                  onHorizontalDragEnd: (details) {
+                    final velocity = details.primaryVelocity ?? 0;
+                    if (velocity < -80) {
+                      _selectHighlightStyle(
+                        ScrollingHighlightStyle.wordHighlight,
+                      );
+                    } else if (velocity > 80) {
+                      _selectHighlightStyle(
+                        ScrollingHighlightStyle.fadeLine,
+                      );
+                    }
+                  },
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        '← Swipe to Switch →',
+                        style: TextStyle(fontSize: 11, color: Colors.grey),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => _selectHighlightStyle(
-                          ScrollingHighlightStyle.wordHighlight,
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: _highlightStyle == ScrollingHighlightStyle.wordHighlight
-                              ? const Color(0x334A3B22)
-                              : null,
-                          side: BorderSide(
-                            color: _highlightStyle == ScrollingHighlightStyle.wordHighlight
-                                ? const Color(0xFFE8C36E)
-                                : Theme.of(context).colorScheme.outline,
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => _selectHighlightStyle(
+                                ScrollingHighlightStyle.fadeLine,
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor:
+                                    _highlightStyle == ScrollingHighlightStyle.fadeLine
+                                        ? const Color(0x334A3B22)
+                                        : null,
+                                side: BorderSide(
+                                  color: _highlightStyle ==
+                                          ScrollingHighlightStyle.fadeLine
+                                      ? const Color(0xFFE8C36E)
+                                      : Theme.of(context).colorScheme.outline,
+                                ),
+                              ),
+                              child: const Text('Style 1 · Line'),
+                            ),
                           ),
-                        ),
-                        child: const Text('Style 2 · Word'),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => _selectHighlightStyle(
+                                ScrollingHighlightStyle.wordHighlight,
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor:
+                                    _highlightStyle == ScrollingHighlightStyle.wordHighlight
+                                        ? const Color(0x334A3B22)
+                                        : null,
+                                side: BorderSide(
+                                  color: _highlightStyle ==
+                                          ScrollingHighlightStyle.wordHighlight
+                                      ? const Color(0xFFE8C36E)
+                                      : Theme.of(context).colorScheme.outline,
+                                ),
+                              ),
+                              child: const Text('Style 2 · Word'),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             Expanded(
@@ -719,13 +932,33 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                         child: FilledButton.icon(
                           onPressed: _running ? _pause : _start,
                           icon: Icon(_running ? Icons.pause : Icons.play_arrow),
-                          label: Text(_running ? 'Pause' : 'Auto-scroll'),
+                          label: Text(_running ? 'Pause' : 'Auto Play'),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: FilledButton.tonalIcon(
+                          onPressed: _voiceRecording || _voiceStarting || _voiceStopping
+                              ? null
+                              : _toggleVoiceMatch,
+                          icon: Icon(
+                            _session.isListening ? Icons.mic : Icons.mic_none,
+                            color: _session.isListening ? Colors.red : null,
+                          ),
+                          label: Text(
+                            _session.isListening ? 'Pause Match' : 'Voice Match',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: _session.tokens.isEmpty || _voiceStarting || _voiceStopping
+                          onPressed: _session.isListening ||
+                                  _session.tokens.isEmpty ||
+                                  _voiceStarting ||
+                                  _voiceStopping
                               ? null
                               : _voiceRecording
                                   ? () => _stopVoiceRecording()
@@ -736,12 +969,14 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           ),
                           label: Text(
                             _voiceStarting
-                                ? 'Starting...'
+                                ? 'Starting…'
                                 : _voiceStopping
-                                    ? 'Saving...'
+                                    ? 'Saving…'
                                     : _voiceRecording
                                         ? 'Stop & Save'
-                                        : 'Record Voice',
+                                        : 'Record',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ),
