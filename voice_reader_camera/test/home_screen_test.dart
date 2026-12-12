@@ -8,6 +8,13 @@ import 'package:voice_reader_camera/services/local_app_storage.dart';
 import 'package:voice_reader_camera/services/script_library_service.dart';
 import 'package:voice_reader_camera/ui/screens/home_screen.dart';
 
+Future<void> pumpUi(WidgetTester tester) async {
+  // Home has decorative animations that intentionally remain active.
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 350));
+  await tester.pump();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -82,12 +89,12 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
 
     await tester.tap(find.text('Info'));
-    await tester.pumpAndSettle();
+    await pumpUi(tester);
     expect(find.text('App Info'), findsOneWidget);
     expect(find.text('Script History'), findsNothing);
 
     await tester.tap(find.text('Home'));
-    await tester.pumpAndSettle();
+    await pumpUi(tester);
     expect(find.text('AK TELEPROMP RECORDER'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -97,7 +104,7 @@ void main() {
       timestampProvider: () => 123456,
     );
     await tester.pumpWidget(
-      MaterialApp(home: HomeScreen(scriptLibrary: library)),
+      MaterialApp(home: HomeScreen(scriptLibrary: library, showBannerAd: false)),
     );
 
     await tester.tap(find.text('Script Book'));
@@ -114,14 +121,14 @@ void main() {
     expect(find.text('PDF files are not allowed. Use .txt only.'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('script-book-paste')));
-    await tester.pumpAndSettle();
+    await pumpUi(tester);
     await tester.enterText(find.byType(TextField).at(0), 'Morning News');
     await tester.enterText(
       find.byType(TextField).at(1),
       'Good morning team.\nToday we discuss progress.',
     );
     await tester.tap(find.byKey(const ValueKey('script-editor-save')));
-    await tester.pumpAndSettle();
+    await pumpUi(tester);
 
     final saved = (await library.listScripts()).single;
     expect(saved.title, 'Morning News');
@@ -131,22 +138,22 @@ void main() {
     expect(find.text('7 words · 2 lines'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Edit Morning News'));
-    await tester.pumpAndSettle();
+    await pumpUi(tester);
     await tester.enterText(find.byType(TextField).at(0), 'Updated News');
     await tester.enterText(
       find.byType(TextField).at(1),
       'A revised script is ready.',
     );
     await tester.tap(find.byKey(const ValueKey('script-editor-save')));
-    await tester.pumpAndSettle();
+    await pumpUi(tester);
 
     expect((await library.listScripts()).single.title, 'Updated News');
     expect(find.text('Updated News'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Delete Updated News'));
-    await tester.pumpAndSettle();
+    await pumpUi(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
-    await tester.pumpAndSettle();
+    await pumpUi(tester);
 
     expect(await library.listScripts(), isEmpty);
     expect(find.text('Updated News'), findsNothing);
@@ -156,7 +163,7 @@ void main() {
   testWidgets('Info tab opens the guide and FAQ content', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
     await tester.tap(find.text('Info'));
-    await tester.pumpAndSettle();
+    await pumpUi(tester);
 
     expect(find.byKey(const ValueKey('info-whats-new')), findsOneWidget);
     expect(find.text("What's New"), findsOneWidget);
@@ -167,12 +174,12 @@ void main() {
       scrollable: find.byType(Scrollable).last,
     );
     await tester.tap(find.byKey(const ValueKey('info-user-guide')));
-    await tester.pumpAndSettle();
+    await pumpUi(tester);
     expect(find.text('User Guide'), findsOneWidget);
     expect(find.textContaining('PDF files are not supported for script import'),
         findsOneWidget);
     await tester.tap(find.text('Close'));
-    await tester.pumpAndSettle();
+    await pumpUi(tester);
 
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('info-faq')),
@@ -180,10 +187,10 @@ void main() {
       scrollable: find.byType(Scrollable).last,
     );
     await tester.tap(find.byKey(const ValueKey('info-faq')));
-    await tester.pumpAndSettle();
+    await pumpUi(tester);
     expect(find.text('Frequently Asked Questions'), findsOneWidget);
     await tester.tap(find.text('Close'));
-    await tester.pumpAndSettle();
+    await pumpUi(tester);
     expect(tester.takeException(), isNull);
   });
 
@@ -215,7 +222,7 @@ void main() {
     expect(await storage.loadLastScript(), isNull);
 
     await tester.tap(find.byTooltip('Delete Legacy one-time script migration text.'));
-    await tester.pumpAndSettle();
+    await pumpUi(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
