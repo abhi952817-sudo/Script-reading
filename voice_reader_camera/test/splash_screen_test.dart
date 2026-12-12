@@ -5,7 +5,7 @@ import 'package:voice_reader_camera/ui/screens/splash_screen.dart';
 void main() {
   testWidgets('splash animates logo effects then opens home with all cards',
       (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: SplashScreen(showBannerAd: false)));
+    await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
 
     expect(find.byKey(const ValueKey<String>('splash-brand-logo')), findsOneWidget);
     expect(find.text('Your reading studio'), findsNothing);
