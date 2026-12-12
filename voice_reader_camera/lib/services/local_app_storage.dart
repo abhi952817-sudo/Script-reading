@@ -201,3 +201,29 @@ extension LocalAppStorageClearLastScript on LocalAppStorage {
   /// the new Script Book file library successfully.
   Future<void> clearLastScript() => _preferences.remove(_scriptKey);
 }
+
+extension LocalDeviceProfileStorage on LocalAppStorage {
+  static const _profileNameKey = 'local_profile_name';
+  static const _profileEmailKey = 'local_profile_email';
+
+  Future<String?> loadProfileName() => _preferences.getString(_profileNameKey);
+  Future<String?> loadProfileEmail() => _preferences.getString(_profileEmailKey);
+
+  Future<void> saveLocalProfile({
+    required String name,
+    required String email,
+  }) async {
+    final safeName = name.trim();
+    final safeEmail = email.trim();
+    if (safeName.isEmpty) {
+      await _preferences.remove(_profileNameKey);
+    } else {
+      await _preferences.setString(_profileNameKey, safeName);
+    }
+    if (safeEmail.isEmpty) {
+      await _preferences.remove(_profileEmailKey);
+    } else {
+      await _preferences.setString(_profileEmailKey, safeEmail);
+    }
+  }
+}
