@@ -103,8 +103,10 @@ void main() {
     expect(find.text('recording_789.mp4'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
-  testWidgets('does not refresh Final Library after delete completes on a disposed route',
-      (tester) async {
+
+  testWidgets(
+    'does not refresh Final Library after delete completes on a disposed route',
+    (tester) async {
     final recordings = await library.getRecordingsDirectory();
     final video = File('${recordings.path}/recording_321.mp4');
     await video.writeAsBytes([1, 2, 3, 4]);
@@ -131,7 +133,6 @@ void main() {
 
     expect(await video.exists(), isFalse);
     expect(tester.takeException(), isNull);
-  });
-
-
+    },
+  );
 }
