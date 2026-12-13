@@ -1312,3 +1312,7 @@ The historical December 4–5 ad implementation notes above describe an earlier 
 - Added post-start foreground/listening checks in Simple Reading, Audio Only and Camera Reading so a delayed native speech start cannot leave the microphone active after backgrounding.
 - Added foreground checks after permission/settings awaits and before delayed restarts. Existing speech callback ownership tests cover background rejection.
 - Exact-head CI and device-level interruption verification remain pending.
+
+### 2026-12-13 — CI queue management
+- CI now cancels stale runs on the same branch when a newer commit arrives, so the newest task head gets the available runner instead of waiting behind an old stalled test.
+- Exact latest-head verification remains pending.
