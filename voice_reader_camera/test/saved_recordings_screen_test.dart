@@ -132,7 +132,6 @@ void main() {
       video = File('${recordings.path}/recording_789.mp4');
       await photo.writeAsBytes(base64Decode(_onePixelPng));
       await video.writeAsBytes([1, 2, 3, 4]);
-      library.videos.add(video);
       library.photos.add(photo);
       library.videos.add(video);
     });
@@ -173,7 +172,7 @@ void main() {
     });
     final delayedLibrary = _DelayedDeleteLibrary(
       provider: () async => temporaryDirectory,
-    );
+    )..videos.add(video);
 
     await tester.pumpWidget(
       MaterialApp(home: SavedRecordingsScreen(library: delayedLibrary)),
