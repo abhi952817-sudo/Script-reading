@@ -5,7 +5,7 @@ import '../../models/reader_settings.dart';
 import '../../models/script_token.dart';
 import '../../utils/focus_lane_layout.dart';
 
-enum ScrollingHighlightStyle { standard, fadeLine, wordHighlight }
+export '../../models/reader_settings.dart' show ScrollingHighlightStyle;
 
 class ScrollingScriptView extends StatefulWidget {
   final List<ScriptToken> tokens;
@@ -13,10 +13,7 @@ class ScrollingScriptView extends StatefulWidget {
   final ReaderSettings settings;
   final ValueChanged<int>? onTapWord;
 
-  /// Uses the gold active-word pill shown on the Camera Reading reference.
-  /// Kept opt-in so Simple Reading retains its existing highlight treatment.
-  final bool cameraWordHighlightStyle;
-  /// Optional Simple Reading visual style, rendered by this shared engine.
+remove camera bool field  /// Optional Simple Reading visual style, rendered by this shared engine.
   final ScrollingHighlightStyle highlightStyle;
 
   const ScrollingScriptView({
@@ -25,7 +22,6 @@ class ScrollingScriptView extends StatefulWidget {
     required this.currentIndex,
     required this.settings,
     this.onTapWord,
-    this.cameraWordHighlightStyle = false,
     this.highlightStyle = ScrollingHighlightStyle.standard,
   });
 
@@ -388,7 +384,6 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     final isCurrent = token.index == widget.currentIndex;
     final isRead = token.index < widget.currentIndex;
     final isHighlighted = isCurrent || highlightGroup;
-    final useCameraHighlight = widget.cameraWordHighlightStyle && isCurrent;
     final useReadingWordHighlight =
         widget.highlightStyle == ScrollingHighlightStyle.wordHighlight &&
             isCurrent;
@@ -414,15 +409,13 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
                 fontFamily: 'sans-serif',
                 fontSize: fontSize,
                 height: widget.settings.lineHeight,
-                color: (useCameraHighlight || useReadingWordHighlight || isHighlighted)
+                color: (useReadingWordHighlight || isHighlighted)
                     ? Colors.lightBlueAccent
                     : Colors.white,
-                fontWeight: useCameraHighlight || useReadingWordHighlight || isHighlighted
+                fontWeight: useReadingWordHighlight || isHighlighted
                     ? FontWeight.w700
                     : _fontWeightForSettings(widget.settings.fontWeight),
-                shadows: useCameraHighlight
-                    ? const []
-                    : const [Shadow(blurRadius: 6, color: Colors.black87)],
+                shadows: const [Shadow(blurRadius: 6, color: Colors.black87)],
               ),
               child: Text(token.rawText, softWrap: true),
             ),
