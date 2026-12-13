@@ -1920,3 +1920,7 @@ These findings belong to the Reading/Camera stages of the sequential audit. Do n
 ### CI queue correction
 - Stale push verification runs remained active in the Flutter test step and prevented newer task-head runs from starting promptly. Since only the newest source head is relevant after a code correction, workflow concurrency now cancels stale same-branch runs and prioritizes the latest commit.
 - This changes scheduling only; no test result is inferred. Exact latest-head run remains pending.
+
+### Microphone permission continuation guard
+- Extended the same foreground guard to Simple Reading's separate voice-recording action: it now refuses to continue after a permission prompt if the app became inactive while Android was showing the prompt.
+- This complements the speech-recognition post-start guards; physical background/foreground verification is still pending.
