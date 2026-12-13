@@ -334,9 +334,13 @@ class MainActivity : FlutterActivity() {
             result.error("INVALID_CROP_MODE", "Crop mode must be fit or fill", null)
             return
         }
-        output.parentFile?.mkdirs()
-        if (output.exists() && !output.delete()) {
-            result.error("OUTPUT_UNAVAILABLE", "Could not prepare the capture-profile output", null)
+        val outputParent = output.parentFile
+        if (outputParent != null && !outputParent.exists() && !outputParent.mkdirs()) {
+            result.error("OUTPUT_UNAVAILABLE", "Could not create the capture-profile output directory", null)
+            return
+        }
+        if (output.exists()) {
+            result.error("OUTPUT_ALREADY_EXISTS", "The capture-profile output path is already in use; the existing file was preserved", null)
             return
         }
 
@@ -401,6 +405,14 @@ class MainActivity : FlutterActivity() {
                 .build()
             activeTransformers[output.absolutePath] = transformer
             transformer.start(editedItem, output.absolutePath)
+        } catch (error: OutOfMemoryError) {
+            activeTransformers.remove(output.absolutePath)
+            output.delete()
+            result.error(
+                "DEVICE_LOW_MEMORY",
+                "Android ran out of memory while preparing the saved-video export. The source recording was preserved.",
+                null
+            )
         } catch (error: Exception) {
             activeTransformers.remove(output.absolutePath)
             output.delete()
