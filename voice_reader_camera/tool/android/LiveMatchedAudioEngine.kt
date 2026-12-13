@@ -800,14 +800,16 @@ class LiveMatchedAudioEngine(
     }
 
     private fun writeSpeechPipe(session: Session) {
-        val output = ParcelFileDescriptor.AutoCloseOutputStream(session.writePipe)
+        var output: ParcelFileDescriptor.AutoCloseOutputStream? = null
         try {
+            val stream = ParcelFileDescriptor.AutoCloseOutputStream(session.writePipe)
+            output = stream
             while (true) {
                 val chunk = session.speechQueue.poll(200, TimeUnit.MILLISECONDS) ?: continue
                 if (chunk === session.speechEnd || chunk.isEmpty()) break
-                output.write(chunk)
+                stream.write(chunk)
             }
-            output.flush()
+            stream.flush()
         } catch (failure: OutOfMemoryError) {
             if (session.recognitionFailed.compareAndSet(false, true) ||
                 session.recognitionError == null
@@ -834,7 +836,7 @@ class LiveMatchedAudioEngine(
         } catch (failure: InterruptedException) {
             Thread.currentThread().interrupt()
         } finally {
-            try { output.close() } catch (_: Exception) {}
+            try { output?.close() } catch (_: Exception) {}
         }
     }
 
