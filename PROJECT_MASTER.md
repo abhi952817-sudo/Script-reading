@@ -1299,3 +1299,7 @@ The historical December 4–5 ad implementation notes above describe an earlier 
 - Cross-checked existing PR #28 fixes for startup/ads, Home routes, Script Book, recording storage and Final Library.
 - Corrected a launch-counter initialization race; added launch counter tests. Removed a duplicate Script Book service from an unused non-package directory. Added recording filename-prefix validation and a path traversal test. Corrected the generated Android app label and added a release APK label assertion. Updated the first-run privacy notice branding.
 - Latest CI is not yet confirmed. Stage 1 remains IN PROGRESS pending exact-head CI and POCO M6 acceptance. PR #28 remains Draft/open/unmerged; no APK handoff or merge.
+
+### 2026-12-13 — Audio Only file picker safety
+- Fixed uncaught FilePicker exceptions in Audio Only's Open text action and added a focused widget regression test using the existing Voice Reading screen test file.
+- Test execution is pending exact-head CI. Stage 1 remains IN PROGRESS.
