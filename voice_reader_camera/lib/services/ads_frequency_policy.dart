@@ -35,13 +35,21 @@ class SuccessfulLaunchCounter {
   final Future<void> Function(int value) _writeCount;
 
   Future<int>? _launchesBeforeThisLaunch;
+  Future<void>? _markFuture;
   bool _recorded = false;
 
   Future<int> get launchesBeforeThisLaunch =>
       _launchesBeforeThisLaunch ??= _readCount();
 
-  Future<void> markSuccessfulLaunch() async {
-    if (_recorded) return;
+  Future<void> markSuccessfulLaunch() {
+    if (_recorded) return Future<void>.value();
+    return _markFuture ??= _persistSuccessfulLaunch().catchError((Object error) {
+      _markFuture = null;
+      throw error;
+    });
+  }
+
+  Future<void> _persistSuccessfulLaunch() async {
     final previousCount = await launchesBeforeThisLaunch;
     await _writeCount(previousCount + 1);
     _recorded = true;
