@@ -76,7 +76,7 @@ void main() {
       'ak_saved_recordings_test_',
     );
     library = _MemoryRecordingLibrary(
-      documentsDirectoryProvider: () async => temporaryDirectory,
+      provider: () async => temporaryDirectory,
     );
   });
 
