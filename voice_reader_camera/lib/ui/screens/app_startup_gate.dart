@@ -135,7 +135,7 @@ class _AppStartupGateState extends State<AppStartupGate> {
                         const Icon(Icons.shield_outlined, size: 42),
                         const SizedBox(height: 12),
                         const Text(
-                          'A few things to know before using Voice Reader',
+                          'A few things to know before using AK Teleprompt Recorder',
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
