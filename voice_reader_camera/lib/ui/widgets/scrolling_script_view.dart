@@ -524,7 +524,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   ) {
     final isActive =
         line.start <= widget.currentIndex && widget.currentIndex < line.end;
-    final lineIndex = _lineStarts.indexOf(line.start);
+    final lineIndex = _findActiveFocusLine(line.start);
     final activeLineIndex = _findActiveFocusLine(
       widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt(),
     );
@@ -588,7 +588,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
         children: [
           for (final line in block.lines)
             KeyedSubtree(
-              key: _focusLineKeys[_lineStarts.indexOf(line.start)],
+              key: _focusLineKeys[_findActiveFocusLine(line.start)],
               child: _buildFocusLine(line, maxWordWidth, baseSize),
             ),
         ],
