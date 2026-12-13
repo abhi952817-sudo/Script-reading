@@ -10,8 +10,8 @@ import 'package:voice_reader_camera/ui/screens/saved_recordings_screen.dart';
 const _onePixelPng =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=';
 
-Future<void> popCurrentRoute(WidgetTester tester) async {
-  tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+Future<void> popCurrentRoute(WidgetTester tester, Finder routeContent) async {
+  Navigator.of(tester.element(routeContent)).pop();
   await pumpUi(tester);
 }
 
@@ -28,9 +28,35 @@ Future<void> pumpUi(WidgetTester tester) async {
   await tester.pump();
 }
 
-class _DelayedDeleteLibrary extends RecordingLibraryService {
-  _DelayedDeleteLibrary({required Future<Directory> Function() provider})
+class _MemoryRecordingLibrary extends RecordingLibraryService {
+  _MemoryRecordingLibrary({required Future<Directory> Function() provider})
       : super(documentsDirectoryProvider: provider);
+
+  final List<File> photos = [];
+  final List<File> videos = [];
+
+  @override
+  Future<List<File>> listPhotos() async => List.unmodifiable(photos);
+
+  @override
+  Future<List<File>> listRecordings() async => List.unmodifiable(videos);
+
+  @override
+  Future<List<File>> listVoiceRecordings() async => const [];
+
+  @override
+  Future<List<File>> listAudioRecordings() async => const [];
+
+  @override
+  Future<void> deleteRecording(File file) async {
+    photos.removeWhere((item) => item.path == file.path);
+    videos.removeWhere((item) => item.path == file.path);
+    await file.delete();
+  }
+}
+
+class _DelayedDeleteLibrary extends _MemoryRecordingLibrary {
+  _DelayedDeleteLibrary({required super.provider});
 
   final Completer<void> deleteGate = Completer<void>();
 
@@ -43,13 +69,13 @@ class _DelayedDeleteLibrary extends RecordingLibraryService {
 
 void main() {
   late Directory temporaryDirectory;
-  late RecordingLibraryService library;
+  late _MemoryRecordingLibrary library;
 
   setUp(() async {
     temporaryDirectory = await Directory.systemTemp.createTemp(
       'ak_saved_recordings_test_',
     );
-    library = RecordingLibraryService(
+    library = _MemoryRecordingLibrary(
       documentsDirectoryProvider: () async => temporaryDirectory,
     );
   });
@@ -67,6 +93,7 @@ void main() {
       recordings = await library.getRecordingsDirectory();
       final photo = File('${recordings.path}/photo_123.png');
       await photo.writeAsBytes(base64Decode(_onePixelPng));
+      library.photos.add(photo);
     });
 
     await tester.pumpWidget(
@@ -74,7 +101,7 @@ void main() {
         home: SavedRecordingsScreen(library: library),
       ),
     );
-    await pumpUiWithFileIo(tester);
+    await pumpUi(tester);
 
     expect(find.text('Photos'), findsOneWidget);
     expect(find.text('photo_123.png'), findsOneWidget);
@@ -90,7 +117,7 @@ void main() {
 
     // Close the preview so the Future returned by Navigator.push resolves
     // before the widget test tears down the route.
-    await popCurrentRoute(tester);
+    await popCurrentRoute(tester, find.byType(InteractiveViewer));
     expect(find.byType(InteractiveViewer), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -105,6 +132,9 @@ void main() {
       video = File('${recordings.path}/recording_789.mp4');
       await photo.writeAsBytes(base64Decode(_onePixelPng));
       await video.writeAsBytes([1, 2, 3, 4]);
+      library.videos.add(video);
+      library.photos.add(photo);
+      library.videos.add(video);
     });
 
     await tester.pumpWidget(
@@ -112,7 +142,7 @@ void main() {
         home: SavedRecordingsScreen(library: library),
       ),
     );
-    await pumpUiWithFileIo(tester);
+    await pumpUi(tester);
 
     await tester.tap(find.byTooltip('Delete photo'));
     await pumpUi(tester);
