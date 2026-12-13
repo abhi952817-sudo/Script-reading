@@ -10,6 +10,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import 'package:voice_reader_camera/services/local_app_storage.dart';
 import 'package:voice_reader_camera/services/script_library_service.dart';
 import 'package:voice_reader_camera/ui/screens/home_screen.dart';
+import 'package:voice_reader_camera/ui/screens/simple_reading_screen.dart';
 
 Future<void> pumpUi(WidgetTester tester) async {
   // Home has decorative animations that intentionally remain active.
@@ -182,7 +183,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump();
 
-    expect(find.text('Simple Reading'), findsOneWidget);
+    expect(find.byType(SimpleReadingScreen), findsOneWidget);
     expect(find.text('Reading workspace'), findsNothing);
     expect(tester.takeException(), isNull);
   });
