@@ -118,7 +118,7 @@ void main() {
 
     // Dispose the route tree after verifying the preview; this resolves the
     // Navigator.push future without depending on a platform back-button UI.
-    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
     expect(find.byType(InteractiveViewer), findsNothing);
     expect(tester.takeException(), isNull);
@@ -188,7 +188,7 @@ void main() {
     await tester.pump();
 
     // Dispose the route while deletion is still waiting on the fake store.
-    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    await tester.pumpWidget(const SizedBox.shrink());
     delayedLibrary.deleteGate.complete();
     await tester.runAsync(() async {
       await Future<void>.delayed(const Duration(milliseconds: 100));
