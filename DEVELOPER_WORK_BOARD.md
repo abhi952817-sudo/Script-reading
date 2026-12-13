@@ -387,3 +387,10 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - Added a widget test that injects a lightweight camera destination, taps the Camera card, verifies the pushed route and returns to Home. This tests Home navigation without invoking Android camera/permission platform channels.
 - This does **not** validate camera initialization, permissions, preview or recording; those remain Camera-stage tests.
 - Test authored only; exact-head CI execution pending. Stage 1 remains IN PROGRESS until all current-head CI checks pass and POCO M6 startup/Home acceptance is performed.
+
+### 2026-12-13 — Cross-check follow-up and corrections
+- Re-reviewed the already changed startup/ads, Home navigation, Script Book persistence, camera recording storage and Final Library paths against the active branch rather than the historical audit.
+- Fixed the launch-count snapshot race in the ad policy and added tests; removed an unused duplicate Script Book service in a non-package directory; validated recording output prefixes against path traversal; aligned the generated Android app label with the checked-in manifest and added an APK-label CI assertion.
+- Updated the Privacy Notice heading to the approved app name.
+- Latest source/test changes are on the task branch; CI for the exact latest head is pending. The earlier intermediate Analyze run failed only on an unused field that was removed in a follow-up commit. Do not count this as a pass.
+- Stage 1 remains IN PROGRESS. Keep PR #28 Draft/open/unmerged and do not distribute an APK before exact-head CI and POCO M6 acceptance.
