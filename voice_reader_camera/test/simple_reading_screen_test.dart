@@ -137,6 +137,8 @@ void main() {
     await tester.pump();
     expect(find.text('Pause'), findsOneWidget);
     final cursorBeforeStyleChange = session.currentIndex;
+    final speedBeforeStyleChange = session.settings.autoScrollSpeed;
+    final timingProfileBeforeStyleChange = session.settings.timingProfileId;
 
     ButtonStyle styleOf(Finder finder) =>
         tester.widget<OutlinedButton>(finder).style!;
@@ -151,6 +153,8 @@ void main() {
     expect(styleOf(fadeFinder).backgroundColor?.resolve({}), isNull);
     expect(session.settings.highlightStyle, ScrollingHighlightStyle.wordHighlight);
     expect(session.currentIndex, cursorBeforeStyleChange);
+    expect(session.settings.autoScrollSpeed, speedBeforeStyleChange);
+    expect(session.settings.timingProfileId, timingProfileBeforeStyleChange);
     expect(find.text('Pause'), findsOneWidget,
         reason: 'changing highlight style must not pause auto scroll');
     final persisted = await LocalAppStorage().loadSettings();
