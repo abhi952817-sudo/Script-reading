@@ -59,33 +59,39 @@ jobs:
         run: |
           set -euo pipefail
           cd android
-          test_source="app/src/test/kotlin/com/voicereader/voice_reader_camera/StrictLiveSpeechErrorPolicyTest.kt"
-          test -s "$test_source"
+          policy_test="app/src/test/kotlin/com/voicereader/voice_reader_camera/StrictLiveSpeechErrorPolicyTest.kt"
+          shutdown_test="app/src/test/kotlin/com/voicereader/voice_reader_camera/NativeThreadShutdownGuardTest.kt"
+          test -s "$policy_test"
+          test -s "$shutdown_test"
           ./gradlew :app:testDebugUnitTest \
             --tests com.voicereader.voice_reader_camera.StrictLiveSpeechErrorPolicyTest \
+            --tests com.voicereader.voice_reader_camera.NativeThreadShutdownGuardTest \
             --console=plain 2>&1 | tee native-jvm-tests.log
           python3 - <<'PY'
           from pathlib import Path
 
           log_path = Path("native-jvm-tests.log")
           lines = log_path.read_text(errors="replace").splitlines()
-          class_marker = "StrictLiveSpeechErrorPolicyTest >"
-          test_lines = [line.strip() for line in lines if class_marker in line]
+          class_markers = (
+              "StrictLiveSpeechErrorPolicyTest >",
+              "NativeThreadShutdownGuardTest >",
+          )
+          test_lines = [
+              line.strip() for line in lines
+              if any(marker in line for marker in class_markers)
+          ]
           passed = [line for line in test_lines if line.endswith("PASSED")]
           failed = [
               line for line in test_lines
               if line.endswith("FAILED") or line.endswith("SKIPPED")
           ]
 
-          if len(passed) != 4 or failed:
+          if len(passed) != 9 or failed:
               raise SystemExit(
-                  "Expected exactly four executed Strict Live JVM policy tests; "
+                  "Expected exactly nine executed native JVM tests (four policy + five shutdown); "
                   f"observed {len(passed)} PASSED and {len(failed)} FAILED/SKIPPED. "
                   "Test output:\\n" + "\\n".join(test_lines)
               )
-          print("Strict Live Android JVM policy tests: 4 passed.")
-          for line in passed:
-              print(line)
           PY
 
       - name: Build lightweight ARM64 release APK
