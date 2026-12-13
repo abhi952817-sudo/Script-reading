@@ -195,6 +195,20 @@ void main() {
     expect(jsonDecode(await index.readAsString()), hasLength(1));
   });
 
+  test('deduplicates repeated metadata rows while repairing the index', () async {
+    final service = createService();
+    final saved = await service.saveScript('One saved body', title: 'One script');
+    final index = File('${temporaryDirectory.path}/scripts/library.json');
+    final row = (jsonDecode(await index.readAsString()) as List).single;
+    await index.writeAsString(jsonEncode([row, row]), flush: true);
+
+    final listed = await service.listScripts();
+
+    expect(listed, hasLength(1));
+    expect(listed.single.id, saved.id);
+    expect(jsonDecode(await index.readAsString()), hasLength(1));
+  });
+
   test('skips invalid UTF-8 orphan files while recovering valid scripts', () async {
     final service = createService();
     final scriptsDirectory = Directory('${temporaryDirectory.path}/scripts');
