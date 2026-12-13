@@ -83,34 +83,157 @@ class ScriptLibraryService {
   Future<List<SavedScript>> listScripts() async {
     final directory = await getScriptsDirectory();
     final index = _indexFile(directory);
-    if (!await index.exists()) return const [];
+    if (!await index.exists()) return _recoverScriptsFromFiles(directory, index);
 
-    final decoded = jsonDecode(await index.readAsString());
-    if (decoded is! List) {
-      throw const FormatException('The local script index is invalid.');
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(await index.readAsString());
+      if (decoded is! List) {
+        throw const FormatException('The local script index is invalid.');
+      }
+    } on FormatException {
+      // Keep the user's script body files recoverable if the small metadata
+      // index is truncated or corrupted by an interrupted write.
+      return _recoverScriptsFromFiles(directory, index);
     }
 
     final scripts = <SavedScript>[];
+    final knownIds = <String>{};
+    var indexNeedsRewrite = false;
     for (final entry in decoded) {
-      if (entry is! Map) continue;
+      if (entry is! Map) {
+        indexNeedsRewrite = true;
+        continue;
+      }
       try {
         final script = SavedScript.fromJson(
           Map<String, dynamic>.from(entry),
         );
         _validateId(script.id);
         if (await _scriptFile(directory, script.id).exists()) {
-          scripts.add(script);
+          if (knownIds.add(script.id)) {
+            scripts.add(script);
+          } else {
+            indexNeedsRewrite = true;
+          }
+        } else {
+          indexNeedsRewrite = true;
         }
       } on FormatException {
+        indexNeedsRewrite = true;
         // Ignore an invalid metadata row without losing other saved scripts.
       } on TypeError {
+        indexNeedsRewrite = true;
         // Ignore an invalid metadata row without losing other saved scripts.
       } on ArgumentError {
+        indexNeedsRewrite = true;
         // Ignore an invalid metadata row without losing other saved scripts.
       }
     }
+    // A body file can be flushed successfully while the following index
+    // update fails. Recover orphaned scripts even when the JSON index itself
+    // remains valid (for example, after low storage or process termination).
+    var recoveredOrphan = false;
+    await for (final entity in directory.list(followLinks: false)) {
+      if (entity is! File) continue;
+      final name = entity.uri.pathSegments.last;
+      if (!RegExp(r'^script_[0-9]+_[0-9]+\.txt$').hasMatch(name)) continue;
+      final id = name.substring(0, name.length - 4);
+      if (knownIds.contains(id)) continue;
+      try {
+        final contents = await entity.readAsString();
+        final stat = await entity.stat();
+        final firstLine = contents
+            .split(RegExp(r'\r?\n'))
+            .map((line) => line.trim())
+            .firstWhere(
+              (line) => line.isNotEmpty,
+              orElse: () => 'Untitled Script',
+            );
+        scripts.add(
+          SavedScript(
+            id: id,
+            title: _truncateTitle(firstLine),
+            createdAt: stat.changed.toUtc(),
+            updatedAt: stat.modified.toUtc(),
+            wordCount: RegExp(r'\S+').allMatches(contents).length,
+            lineCount: contents
+                .split(RegExp(r'\r?\n'))
+                .where((line) => line.trim().isNotEmpty)
+                .length,
+          ),
+        );
+        knownIds.add(id);
+        recoveredOrphan = true;
+      } on FormatException {
+        // Invalid UTF-8 body files are preserved but not exposed as scripts.
+      } on FileSystemException {
+        // Leave unreadable body files untouched and out of the visible list.
+      }
+    }
+    if (recoveredOrphan || indexNeedsRewrite) {
+      await _writeIndex(directory, scripts);
+    }
     scripts.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     return List.unmodifiable(scripts);
+  }
+
+  Future<List<SavedScript>> _recoverScriptsFromFiles(
+    Directory directory,
+    File damagedIndex,
+  ) async {
+    final recovered = <SavedScript>[];
+    await for (final entity in directory.list(followLinks: false)) {
+      if (entity is! File) continue;
+      final name = entity.uri.pathSegments.last;
+      if (!RegExp(r'^script_[0-9]+_[0-9]+\.txt$').hasMatch(name)) {
+        continue;
+      }
+      final id = name.substring(0, name.length - 4);
+      try {
+        final contents = await entity.readAsString();
+        final stat = await entity.stat();
+        final firstLine = contents
+            .split(RegExp(r'\r?\n'))
+            .map((line) => line.trim())
+            .firstWhere(
+              (line) => line.isNotEmpty,
+              orElse: () => 'Untitled Script',
+            );
+        recovered.add(
+          SavedScript(
+            id: id,
+            title: _truncateTitle(firstLine),
+            createdAt: stat.changed.toUtc(),
+            updatedAt: stat.modified.toUtc(),
+            wordCount: RegExp(r'\S+').allMatches(contents).length,
+            lineCount: contents
+                .split(RegExp(r'\r?\n'))
+                .where((line) => line.trim().isNotEmpty)
+                .length,
+          ),
+        );
+      } on FormatException {
+        // Invalid UTF-8 body files are preserved but not advertised as usable.
+      } on FileSystemException {
+        // A file that cannot be read is not advertised as a usable script.
+      }
+    }
+
+    recovered.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+
+    // Preserve the damaged index before rebuilding it from script body files.
+    if (await damagedIndex.exists()) {
+      var backup = File(damagedIndex.path + '.corrupt');
+      var suffix = 1;
+      while (await backup.exists()) {
+        backup = File(damagedIndex.path + '.corrupt.' + suffix.toString());
+        suffix++;
+      }
+      await damagedIndex.copy(backup.path);
+    }
+    await _writeIndex(directory, recovered);
+    return List.unmodifiable(recovered);
   }
 
   Future<String> loadScript(String id) async {
@@ -170,12 +293,24 @@ class ScriptLibraryService {
           .length,
     );
 
-    await _writeAtomically(_scriptFile(directory, effectiveId), text);
+    final bodyFile = _scriptFile(directory, effectiveId);
+    final previousBody = existing == null ? null : await bodyFile.readAsString();
+    await _writeAtomically(bodyFile, text);
     final nextScripts = [
       saved,
       ...existingScripts.where((script) => script.id != effectiveId),
     ]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-    await _writeIndex(directory, nextScripts);
+    try {
+      await _writeIndex(directory, nextScripts);
+    } catch (_) {
+      // An edit is a two-file transaction: if metadata cannot be committed,
+      // restore the previous body so the old index never describes new text.
+      // New scripts remain recoverable as orphans through listScripts().
+      if (previousBody != null) {
+        await _writeAtomically(bodyFile, previousBody);
+      }
+      rethrow;
+    }
     return saved;
   }
 
@@ -241,7 +376,9 @@ class ScriptLibraryService {
     final temporary = File('${destination.path}.tmp');
     if (await temporary.exists()) await temporary.delete();
     await temporary.writeAsString(contents, flush: true);
-    if (await destination.exists()) await destination.delete();
+    // Rename the fully flushed temporary file over the destination in one
+    // filesystem operation. Deleting the destination first could permanently
+    // lose the last good script/index if the rename then failed.
     await temporary.rename(destination.path);
   }
 }

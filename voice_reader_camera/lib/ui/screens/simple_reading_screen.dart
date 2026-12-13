@@ -12,7 +12,6 @@ import '../../services/speech_controller_service.dart';
 import '../../models/reader_settings.dart';
 import '../../services/script_loader_service.dart';
 import '../../services/speech_timing_profile_service.dart';
-import '../widgets/consented_banner_ad.dart';
 import '../widgets/script_format_dialog.dart';
 import '../widgets/scrolling_script_view.dart';
 import '../widgets/settings_filter_sheet.dart';
@@ -21,15 +20,15 @@ class SimpleReadingScreen extends StatefulWidget {
   const SimpleReadingScreen({
     super.key,
     this.session,
-    this.showBannerAd = true,
     this.voiceRecorder,
+    this.initialHighlightStyle = ScrollingHighlightStyle.fadeLine,
   });
 
   /// Optional shared session injection for deterministic widget tests.
   /// Production navigation continues to use ReaderSessionController.shared.
   final ReaderSessionController? session;
-  final bool showBannerAd;
   final SimpleVoiceRecordingClient? voiceRecorder;
+  final ScrollingHighlightStyle initialHighlightStyle;
 
   @override
   State<SimpleReadingScreen> createState() => _SimpleReadingScreenState();
@@ -46,7 +45,6 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   Duration? _remainingWordDuration;
   bool _running = false;
   bool _resumeAfterBackground = false;
-  bool _hasStartedCurrentScript = false;
   late final SimpleVoiceRecordingClient _voiceRecorder;
   final SpeechControllerService _speechService = SpeechControllerService();
   final SpeechSessionRecoveryTracker _speechRecovery =
@@ -63,7 +61,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   Duration _voiceElapsed = Duration.zero;
   Completer<void>? _voiceStartCompleter;
   Future<bool>? _voiceStopFuture;
-  ScrollingHighlightStyle _highlightStyle = ScrollingHighlightStyle.fadeLine;
+  late ScrollingHighlightStyle _highlightStyle;
 
   bool get _usesTimedFocus =>
       _session.settings.focusLineMode ||
@@ -93,6 +91,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     super.initState();
     _session = widget.session ?? ReaderSessionController.shared;
     _voiceRecorder = widget.voiceRecorder ?? SimpleVoiceRecordingService();
+    _highlightStyle = widget.initialHighlightStyle;
     WidgetsBinding.instance.addObserver(this);
     _lastRemoteCommandRevision = _session.remoteCommandRevision;
     _session.addListener(_handleRemoteCommand);
@@ -216,7 +215,6 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     await _session.loadScriptFromPath(path);
     if (!mounted) return;
     _editor.text = _session.lastScriptText;
-    setState(() => _hasStartedCurrentScript = false);
     if (_session.settings.autoScrollEnabled &&
         _session.settings.progressionMode != ReaderProgressionMode.voiceMatching) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _start());
@@ -253,7 +251,6 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     await _session.loadScriptFromText(_editor.text);
     if (!mounted) return;
     _editor.text = _session.lastScriptText;
-    setState(() => _hasStartedCurrentScript = false);
     if (_scroll.hasClients) _scroll.jumpTo(0);
     if (_session.settings.autoScrollEnabled &&
         _session.settings.progressionMode != ReaderProgressionMode.voiceMatching) {
@@ -271,7 +268,6 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     _editor.clear();
     await _session.clearScript();
     if (!mounted) return;
-    setState(() => _hasStartedCurrentScript = false);
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
@@ -280,7 +276,6 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     if (!_usesTimedFocus && !_scroll.hasClients) return;
     setState(() {
       _running = true;
-      _hasStartedCurrentScript = true;
     });
 
     if (_usesTimedFocus) {
@@ -290,6 +285,14 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
 
     _timer = Timer.periodic(const Duration(milliseconds: 40), (_) {
       if (!_scroll.hasClients) return;
+      // A short script may fit entirely in the viewport. That is not a
+      // completed scroll session and must never trigger a completion ad.
+      if (_scroll.position.maxScrollExtent <= 0) {
+        _timer?.cancel();
+        _timer = null;
+        if (mounted && _running) setState(() => _running = false);
+        return;
+      }
       final next = _scroll.offset + _session.settings.autoScrollSpeed / 25;
       if (next >= _scroll.position.maxScrollExtent) {
         _scroll.jumpTo(_scroll.position.maxScrollExtent);
@@ -374,19 +377,18 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     if (mounted) {
       setState(() {
         _running = false;
-        // Keep _hasStartedCurrentScript true: no banner after reading begins.
       });
     }
     if (_voiceRecording) {
       unawaited(
         _stopVoiceRecording(showSavedMessage: false).then<void>((saved) async {
           if (saved) {
-            await AppAdsService.instance.showInterstitialAfterNaturalCompletion();
+            await AppAdsService.instance.showInterstitialAfterCompletedWork();
           }
         }),
       );
     } else {
-      unawaited(AppAdsService.instance.showInterstitialAfterNaturalCompletion());
+      unawaited(AppAdsService.instance.showInterstitialAfterCompletedWork());
     }
   }
 
@@ -404,7 +406,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     final localeId = await _session.ensureSpeechLocaleResolved();
     // A pause, route change or lifecycle event may arrive while language
     // identification is pending. Do not let that stale request reopen mic.
-    if (!mounted || !_session.isListening) return false;
+    if (!mounted || !_appIsActive || !_session.isListening) return false;
     if (localeId == null) {
       _session.setListeningState(
         false,
@@ -418,12 +420,12 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       localeId: localeId,
       allowNetworkRecognition: _session.settings.allowNetworkRecognition,
       onResult: (text, isFinal) {
-        if (!mounted || !_session.isListening) return;
+        if (!mounted || !_appIsActive || !_session.isListening) return;
         _speechRecovery.recordResult(text, isFinal: isFinal);
         _session.onSpeechTranscript(text, isFinal: isFinal);
       },
       onStatus: (status) {
-        if (!mounted || !_session.isListening) return;
+        if (!mounted || !_appIsActive || !_session.isListening) return;
         final decision = _speechRecovery.handleStatus(status);
         if (decision == SpeechRecoveryAction.restart) {
           unawaited(_restartVoiceMatch());
@@ -447,7 +449,11 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         }
       },
     );
-    if (!started && mounted && _session.isListening) {
+    if (!mounted || !_appIsActive || !_session.isListening) {
+      if (started) await _speechService.stopListening();
+      return false;
+    }
+    if (!started && _session.isListening) {
       final previousStatus = _session.statusMessage;
       _session.setListeningState(
         false,
@@ -477,7 +483,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     if (_editor.text != _session.lastScriptText) {
       await _session.loadScriptFromText(_editor.text);
     }
-    if (!mounted) return;
+    if (!mounted || !_appIsActive) return;
     if (_session.tokens.isEmpty) {
       _session.setStatusMessage('Paste or load a script before starting Voice Match.');
       return;
@@ -486,7 +492,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     setState(() => _voiceMatchStarting = true);
     try {
       final permission = await Permission.microphone.request();
-      if (!mounted) return;
+      if (!mounted || !_appIsActive) return;
       if (!permission.isGranted) {
         final permanentlyBlocked =
             permission.isPermanentlyDenied || permission.isRestricted;
@@ -516,7 +522,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
             progressionMode: ReaderProgressionMode.voiceMatching,
           ),
         );
-        if (!mounted) return;
+        if (!mounted || !_appIsActive) return;
       }
       _speechRecovery.reset();
       _session.setListeningState(
@@ -532,11 +538,11 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   }
 
   Future<void> _restartVoiceMatch() async {
-    if (_speechRestarting || !mounted || !_session.isListening) return;
+    if (_speechRestarting || !mounted || !_appIsActive || !_session.isListening) return;
     _speechRestarting = true;
     try {
       await Future<void>.delayed(_speechRecovery.retryDelay);
-      if (!mounted || !_session.isListening) return;
+      if (!mounted || !_appIsActive || !_session.isListening) return;
       await _speechService.stopListening();
       await _startVoiceMatchListening();
     } finally {
@@ -545,7 +551,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   }
 
   Future<void> _startVoiceRecording() async {
-    if (_voiceRecording || _voiceStarting || _session.tokens.isEmpty) return;
+    if (!mounted || !_appIsActive || _voiceRecording || _voiceStarting || _session.tokens.isEmpty) return;
     if (_session.isListening) {
       _session.setStatusMessage(
         'Pause Voice Match before starting a separate voice recording. Both features use the microphone.',
@@ -557,7 +563,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     _voiceStartCompleter = startCompleter;
     try {
       final permission = await Permission.microphone.request();
-      if (!mounted) return;
+      if (!mounted || !_appIsActive) return;
       if (!permission.isGranted) {
         final permanentlyBlocked =
             permission.isPermanentlyDenied || permission.isRestricted;
@@ -590,7 +596,6 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       });
       setState(() {
         _voiceRecording = true;
-        _hasStartedCurrentScript = true;
       });
       if (!_appIsActive) {
         await _stopVoiceRecording(showSavedMessage: false);
@@ -1119,9 +1124,6 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
           ],
         ),
       ),
-      bottomNavigationBar: _hasStartedCurrentScript || !widget.showBannerAd
-          ? null
-          : const ConsentedBannerAd(),
     ),
   );
 }

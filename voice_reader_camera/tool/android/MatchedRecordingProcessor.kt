@@ -24,6 +24,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.nio.ByteBuffer
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicBoolean
 
 private data class ClipWindow(val startMs: Long, val endMs: Long)
 
@@ -115,8 +116,10 @@ class MatchedRecordingProcessor(private val context: Context) {
                     parent,
                     output.nameWithoutExtension + ".partial.mp4",
                 )
+                if (tempOutput.exists() || output.exists()) {
+                    throw IllegalStateException("The allocated camera-merge output path is already in use.")
+                }
                 temporary = tempOutput
-                safeDelete(tempOutput, output)
 
                 mainHandler.post {
                     try {
@@ -131,8 +134,8 @@ class MatchedRecordingProcessor(private val context: Context) {
                                         if (!tempOutput.isFile || tempOutput.length() <= 0L) {
                                             throw IllegalStateException("Media3 completed without a usable MP4.")
                                         }
-                                        if (output.exists() && !output.delete()) {
-                                            throw IllegalStateException("Could not replace the reserved output file.")
+                                        if (output.exists()) {
+                                            throw IllegalStateException("The camera-merge destination appeared during export; the existing file was preserved.")
                                         }
                                         if (!tempOutput.renameTo(output)) {
                                             throw IllegalStateException("Could not finalize the merged camera recording.")
@@ -143,6 +146,13 @@ class MatchedRecordingProcessor(private val context: Context) {
                                             "segmentCount" to segments.size,
                                             "sizeBytes" to output.length(),
                                         ))
+                                    } catch (failure: OutOfMemoryError) {
+                                        safeDelete(tempOutput)
+                                        result.error(
+                                            "DEVICE_LOW_MEMORY",
+                                            "Android ran out of memory while finalizing the camera merge. Original segments were preserved.",
+                                            null,
+                                        )
                                     } catch (failure: Exception) {
                                         safeDelete(tempOutput)
                                         result.error(
@@ -172,6 +182,14 @@ class MatchedRecordingProcessor(private val context: Context) {
                             .build()
                         activeTransformers[output.absolutePath] = transformer
                         transformer.start(composition, tempOutput.absolutePath)
+                    } catch (failure: OutOfMemoryError) {
+                        activeTransformers.remove(output.absolutePath)
+                        safeDelete(tempOutput)
+                        result.error(
+                            "DEVICE_LOW_MEMORY",
+                            "Android ran out of memory while starting the CameraX segment merge. Original segments were preserved.",
+                            null,
+                        )
                     } catch (failure: Exception) {
                         activeTransformers.remove(output.absolutePath)
                         safeDelete(tempOutput)
@@ -182,6 +200,15 @@ class MatchedRecordingProcessor(private val context: Context) {
                             null,
                         )
                     }
+                }
+            } catch (failure: OutOfMemoryError) {
+                temporary?.let { safeDelete(it) }
+                mainHandler.post {
+                    result.error(
+                        "DEVICE_LOW_MEMORY",
+                        "Android ran out of memory while merging camera segments. Original segments were preserved.",
+                        null,
+                    )
                 }
             } catch (failure: Exception) {
                 temporary?.let { safeDelete(it) }
@@ -208,25 +235,18 @@ class MatchedRecordingProcessor(private val context: Context) {
             result.error("INVALID_AUDIO_OFFSET", "Audio must start at or after the camera timeline origin.", null)
             return
         }
-        val segments = rawSegments.mapNotNull { raw ->
-            val path = raw["path"] as? String ?: return@mapNotNull null
-            val start = (raw["startMs"] as? Number)?.toLong() ?: return@mapNotNull null
-            val end = (raw["endMs"] as? Number)?.toLong() ?: return@mapNotNull null
-            if (path.isBlank() || start < 0L || end <= start) null
-            else VideoSegmentSource(File(path), start * 1000L, end * 1000L)
-        }.sortedBy { it.startUs }
-        if (segments.isEmpty()) {
-            result.error("NO_VIDEO_SEGMENTS", "The rolling buffer contains no finalized video segments.", null)
+        val segments = try {
+            MediaExportMetadataPolicy.parseSegments(rawSegments).map {
+                VideoSegmentSource(File(it.path), it.startUs, it.endUs)
+            }
+        } catch (failure: IllegalArgumentException) {
+            result.error("INVALID_VIDEO_SEGMENTS", failure.message, null)
             return
         }
         for (index in segments.indices) {
             val segment = segments[index]
             if (!segment.file.isFile || segment.file.length() <= 0L) {
                 result.error("SEGMENT_NOT_FOUND", "A pinned Camera2 video segment is missing or empty.", null)
-                return
-            }
-            if (index > 0 && segment.startUs < segments[index - 1].endUs) {
-                result.error("OVERLAPPING_SEGMENTS", "Camera2 segment metadata is not chronological.", null)
                 return
             }
         }
@@ -251,8 +271,11 @@ class MatchedRecordingProcessor(private val context: Context) {
                 if (!parentDirectory.exists() && !parentDirectory.mkdirs()) {
                     throw IllegalStateException("Could not create the final recording directory.")
                 }
-                temporary = File(parentDirectory, output.name + ".partial")
-                safeDelete(temporary, output)
+                val candidateTemporary = File(parentDirectory, output.name + ".partial")
+                if (candidateTemporary.exists() || output.exists()) {
+                    throw IllegalStateException("The allocated synchronized-source output path is already in use.")
+                }
+                temporary = candidateTemporary
                 val normalizedSegments = normalizeSegmentsForMux(segments)
                 val durationMs = try {
                     muxVideoSegmentsAndAudio(
@@ -280,6 +303,15 @@ class MatchedRecordingProcessor(private val context: Context) {
                         "videoSegmentCount" to segments.size,
                         "sizeBytes" to output.length(),
                     ))
+                }
+            } catch (failure: OutOfMemoryError) {
+                temporary?.let { safeDelete(it) }
+                mainHandler.post {
+                    result.error(
+                        "DEVICE_LOW_MEMORY",
+                        "Android ran out of memory while synchronizing camera segments and audio. Original segments and audio were preserved.",
+                        null,
+                    )
                 }
             } catch (failure: Exception) {
                 temporary?.let { safeDelete(it) }
@@ -350,7 +382,9 @@ class MatchedRecordingProcessor(private val context: Context) {
                     parent,
                     "normalized_" + System.nanoTime().toString() + "_" + index.toString() + ".mp4",
                 )
-                safeDelete(temporary)
+                if (temporary.exists()) {
+                    throw IllegalStateException("A normalized segment output path is already in use.")
+                }
                 val presentation = Presentation.createForWidthAndHeight(
                     outputWidth,
                     outputHeight,
@@ -364,10 +398,28 @@ class MatchedRecordingProcessor(private val context: Context) {
                     .build()
                 val completed = CountDownLatch(1)
                 val started = CountDownLatch(1)
+                val abortRequested = AtomicBoolean(false)
                 var exportFailure: Exception? = null
                 var startFailure: Exception? = null
                 var transformer: Transformer? = null
+
+                fun requestCancellation() {
+                    val cancellationPosted = CountDownLatch(1)
+                    if (mainHandler.post {
+                            try { transformer?.cancel() } catch (_: Exception) {}
+                            finally { cancellationPosted.countDown() }
+                        }
+                    ) {
+                        cancellationPosted.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                    }
+                }
+
                 mainHandler.post {
+                    if (abortRequested.get()) {
+                        started.countDown()
+                        completed.countDown()
+                        return@post
+                    }
                     try {
                         val created = Transformer.Builder(context)
                             .addListener(object : Transformer.Listener {
@@ -376,6 +428,7 @@ class MatchedRecordingProcessor(private val context: Context) {
                                     exportResult: ExportResult,
                                 ) {
                                     activeTransformers.remove(temporary.absolutePath)
+                                    if (abortRequested.get()) safeDelete(temporary)
                                     completed.countDown()
                                 }
 
@@ -386,13 +439,29 @@ class MatchedRecordingProcessor(private val context: Context) {
                                 ) {
                                     activeTransformers.remove(temporary.absolutePath)
                                     exportFailure = exportException
+                                    if (abortRequested.get()) safeDelete(temporary)
                                     completed.countDown()
                                 }
                             })
                             .build()
                         transformer = created
                         activeTransformers[temporary.absolutePath] = created
-                        created.start(edited, temporary.absolutePath)
+                        if (abortRequested.get()) {
+                            activeTransformers.remove(temporary.absolutePath)
+                            created.cancel()
+                            completed.countDown()
+                        } else {
+                            created.start(edited, temporary.absolutePath)
+                        }
+                    } catch (failure: OutOfMemoryError) {
+                        activeTransformers.remove(temporary.absolutePath)
+                        safeDelete(temporary)
+                        try { transformer?.cancel() } catch (_: Exception) {}
+                        startFailure = IllegalStateException(
+                            "Android ran out of memory while preparing a normalized camera segment.",
+                            failure,
+                        )
+                        completed.countDown()
                     } catch (failure: Exception) {
                         startFailure = failure
                         completed.countDown()
@@ -402,16 +471,14 @@ class MatchedRecordingProcessor(private val context: Context) {
                 }
                 try {
                     if (!started.await(10, java.util.concurrent.TimeUnit.SECONDS)) {
+                        abortRequested.set(true)
+                        requestCancellation()
                         throw IllegalStateException("Media3 could not start segment normalization on the application thread.")
                     }
                     startFailure?.let { throw it }
                     if (!completed.await(120, java.util.concurrent.TimeUnit.SECONDS)) {
-                        val cancelled = CountDownLatch(1)
-                        mainHandler.post {
-                            try { transformer?.cancel() } catch (_: Exception) {}
-                            finally { cancelled.countDown() }
-                        }
-                        cancelled.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                        abortRequested.set(true)
+                        requestCancellation()
                         throw IllegalStateException("Media3 timed out while normalizing a switched-camera segment.")
                     }
                     exportFailure?.let { throw it }
@@ -425,14 +492,22 @@ class MatchedRecordingProcessor(private val context: Context) {
                             endUs = segment.endUs,
                         ),
                     )
-                } catch (failure: Exception) {
-                    activeTransformers.remove(temporary.absolutePath)
-                    safeDelete(temporary)
+                } catch (failure: Throwable) {
+                    abortRequested.set(true)
+                    if (completed.count == 0L) {
+                        activeTransformers.remove(temporary.absolutePath)
+                        safeDelete(temporary)
+                    } else {
+                        // A cancelled Transformer may still be writing. Its
+                        // completion/error callback deletes the temp only after
+                        // Media3 has stopped owning the output file.
+                        requestCancellation()
+                    }
                     throw failure
                 }
             }
             return normalized
-        } catch (failure: Exception) {
+        } catch (failure: Throwable) {
             normalized.forEach { safeDelete(it.file) }
             throw failure
         }
@@ -595,7 +670,7 @@ class MatchedRecordingProcessor(private val context: Context) {
                         videoGlobalTimeUs = segmentStartUs
                         videoTimeUs = segmentStartUs - timelineOriginUs
                         return true
-                    } catch (failure: Exception) {
+                    } catch (failure: Throwable) {
                         try { extractor.release() } catch (_: Exception) {}
                         throw failure
                     }
@@ -723,8 +798,11 @@ class MatchedRecordingProcessor(private val context: Context) {
                 if (!parent.exists() && !parent.mkdirs()) {
                     throw IllegalStateException("Could not create the mux output directory.")
                 }
-                temporary = File(parent, output.name + ".partial")
-                safeDelete(temporary, output)
+                val candidateTemporary = File(parent, output.name + ".partial")
+                if (candidateTemporary.exists() || output.exists()) {
+                    throw IllegalStateException("The allocated mux output path is already in use.")
+                }
+                temporary = candidateTemporary
                 val durationMs = muxVideoAndAudioTracks(
                     videoSource = video,
                     audioSource = audio,
@@ -744,6 +822,15 @@ class MatchedRecordingProcessor(private val context: Context) {
                         "durationMs" to durationMs,
                         "sizeBytes" to output.length(),
                     ))
+                }
+            } catch (failure: OutOfMemoryError) {
+                temporary?.let { safeDelete(it) }
+                mainHandler.post {
+                    result.error(
+                        "DEVICE_LOW_MEMORY",
+                        "Android ran out of memory while synchronizing live audio and video. Both source files were preserved.",
+                        null,
+                    )
                 }
             } catch (failure: Exception) {
                 temporary?.let { safeDelete(it) }
@@ -907,13 +994,12 @@ class MatchedRecordingProcessor(private val context: Context) {
             result.error("INVALID_CROP_MODE", "Matched-clip crop mode must be fit or fill.", null)
             return
         }
-        val windows = rawWindows.mapNotNull { raw ->
-            val start = (raw["startMs"] as? Number)?.toLong() ?: return@mapNotNull null
-            val end = (raw["endMs"] as? Number)?.toLong() ?: return@mapNotNull null
-            if (start < 0L || end <= start) null else ClipWindow(start, end)
-        }.sortedBy { it.startMs }
-        if (windows.isEmpty()) {
-            result.error("NO_ACCEPTED_WINDOWS", "No accepted-line clip windows were provided. The original was kept.", null)
+        val windows = try {
+            MediaExportMetadataPolicy.parseWindows(rawWindows).map {
+                ClipWindow(it.startMs, it.endMs)
+            }
+        } catch (failure: IllegalArgumentException) {
+            result.error("INVALID_CLIP_WINDOWS", failure.message, null)
             return
         }
         for (index in 1 until windows.size) {
@@ -929,11 +1015,15 @@ class MatchedRecordingProcessor(private val context: Context) {
             result.error("PROCESSING_DIRECTORY_FAILED", "Could not create the temporary export directory. The original was kept.", null)
             return
         }
-        val stamp = System.currentTimeMillis()
+        val stamp = System.currentTimeMillis().toString() + "_" + System.nanoTime().toString()
         val videoTemp = File(processing, "matched_${stamp}.tmp.mp4")
         val audioTemp = File(processing, "clean_audio_${stamp}.tmp.m4a")
         val videoFinal = File(parent, "matched_${stamp}.mp4")
         val audioFinal = File(parent, "clean_audio_${stamp}.m4a")
+        if (listOf(videoTemp, audioTemp, videoFinal, audioFinal).any { it.exists() }) {
+            result.error("OUTPUT_PATH_IN_USE", "A matched-export output path is already in use. The original was preserved.", null)
+            return
+        }
 
         exportComposition(
             source = source,
@@ -995,6 +1085,13 @@ class MatchedRecordingProcessor(private val context: Context) {
                                     "originalRetained" to source.exists(),
                                 ),
                             )
+                        } catch (failure: OutOfMemoryError) {
+                            safeDelete(videoTemp, audioTemp, videoFinal, audioFinal)
+                            result.error(
+                                "DEVICE_LOW_MEMORY",
+                                "Android ran out of memory while finalizing matched outputs. The original was preserved.",
+                                null,
+                            )
                         } catch (failure: Exception) {
                             safeDelete(videoTemp, audioTemp, videoFinal, audioFinal)
                             result.error(
@@ -1021,9 +1118,12 @@ class MatchedRecordingProcessor(private val context: Context) {
         completion: (Exception?) -> Unit,
     ) {
         try {
-            output.parentFile?.mkdirs()
-            if (output.exists() && !output.delete()) {
-                throw IllegalStateException("Could not prepare the temporary export file.")
+            val parent = output.parentFile
+            if (parent != null && !parent.exists() && !parent.mkdirs()) {
+                throw IllegalStateException("Could not create the temporary export directory.")
+            }
+            if (output.exists()) {
+                throw IllegalStateException("The temporary export path is already in use.")
             }
             val items = windows.map { window ->
                 val clipping = MediaItem.ClippingConfiguration.Builder()
@@ -1079,6 +1179,15 @@ class MatchedRecordingProcessor(private val context: Context) {
                 .build()
             activeTransformers[output.absolutePath] = transformer
             transformer.start(composition, output.absolutePath)
+        } catch (failure: OutOfMemoryError) {
+            activeTransformers.remove(output.absolutePath)
+            safeDelete(output)
+            completion(
+                IllegalStateException(
+                    "Android ran out of memory while preparing the matched media export. The original was preserved.",
+                    failure,
+                ),
+            )
         } catch (failure: Exception) {
             activeTransformers.remove(output.absolutePath)
             completion(failure)

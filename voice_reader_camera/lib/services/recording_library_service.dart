@@ -269,7 +269,10 @@ class RecordingLibraryService {
     final entries = <({File file, DateTime modified})>[];
     for (final file in files) {
       try {
-        entries.add((file: file, modified: (await file.stat()).modified));
+        final stat = await file.stat();
+        if (stat.size > 0) {
+          entries.add((file: file, modified: stat.modified));
+        }
       } on FileSystemException {
         // A recording may be removed while the library is refreshing.
       }

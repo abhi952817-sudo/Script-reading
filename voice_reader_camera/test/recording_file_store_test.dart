@@ -36,6 +36,53 @@ void main() {
   });
 
 
+  test('removes a final file when post-rename verification fails', () async {
+    final verifyingStore = RecordingFileStore(
+      documentsDirectoryProvider: () async => root,
+      timestampProvider: () => 123456789,
+      fileLengthReader: (file) async {
+        final actualLength = await file.length();
+        if (file.path.endsWith('/recording_123456789.mp4')) {
+          return actualLength + 1;
+        }
+        return actualLength;
+      },
+    );
+    final source = File('${cache.path}/camera_temp.mp4');
+    await source.writeAsBytes([1, 2, 3, 4]);
+    final finalPath = '${root.path}/recordings/recording_123456789.mp4';
+
+    await expectLater(
+      verifyingStore.persistRecording(source),
+      throwsA(isA<FileSystemException>()),
+    );
+
+    expect(await File(finalPath).exists(), isFalse);
+    expect(await File('$finalPath.partial').exists(), isFalse);
+    expect(await source.readAsBytes(), [1, 2, 3, 4]);
+  });
+
+  test('rejects a path-traversal recording filename prefix', () async {
+    final source = File('${cache.path}/camera_segment.mp4');
+    await source.writeAsBytes([1, 2, 3]);
+    final segmentDirectory = Directory(
+      '${root.path}/recordings/.processing/camera_switch_session',
+    );
+
+    await expectLater(
+      store.persistRecordingToDirectory(
+        source,
+        segmentDirectory,
+        filePrefix: '../../escaped',
+      ),
+      throwsArgumentError,
+    );
+
+    expect(await source.exists(), isTrue);
+    expect(await File('${root.path}/recordings/escaped_123456789.mp4').exists(), isFalse);
+    expect(await segmentDirectory.exists(), isFalse);
+  });
+
   test('persists camera switch segments in a private work directory', () async {
     final source = File('${cache.path}/camera_segment.mp4');
     final bytes = List<int>.generate(2048, (index) => (index * 7) % 256);

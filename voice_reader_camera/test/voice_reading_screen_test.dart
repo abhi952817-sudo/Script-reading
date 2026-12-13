@@ -40,6 +40,29 @@ void main() {
     session.dispose();
   });
 
+  testWidgets('Audio Only reports a file picker failure without crashing',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: VoiceReadingScreen(
+          session: session,
+          pickTxtFile: () async => throw StateError('picker unavailable'),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    await tester.tap(find.text('Open text'));
+    await tester.pump();
+
+    expect(
+      find.text('Could not open the selected text file.'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Audio Only opens the shared script without requesting microphone',
       (tester) async {
     await tester.pumpWidget(

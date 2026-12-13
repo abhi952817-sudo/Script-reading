@@ -862,6 +862,24 @@ void main() {
   });
 
   group('Shared bounded speech recovery policy', () {
+    test('accepts callbacks only for a mounted foreground listening owner', () {
+      bool accepts({
+        bool mounted = true,
+        bool appIsActive = true,
+        bool isListening = true,
+      }) =>
+          SpeechSessionRecoveryTracker.shouldAcceptCallback(
+            mounted: mounted,
+            appIsActive: appIsActive,
+            isListening: isListening,
+          );
+
+      expect(accepts(), isTrue);
+      expect(accepts(mounted: false), isFalse);
+      expect(accepts(appIsActive: false), isFalse);
+      expect(accepts(isListening: false), isFalse);
+    });
+
     test('deduplicates no-match plus a following done status', () {
       final tracker = SpeechSessionRecoveryTracker()..beginWindow();
 

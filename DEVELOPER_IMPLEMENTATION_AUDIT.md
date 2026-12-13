@@ -1784,3 +1784,247 @@ No `androidTest`, Kotlin `src/test`, or native test source was present in the re
 The reviewed source sections show bounded recognition queueing with explicit overflow failure, disk-backed AAC capture, a 512 MB Strict Live storage reserve, fail-closed on-device recognition, and explicit export error handling. No additional reproducible production defect is declared from this limited static review. This is not a statement that the native engines are runtime-correct.
 
 CI runs #785 and #786 passed on source head `8f26895`; documentation head `1360397` is a separate later commit and its CI must be checked independently. POCO M6 5G physical acceptance remains NOT RUN.
+
+
+---
+
+## 2026-12-13 — Active PR #28 revalidation and fixes
+
+Scope: rechecked the live source on `task/SR-2026-12-12-ADS-PLACEMENT-FREQUENCY-01` (PR #28), rather than copying conclusions from the older candidate-branch audit. The entries below are source changes only until exact-head CI and device checks pass.
+
+### Confirmed and corrected: camera Script Loader import race
+- `ReaderSessionController.loadScriptFromPath` now reports success/failure, rejects empty files, and preserves the currently loaded script when a selected file is missing, unreadable, empty, or rejected by the commit guard.
+- Added a post-file-read `canCommit` check so a recording/Voice Matching session that starts while the Android picker is open or the file is being read prevents the script from being replaced.
+- `TeleprompterCameraScreen` now uses one script-mutation lock across Voice Matching, recording start/finalization, CameraX recording, Live Camera2, and Dual Camera; it rechecks after the picker returns, handles picker exceptions, restores timing scroll after a failed import, and only synchronizes/closes the editor after a successful import.
+- Script Loader open control hit target raised to 48×48 dp while retaining the compact icon.
+- Regression tests added for successful import, missing file, empty file, and a lock that becomes active before commit.
+- Source changes are recorded in the PR #28 commit history; use the linked pull request for exact commit IDs.
+
+### Confirmed and corrected: late speech callbacks after background/stop
+- The Camera screen previously accepted transcript callbacks while the app was already inactive but the queued lifecycle handler had not yet stopped the recognizer.
+- A shared `SpeechSessionRecoveryTracker.shouldAcceptCallback` gate now requires the screen to be mounted, the app to be foreground-active, and the shared reader session to still be listening.
+- Applied to Camera speech start-after-locale-resolution, transcript, sound-level, and status callbacks; applied to Voice Reading transcript and status callbacks as well.
+- Added unit coverage for disposed, backgrounded, and stopped callback rejection.
+- Source changes are recorded in the PR #28 commit history; use the linked pull request for exact commit IDs.
+
+### Confirmed and corrected: unverified media left in visible library after rename
+- `RecordingFileStore.persistRecordingToDirectory` could rename a partial copy to its final name, fail the post-rename size check, and leave that unverified final file visible.
+- It now tracks the renamed destination and removes it if post-rename verification fails, while preserving the original source file for recovery.
+- Added an injectable file-length reader and a regression test that simulates a failed final-size verification and checks that neither the partial nor unverified final file remains.
+- Source changes are recorded in the PR #28 commit history; use the linked pull request for exact commit IDs.
+
+### Revalidation status
+- Speech adapter/coordinator, shared bounded recovery tracker, transcript-to-cursor integration tests, and language-detection tests are present in the active branch; they are not considered CI-verified until the latest-head workflow passes.
+- Native speech capability bridge and Strict Live timing/segmented-media pipeline remain **DEVICE PENDING**; source inspection is not a substitute for POCO M6 validation.
+- Startup/Home, Script Book, Reading, Camera, Final Library, and Settings remain in the six-stage audit order. Findings already fixed in the current branch must be rechecked rather than re-applied from historical audit text.
+- Exact-head Android CI for the current PR #28 head is pending. Flutter tests, Android JVM tests, ARM64 APK, merged-manifest/WorkManager checks, and APK artifact are not yet verified.
+- PR #28 remains Draft/open/unmerged. No APK is being released pending CI and physical-device acceptance.
+
+
+### Confirmed and corrected: Final Library deletion completing after route disposal
+- The delete flow could finish after the Final Library route was disposed and then call `_loadRecordings()`, whose initial `setState` would target a disposed State.
+- Added mounted checks after confirmation, after the awaited delete, and at the start of refresh.
+- Added a delayed-delete widget regression test that disposes the screen while deletion is in flight.
+- Source changes are recorded in the PR #28 commit history; use the linked pull request for exact commit IDs.
+- Test execution remains pending on exact-head CI.
+
+
+### 2026-12-13 — revalidation of historical Fixed Highlight and Script Loader findings
+The older dossier above is not fully current. Rechecked the active PR #28 source before assigning status:
+
+- **FH-01 remains open:** current `_createFocusBlocks()` groups 1/2/3 lines and reveal still anchors the whole block; the active line is not independently keyed/revealed when the cursor crosses lines within the same block.
+- **FH-02 is already implemented in the active branch:** `_buildFocusBlock()` includes `blankRowsBefore * scaledFontSize * lineHeight`; the current widget test `paragraph gap keeps the next paragraph line in the fixed focus lane` exercises the behavior. Do not reapply the historical candidate patch. Exact-head test validation is still pending.
+- **FH-03 remains open:** current active word is color-highlighted, but focus-style words all use opacity 1 and active word size is unchanged. Preserve text-only styling; no background strip/chip.
+- **FH-04 remains open:** `_revealFocusBlock()` still uses fixed 260/360 ms transition durations rather than the active word's `SpeechTimingProfileService` dwell.
+- **FH-05 remains open:** normal non-focus Simple Reading still uses a 40 ms `Timer.periodic` tick rather than frame-elapsed px/s motion. Port only the ticker behavior, not the older candidate screen/lifecycle code.
+- **FH-06 remains open, with corrected evidence:** `QuickReaderControlsSheet` (not the inspected `SettingsFilterSheet` section) exposes `FocusContentMode` and `focusWordCount`. The active `ScrollingScriptView` does not use either to determine rendered focus content; `focusWordCount` is only included in layout-cache invalidation. Trace and define each option before implementing; keep it separate from the 1/2/3-line context setting.
+- **CAM-02 revalidated:** only the Script Loader arrow is visibly rendered as a file-pick action in the current camera UI; `SessionControlBar.onPickFile` remains an unused callback contract, not a second visible picker. The Script Loader arrow hit target is now 48×48 dp. Remove the dead callback contract only after confirming every constructor/test call site.
+
+These findings belong to the Reading/Camera stages of the sequential audit. Do not advance those stages until Startup/Home and Script Book gates pass.
+
+
+### 2026-12-13 — Script Book import and metadata consistency revalidation
+- **TXT picker failure:** Home Script Book's `_importTxtScript()` awaited FilePicker outside a try/catch. It now reports picker errors without crashing; it also checks that the Home route is still mounted after asynchronous file reading and before saving. An injectable picker seam supports deterministic success/failure widget tests.
+- **Existing-script edit transaction:** a body-file rename could succeed while the following `library.json` update failed, leaving new body text paired with stale metadata. Existing-script edits now restore the previous body if the metadata commit fails. New-script body files remain recoverable through the existing orphan scan.
+- **Stale index cleanup:** `listScripts()` now rewrites metadata when it finds malformed rows or entries whose body files are missing. This repairs the index after a delete succeeds but its index write fails.
+- **Delete feedback:** Home Script Book now distinguishes a script that was actually deleted from one already missing; after a delete error it refreshes so recoverable stale index state can be repaired.
+- Regression tests added for TXT picker error/success, failed metadata commit rollback, delete-index repair and a selected script whose body file is already missing.
+- These changes are source/test additions only; exact-head CI remains the required execution evidence.
+
+
+### 2026-12-13 — Script Book recovery edge cases
+- Confirmed that a body file with invalid UTF-8 could throw `FormatException` during orphan/corrupt-index recovery and abort the entire Script Book listing, hiding other valid scripts. Both recovery scans now skip but preserve invalid body files and continue recovering readable scripts.
+- Confirmed that duplicate metadata rows for one script ID could appear twice in the Script Book. Valid-index loading now deduplicates by ID and rewrites the index.
+- Existing-script edits now roll back the body when the metadata index cannot be committed; missing-body metadata rows are removed on the next successful listing.
+- Regression tests cover invalid UTF-8 orphan recovery, duplicate metadata repair, existing-body rollback after index-write failure, and stale-index repair after delete failure.
+- Source and regression-test changes are recorded in the PR #28 commit history; use the linked pull request for exact commit IDs.
+
+
+### 2026-12-13 — Final Library empty-video filtering
+- Revalidated video listing: unlike photo/audio listing, it previously accepted zero-byte `.mp4/.mov/.m4v` files. An interrupted/failed export could therefore appear as a playable item and fail only after opening.
+- Video listing now requires a positive file size; the existing listing test includes an empty MP4 and confirms it is excluded.
+- Source and regression-test changes are recorded in the PR #28 commit history; use the linked pull request for exact commit IDs.
+
+
+### CI finding — earlier PR #28 head (2026-12-12)
+- Run `49040708156` reached Flutter tests after source analysis succeeded, but the test job failed.
+- Confirmed assertion defects: the short-script test expected `Auto Play` after starting a timed-focus session (the actual state is `Pause` during the current word dwell); the Home route test searched for `Simple Reading` text, which appears twice. Both test expectations were corrected on the current task branch.
+- The same older run reported 10-minute timeouts in Home Script Book and Final Library widget tests. The logs did not identify the awaited operation, so these are still **OPEN** pending a current-head rerun with the workflow's 2-minute test timeout and targeted diagnosis.
+- Do not interpret the older run as validation of the later source fixes. Exact-head CI remains pending.
+
+
+### 2026-12-13 — CI regression follow-up (prior failed run 49042720664)
+- The failed run's two assertion failures were stale test expectations, not evidence of a runtime crash:
+  - Simple Reading's old short-script test expected the label `Auto Play` after starting playback, but the timed-focus UI correctly changes it to `Pause`. The test now checks the timed-focus dwell state separately.
+  - Home route test expected exactly one visible `Simple Reading` title, but the Home card and destination AppBar both display it. The test now asserts the destination widget type and resolves the pushed route.
+- Added a deterministic `initialHighlightStyle` seam to test the actual standard non-focus scroll path. A short script fitting the viewport must stop without displaying a false natural-completion state or completion ad.
+- The older run also timed out in Script Book and Final Library widget tests. Current test source uses finite frame pumping rather than waiting for unrelated decorative animations to settle. Do not mark those tests resolved until the new exact-head CI completes; if they recur, isolate each test and capture the last reached operation before changing production code.
+- Current fixes are test/source updates only. CI run for the latest head is pending; no pass is claimed.
+
+## 2026-12-13 — Stage 1 Home navigation regression coverage
+- Revalidated current Home source: all four feature cards are wired to distinct destination widgets; Home contains the title but no persistent brand-logo widget. The splash widget test verifies the animated splash logo is gone after the Home route replaces Splash.
+- Added Audio Only and Final Library direct-route/back-navigation widget tests in `voice_reader_camera/test/home_screen_test.dart`. Simple Reading direct-route coverage already exists. Home PDF copy, four-card presence, Home/Script Book-only banner placement, Info navigation and Settings gear are also covered by the existing test file.
+- Current camera source now contains an actual still-photo capture path, a photo/video mode selector, a self-timer and a 3×3 grid overlay. Historical ledger statements that photo capture is absent are stale for this branch and must not be reused without fresh source verification. Home's current User Guide and What's New entries align with those current camera controls at source level.
+- The new Audio Only / Final Library route tests are authored but not yet executed. The Camera card route still needs a deterministic camera/platform initialization seam before adding a reliable widget-level route test.
+- Stage 1 is **IN PROGRESS**. Exact-head CI and POCO M6 physical acceptance remain required; source review and test authoring do not count as test/device passes.
+
+### 2026-12-13 — Stage 1 Camera card navigation coverage
+- Added optional `HomeScreen.cameraScreenBuilder` as a test-only destination seam. The default production destination remains `TeleprompterCameraScreen`.
+- Added a widget regression test for Camera card tap → pushed destination → back to Home. This isolates Home routing from Android camera permission/plugin initialization.
+- The test does not assert that the actual camera screen initializes; camera lifecycle, permission and preview validation remain in Stage 4.
+- This is test/source authoring, not an executed test result. Stage 1 is still IN PROGRESS pending exact-head CI and POCO M6 physical acceptance.
+
+### 2026-12-13 — Cross-check of earlier fixes: additional defects corrected
+- Ad launch counter race: the successful-launch count is now snapshotted once per process launch and shared by startup and Splash-to-Home persistence. Concurrent duplicate Splash hand-offs share one write; storage-read failures can retry. Added focused unit tests for delayed reads, immutable pre-launch count and duplicate hand-off calls.
+- Orphan duplicate removed: deleted voice_reader_app/lib/services/script_library_service.dart. That directory had no pubspec.yaml, app entrypoint or tests; the active package is voice_reader_camera. The actual Script Book service remains under the active package.
+- Recording path safety: RecordingFileStore.persistRecordingToDirectory now validates filePrefix before creating the output directory or moving source data. Added a path-traversal regression test that verifies the source is preserved and no escaped output is created.
+- APK branding mismatch: bootstrap_android.sh previously generated the APK with the stale launcher label Voice Reader while the checked-in manifest says AK TELEPROMP RECORDER. Both generated-manifest label substitutions now use the approved app name; CI also checks the final APK's aapt application label. The first-run privacy notice uses the same app name.
+- CI evidence: run #1546 failed Analyze because the intermediate commit still had an unused _preferences field. That redundant field was removed in the next commit. The other Analyze message was an informational lint in speech_controller_service.dart, permitted by --no-fatal-infos. This intermediate failure is not evidence that the latest head passed.
+- Validation status: launch-counter and path-prefix regression tests are authored but not yet confirmed executed. APK label check is added but not yet executed. Stage 1 remains IN PROGRESS; no device acceptance, APK handoff or merge is claimed.
+
+### Additional regression found during recheck — Audio Only picker failure
+- Voice Reading's Open text action previously awaited FilePicker without a try/catch. A platform picker exception could escape the async UI callback.
+- Added an injectable picker callback for tests and a safe error status; added a widget regression test to prove picker failure does not crash Audio Only.
+- Test authored; exact-head CI execution remains pending.
+
+### CI exact-source integrity correction
+- The workflow previously ran dart fix --apply before Analyze/tests, so a successful run could validate an auto-modified working tree rather than the committed source.
+- Replaced that mutating step and its patch artifact with dart fix --dry-run. Analyze, widget/unit tests and release build now operate on the checked-out commit without Dart auto-fixes being silently applied.
+- Exact-head run after this workflow change is pending; prior runs that used the mutating step are not treated as definitive exact-source validation.
+
+### Lifecycle race correction — speech start may finish after backgrounding
+- Recheck found a start/stop race in all three reading modes: the app could background while the native speech start future was pending, then the start could complete after the lifecycle stop had already been requested.
+- Simple Reading, Audio Only and Camera Reading now re-check foreground/listening ownership after native start resolves and stop the recognizer if the request became stale. Permission/settings waits and delayed restart paths also re-check foreground state. Result/status callbacks remain gated by mounted + foreground + listening ownership.
+- Existing SpeechSessionRecoveryTracker tests cover rejection while backgrounded. The new post-start cleanup paths are source changes; exact-head CI and device interruption checks remain pending.
+
+### CI queue correction
+- Stale push verification runs remained active in the Flutter test step and prevented newer task-head runs from starting promptly. Since only the newest source head is relevant after a code correction, workflow concurrency now cancels stale same-branch runs and prioritizes the latest commit.
+- This changes scheduling only; no test result is inferred. Exact latest-head run remains pending.
+
+### Microphone permission continuation guard
+- Extended the same foreground guard to Simple Reading's separate voice-recording action: it now refuses to continue after a permission prompt if the app became inactive while Android was showing the prompt.
+- This complements the speech-recognition post-start guards; physical background/foreground verification is still pending.
+
+### Exact-source Analyze result and correction
+- Exact-source workflow on commit a697ff5 failed Analyze because Camera Reading still imported AppAdsService after all camera interstitial calls had been removed to honor the no-camera-ads rule.
+- Removed the unused import in commit 492f422. The remaining 124 informational lints are non-fatal under the current --no-fatal-infos setting; the only warning causing failure was the unused import.
+- New exact-head CI after 492f422 is required; no pass claimed.
+
+
+## 2026-12-13 — User-requested full ledger reconciliation / recheck checkpoint
+
+**Active source:** `task/SR-2026-12-12-ADS-PLACEMENT-FREQUENCY-01`  
+**PR:** [#28](https://github.com/abhi952817-sudo/Script-reading/pull/28) — Draft / open / unmerged.  
+**Current exact source head:** `73da91cbe3e4b52c668c8c7dd3415cf2df7ae7c4`.  
+**Current exact-head CI:** [run #1624](https://github.com/abhi952817-sudo/Script-reading/actions/runs/49061645436), run ID `49061645436`. At this checkpoint, Android project generation, dependency install, non-mutating Dart fix check and Analyze have completed successfully; Flutter unit/widget tests are still running. Native JVM tests, ARM64 release APK, WorkManager DEX check, merged manifest audit and artifact upload have not yet run / are not verified.
+
+### Ledger authority and stale-document handling
+
+- `DEVELOPER_IMPLEMENTATION_AUDIT.md` is the active implementation defect ledger.
+- `DEVELOPER_WORK_BOARD.md` is the active task/sequence board.
+- `PROJECT_MASTER.md` is the product decision and release-gate record.
+- `REPOSITORY_AUDIT.md`, `AUDIT_REPORT.md`, `ICON_AUDIT.md` and `BRANCH_CONSOLIDATION.md` contain historical snapshots or specialist inventories. Their findings must be checked against the active branch before being reopened; old branch counts, file line numbers, feature absence statements and CI outcomes are not current evidence.
+- The recursive active tree contains these Markdown audit files; no file with a literal `.docmd` extension was found. The project tracking documents are `.md` files.
+
+### Current defect / gate status after active-source recheck
+
+| Area | Current status | Evidence boundary / next action |
+|---|---|---|
+| Startup gate / Privacy Notice / UMP non-blocking startup | Source fix + tests present | Exact-head Flutter tests and POCO M6 startup test still required. |
+| WorkManager startup crash mitigation | WorkManager 2.12.0 override and APK metadata/DEX assertions present | Must pass on exact-head release APK; physical startup still required. |
+| Home layout / PDF copy / splash-only logo | Source and widget assertions present | Home screenshot/tap acceptance on POCO M6 still required. |
+| Home four-card routes | Source routes and widget tests present | Latest test edits are pending exact-head execution. Camera route test uses an injected destination and does not validate camera initialization. |
+| Script Book import and data integrity | Atomic write, orphan recovery, corrupt/missing index recovery, invalid UTF-8 preservation, duplicate-row repair, rollback and picker/delete error handling implemented in source with regression tests | Exact-head test success remains pending; do not call data-safety gate complete. |
+| Ads policy | Source implements Home + Script Book banners only; no App Open; interstitial only after natural Simple Reading / Audio Only completion; first 10 successful launches skipped; 4-hour cooldown | Exact-head tests and final APK manifest/config checks pending. Test ad IDs remain; production IDs must only be supplied by owner. |
+| Final Library file handling | Route-disposal guards and zero-byte video exclusion implemented | Exact-head regression tests and actual media/device checks pending. |
+| Camera recording finalization | Native-state finalization race guard implemented | Exact-head tests and physical camera/recording interruption checks pending. |
+| Camera Script Loader | Import lock recheck, empty/missing-file handling, picker exception handling and 48dp target implemented | Exact-head tests and device picker/keyboard/recording-race checks pending. |
+| Speech lifecycle | Foreground/listening ownership gates and delayed native-start cleanup implemented across reading modes | Exact-head tests and physical interruption/provider checks pending. |
+| Fixed Highlight FH-01 | OPEN | Active-line anchoring within 1/2/3-line block not independently implemented. |
+| Fixed Highlight FH-02 | SOURCE IMPLEMENTED | Paragraph gap contributes to fixed-lane layout; exact-head widget test still needs to pass. Do not reapply old patch. |
+| Fixed Highlight FH-03 | OPEN | Active-word emphasis/progressive read-word fade remains incomplete; preserve text-only style. |
+| Fixed Highlight FH-04 | OPEN | Reveal animation duration still fixed rather than profile/dwell-aware. |
+| Fixed Highlight FH-05 | OPEN | Standard scroll still uses periodic timer rather than frame-elapsed motion. |
+| Fixed Highlight FH-06 | OPEN | FocusContentMode/focusWordCount controls do not yet drive rendered focus content; trace semantics before implementation. |
+| Camera CAM-02 | REVALIDATED / PARTIAL | Visible Script Loader arrow has 48dp hit target; unused `SessionControlBar.onPickFile` callback contract remains to be traced across all call sites before removal. |
+| Broad Android compatibility | NOT CERTIFIED | POCO M6 is one low/mid-range reference only. Later Stage 6 must define and test supported Android/API, RAM, screen and camera-capability matrix; do not claim every Android device. |
+| Physical POCO M6 acceptance | NOT RUN / BLOCKING | No verified handset result for startup/Home or later camera/speech/media flows. |
+
+### Latest CI regression and recheck actions
+
+- Earlier exact-head runs #1618 and #1619 for commit `092f6d427792e96c5c554bdc5b631a006ddd148d` failed in Flutter tests after Analyze succeeded. They do not validate later fixes.
+- Follow-up source/test changes were made on the active branch:
+  - Home route tests now scroll off-screen cards into view before tapping.
+  - The duplicate Home-title assertion was removed; route identity is checked by destination widget type.
+  - Home and Saved Recordings route tests now pop the pushed Navigator route directly so asynchronous route futures can settle deterministically.
+  - Simple Reading short-script test expectations were corrected for timed-focus dwell state; a separate standard-scroll regression seam remains.
+- These changes are **not yet verified**. Run #1624 on the exact current head is presently at Flutter tests. If it fails, inspect the failing test's exact log and last awaited operation before changing production code.
+- Recheck every previously completed scope after each fix: startup/consent, Home routes and PDF copy, Script Book CRUD/recovery, ad-frequency rules, speech lifecycle, recording file safety and Final Library disposal.
+- Do not start Stage 2 until Stage 1 gates pass. Do not build/distribute a final APK until all six sequential stages, exact-head CI, APK audits and required physical-device acceptance are complete. No merge is authorized by this checkpoint.
+
+
+## 2026-12-13 — Follow-up reconciliation after widget-test recheck
+
+**Code/test head reviewed:** `8a9ea79bdadd71ef73f54a19bc44f24e478dbbfc` (the documentation-only commit that follows this note does not change app/test source).  
+**PR #28:** still Draft / open / unmerged. No merge authorized.  
+**CI:** run #1655 on the preceding source revision failed in Flutter tests; its failures identified route-disposal and preview assertions. Run #1658 was still running when this ledger update began. A fresh exact-head CI is required after this documentation commit.
+
+### Verified source/test changes since the prior checkpoint
+
+- Home Script Book widget tests now use an in-memory `ScriptLibraryService` test double. Real file persistence and recovery remain covered separately by `script_library_service_test.dart`; this keeps widget tests focused on UI behavior.
+- Final Library widget tests now use an in-memory listing test double and explicitly create/delete media files through `tester.runAsync`, avoiding filesystem futures being stranded in Flutter's fake-async zone.
+- Final Library photo preview no longer refreshes the entire recording index after returning. Viewing a photo does not mutate the media library; this removes unnecessary filesystem work.
+- Preview title assertions are scoped for the two expected copies (gallery tile and preview AppBar).
+- Home destination tests verify that each card opens its intended destination, then dispose the test app tree to clean up the pushed route. These tests do **not** claim to validate physical Android Back behavior.
+- The test-fixture constructor mismatch found by Analyze was corrected. Analyze succeeded on the subsequent exact-source run before unit tests began.
+- Each changed test/source file was fetched again after its write to confirm the intended content was present. The latest CI outcome is still required; source review is not test evidence.
+
+### Current completion gates
+
+- The previous Flutter suite completed in about 40 seconds, so the former 10-minute hangs were replaced by concrete assertions. The latest route-cleanup/test-fixture changes still require a successful complete suite.
+- If tests pass, continue with Native Android JVM tests, ARM64 release APK build, WorkManager metadata/DEX verification, merged manifest audit and artifact upload. Do not skip a failed stage.
+- Stage 1 remains IN PROGRESS until exact-head CI passes and the owner verifies first-launch Privacy Notice/UMP/Splash/Home on POCO M6. No APK is to be distributed before that physical check.
+- Stage 2 (Home + Script Book) remains gated behind Stage 1. Continue the six-stage order.
+- Outstanding fixed-highlight items remain FH-01 OPEN, FH-03 OPEN, FH-04 OPEN, FH-05 OPEN and FH-06 OPEN. FH-02 is implemented in source but still needs its test to pass.
+- CAM-02 remains partial: visible Script Loader action is implemented; unused `SessionControlBar.onPickFile` callback contract still needs a call-site trace before removal.
+- Broad Android compatibility remains uncertified. POCO M6 is one reference device; Stage 6 must define the supported API/device matrix and verify graceful feature fallback.
+
+
+## 2026-12-13 — Latest route-test cleanup recheck
+
+**Code/test revision:** `0bbcdfef310c39cbd7e6b60aafce2215513a118f`.  
+**Current PR:** #28 remains Draft / open / unmerged.  
+**CI run #1662:** Analyze succeeded; Flutter unit/widget tests were still running when this note was written. A new exact-head run will be triggered by this documentation-only commit.
+
+### Latest test cleanup change
+
+- Replaced the unsuccessful simulated Back/pop helpers in Home and Final Library widget tests. Flutter's test navigator retained the route when only the `MaterialApp` home was replaced; the test now disposes the whole app root with `SizedBox.shrink()` after asserting the destination. This is test teardown, not a claim that Android Back behavior has been validated.
+- Final Library preview test now disposes the app root after confirming the viewer, rather than relying on a platform navigation-bar back button.
+- This revision must still pass the complete Flutter test suite. Previous exact-head runs exposed concrete failures; no test result is being carried forward as a pass.
+
+### Release gates remain unchanged
+
+- Stage 1 is IN PROGRESS. Do not start Stage 2 until exact-head CI and POCO M6 first-launch Privacy Notice/UMP/Splash/Home acceptance pass.
+- Native Android JVM tests, ARM64 release APK build, WorkManager DEX verification, merged manifest audit and artifact upload remain unverified on the current source revision.
+- No APK build/distribution and no PR merge until all required sequential stages, CI checks and physical-device acceptance are complete.
+- Outstanding: FH-01, FH-03, FH-04, FH-05, FH-06 OPEN; FH-02 source-implemented but test verification pending; CAM-02 partial; broad Android compatibility uncertified pending Stage 6 matrix and fallback checks.

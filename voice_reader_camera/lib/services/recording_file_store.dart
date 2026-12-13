@@ -8,15 +8,19 @@ class RecordingFileStore {
   RecordingFileStore({
     Future<Directory> Function()? documentsDirectoryProvider,
     int Function()? timestampProvider,
+    Future<int> Function(File file)? fileLengthReader,
   })  : _documentsDirectoryProvider =
             documentsDirectoryProvider ?? getApplicationDocumentsDirectory,
-        _timestampProvider = timestampProvider ?? _defaultTimestamp;
+        _timestampProvider = timestampProvider ?? _defaultTimestamp,
+        _fileLengthReader = fileLengthReader ?? _readFileLength;
 
   final Future<Directory> Function() _documentsDirectoryProvider;
   final int Function() _timestampProvider;
+  final Future<int> Function(File file) _fileLengthReader;
   int _allocationSequence = 0;
 
   static int _defaultTimestamp() => DateTime.now().microsecondsSinceEpoch;
+  static Future<int> _readFileLength(File file) => file.length();
 
   String _nextAllocationStamp() {
     final stamp = _timestampProvider().toString();
@@ -104,7 +108,7 @@ class RecordingFileStore {
     if (!await source.exists()) {
       throw FileSystemException('Camera photo does not exist', source.path);
     }
-    final length = await source.length();
+    final length = await _fileLengthReader(source);
     if (length <= 0) {
       throw FileSystemException('Camera photo is empty', source.path);
     }
@@ -136,7 +140,7 @@ class RecordingFileStore {
     if (!await source.exists()) {
       throw FileSystemException('Camera temporary recording does not exist', source.path);
     }
-    if (await source.length() <= 0) {
+    if (await _fileLengthReader(source) <= 0) {
       throw FileSystemException('Camera temporary recording is empty', source.path);
     }
     return persistRecordingToDirectory(
@@ -154,10 +158,11 @@ class RecordingFileStore {
     Directory directory, {
     String filePrefix = 'camera_segment',
   }) async {
+    _validatePart(filePrefix, 'filePrefix', 40);
     if (!await source.exists()) {
       throw FileSystemException('Camera temporary recording does not exist', source.path);
     }
-    final sourceLength = await source.length();
+    final sourceLength = await _fileLengthReader(source);
     if (sourceLength <= 0) {
       throw FileSystemException('Camera temporary recording is empty', source.path);
     }
@@ -177,14 +182,23 @@ class RecordingFileStore {
       attempt++;
     } while (await destination.exists() || await partial.exists());
 
+    File? renamedDestination;
     try {
       await source.copy(partial.path);
-      if (!await partial.exists() || await partial.length() != sourceLength) {
-        throw FileSystemException('Recording segment copy verification failed', partial.path);
+      if (!await partial.exists() ||
+          await _fileLengthReader(partial) != sourceLength) {
+        throw FileSystemException(
+          'Recording segment copy verification failed',
+          partial.path,
+        );
       }
       final saved = await partial.rename(destination.path);
-      if (await saved.length() != sourceLength) {
-        throw FileSystemException('Saved recording segment verification failed', saved.path);
+      renamedDestination = saved;
+      if (await _fileLengthReader(saved) != sourceLength) {
+        throw FileSystemException(
+          'Saved recording segment verification failed',
+          saved.path,
+        );
       }
       try {
         await source.delete();
@@ -193,6 +207,15 @@ class RecordingFileStore {
       }
       return saved;
     } catch (_) {
+      // A failure after the atomic rename must not leave an unverified final
+      // file visible in the library. Keep the original source for recovery.
+      if (renamedDestination != null && await renamedDestination.exists()) {
+        try {
+          await renamedDestination.delete();
+        } on FileSystemException {
+          // Preserve diagnostics if storage does not allow cleanup.
+        }
+      }
       if (await partial.exists()) {
         try {
           await partial.delete();

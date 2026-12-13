@@ -6,6 +6,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../controllers/reader_session_controller.dart';
 import '../../models/reader_settings.dart';
+import '../../services/app_ads_service.dart';
 import '../../services/script_loader_service.dart';
 import '../../services/speech_controller_service.dart';
 import '../widgets/script_format_dialog.dart';
@@ -16,11 +17,13 @@ class VoiceReadingScreen extends StatefulWidget {
   const VoiceReadingScreen({
     super.key,
     this.session,
+    this.pickTxtFile,
   });
 
   /// Optional session injection for tests; production Audio Only uses the
   /// same controller as Simple Reading and Camera Reading.
   final ReaderSessionController? session;
+  final Future<FilePickerResult?> Function()? pickTxtFile;
 
   @override
   State<VoiceReadingScreen> createState() => _VoiceReadingScreenState();
@@ -32,6 +35,8 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
   final SpeechControllerService _speech = SpeechControllerService();
   final TextEditingController _editor = TextEditingController();
   bool _restarting = false;
+  bool _completionHandled = false;
+  bool _appIsActive = true;
   final SpeechSessionRecoveryTracker _speechRecovery =
       SpeechSessionRecoveryTracker();
   Timer? _scriptEditDebounce;
@@ -46,6 +51,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _appIsActive = state == AppLifecycleState.resumed;
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
@@ -75,10 +81,19 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
       );
       return;
     }
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ScriptLoaderService.supportedTextExtensions,
-    );
+    final FilePickerResult? result;
+    try {
+      result = await (widget.pickTxtFile?.call() ??
+          FilePicker.platform.pickFiles(
+            type: FileType.custom,
+            allowedExtensions: ScriptLoaderService.supportedTextExtensions,
+          ));
+    } catch (_) {
+      if (mounted) {
+        _session.setStatusMessage('Could not open the selected text file.');
+      }
+      return;
+    }
     if (!mounted || result == null || result.files.isEmpty) return;
     final path = result.files.first.path;
     if (path == null) {
@@ -126,7 +141,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
     final localeId = await _session.ensureSpeechLocaleResolved();
     // The user may pause while on-device language identification is pending.
     // A stale start request must never reopen the microphone after that pause.
-    if (!mounted || !_session.isListening) return;
+    if (!mounted || !_appIsActive || !_session.isListening) return;
     if (localeId == null) {
       _session.setListeningState(
         false,
@@ -140,17 +155,55 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
       localeId: localeId,
       allowNetworkRecognition: _session.settings.allowNetworkRecognition,
       onResult: (text, isFinal) {
+        // Ignore late native callbacks after pause, backgrounding or route exit.
+        if (!SpeechSessionRecoveryTracker.shouldAcceptCallback(
+          mounted: mounted,
+          appIsActive: _appIsActive,
+          isListening: _session.isListening,
+        )) {
+          return;
+        }
         _speechRecovery.recordResult(text, isFinal: isFinal);
         _session.onSpeechTranscript(text, isFinal: isFinal);
+        if (isFinal &&
+            !_completionHandled &&
+            _session.tokens.isNotEmpty &&
+            _session.confirmedIndex >= _session.tokens.length) {
+          _completionHandled = true;
+          _session.setListeningState(
+            false,
+            status: 'Script completed.',
+          );
+          unawaited(
+            _speech.stopListening().then<void>((_) {
+              // The user may leave Audio Only or background the app while the
+              // native recognizer is stopping. Neither event is completion ad intent.
+              if (mounted && _appIsActive) {
+                unawaited(
+                  AppAdsService.instance.showInterstitialAfterCompletedWork(),
+                );
+              }
+            }).catchError((Object _) {
+              // If the microphone cannot be stopped cleanly, skip the ad.
+            }),
+          );
+        }
       },
       onStatus: (status) {
+        if (!SpeechSessionRecoveryTracker.shouldAcceptCallback(
+          mounted: mounted,
+          appIsActive: _appIsActive,
+          isListening: _session.isListening,
+        )) {
+          return;
+        }
         final decision = _speechRecovery.handleStatus(status);
         if (decision == SpeechRecoveryAction.restart) {
           if (mounted && _session.isListening) unawaited(_restart());
           return;
         }
         if (decision == SpeechRecoveryAction.pause) {
-          if (mounted && _session.isListening) {
+          if (mounted && _appIsActive && _session.isListening) {
             _session.setListeningState(false, status: _speechRecovery.pauseMessage);
             unawaited(_speech.stopListening());
           }
@@ -169,7 +222,11 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
         }
       },
     );
-    if (!started && mounted) {
+    if (!mounted || !_appIsActive || !_session.isListening) {
+      if (started) await _speech.stopListening();
+      return;
+    }
+    if (!started) {
       final previous = _session.statusMessage;
       _session.setListeningState(
         false,
@@ -181,11 +238,11 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
   }
 
   Future<void> _restart() async {
-    if (_restarting || !mounted || !_session.isListening) return;
+    if (_restarting || !mounted || !_appIsActive || !_session.isListening) return;
     _restarting = true;
     try {
       await Future<void>.delayed(_speechRecovery.retryDelay);
-      if (mounted && _session.isListening) {
+      if (mounted && _appIsActive && _session.isListening) {
         // End the previous native recognition window before reopening it,
         // including a normal 'done' or recoverable no-match timeout.
         await _speech.stopListening();
@@ -215,7 +272,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
 
   Future<void> _toggle() async {
     await _commitPendingScript();
-    if (!mounted) return;
+    if (!mounted || !_appIsActive) return;
     if (_session.isListening) {
       _session.setListeningState(false, status: 'Voice matching paused');
       await _speech.stopListening();
@@ -226,7 +283,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
       return;
     }
     final permission = await Permission.microphone.request();
-    if (!mounted) return;
+    if (!mounted || !_appIsActive) return;
     if (!permission.isGranted) {
       final permanentlyBlocked =
           permission.isPermanentlyDenied || permission.isRestricted;
@@ -254,9 +311,10 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
           progressionMode: ReaderProgressionMode.voiceMatching,
         ),
       );
-      if (!mounted) return;
+      if (!mounted || !_appIsActive) return;
     }
     _speechRecovery.reset();
+    _completionHandled = false;
     _session.setListeningState(true, status: 'Starting voice matching…');
     await _listen();
   }
@@ -272,10 +330,10 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
         status: 'Updating voice recognition settings…',
       );
       await _speech.stopListening();
-      if (!mounted) return;
+      if (!mounted || !_appIsActive) return;
     }
     await _session.updateSettings(updated);
-    if (restartSpeech && mounted) {
+    if (restartSpeech && mounted && _appIsActive) {
       _speechRecovery.reset();
       _session.setListeningState(true, status: 'Restarting voice recognition…');
       await _listen();

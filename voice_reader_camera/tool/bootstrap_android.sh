@@ -50,12 +50,16 @@ if "com.google.android.gms.ads.MobileAdsInitProvider" not in content:
         1,
     )
 
-permissions = (
-    '    <uses-permission android:name="android.permission.CAMERA" />\n'
-    '    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n'
+required_permissions = (
+    "android.permission.INTERNET",
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.CAMERA",
+    "android.permission.RECORD_AUDIO",
 )
-if "android.permission.CAMERA" not in content:
-    content = content.replace("    <application", permissions + "    <application", 1)
+for permission in required_permissions:
+    if f'android:name="{permission}"' not in content:
+        declaration = f'    <uses-permission android:name="{permission}" />\n'
+        content = content.replace("    <application", declaration + "    <application", 1)
 
 queries = """    <queries>
         <intent>
@@ -68,8 +72,8 @@ if "android.speech.RecognitionService" not in content:
 # Optional hardware keeps Simple Reading installable without camera/microphone.
 if "android.hardware.camera" not in content:
     content = content.replace("    <application", '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.microphone" android:required="false" />\n    <application', 1)
-content = content.replace('android:label="voice_reader_camera"', 'android:label="Voice Reader"')
-content = content.replace('android:label="Voice Reader Camera"', 'android:label="Voice Reader"')
+content = content.replace('android:label="voice_reader_camera"', 'android:label="AK TELEPROMP RECORDER"')
+content = content.replace('android:label="Voice Reader Camera"', 'android:label="AK TELEPROMP RECORDER"')
 if 'android:allowBackup=' not in content:
     content = content.replace('<application', '<application\n        android:allowBackup="false"', 1)
 else:
@@ -180,8 +184,8 @@ for folder in res.glob("mipmap-*"):
 manifest = Path("android/app/src/main/AndroidManifest.xml")
 xml = manifest.read_text()
 xml = xml.replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@mipmap/ic_launcher"\n        android:roundIcon="@mipmap/ic_launcher"')
-xml = xml.replace('android:label="voice_reader_camera"', 'android:label="Voice Reader"')
-xml = xml.replace('android:label="Voice Reader Camera"', 'android:label="Voice Reader"')
+xml = xml.replace('android:label="voice_reader_camera"', 'android:label="AK TELEPROMP RECORDER"')
+xml = xml.replace('android:label="Voice Reader Camera"', 'android:label="AK TELEPROMP RECORDER"')
 if "com.google.android.gms.ads.APPLICATION_ID" not in xml:
     xml = xml.replace(
         "    </application>",
@@ -202,6 +206,15 @@ from pathlib import Path
 
 app_gradle = Path("android/app/build.gradle.kts")
 gradle = app_gradle.read_text()
+# Override the legacy WorkManager runtime pulled transitively by Google Mobile
+# Ads. The old 2.7.0 + Room 2.2.x combination crashes during WorkDatabase
+# initialization on newer Android release builds. Keep this patch idempotent.
+workmanager_dependency = '    implementation("androidx.work:work-runtime:2.12.0")\n'
+if "androidx.work:work-runtime" not in gradle:
+    if "dependencies {" in gradle:
+        gradle = gradle.replace("dependencies {", "dependencies {\n" + workmanager_dependency, 1)
+    else:
+        gradle += "\ndependencies {\n" + workmanager_dependency + "}\n"
 dependencies = (
     '    implementation("androidx.media3:media3-transformer:1.8.0")\n'
     '    implementation("androidx.media3:media3-effect:1.8.0")\n'
@@ -321,9 +334,13 @@ class MainActivity : FlutterActivity() {
             result.error("INVALID_CROP_MODE", "Crop mode must be fit or fill", null)
             return
         }
-        output.parentFile?.mkdirs()
-        if (output.exists() && !output.delete()) {
-            result.error("OUTPUT_UNAVAILABLE", "Could not prepare the capture-profile output", null)
+        val outputParent = output.parentFile
+        if (outputParent != null && !outputParent.exists() && !outputParent.mkdirs()) {
+            result.error("OUTPUT_UNAVAILABLE", "Could not create the capture-profile output directory", null)
+            return
+        }
+        if (output.exists()) {
+            result.error("OUTPUT_ALREADY_EXISTS", "The capture-profile output path is already in use; the existing file was preserved", null)
             return
         }
 
@@ -388,6 +405,14 @@ class MainActivity : FlutterActivity() {
                 .build()
             activeTransformers[output.absolutePath] = transformer
             transformer.start(editedItem, output.absolutePath)
+        } catch (error: OutOfMemoryError) {
+            activeTransformers.remove(output.absolutePath)
+            output.delete()
+            result.error(
+                "DEVICE_LOW_MEMORY",
+                "Android ran out of memory while preparing the saved-video export. The source recording was preserved.",
+                null
+            )
         } catch (error: Exception) {
             activeTransformers.remove(output.absolutePath)
             output.delete()
@@ -406,15 +431,24 @@ PY
 native_dir="android/app/src/main/kotlin/com/voicereader/voice_reader_camera"
 mkdir -p "$native_dir"
 cp "tool/android/MatchedRecordingProcessor.kt" "$native_dir/MatchedRecordingProcessor.kt"
+cp "tool/android/MediaExportMetadataPolicy.kt" "$native_dir/MediaExportMetadataPolicy.kt"
 cp "tool/android/CameraEffectFactory.kt" "$native_dir/CameraEffectFactory.kt"
 cp "tool/android/LiveMatchedAudioEngine.kt" "$native_dir/LiveMatchedAudioEngine.kt"
 cp "tool/android/StrictLiveSpeechErrorPolicy.kt" "$native_dir/StrictLiveSpeechErrorPolicy.kt"
+cp "tool/android/StrictLiveVideoSizePolicy.kt" "$native_dir/StrictLiveVideoSizePolicy.kt"
+cp "tool/android/NativeThreadShutdownGuard.kt" "$native_dir/NativeThreadShutdownGuard.kt"
 cp "tool/android/LiveCamera2SegmentEngine.kt" "$native_dir/LiveCamera2SegmentEngine.kt"
 
 native_test_dir="android/app/src/test/kotlin/com/voicereader/voice_reader_camera"
 mkdir -p "$native_test_dir"
 cp "tool/android/StrictLiveSpeechErrorPolicyTest.kt" "$native_test_dir/StrictLiveSpeechErrorPolicyTest.kt"
+cp "tool/android/StrictLiveVideoSizePolicyTest.kt" "$native_test_dir/StrictLiveVideoSizePolicyTest.kt"
+cp "tool/android/NativeThreadShutdownGuardTest.kt" "$native_test_dir/NativeThreadShutdownGuardTest.kt"
+cp "tool/android/ConcurrentCameraPairPolicyTest.kt" "$native_test_dir/ConcurrentCameraPairPolicyTest.kt"
+cp "tool/android/SpeechLocaleMatchPolicyTest.kt" "$native_test_dir/SpeechLocaleMatchPolicyTest.kt"
+cp "tool/android/MediaExportMetadataPolicyTest.kt" "$native_test_dir/MediaExportMetadataPolicyTest.kt"
 cp "tool/android/ConcurrentCameraCapabilityProbe.kt" "$native_dir/ConcurrentCameraCapabilityProbe.kt"
+cp "tool/android/ConcurrentCameraPairPolicy.kt" "$native_dir/ConcurrentCameraPairPolicy.kt"
 cp "tool/android/ConcurrentDualCameraRecordingEngine.kt" "$native_dir/ConcurrentDualCameraRecordingEngine.kt"
 
 python3 - <<'PY'
@@ -940,6 +974,7 @@ PY
 # Keep the generated MainActivity patch idempotent so bootstrap can be rerun.
 native_dir="android/app/src/main/kotlin/com/voicereader/voice_reader_camera"
 cp "tool/android/SpeechRecognitionCapabilityHandler.kt" "$native_dir/SpeechRecognitionCapabilityHandler.kt"
+cp "tool/android/SpeechLocaleMatchPolicy.kt" "$native_dir/SpeechLocaleMatchPolicy.kt"
 
 python3 - <<'PY'
 from pathlib import Path

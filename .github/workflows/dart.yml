@@ -2,19 +2,18 @@ name: Android APK CI
 
 on:
   push:
-    branches: ["main", "fix/phase-1-voice-speech", "feature/matched-audio-video-recording", "feature/unified-reading-recording-modes", "integration/merge-readiness-fixes"]
+    branches: ["main", "fix/phase-1-voice-speech", "feature/matched-audio-video-recording", "feature/unified-reading-recording-modes", "integration/merge-readiness-fixes", "task/SR-2026-12-12-ADS-PLACEMENT-FREQUENCY-01"]
   pull_request:
     # Feature-branch consolidation PRs target integration first; keep main
     # validation enabled for the eventual explicitly approved release PR.
-    branches: ["main", "integration/merge-readiness-fixes"]
+    branches: ["main", "integration/merge-readiness-fixes", "integration/unified-final-apk-2026-12-12"]
   workflow_dispatch:
 
 concurrency:
-  group: android-apk-${{ github.ref }}
-  # Keep an active verification run alive when the same branch receives
-  # later audit/documentation commits. Newer pending runs replace older
-  # pending runs, while the running APK build is allowed to finish.
-  cancel-in-progress: false
+  group: android-apk-${{ github.event.pull_request.head.ref || github.ref_name }}
+  # Always validate the newest branch head. A newer commit supersedes stale
+  # runs so an old stalled test job cannot block verification of current code.
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -23,7 +22,7 @@ jobs:
   build:
     # Bound a stalled test/build job so it cannot hold later PR verification
     # runs indefinitely.
-    timeout-minutes: 45
+    timeout-minutes: 60
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -45,65 +44,125 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Apply official Dart lint fixes and export patch
-        shell: bash
-        run: |
-          set -euo pipefail
-          dart fix --apply
-          git diff > "$RUNNER_TEMP/dart-lint-fixes.patch"
-
-      - name: Upload Dart lint fix patch
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: dart-lint-fixes-${{ github.run_id }}
-          path: ${{ runner.temp }}/dart-lint-fixes.patch
-          if-no-files-found: warn
-          retention-days: 7
+      - name: Check Dart fix suggestions without modifying source
+        run: dart fix --dry-run
 
       - name: Analyze project source
         run: flutter analyze --no-fatal-infos
 
       - name: Run unit tests
-        timeout-minutes: 15
-        run: flutter test --reporter expanded
+        timeout-minutes: 25
+        run: flutter test --concurrency=2 --timeout 2m --reporter expanded
 
       - name: Run native Android app JVM unit tests
         shell: bash
         run: |
           set -euo pipefail
           cd android
-          test_source="app/src/test/kotlin/com/voicereader/voice_reader_camera/StrictLiveSpeechErrorPolicyTest.kt"
-          test -s "$test_source"
-          ./gradlew :app:testDebugUnitTest \
-            --tests com.voicereader.voice_reader_camera.StrictLiveSpeechErrorPolicyTest \
-            --console=plain 2>&1 | tee native-jvm-tests.log
+          policy_test="app/src/test/kotlin/com/voicereader/voice_reader_camera/StrictLiveSpeechErrorPolicyTest.kt"
+          shutdown_test="app/src/test/kotlin/com/voicereader/voice_reader_camera/NativeThreadShutdownGuardTest.kt"
+          camera_pair_test="app/src/test/kotlin/com/voicereader/voice_reader_camera/ConcurrentCameraPairPolicyTest.kt"
+          speech_locale_test="app/src/test/kotlin/com/voicereader/voice_reader_camera/SpeechLocaleMatchPolicyTest.kt"
+          media_metadata_test="app/src/test/kotlin/com/voicereader/voice_reader_camera/MediaExportMetadataPolicyTest.kt"
+          video_size_test="app/src/test/kotlin/com/voicereader/voice_reader_camera/StrictLiveVideoSizePolicyTest.kt"
+          test -s "$policy_test"
+          test -s "$shutdown_test"
+          test -s "$camera_pair_test"
+          test -s "$speech_locale_test"
+          test -s "$media_metadata_test"
+          test -s "$video_size_test"
+          attempt=1
+          while true; do
+            if ./gradlew :app:testDebugUnitTest \
+              --tests com.voicereader.voice_reader_camera.StrictLiveSpeechErrorPolicyTest \
+              --tests com.voicereader.voice_reader_camera.NativeThreadShutdownGuardTest \
+              --tests com.voicereader.voice_reader_camera.ConcurrentCameraPairPolicyTest \
+              --tests com.voicereader.voice_reader_camera.SpeechLocaleMatchPolicyTest \
+              --tests com.voicereader.voice_reader_camera.MediaExportMetadataPolicyTest \
+              --tests com.voicereader.voice_reader_camera.StrictLiveVideoSizePolicyTest \
+              --console=plain 2>&1 | tee native-jvm-tests.log; then
+              gradle_status=0
+            else
+              gradle_status=$?
+            fi
+            if [ "$gradle_status" -eq 0 ]; then
+              break
+            fi
+            if grep -Eq "429|Too Many Requests" native-jvm-tests.log && [ "$attempt" -lt 3 ]; then
+              echo "Maven Central rate limit detected; retrying native JVM tests (attempt $((attempt + 1))/3)."
+              sleep $((attempt * 20))
+              attempt=$((attempt + 1))
+              continue
+            fi
+            exit "$gradle_status"
+          done
           python3 - <<'PY'
           from pathlib import Path
 
           log_path = Path("native-jvm-tests.log")
           lines = log_path.read_text(errors="replace").splitlines()
-          class_marker = "StrictLiveSpeechErrorPolicyTest >"
-          test_lines = [line.strip() for line in lines if class_marker in line]
+          class_markers = (
+              "StrictLiveSpeechErrorPolicyTest >",
+              "NativeThreadShutdownGuardTest >",
+              "ConcurrentCameraPairPolicyTest >",
+              "SpeechLocaleMatchPolicyTest >",
+              "MediaExportMetadataPolicyTest >",
+              "StrictLiveVideoSizePolicyTest >",
+          )
+          test_lines = [
+              line.strip() for line in lines
+              if any(marker in line for marker in class_markers)
+          ]
           passed = [line for line in test_lines if line.endswith("PASSED")]
           failed = [
               line for line in test_lines
               if line.endswith("FAILED") or line.endswith("SKIPPED")
           ]
 
-          if len(passed) != 4 or failed:
+          if len(passed) != 29 or failed:
               raise SystemExit(
-                  "Expected exactly four executed Strict Live JVM policy tests; "
+                  "Expected exactly twenty-nine native JVM tests (four error policy + five shutdown + four camera-pair/720p preflight + four speech-locale + eight media-metadata + four Strict Live video-size policy); "
                   f"observed {len(passed)} PASSED and {len(failed)} FAILED/SKIPPED. "
                   "Test output:\\n" + "\\n".join(test_lines)
               )
-          print("Strict Live Android JVM policy tests: 4 passed.")
-          for line in passed:
-              print(line)
           PY
 
       - name: Build lightweight ARM64 release APK
         run: flutter build apk --release --target-platform android-arm64
+
+      - name: Verify WorkManager runtime in release APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="build/app/outputs/flutter-apk/app-release.apk"
+          test -s "$apk"
+
+          work_version="$(unzip -p "$apk" META-INF/androidx.work_work-runtime.version | tr -d '\r\n')"
+          echo "Resolved WorkManager runtime: $work_version"
+          if [[ "$work_version" != "2.12.0" ]]; then
+            echo "Expected WorkManager 2.12.0; found $work_version"
+            exit 1
+          fi
+
+          dex_found=false
+          while IFS= read -r dex_entry; do
+            if unzip -p "$apk" "$dex_entry" | strings | grep -Fq 'Landroidx/work/impl/WorkDatabase_Impl;'; then
+              dex_found=true
+              break
+            fi
+          done < <(unzip -Z1 "$apk" | grep -E '^classes([0-9]+)?[.]dex$' || true)
+          if [[ "$dex_found" != true ]]; then
+            echo "WorkDatabase_Impl is missing from all release APK DEX files."
+            exit 1
+          fi
+
+          echo "WorkManager 2.12.0 and generated WorkDatabase implementation verified."
+          cd android
+          ./gradlew --offline :app:dependencyInsight \
+            --dependency androidx.work:work-runtime \
+            --configuration releaseRuntimeClasspath \
+            --console=plain
+
 
       - name: Audit merged APK permissions
         shell: bash
@@ -118,15 +177,34 @@ jobs:
           apk="build/app/outputs/flutter-apk/app-release.apk"
           "$aapt" dump permissions "$apk" | tee build/android-merged-permissions.txt
           "$aapt" dump xmltree "$apk" AndroidManifest.xml | tee build/android-merged-manifest-tree.txt
+          "$aapt" dump badging "$apk" | tee build/android-apk-badging.txt
+          if ! grep -Fq "application-label:'AK TELEPROMP RECORDER'" build/android-apk-badging.txt; then
+            echo "The release APK does not use the approved AK TELEPROMP RECORDER app label."
+            exit 1
+          fi
           if grep -Eq 'android.permission.(READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|READ_MEDIA_[A-Z_]+)' build/android-merged-permissions.txt; then
             echo "Unexpected broad shared-storage permission found in the merged APK manifest."
             exit 1
           fi
+          for required_permission in android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE; do
+            if ! grep -Fq "$required_permission" build/android-merged-permissions.txt; then
+              echo "Required network permission is missing from the merged APK: $required_permission"
+              exit 1
+            fi
+          done
           if grep -Fq 'com.google.android.gms.ads.MobileAdsInitProvider' build/android-merged-manifest-tree.txt; then
             echo "The GMA startup provider remains in the merged manifest; UMP cannot gate process-start initialization."
             exit 1
           fi
-          echo "No broad shared-storage permissions or automatic GMA startup provider found."
+          if ! grep -Fq 'com.google.android.gms.ads.APPLICATION_ID' build/android-merged-manifest-tree.txt; then
+            echo "Required Google Mobile Ads APPLICATION_ID metadata is missing."
+            exit 1
+          fi
+          if ! grep -Fq 'ca-app-pub-3940256099942544~3347511713' build/android-merged-manifest-tree.txt; then
+            echo "The expected Google Android test App ID is missing from this test build."
+            exit 1
+          fi
+          echo "No broad shared-storage permissions or automatic GMA startup provider found; UMP-gated test App ID is present."
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -136,5 +214,6 @@ jobs:
             voice_reader_camera/build/app/outputs/flutter-apk/app-release.apk
             voice_reader_camera/build/android-merged-permissions.txt
             voice_reader_camera/build/android-merged-manifest-tree.txt
+            voice_reader_camera/build/android-apk-badging.txt
           if-no-files-found: error
           retention-days: 14

@@ -13,7 +13,6 @@ import android.speech.SpeechRecognizer
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
-import java.util.Locale
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -211,27 +210,7 @@ internal class SpeechRecognitionCapabilityHandler(
     private fun matchingLocale(
         requestedLocale: String,
         availableLocales: List<String>,
-    ): String? {
-        val requested = normalizeLocale(requestedLocale)
-        if (requested.isEmpty()) return null
-
-        val exact = availableLocales.firstOrNull {
-            normalizeLocale(it) == requested
-        }
-        if (exact != null) return exact
-
-        // A regional variant of the same language is acceptable; never
-        // substitute a different language.
-        val language = requested.substringBefore('-')
-        return availableLocales.firstOrNull {
-            normalizeLocale(it).substringBefore('-') == language
-        }
-    }
-
-    private fun normalizeLocale(value: String): String =
-        Locale.forLanguageTag(value.replace('_', '-'))
-            .toLanguageTag()
-            .lowercase(Locale.ROOT)
+    ): String? = SpeechLocaleMatchPolicy.match(requestedLocale, availableLocales)
 
     companion object {
         private const val CHANNEL = "com.voicereader/speech_capabilities"

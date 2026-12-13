@@ -3,18 +3,15 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 import '../../services/recording_library_service.dart';
-import '../widgets/consented_banner_ad.dart';
 import '../../services/recording_share_service.dart';
 
 class SavedRecordingsScreen extends StatefulWidget {
   const SavedRecordingsScreen({
     super.key,
     this.library,
-    this.showBannerAd = true,
   });
 
   final RecordingLibraryService? library;
-  final bool showBannerAd;
 
   @override
   State<SavedRecordingsScreen> createState() => _SavedRecordingsScreenState();
@@ -37,6 +34,7 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
   }
 
   Future<void> _loadRecordings() async {
+    if (!mounted) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -88,10 +86,11 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
 
     try {
       await _library.deleteRecording(file);
+      if (!mounted) return;
       await _loadRecordings();
     } catch (error) {
       if (mounted) {
@@ -184,12 +183,13 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
   }
 
   Future<void> _viewPhoto(File file) async {
+    // Viewing a photo does not mutate the library. Refreshing every list after
+    // preview adds redundant filesystem work and delays returning to the grid.
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SavedPhotoPreviewScreen(file: file),
       ),
     );
-    if (mounted) await _loadRecordings();
   }
 
   Widget _photoTile(File file) {
@@ -362,9 +362,6 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
                         },
                       ),
                     ),
-      bottomNavigationBar: widget.showBannerAd
-          ? const ConsentedBannerAd()
-          : null,
     );
   }
 }

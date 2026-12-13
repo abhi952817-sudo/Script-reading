@@ -91,6 +91,7 @@ class ConcurrentDualCameraRecordingEngine(
     private val muxerLock = Object()
     private var drainThread: Thread? = null
     private val drainRunning = AtomicBoolean(false)
+    private val cleanupPending = AtomicBoolean(false)
     private val frameCount = AtomicLong(0L)
 
     @Volatile private var active = false
@@ -118,6 +119,28 @@ class ConcurrentDualCameraRecordingEngine(
     private var configuredSessionCount = 0
     private var openedCameraCount = 0
     private val resultLock = Any()
+    private val storageMonitor = object : Runnable {
+        override fun run() {
+            if (!active || !recording || paused) return
+            val freeBytes = try {
+                availableOutputStorageBytes()
+            } catch (failure: Exception) {
+                failActive(
+                    "STORAGE_CHECK_FAILED",
+                    failure.message ?: "Available recording storage could not be checked during dual-camera capture.",
+                )
+                return
+            }
+            if (freeBytes < MIN_FREE_STORAGE_BYTES) {
+                failActive(
+                    "INSUFFICIENT_STORAGE",
+                    "Dual-camera recording stopped before the remaining app storage fell below the 512 MB safety reserve. The partial recording was preserved.",
+                )
+                return
+            }
+            worker?.postDelayed(this, STORAGE_CHECK_INTERVAL_MS)
+        }
+    }
 
     fun startRecording(
         outputPath: String,
@@ -129,6 +152,10 @@ class ConcurrentDualCameraRecordingEngine(
         requestedPipY: Float,
         result: MethodChannel.Result,
     ) {
+        if (cleanupPending.get()) {
+            result.error("DUAL_CAMERA_CLEANUP_IN_PROGRESS", "The previous dual-camera session is still releasing native resources. Retry after cleanup completes.", null)
+            return
+        }
         if (active || startResult != null) {
             result.error("DUAL_CAMERA_ALREADY_ACTIVE", "A simultaneous dual-camera recording is already active.", null)
             return
@@ -213,6 +240,7 @@ class ConcurrentDualCameraRecordingEngine(
             return
         }
 
+        worker?.removeCallbacks(storageMonitor)
         startResult = result
         outputFile = output
         layout = requestedLayout
@@ -225,13 +253,16 @@ class ConcurrentDualCameraRecordingEngine(
             outputWidth = 1280
             outputHeight = ((outputWidth / safeRatio).toInt() / 2) * 2
         } else if (safeRatio < 0.999f) {
-            outputWidth = 720
-            outputHeight = ((outputWidth / safeRatio).toInt() / 2) * 2
+            outputHeight = 1280
+            outputWidth = ((outputHeight * safeRatio).toInt() / 2) * 2
         } else {
             outputWidth = 720
             outputHeight = 720
         }
-        outputHeight = outputHeight.coerceIn(270, 3840)
+        // Keep the long edge at 720p-class for every supported aspect ratio.
+        // A malformed ultra-tall ratio must not silently allocate a 2K/4K canvas.
+        outputWidth = outputWidth.coerceIn(270, 1280)
+        outputHeight = outputHeight.coerceIn(270, 1280)
         active = true
         recording = true
         paused = false
@@ -256,6 +287,11 @@ class ConcurrentDualCameraRecordingEngine(
                         )
                     }
                 }, START_TIMEOUT_MS)
+            } catch (failure: OutOfMemoryError) {
+                failStart(
+                    "DEVICE_LOW_MEMORY",
+                    "Android ran out of memory while preparing simultaneous camera recording. The app will release any initialized resources; use the single-camera recorder on this device.",
+                )
             } catch (failure: Exception) {
                 failStart(
                     "DUAL_CAMERA_START_FAILED",
@@ -299,9 +335,9 @@ class ConcurrentDualCameraRecordingEngine(
             pipScale = pipScale,
             pipX = pipX,
             pipY = pipY,
-            onFrameRendered = {
+            onFrameRendered = { firstVideoFrameElapsedNanos ->
                 frameCount.incrementAndGet()
-                worker?.post { completeStartAfterFirstFrame() }
+                worker?.post { completeStartAfterFirstFrame(firstVideoFrameElapsedNanos) }
             },
             onFatalError = { message ->
                 worker?.post { failActive("DUAL_CAMERA_RENDER_FAILED", message) }
@@ -333,10 +369,12 @@ class ConcurrentDualCameraRecordingEngine(
             }
         }
         val videoEncoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+        // Publish ownership immediately so every later setup failure is covered
+        // by cleanupWithoutFinalize(), including configure/surface/start errors.
+        encoder = videoEncoder
         videoEncoder.configure(videoFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
         encoderInputSurface = videoEncoder.createInputSurface()
         videoEncoder.start()
-        encoder = videoEncoder
         muxer = MediaMuxer(output.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
     }
 
@@ -399,15 +437,27 @@ class ConcurrentDualCameraRecordingEngine(
         audioNextPresentationTimeUs =
             ((SystemClock.elapsedRealtimeNanos() - startedAtNanos).coerceAtLeast(0L) / 1_000L)
         audioInputThread = Thread({
-            val pcm = ByteArray(AUDIO_PCM_CHUNK_BYTES)
             try {
+                val pcm = ByteArray(AUDIO_PCM_CHUNK_BYTES)
                 while (audioInputRunning.get()) {
                     if (paused) {
                         try { Thread.sleep(12L) } catch (_: InterruptedException) { Thread.currentThread().interrupt(); break }
                         continue
                     }
                     if (recorder.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
-                        try { recorder.startRecording() } catch (failure: Exception) {
+                        try {
+                            recorder.startRecording()
+                        } catch (failure: OutOfMemoryError) {
+                            if (audioInputRunning.get() && !paused) {
+                                worker?.post {
+                                    failActive(
+                                        "DEVICE_LOW_MEMORY",
+                                        "Android ran out of memory while restarting dual-camera microphone capture.",
+                                    )
+                                }
+                            }
+                            break
+                        } catch (failure: Exception) {
                             if (audioInputRunning.get() && !paused) throw failure
                         }
                         if (recorder.recordingState != AudioRecord.RECORDSTATE_RECORDING) continue
@@ -436,6 +486,15 @@ class ConcurrentDualCameraRecordingEngine(
                         offset += chunk
                     }
                 }
+            } catch (failure: OutOfMemoryError) {
+                if (audioInputRunning.get() && !paused) {
+                    worker?.post {
+                        failActive(
+                            "DEVICE_LOW_MEMORY",
+                            "Android ran out of memory during dual-camera microphone capture. The recording will be stopped safely.",
+                        )
+                    }
+                }
             } catch (failure: Exception) {
                 if (audioInputRunning.get() && !paused) {
                     worker?.post { failActive("DUAL_CAMERA_AUDIO_CAPTURE_FAILED", failure.message ?: "Microphone capture failed.") }
@@ -443,9 +502,9 @@ class ConcurrentDualCameraRecordingEngine(
             }
         }, "dual-camera-audio-input").apply { isDaemon = true; start() }
         audioDrainThread = Thread({
-            val info = MediaCodec.BufferInfo()
             var eos = false
             try {
+                val info = MediaCodec.BufferInfo()
                 while (audioDrainRunning.get() && !eos) {
                     val index = codec.dequeueOutputBuffer(info, DRAIN_TIMEOUT_US)
                     when {
@@ -472,6 +531,13 @@ class ConcurrentDualCameraRecordingEngine(
                             codec.releaseOutputBuffer(index, false)
                         }
                     }
+                }
+            } catch (failure: OutOfMemoryError) {
+                worker?.post {
+                    failActive(
+                        "DEVICE_LOW_MEMORY",
+                        "Android ran out of memory while draining dual-camera audio. The recording will be stopped safely.",
+                    )
                 }
             } catch (failure: Exception) {
                 worker?.post { failActive("DUAL_CAMERA_AUDIO_ENCODER_FAILED", failure.message ?: "AAC encoding failed.") }
@@ -501,32 +567,35 @@ class ConcurrentDualCameraRecordingEngine(
         val ids = cameraManager.cameraIdList
         val frontIds = mutableSetOf<String>()
         val backIds = mutableSetOf<String>()
+        val realtimeTimestampIds = mutableSetOf<String>()
         ids.forEach { id ->
-            val facing = cameraManager.getCameraCharacteristics(id).get(
-                CameraCharacteristics.LENS_FACING,
-            )
-            when (facing) {
+            val characteristics = cameraManager.getCameraCharacteristics(id)
+            when (characteristics.get(CameraCharacteristics.LENS_FACING)) {
                 CameraCharacteristics.LENS_FACING_FRONT -> frontIds.add(id)
                 CameraCharacteristics.LENS_FACING_BACK -> backIds.add(id)
             }
-        }
-        return cameraManager.concurrentCameraIds.firstNotNullOfOrNull { group ->
-            val front = group.firstOrNull { it in frontIds }
-            val back = group.firstOrNull { it in backIds }
-            if (front == null || back == null) {
-                null
-            } else {
-                val frontClock = cameraManager.getCameraCharacteristics(front).get(
-                    CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE,
-                )
-                val backClock = cameraManager.getCameraCharacteristics(back).get(
-                    CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE,
-                )
-                if (frontClock == CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME &&
-                    backClock == CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
-                ) front to back else null
+            if (
+                characteristics.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE) ==
+                CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
+            ) {
+                realtimeTimestampIds.add(id)
             }
         }
+        return ConcurrentCameraPairPolicy.selectRealtimePair(
+            concurrentGroups = cameraManager.concurrentCameraIds,
+            frontCameraIds = frontIds,
+            backCameraIds = backIds,
+            realtimeTimestampCameraIds = realtimeTimestampIds,
+        )
+    }
+
+    private fun availableOutputStorageBytes(): Long {
+        val parent = outputFile?.parentFile
+            ?: throw IllegalStateException("The private dual-camera output directory is unavailable.")
+        if (!parent.isDirectory) {
+            throw IllegalStateException("The private dual-camera output directory is no longer available.")
+        }
+        return StatFs(parent.absolutePath).availableBytes
     }
 
     private fun chooseCameraStreamSize(cameraId: String): Size {
@@ -549,8 +618,9 @@ class ConcurrentDualCameraRecordingEngine(
             ?: bounded.maxByOrNull { it.width.toLong() * it.height }
             ?: choices.filter { it.width <= MAX_INPUT_WIDTH && it.height <= MAX_INPUT_HEIGHT }
                 .maxByOrNull { it.width.toLong() * it.height }
-            ?: choices.minByOrNull { it.width.toLong() * it.height }
-            ?: throw IllegalStateException("Camera $cameraId has no usable output size.")
+            ?: throw IllegalStateException(
+                "Camera $cameraId has no supported input stream at or below the dual-camera 720p safety limit. Use the normal single-camera recorder on this device.",
+            )
     }
 
     private fun openConcurrentPair() {
@@ -608,6 +678,11 @@ class ConcurrentDualCameraRecordingEngine(
                 captureSessionCallback(isFront = false),
                 handler,
             )
+        } catch (failure: OutOfMemoryError) {
+            failStart(
+                "DEVICE_LOW_MEMORY",
+                "Android ran out of memory while configuring the concurrent camera sessions. Use the single-camera recorder on this device.",
+            )
         } catch (failure: Exception) {
             failStart(
                 "DUAL_CAMERA_SESSION_FAILED",
@@ -647,6 +722,12 @@ class ConcurrentDualCameraRecordingEngine(
                     }
                     configuredSessionCount++
                     if (configuredSessionCount == 2) onBothSessionsReady()
+                } catch (failure: OutOfMemoryError) {
+                    session.close()
+                    failStart(
+                        "DEVICE_LOW_MEMORY",
+                        "Android ran out of memory while starting a concurrent camera session. Use the single-camera recorder on this device.",
+                    )
                 } catch (failure: Exception) {
                     session.close()
                     failStart(
@@ -680,16 +761,24 @@ class ConcurrentDualCameraRecordingEngine(
     }
 
     /** Do not report Start as successful until both camera streams have supplied a frame. */
-    private fun completeStartAfterFirstFrame() {
-        if (!active || frameCount.get() <= 0L) return
+    private fun completeStartAfterFirstFrame(firstVideoFrameElapsedNanos: Long) {
+        if (!active || frameCount.get() <= 0L || firstVideoFrameElapsedNanos <= 0L) return
         val result = synchronized(resultLock) {
             val pending = startResult
             startResult = null
             pending
         } ?: return
-        startedAtNanos = SystemClock.elapsedRealtimeNanos()
+        // Use the exact first composed video-frame origin for the audio PTS
+        // offset. Starting the microphone after the first frame must not shift
+        // its samples back to zero and introduce an A/V sync error.
+        startedAtNanos = firstVideoFrameElapsedNanos
         try {
             startAudioPipelines()
+        } catch (failure: OutOfMemoryError) {
+            val message = "Android ran out of memory while starting dual-camera audio capture. Use the single-camera recorder on this device."
+            mainHandler.post { result.error("DEVICE_LOW_MEMORY", message, null) }
+            failActive("DEVICE_LOW_MEMORY", message)
+            return
         } catch (failure: Exception) {
             val message = failure.message ?: "Could not start synchronized microphone capture."
             mainHandler.post {
@@ -698,6 +787,8 @@ class ConcurrentDualCameraRecordingEngine(
             failActive("DUAL_CAMERA_AUDIO_START_FAILED", message)
             return
         }
+        worker?.removeCallbacks(storageMonitor)
+        worker?.postDelayed(storageMonitor, STORAGE_CHECK_INTERVAL_MS)
         mainHandler.post {
             result.success(
                 mapOf(
@@ -730,9 +821,9 @@ class ConcurrentDualCameraRecordingEngine(
         val codec = encoder ?: throw IllegalStateException("Video encoder is unavailable.")
         drainRunning.set(true)
         drainThread = Thread({
-            val info = MediaCodec.BufferInfo()
             var eos = false
             try {
+                val info = MediaCodec.BufferInfo()
                 while (drainRunning.get() && !eos) {
                     val index = codec.dequeueOutputBuffer(info, DRAIN_TIMEOUT_US)
                     when {
@@ -761,6 +852,13 @@ class ConcurrentDualCameraRecordingEngine(
                             codec.releaseOutputBuffer(index, false)
                         }
                     }
+                }
+            } catch (failure: OutOfMemoryError) {
+                worker?.post {
+                    failActive(
+                        "DEVICE_LOW_MEMORY",
+                        "Android ran out of memory while draining dual-camera video. The recording will be stopped safely.",
+                    )
                 }
             } catch (failure: Exception) {
                 worker?.post {
@@ -804,6 +902,7 @@ class ConcurrentDualCameraRecordingEngine(
         }
         handler?.post {
             try {
+                handler?.removeCallbacks(storageMonitor)
                 frontSession?.stopRepeating()
                 backSession?.stopRepeating()
                 paused = true
@@ -812,6 +911,9 @@ class ConcurrentDualCameraRecordingEngine(
                 compositor?.setRecordingPaused(true)
                 emit(mapOf("type" to "paused"))
                 mainHandler.post { result.success(null) }
+            } catch (failure: OutOfMemoryError) {
+                failActive("DEVICE_LOW_MEMORY", "Android ran out of memory while pausing dual-camera capture.")
+                mainHandler.post { result.error("DEVICE_LOW_MEMORY", "Android ran out of memory while pausing dual-camera capture.", null) }
             } catch (failure: Exception) {
                 failActive("DUAL_CAMERA_PAUSE_FAILED", failure.message ?: "Could not pause both camera streams.")
                 mainHandler.post { result.error("DUAL_CAMERA_PAUSE_FAILED", failure.message, null) }
@@ -827,6 +929,13 @@ class ConcurrentDualCameraRecordingEngine(
         }
         handler?.post {
             try {
+                val freeBytes = availableOutputStorageBytes()
+                if (freeBytes < MIN_FREE_STORAGE_BYTES) {
+                    val message = "Dual-camera recording cannot resume because the 512 MB app-storage safety reserve is no longer available."
+                    failActive("INSUFFICIENT_STORAGE", message)
+                    mainHandler.post { result.error("INSUFFICIENT_STORAGE", message, null) }
+                    return@post
+                }
                 val front = frontSession ?: throw IllegalStateException("Front camera session is unavailable.")
                 val back = backSession ?: throw IllegalStateException("Rear camera session is unavailable.")
                 front.setRepeatingRequest(
@@ -844,8 +953,13 @@ class ConcurrentDualCameraRecordingEngine(
                 pauseStartedNanos = 0L
                 paused = false
                 compositor?.setRecordingPaused(false)
+                worker?.removeCallbacks(storageMonitor)
+                worker?.postDelayed(storageMonitor, STORAGE_CHECK_INTERVAL_MS)
                 emit(mapOf("type" to "resumed"))
                 mainHandler.post { result.success(null) }
+            } catch (failure: OutOfMemoryError) {
+                failActive("DEVICE_LOW_MEMORY", "Android ran out of memory while resuming dual-camera capture.")
+                mainHandler.post { result.error("DEVICE_LOW_MEMORY", "Android ran out of memory while resuming dual-camera capture.", null) }
             } catch (failure: Exception) {
                 failActive("DUAL_CAMERA_RESUME_FAILED", failure.message ?: "Could not resume both camera streams.")
                 mainHandler.post { result.error("DUAL_CAMERA_RESUME_FAILED", failure.message, null) }
@@ -854,6 +968,7 @@ class ConcurrentDualCameraRecordingEngine(
     }
 
     private fun finalizeRecording(failureMessage: String?) {
+        worker?.removeCallbacks(storageMonitor)
         recording = false
         if (paused && pauseStartedNanos > 0L) {
             totalPausedNanos += (SystemClock.elapsedRealtimeNanos() - pauseStartedNanos).coerceAtLeast(0L)
@@ -862,7 +977,17 @@ class ConcurrentDualCameraRecordingEngine(
         paused = false
         audioInputRunning.set(false)
         try { audioRecord?.stop() } catch (_: Exception) {}
-        try { audioInputThread?.join(AUDIO_THREAD_STOP_TIMEOUT_MS) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
+        if (!NativeThreadShutdownGuard.joinUntilStopped(
+                audioInputThread,
+                AUDIO_THREAD_STOP_TIMEOUT_MS,
+                STOP_DRAIN_TIMEOUT_MS,
+            )
+        ) {
+            deferFinalizeBecauseThreadsStillRunning(
+                "The microphone input thread did not stop safely. The partial recording was preserved and not reported as saved.",
+            )
+            return
+        }
         audioEncoder?.let { codec ->
             try {
                 val eosDeadline = SystemClock.elapsedRealtime() + AUDIO_EOS_TIMEOUT_MS
@@ -893,19 +1018,23 @@ class ConcurrentDualCameraRecordingEngine(
         } catch (_: Exception) {
         }
 
-        val audioDrain = audioDrainThread
-        if (audioDrain != null && audioDrain !== Thread.currentThread()) {
-            try { audioDrain.join(STOP_DRAIN_TIMEOUT_MS) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
+        val audioDrainStopped = NativeThreadShutdownGuard.joinUntilStopped(
+            audioDrainThread,
+            STOP_DRAIN_TIMEOUT_MS,
+            STOP_DRAIN_TIMEOUT_MS,
+        )
+        val videoDrainStopped = NativeThreadShutdownGuard.joinUntilStopped(
+            drainThread,
+            STOP_DRAIN_TIMEOUT_MS,
+            STOP_DRAIN_TIMEOUT_MS,
+        )
+        if (!audioDrainStopped || !videoDrainStopped) {
+            deferFinalizeBecauseThreadsStillRunning(
+                "An audio/video encoder drain thread did not stop safely. The partial recording was preserved and not reported as saved.",
+            )
+            return
         }
         audioDrainRunning.set(false)
-        val drain = drainThread
-        if (drain != null && drain !== Thread.currentThread()) {
-            try {
-                drain.join(STOP_DRAIN_TIMEOUT_MS)
-            } catch (_: InterruptedException) {
-                Thread.currentThread().interrupt()
-            }
-        }
         drainRunning.set(false)
 
         val bothTracksMuxed = synchronized(muxerLock) {
@@ -1026,8 +1155,10 @@ class ConcurrentDualCameraRecordingEngine(
     }
 
     private fun cleanupWithoutFinalize() {
+        worker?.removeCallbacks(storageMonitor)
         active = false
         recording = false
+        paused = false
         closeCameraInputs()
         try { compositor?.stop() } catch (_: Exception) {}
         compositor = null
@@ -1035,17 +1166,35 @@ class ConcurrentDualCameraRecordingEngine(
         audioInputRunning.set(false)
         audioDrainRunning.set(false)
         try { audioRecord?.stop() } catch (_: Exception) {}
+
+        val threads = listOf(audioInputThread, audioDrainThread, drainThread)
+        var allStopped = true
+        for (thread in threads) {
+            if (!NativeThreadShutdownGuard.joinUntilStopped(
+                    thread,
+                    STOP_DRAIN_TIMEOUT_MS,
+                    STOP_DRAIN_TIMEOUT_MS,
+                )
+            ) {
+                allStopped = false
+            }
+        }
+        if (!allStopped) {
+            deferCleanupUntilThreadsStop(threads)
+            return
+        }
+
+        try { if (muxerStarted) muxer?.stop() } catch (_: Exception) {}
+        muxerStarted = false
+        try { muxer?.release() } catch (_: Exception) {}
+        muxer = null
         try { audioEncoder?.stop() } catch (_: Exception) {}
         try { audioEncoder?.release() } catch (_: Exception) {}
         audioEncoder = null
         try { audioRecord?.release() } catch (_: Exception) {}
         audioRecord = null
-        try { encoder?.signalEndOfInputStream() } catch (_: Exception) {}
-        try { drainThread?.join(1_000L) } catch (_: Exception) {}
-        try { if (muxerStarted) muxer?.stop() } catch (_: Exception) {}
-        muxerStarted = false
-        try { muxer?.release() } catch (_: Exception) {}
-        muxer = null
+        audioInputThread = null
+        audioDrainThread = null
         try { encoder?.stop() } catch (_: Exception) {}
         try { encoder?.release() } catch (_: Exception) {}
         encoder = null
@@ -1056,6 +1205,77 @@ class ConcurrentDualCameraRecordingEngine(
         workerThread?.quitSafely()
         workerThread = null
         worker = null
+    }
+
+    private fun deferFinalizeBecauseThreadsStillRunning(message: String) {
+        fatalError = message
+        active = false
+        recording = false
+        paused = false
+        audioInputRunning.set(false)
+        audioDrainRunning.set(false)
+        drainRunning.set(false)
+        try { audioRecord?.stop() } catch (_: Exception) {}
+        closeCameraInputs()
+        try { compositor?.stop() } catch (_: Exception) {}
+        compositor = null
+
+        val pendingStart = synchronized(resultLock) {
+            val pending = startResult
+            startResult = null
+            pending
+        }
+        val pendingStop = stopResult
+        stopResult = null
+        mainHandler.post {
+            pendingStart?.error("DUAL_CAMERA_START_ABORTED", message, null)
+            pendingStop?.error("DUAL_CAMERA_FINALIZE_FAILED", message, null)
+        }
+        emit(
+            mapOf(
+                "type" to "stopped",
+                "durationMs" to 0L,
+                "hasAudio" to false,
+                "outputValid" to false,
+                "error" to message,
+            ),
+        )
+        deferCleanupUntilThreadsStop(listOf(audioInputThread, audioDrainThread, drainThread))
+    }
+
+    private fun deferCleanupUntilThreadsStop(threads: List<Thread?>) {
+        if (!cleanupPending.compareAndSet(false, true)) return
+        Thread({
+            for (thread in threads) {
+                if (thread == null || thread === Thread.currentThread()) continue
+                while (thread.isAlive) {
+                    try {
+                        thread.join(STOP_DRAIN_TIMEOUT_MS)
+                    } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        return@Thread
+                    }
+                }
+            }
+            val cleanup = Runnable {
+                try {
+                    cleanupWithoutFinalize()
+                } finally {
+                    cleanupPending.set(false)
+                }
+            }
+            val handler = worker
+            if (handler == null || !handler.post(cleanup)) {
+                try {
+                    cleanupWithoutFinalize()
+                } finally {
+                    cleanupPending.set(false)
+                }
+            }
+        }, "dual-camera-deferred-cleanup").apply {
+            isDaemon = true
+            start()
+        }
     }
 
     private fun closeCameraInputs() {
@@ -1073,8 +1293,8 @@ class ConcurrentDualCameraRecordingEngine(
         try { backDevice?.close() } catch (_: Exception) {}
         frontDevice = null
         backDevice = null
-        try { frontInputSurface?.release() } catch (_: Exception) {}
-        try { backInputSurface?.release() } catch (_: Exception) {}
+        // The EGL compositor owns and releases these Surface wrappers.
+        // Camera sessions are closed above before the compositor tears down.
         frontInputSurface = null
         backInputSurface = null
     }
@@ -1091,6 +1311,7 @@ class ConcurrentDualCameraRecordingEngine(
     }
 
     override fun close() {
+        if (cleanupPending.get()) return
         val handler = worker
         if (handler == null) {
             cleanupWithoutFinalize()
@@ -1125,6 +1346,7 @@ class ConcurrentDualCameraRecordingEngine(
         private const val DRAIN_TIMEOUT_US = 10_000L
         private const val MIN_VALID_OUTPUT_BYTES = 1_024L
         private const val MIN_FREE_STORAGE_BYTES = 512L * 1024L * 1024L
+        private const val STORAGE_CHECK_INTERVAL_MS = 10_000L
         const val LAYOUT_SPLIT = "split"
         const val LAYOUT_PIP = "pip"
         const val CROP_FIT = "fit"
@@ -1149,7 +1371,7 @@ private class DualCameraGlCompositor(
     private val pipScale: Float,
     private val pipX: Float,
     private val pipY: Float,
-    private val onFrameRendered: () -> Unit,
+    private val onFrameRendered: (Long) -> Unit,
     private val onFatalError: (String) -> Unit,
 ) {
     private var thread: HandlerThread? = null
@@ -1364,6 +1586,9 @@ private class DualCameraGlCompositor(
                 try {
                     renderFrame()
                     scheduleRender()
+                } catch (failure: OutOfMemoryError) {
+                    running.set(false)
+                    onFatalError("Android ran out of memory while rendering the dual-camera preview.")
                 } catch (failure: Exception) {
                     running.set(false)
                     onFatalError(failure.message ?: "The dual-camera GPU compositor failed.")
@@ -1400,8 +1625,9 @@ private class DualCameraGlCompositor(
             val presentationTimeNs =
                 (now - firstFrameNanos - pausedSoFar).coerceAtLeast(1L)
             drawToSurface(encoderEglSurface, presentationTimeNs)
-            // Complete the Start handshake as soon as an encoded frame is submitted.
-            onFrameRendered()
+            // The video and audio tracks share the exact first composed-frame
+            // elapsed-realtime origin, even though microphone startup follows it.
+            onFrameRendered(firstFrameNanos)
             drawToSurface(previewEglSurface, null)
         }
     }
@@ -1517,23 +1743,74 @@ private class DualCameraGlCompositor(
 
     fun stop() {
         val target = handler
-        if (target == null) {
-            releaseGlResources()
+        val glThread = thread
+        if (glThread == null) {
+            if (target == null) releaseGlResources()
+            handler = null
             return
         }
+
+        if (Thread.currentThread() === glThread) {
+            running.set(false)
+            releaseGlResources()
+            glThread.quitSafely()
+            handler = null
+            thread = null
+            return
+        }
+
         val latch = CountDownLatch(1)
-        target.post {
+        val cleanupPosted = target?.post {
             running.set(false)
             try {
                 releaseGlResources()
             } finally {
                 latch.countDown()
             }
+        } == true
+        if (!cleanupPosted) {
+            // The Looper is already shutting down. Wait until its current GL
+            // task exits before the caller releases the dependent surfaces.
+            glThread.quitSafely()
+            var interrupted = false
+            while (glThread.isAlive) {
+                try {
+                    glThread.join()
+                } catch (_: InterruptedException) {
+                    interrupted = true
+                }
+            }
+            handler = null
+            thread = null
+            if (interrupted) Thread.currentThread().interrupt()
+            return
         }
-        latch.await(GL_STOP_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-        thread?.quitSafely()
-        thread = null
+
+        // This method is called by the native worker/finalizer, not Android's
+        // UI thread. Never release encoder/preview surfaces while the EGL
+        // thread may still be drawing to them. A timed-out wait is not proof
+        // that the GL worker stopped.
+        var interrupted = false
+        while (true) {
+            try {
+                latch.await()
+                break
+            } catch (_: InterruptedException) {
+                interrupted = true
+            }
+        }
+
+        glThread.quitSafely()
+        while (glThread.isAlive) {
+            try {
+                glThread.join()
+            } catch (_: InterruptedException) {
+                interrupted = true
+            }
+        }
         handler = null
+        thread = null
+        if (interrupted) Thread.currentThread().interrupt()
     }
 
     private fun releaseGlResources() {
@@ -1622,7 +1899,6 @@ private class DualCameraGlCompositor(
     companion object {
         private const val EGL_RECORDABLE_ANDROID = 0x3142
         private const val GL_INIT_TIMEOUT_MS = 5_000L
-        private const val GL_STOP_TIMEOUT_MS = 3_000L
         private const val RENDER_INTERVAL_MS = 33L
         private const val MAX_SENSOR_TIMESTAMP_SKEW_NS = 500_000_000L
         private const val MAX_CONSECUTIVE_TIMESTAMP_SKEWS = 90

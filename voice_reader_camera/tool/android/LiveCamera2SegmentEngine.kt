@@ -69,6 +69,7 @@ class LiveCamera2SegmentEngine(
     @Volatile private var drainError: String? = null
     private val encoderEosSignaled = AtomicBoolean(false)
     private val startupCleanupInProgress = AtomicBoolean(false)
+    private val cleanupPending = AtomicBoolean(false)
     private var segmentDirectory: File? = null
     private var keepOriginal = true
     private var ringBufferMs = DEFAULT_RING_BUFFER_MS
@@ -135,6 +136,10 @@ class LiveCamera2SegmentEngine(
         requestedRingBufferMs: Int,
         result: MethodChannel.Result,
     ) {
+        if (cleanupPending.get()) {
+            result.error("CAMERA2_CLEANUP_IN_PROGRESS", "The previous Camera2 session is still releasing native resources. Retry after cleanup completes.", null)
+            return
+        }
         if (active || recording) {
             result.error("CAMERA2_ALREADY_ACTIVE", "A native Camera2 capture is already active.", null)
             return
@@ -204,6 +209,11 @@ class LiveCamera2SegmentEngine(
 
             configureEncoder()
             openCamera(result)
+        } catch (failure: OutOfMemoryError) {
+            failStart(
+                result,
+                "Android ran out of memory while preparing Camera2 recording. The app will preserve completed segments and release initialized resources.",
+            )
         } catch (failure: Exception) {
             failStart(
                 result,
@@ -276,6 +286,16 @@ class LiveCamera2SegmentEngine(
                 configureOutputSizes(target.second, preserveVideoSize = true)
                 textureEntry?.surfaceTexture()?.setDefaultBufferSize(previewWidth, previewHeight)
                 openCameraForSwitch(result)
+            } catch (failure: OutOfMemoryError) {
+                switchInProgress.set(false)
+                result.error(
+                    "DEVICE_LOW_MEMORY",
+                    "Android ran out of memory while preparing the camera switch. Existing segments are being preserved.",
+                    null,
+                )
+                if (cameraReleased) {
+                    requestRecoverableStop("Camera switching ran out of memory after releasing the active camera. Existing segments are being finalized.")
+                }
             } catch (failure: Exception) {
                 switchInProgress.set(false)
                 result.error(
@@ -318,6 +338,14 @@ class LiveCamera2SegmentEngine(
                     cameraDevice = device
                     try {
                         createRecordingSessionForSwitch(device, result)
+                    } catch (failure: OutOfMemoryError) {
+                        switchInProgress.set(false)
+                        result.error(
+                            "DEVICE_LOW_MEMORY",
+                            "Android ran out of memory while configuring the requested camera. Existing segments are being finalized.",
+                            null,
+                        )
+                        requestRecoverableStop("Camera switching ran out of memory. Existing segments are being finalized.")
                     } catch (failure: Exception) {
                         switchInProgress.set(false)
                         result.error(
@@ -446,6 +474,10 @@ class LiveCamera2SegmentEngine(
                                 )
                             }
                         }, 5_000L)
+                    } catch (failure: OutOfMemoryError) {
+                        switchInProgress.set(false)
+                        result.error("DEVICE_LOW_MEMORY", "Android ran out of memory while starting the camera switch.", null)
+                        requestRecoverableStop("Camera switching ran out of memory. Existing segments are being finalized.")
                     } catch (failure: Exception) {
                         switchInProgress.set(false)
                         result.error("CAMERA_SWITCH_SESSION_FAILED", failure.message ?: "Could not start the new camera capture session.", null)
@@ -555,12 +587,14 @@ class LiveCamera2SegmentEngine(
                     "The requested camera does not support the active encoder resolution ${outputWidth}x${outputHeight}.",
                 )
         } else {
-            val preferred = videoSizes.firstOrNull {
-                (it.width == 1920 && it.height == 1080) ||
-                    (it.width == 1080 && it.height == 1920)
-            }
-            preferred ?: videoSizes.maxByOrNull { it.width.toLong() * it.height }
-                ?: throw IllegalStateException("No supported video resolution is available.")
+            val selectedSize = StrictLiveVideoSizePolicy.select(
+                videoSizes.map { CameraVideoSize(it.width, it.height) },
+            ) ?: throw IllegalStateException(
+                "Strict Live requires a camera video stream at or below 1080p. This device can still use the regular camera recorder.",
+            )
+            videoSizes.firstOrNull {
+                it.width == selectedSize.width && it.height == selectedSize.height
+            } ?: throw IllegalStateException("The selected 1080p-compatible camera stream is unavailable.")
         }
         outputWidth = selectedVideo.width
         outputHeight = selectedVideo.height
@@ -628,7 +662,13 @@ class LiveCamera2SegmentEngine(
             object : CameraDevice.StateCallback() {
                 override fun onOpened(device: CameraDevice) {
                     cameraDevice = device
-                    createRecordingSession(device, result)
+                    try {
+                        createRecordingSession(device, result)
+                    } catch (failure: OutOfMemoryError) {
+                        failStart(result, "Android ran out of memory while configuring Camera2. Completed segments will be preserved.")
+                    } catch (failure: Exception) {
+                        failStart(result, failure.message ?: "Could not configure the Camera2 recording session.")
+                    }
                 }
 
                 override fun onDisconnected(device: CameraDevice) {
@@ -717,7 +757,11 @@ class LiveCamera2SegmentEngine(
                                             sensorToElapsedOffsetsNanos.add(elapsedNow - timestamp)
                                         }
                                     }
-                                    tryCompleteStartFromSensorClock()
+                                    try {
+                                        tryCompleteStartFromSensorClock()
+                                    } catch (failure: OutOfMemoryError) {
+                                        failStart(result, "Android ran out of memory while calibrating Camera2 recording timestamps.")
+                                    }
                                 }
                             },
                             handler,
@@ -732,6 +776,8 @@ class LiveCamera2SegmentEngine(
                                 )
                             }
                         }, 5_000L)
+                    } catch (failure: OutOfMemoryError) {
+                        failStart(result, "Android ran out of memory while starting the Camera2 repeating request.")
                     } catch (failure: Exception) {
                         failStart(result, failure.message ?: "Could not start the Camera2 repeating request.")
                     }
@@ -821,8 +867,8 @@ class LiveCamera2SegmentEngine(
     }
 
     private fun drainEncoderLoop(videoEncoder: MediaCodec) {
-        val info = MediaCodec.BufferInfo()
         try {
+            val info = MediaCodec.BufferInfo()
             var eos = false
             while (drainRunning.get() && !eos) {
                 val index = videoEncoder.dequeueOutputBuffer(info, ENCODER_DRAIN_TIMEOUT_US)
@@ -844,6 +890,9 @@ class LiveCamera2SegmentEngine(
                     else -> Unit
                 }
             }
+        } catch (failure: OutOfMemoryError) {
+            drainError = "Android ran out of memory while draining Camera2 video. Completed segments will be preserved."
+            emit(mapOf("type" to "encoderError", "message" to drainError))
         } catch (failure: Exception) {
             drainError = failure.message ?: "The video encoder failed while writing a segment."
             emit(mapOf("type" to "encoderError", "message" to drainError))
@@ -1186,6 +1235,8 @@ class LiveCamera2SegmentEngine(
                 "focusSupported" to (maxAfRegions > 0 && tapFocusMode != null),
                 "exposureSupported" to (maxAeRegions > 0),
             ))
+        } catch (failure: OutOfMemoryError) {
+            result.error("DEVICE_LOW_MEMORY", "Android ran out of memory while updating camera metering controls.", null)
         } catch (failure: Exception) {
             result.error("METERING_FAILED", failure.message ?: "Could not set the camera focus/exposure point.", null)
         }
@@ -1203,6 +1254,8 @@ class LiveCamera2SegmentEngine(
             val session = captureSession ?: throw IllegalStateException("Camera2 capture session is not active.")
             session.setRepeatingRequest(builder.build(), null, cameraHandler)
             result.success(null)
+        } catch (failure: OutOfMemoryError) {
+            result.error("DEVICE_LOW_MEMORY", "Android ran out of memory while updating Camera2 controls.", null)
         } catch (failure: Exception) {
             result.error("CAMERA_CONTROL_FAILED", failure.message ?: "Could not update camera controls.", null)
         }
@@ -1276,9 +1329,14 @@ class LiveCamera2SegmentEngine(
 
         Thread({
             try {
-                drainThread?.join(ENCODER_STOP_TIMEOUT_MS)
-                if (drainThread?.isAlive == true) {
-                    throw IllegalStateException("The Camera2 video encoder did not finish within the shutdown limit.")
+                if (!NativeThreadShutdownGuard.joinUntilStopped(
+                        drainThread,
+                        ENCODER_STOP_TIMEOUT_MS,
+                        CAMERA_FAILURE_CLEANUP_TIMEOUT_MS,
+                    )
+                ) {
+                    drainRunning.set(false)
+                    throw IllegalStateException("The Camera2 video encoder did not finish within the shutdown limit; cleanup was deferred until its worker exits.")
                 }
                 synchronized(segmentLock) {
                     val base = basePresentationTimeUs ?: lastPresentationTimeUs
@@ -1301,22 +1359,27 @@ class LiveCamera2SegmentEngine(
                 if (retainedSegments.isEmpty() || durationMs <= 0L) {
                     throw IllegalStateException("No valid MP4 video segments were finalized.")
                 }
-                mainHandler.post {
-                    val response = mapOf(
-                        "videoStartElapsedRealtimeNanos" to videoStartElapsedRealtimeNanos,
-                        "durationMs" to durationMs,
-                        "segments" to retainedSegments,
-                        "totalSegmentCount" to totalSegmentsCreated,
-                        "deletedSegmentCount" to deletedSegmentCount,
-                        "retainedOriginal" to keepOriginal,
-                        "recordingError" to drainError,
-                    )
-                    releaseResources(deleteUncommitted = false)
-                    result.success(response)
-                }
+                val response = mapOf(
+                    "videoStartElapsedRealtimeNanos" to videoStartElapsedRealtimeNanos,
+                    "durationMs" to durationMs,
+                    "segments" to retainedSegments,
+                    "totalSegmentCount" to totalSegmentsCreated,
+                    "deletedSegmentCount" to deletedSegmentCount,
+                    "retainedOriginal" to keepOriginal,
+                    "recordingError" to drainError,
+                )
+                // Codec, camera and texture teardown can block on OEM drivers.
+                // Keep it on this finalizer worker, never on Android's UI thread.
+                releaseResources(deleteUncommitted = false)
+                mainHandler.post { result.success(response) }
             } catch (failure: Exception) {
-                mainHandler.post {
+                if (drainThread?.isAlive == true) {
+                    drainRunning.set(false)
+                    deferCleanupUntilDrainStopped()
+                } else {
                     releaseResources(deleteUncommitted = false)
+                }
+                mainHandler.post {
                     result.error(
                         "CAMERA2_FINALIZE_FAILED",
                         failure.message ?: "Camera2 segments could not be finalized. Existing segment files were left in the processing directory.",
@@ -1362,11 +1425,15 @@ class LiveCamera2SegmentEngine(
                         drainRunning.set(false)
                     }
                 }
-                drainThread?.join(ENCODER_STOP_TIMEOUT_MS)
-                if (drainThread?.isAlive == true) {
+                if (!NativeThreadShutdownGuard.joinUntilStopped(
+                        drainThread,
+                        ENCODER_STOP_TIMEOUT_MS,
+                        CAMERA_FAILURE_CLEANUP_TIMEOUT_MS,
+                    )
+                ) {
                     drainRunning.set(false)
-                    drainThread?.interrupt()
-                    drainThread?.join(CAMERA_FAILURE_CLEANUP_TIMEOUT_MS)
+                    deferCleanupUntilDrainStopped()
+                    return@Thread
                 }
 
                 // Preserve every valid segment written before the startup/runtime
@@ -1381,8 +1448,13 @@ class LiveCamera2SegmentEngine(
                 releaseResources(deleteUncommitted = false)
             } catch (failure: Exception) {
                 drainError = drainError ?: failure.message
-                // Keep segment files on disk even when native cleanup is incomplete.
-                releaseResources(deleteUncommitted = false)
+                // Never release the encoder while its drain worker can still use it.
+                if (drainThread?.isAlive == true) {
+                    drainRunning.set(false)
+                    deferCleanupUntilDrainStopped()
+                } else {
+                    releaseResources(deleteUncommitted = false)
+                }
             } finally {
                 mainHandler.post {
                     result.error(
@@ -1396,6 +1468,10 @@ class LiveCamera2SegmentEngine(
     }
 
     private fun releaseResources(deleteUncommitted: Boolean) {
+        if (drainThread?.isAlive == true) {
+            deferCleanupUntilDrainStopped()
+            return
+        }
         setKeepScreenOn(false)
         recording = false
         active = false
@@ -1454,25 +1530,94 @@ class LiveCamera2SegmentEngine(
     }
 
     override fun close() {
-        if (recording) {
-            recording = false
+        active = false
+        if (!cleanupPending.compareAndSet(false, true)) return
+        val wasRecording = recording
+        recording = false
+        if (wasRecording) {
             try { captureSession?.stopRepeating() } catch (_: Exception) {}
             try { captureSession?.abortCaptures() } catch (_: Exception) {}
-            try { captureSession?.close() } catch (_: Exception) {}
-            captureSession = null
+        }
+        try { captureSession?.close() } catch (_: Exception) {}
+        captureSession = null
+        if (drainRunning.get() && encoderEosSignaled.compareAndSet(false, true)) {
             try { encoder?.signalEndOfInputStream() } catch (_: Exception) {}
-            try { drainThread?.join(ENCODER_STOP_TIMEOUT_MS) } catch (_: Exception) {}
+        }
+
+        // Activity teardown must not block the UI thread while waiting for
+        // MediaCodec. Keep draining briefly, then stop and release only after
+        // the encoder worker has actually exited.
+        Thread({
+            var stopped = NativeThreadShutdownGuard.joinUntilStopped(
+                drainThread,
+                ENCODER_STOP_TIMEOUT_MS,
+                CAMERA_FAILURE_CLEANUP_TIMEOUT_MS,
+            )
+            if (!stopped) {
+                drainRunning.set(false)
+                drainThread?.interrupt()
+                val thread = drainThread
+                while (thread?.isAlive == true) {
+                    try {
+                        thread.join(CAMERA_FAILURE_CLEANUP_TIMEOUT_MS.toLong())
+                    } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        return@Thread
+                    }
+                }
+                stopped = thread?.isAlive != true
+            }
+            if (!stopped) return@Thread
+
             try {
                 synchronized(segmentLock) {
                     val base = basePresentationTimeUs ?: lastPresentationTimeUs
-                    closeCurrentSegment(
-                        (lastPresentationTimeUs - base + FRAME_DURATION_US).coerceAtLeast(1L),
-                    )
+                    try {
+                        closeCurrentSegment(
+                            (lastPresentationTimeUs - base + FRAME_DURATION_US).coerceAtLeast(1L),
+                        )
+                    } catch (_: Exception) {}
                 }
-            } catch (_: Exception) {}
+                releaseResources(deleteUncommitted = false)
+            } finally {
+                cleanupPending.set(false)
+            }
+        }, "strict-camera2-close-cleanup").apply {
+            isDaemon = true
+            start()
         }
+    }
+
+    private fun deferCleanupUntilDrainStopped() {
+        if (!cleanupPending.compareAndSet(false, true)) return
+        active = false
+        recording = false
         drainRunning.set(false)
-        releaseResources(deleteUncommitted = false)
+        drainThread?.interrupt()
+        Thread({
+            val thread = drainThread
+            while (thread?.isAlive == true) {
+                try {
+                    thread.join(CAMERA_FAILURE_CLEANUP_TIMEOUT_MS.toLong())
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    return@Thread
+                }
+            }
+            try {
+                synchronized(segmentLock) {
+                    val base = basePresentationTimeUs ?: lastPresentationTimeUs
+                    val endOffset = (lastPresentationTimeUs - base + FRAME_DURATION_US).coerceAtLeast(1L)
+                    try { closeCurrentSegment(endOffset) } catch (_: Exception) {}
+                }
+                releaseResources(deleteUncommitted = false)
+            } finally {
+                cleanupPending.set(false)
+            }
+        }, "strict-camera2-deferred-cleanup").apply {
+            isDaemon = true
+            start()
+        }
     }
 
     private companion object {
