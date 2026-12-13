@@ -628,6 +628,11 @@ class ConcurrentDualCameraRecordingEngine(
                 captureSessionCallback(isFront = false),
                 handler,
             )
+        } catch (failure: OutOfMemoryError) {
+            failStart(
+                "DEVICE_LOW_MEMORY",
+                "Android ran out of memory while configuring the concurrent camera sessions. Use the single-camera recorder on this device.",
+            )
         } catch (failure: Exception) {
             failStart(
                 "DUAL_CAMERA_SESSION_FAILED",
@@ -667,6 +672,12 @@ class ConcurrentDualCameraRecordingEngine(
                     }
                     configuredSessionCount++
                     if (configuredSessionCount == 2) onBothSessionsReady()
+                } catch (failure: OutOfMemoryError) {
+                    session.close()
+                    failStart(
+                        "DEVICE_LOW_MEMORY",
+                        "Android ran out of memory while starting a concurrent camera session. Use the single-camera recorder on this device.",
+                    )
                 } catch (failure: Exception) {
                     session.close()
                     failStart(
@@ -844,6 +855,9 @@ class ConcurrentDualCameraRecordingEngine(
                 compositor?.setRecordingPaused(true)
                 emit(mapOf("type" to "paused"))
                 mainHandler.post { result.success(null) }
+            } catch (failure: OutOfMemoryError) {
+                failActive("DEVICE_LOW_MEMORY", "Android ran out of memory while pausing dual-camera capture.")
+                mainHandler.post { result.error("DEVICE_LOW_MEMORY", "Android ran out of memory while pausing dual-camera capture.", null) }
             } catch (failure: Exception) {
                 failActive("DUAL_CAMERA_PAUSE_FAILED", failure.message ?: "Could not pause both camera streams.")
                 mainHandler.post { result.error("DUAL_CAMERA_PAUSE_FAILED", failure.message, null) }
@@ -878,6 +892,9 @@ class ConcurrentDualCameraRecordingEngine(
                 compositor?.setRecordingPaused(false)
                 emit(mapOf("type" to "resumed"))
                 mainHandler.post { result.success(null) }
+            } catch (failure: OutOfMemoryError) {
+                failActive("DEVICE_LOW_MEMORY", "Android ran out of memory while resuming dual-camera capture.")
+                mainHandler.post { result.error("DEVICE_LOW_MEMORY", "Android ran out of memory while resuming dual-camera capture.", null) }
             } catch (failure: Exception) {
                 failActive("DUAL_CAMERA_RESUME_FAILED", failure.message ?: "Could not resume both camera streams.")
                 mainHandler.post { result.error("DUAL_CAMERA_RESUME_FAILED", failure.message, null) }
@@ -1501,6 +1518,9 @@ private class DualCameraGlCompositor(
                 try {
                     renderFrame()
                     scheduleRender()
+                } catch (failure: OutOfMemoryError) {
+                    running.set(false)
+                    onFatalError("Android ran out of memory while rendering the dual-camera preview.")
                 } catch (failure: Exception) {
                     running.set(false)
                     onFatalError(failure.message ?: "The dual-camera GPU compositor failed.")
