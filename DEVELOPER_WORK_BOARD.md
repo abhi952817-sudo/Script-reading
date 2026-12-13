@@ -412,3 +412,7 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 ### 2026-12-13 — CI latest-head scheduling
 - Updated workflow concurrency to cancel stale same-branch runs when a newer commit arrives. This prevents an older stalled Flutter test run from blocking the latest code verification.
 - The latest exact-head workflow is pending; no pass is claimed.
+
+### 2026-12-13 — Voice recording permission lifecycle
+- Added foreground checks before and after Simple Reading's microphone permission request so a delayed Android permission result cannot start a recording after the app backgrounds.
+- Source change only; exact-head CI and physical lifecycle verification pending.
