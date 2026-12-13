@@ -28,9 +28,9 @@ Future<void> tapHomeCard(WidgetTester tester, String key) async {
 }
 
 Future<void> popCurrentRoute(WidgetTester tester) async {
-  // HomeScreen owns the Navigator.push calls for these destinations. Resolve
-  // the same Navigator from the owner context, not a nested destination tree.
-  Navigator.of(tester.element(find.byType(HomeScreen))).pop();
+  // Simulate Android system Back so the route stack and PopScope contract are
+  // exercised exactly as they are on the device.
+  await tester.pageBack();
   await pumpUi(tester);
 }
 
