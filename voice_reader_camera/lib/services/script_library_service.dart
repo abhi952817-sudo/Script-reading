@@ -98,6 +98,7 @@ class ScriptLibraryService {
     }
 
     final scripts = <SavedScript>[];
+    final knownIds = <String>{};
     var indexNeedsRewrite = false;
     for (final entry in decoded) {
       if (entry is! Map) {
@@ -110,7 +111,11 @@ class ScriptLibraryService {
         );
         _validateId(script.id);
         if (await _scriptFile(directory, script.id).exists()) {
-          scripts.add(script);
+          if (knownIds.add(script.id)) {
+            scripts.add(script);
+          } else {
+            indexNeedsRewrite = true;
+          }
         } else {
           indexNeedsRewrite = true;
         }
@@ -128,7 +133,6 @@ class ScriptLibraryService {
     // A body file can be flushed successfully while the following index
     // update fails. Recover orphaned scripts even when the JSON index itself
     // remains valid (for example, after low storage or process termination).
-    final knownIds = scripts.map((script) => script.id).toSet();
     var recoveredOrphan = false;
     await for (final entity in directory.list(followLinks: false)) {
       if (entity is! File) continue;
