@@ -1693,8 +1693,9 @@ private class DualCameraGlCompositor(
     fun stop() {
         val target = handler
         val glThread = thread
-        if (target == null || glThread == null) {
-            if (glThread == null) releaseGlResources()
+        if (glThread == null) {
+            if (target == null) releaseGlResources()
+            handler = null
             return
         }
 
@@ -1708,18 +1709,30 @@ private class DualCameraGlCompositor(
         }
 
         val latch = CountDownLatch(1)
-        if (!target.post {
-                running.set(false)
+        val cleanupPosted = target?.post {
+            running.set(false)
+            try {
+                releaseGlResources()
+            } finally {
+                latch.countDown()
+            }
+        } == true
+        if (!cleanupPosted) {
+            // The Looper is already shutting down. Wait until its current GL
+            // task exits before the caller releases the dependent surfaces.
+            glThread.quitSafely()
+            var interrupted = false
+            while (glThread.isAlive) {
                 try {
-                    releaseGlResources()
-                } finally {
-                    latch.countDown()
+                    glThread.join()
+                } catch (_: InterruptedException) {
+                    interrupted = true
                 }
             }
-        ) {
-            throw IllegalStateException(
-                "The GPU compositor thread rejected its cleanup request; encoder and camera surfaces must remain owned until that thread exits.",
-            )
+            handler = null
+            thread = null
+            if (interrupted) Thread.currentThread().interrupt()
+            return
         }
 
         // This method is called by the native worker/finalizer, not Android's
