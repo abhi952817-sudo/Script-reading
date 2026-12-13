@@ -195,6 +195,26 @@ void main() {
     expect(jsonDecode(await index.readAsString()), hasLength(1));
   });
 
+  test('skips invalid UTF-8 orphan files while recovering valid scripts', () async {
+    final service = createService();
+    final scriptsDirectory = Directory('${temporaryDirectory.path}/scripts');
+    await scriptsDirectory.create(recursive: true);
+    final invalid = File('${scriptsDirectory.path}/script_888_0.txt');
+    await invalid.writeAsBytes([0xFF, 0xFE, 0xFF], flush: true);
+    final valid = File('${scriptsDirectory.path}/script_888_1.txt');
+    await valid.writeAsString('Valid recovered title\nValid body', flush: true);
+    final index = File('${scriptsDirectory.path}/library.json');
+    await index.writeAsString('[]', flush: true);
+
+    final recovered = await service.listScripts();
+
+    expect(recovered, hasLength(1));
+    expect(recovered.single.id, 'script_888_1');
+    expect(await valid.exists(), isTrue);
+    expect(await invalid.exists(), isTrue);
+    expect(jsonDecode(await index.readAsString()), hasLength(1));
+  });
+
   test('recovers orphan body files when the metadata index is missing', () async {
     final service = createService();
     final scriptsDirectory = Directory(temporaryDirectory.path + '/scripts');
