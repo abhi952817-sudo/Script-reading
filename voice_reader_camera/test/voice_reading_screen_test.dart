@@ -59,6 +59,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Audio Only uses the PDF-style framed reading viewport',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(home: VoiceReadingScreen(session: session)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    expect(find.byKey(const ValueKey('audio-only-viewport-panel')),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Audio Only edits the shared script and route disposal keeps it alive',
       (tester) async {
     await tester.pumpWidget(
