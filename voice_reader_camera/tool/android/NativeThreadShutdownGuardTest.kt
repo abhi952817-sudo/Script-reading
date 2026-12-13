@@ -37,7 +37,7 @@ class NativeThreadShutdownGuardTest {
         }
         thread.start()
         assertTrue(entered.await(1L, TimeUnit.SECONDS))
-        assertTrue(NativeThreadShutdownGuard.joinUntilStopped(thread, 1L, 1_000L))
+        assertTrue(NativeThreadShutdownGuard.joinUntilStopped(thread, 25L, 1_000L))
     }
 
     @Test
@@ -57,7 +57,7 @@ class NativeThreadShutdownGuardTest {
         thread.start()
         try {
             assertTrue(entered.await(1L, TimeUnit.SECONDS))
-            assertFalse(NativeThreadShutdownGuard.joinUntilStopped(thread, 1L, 1L))
+            assertFalse(NativeThreadShutdownGuard.joinUntilStopped(thread, 25L, 25L))
         } finally {
             release.countDown()
             thread.join(1_000L)
