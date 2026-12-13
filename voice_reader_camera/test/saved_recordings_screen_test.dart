@@ -53,7 +53,6 @@ void main() {
     final recordings = await library.getRecordingsDirectory();
     final photo = File('${recordings.path}/photo_123.png');
     await photo.writeAsBytes(base64Decode(_onePixelPng));
-    print('SR_TEST_PHOTO_1_CREATED');
 
     await tester.pumpWidget(
       MaterialApp(
@@ -61,7 +60,6 @@ void main() {
       ),
     );
     await pumpUi(tester);
-    print('SR_TEST_PHOTO_1_LIST_READY');
 
     expect(find.text('Photos'), findsOneWidget);
     expect(find.text('photo_123.png'), findsOneWidget);
@@ -69,13 +67,17 @@ void main() {
     expect(find.byTooltip('Delete photo'), findsOneWidget);
 
     await tester.tap(find.text('photo_123.png'));
-    print('SR_TEST_PHOTO_1_TAPPED');
     await pumpUi(tester);
-    print('SR_TEST_PHOTO_1_VIEW_READY');
 
     expect(find.byType(InteractiveViewer), findsOneWidget);
     expect(find.text('photo_123.png'), findsOneWidget);
     expect(find.byTooltip('Share photo'), findsOneWidget);
+
+    // Close the preview so the Future returned by Navigator.push resolves
+    // before the widget test tears down the route.
+    await tester.pageBack();
+    await pumpUi(tester);
+    expect(find.byType(InteractiveViewer), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -93,10 +95,8 @@ void main() {
       ),
     );
     await pumpUi(tester);
-    print('SR_TEST_PHOTO_DELETE_LIST_READY');
 
     await tester.tap(find.byTooltip('Delete photo'));
-    print('SR_TEST_PHOTO_DELETE_TAPPED');
     await pumpUi(tester);
     expect(find.text('Delete photo?'), findsOneWidget);
 
