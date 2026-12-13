@@ -381,3 +381,9 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - Existing Home coverage already checks Simple Reading direct navigation, PDF page-one labels, four card presence, banner placement and Info navigation. Existing splash test checks the splash logo is absent after Home appears.
 - This extends automated route coverage; tests have only been authored, not executed yet. Camera card route remains outside this new test batch because its screen immediately initializes camera/platform capability services and needs a deterministic camera/platform test seam before a reliable widget test can be added.
 - Stage 1 remains **IN PROGRESS** until exact-head CI passes and POCO M6 startup/Home acceptance is completed. PR #28 remains Draft/open/unmerged; no APK release or merge.
+
+### 2026-12-13 — Stage 1 Camera Home route test seam
+- Home's Camera card now accepts an optional `cameraScreenBuilder` test seam. Production behavior is unchanged: without an injected builder it still opens `TeleprompterCameraScreen`.
+- Added a widget test that injects a lightweight camera destination, taps the Camera card, verifies the pushed route and returns to Home. This tests Home navigation without invoking Android camera/permission platform channels.
+- This does **not** validate camera initialization, permissions, preview or recording; those remain Camera-stage tests.
+- Test authored only; exact-head CI execution pending. Stage 1 remains IN PROGRESS until all current-head CI checks pass and POCO M6 startup/Home acceptance is performed.
