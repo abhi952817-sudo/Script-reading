@@ -90,6 +90,8 @@ void main() {
     expect(find.text('Load to Screen'), findsOneWidget);
     expect(find.text('Style 1 · Line'), findsOneWidget);
     expect(find.text('Style 2 · Word'), findsOneWidget);
+    expect(find.byKey(const ValueKey('simple-reading-viewport-panel')),
+        findsOneWidget);
     expect(find.text('Auto Play'), findsOneWidget);
     expect(find.text('Voice Match'), findsOneWidget);
     expect(find.text('Record'), findsOneWidget);
