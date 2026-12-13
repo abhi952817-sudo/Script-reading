@@ -192,7 +192,8 @@ class QuickReaderControlsSheet extends StatelessWidget {
                     ),
                   ],
                 ),
-                if (settings.focusLineMode) ...[
+                if (settings.focusLineMode ||
+                    settings.highlightStyle != ScrollingHighlightStyle.standard) ...[
                   DropdownButtonFormField<FocusContentMode>(
                     initialValue: settings.focusContentMode,
                     isExpanded: true,
@@ -290,17 +291,8 @@ class QuickReaderControlsSheet extends StatelessWidget {
                     settings.copyWith(autoScrollEnabled: value),
                   ),
                 ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Highlight Mode'),
-                  subtitle: const Text(
-                    'Keep the active reading line highlighted while the camera is running.',
-                  ),
-                  value: settings.focusLineMode,
-                  onChanged: (value) =>
-                      onChanged(settings.copyWith(focusLineMode: value)),
-                ),
-                if (settings.focusLineMode) ...[
+                if (settings.focusLineMode ||
+                    settings.highlightStyle != ScrollingHighlightStyle.standard) ...[
                   Wrap(
                     spacing: 8,
                     children: [
@@ -371,7 +363,8 @@ class QuickReaderControlsSheet extends StatelessWidget {
                       style: TextStyle(fontSize: 12),
                     ),
                 ],
-                if (settings.focusLineMode &&
+                if ((settings.focusLineMode ||
+                        settings.highlightStyle != ScrollingHighlightStyle.standard) &&
                     settings.progressionMode == ReaderProgressionMode.speedAutoScroll) ...[
                   DropdownButtonFormField<String>(
                     initialValue: SpeechTimingProfileService.isKnownProfile(
