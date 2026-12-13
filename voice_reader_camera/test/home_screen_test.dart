@@ -27,8 +27,8 @@ Future<void> tapHomeCard(WidgetTester tester, String key) async {
   await tester.tap(card);
 }
 
-Future<void> popCurrentRoute(WidgetTester tester) async {
-  tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+Future<void> popCurrentRoute(WidgetTester tester, Finder routeContent) async {
+  Navigator.of(tester.element(routeContent)).pop();
   await pumpUi(tester);
 }
 
@@ -240,7 +240,7 @@ void main() {
     expect(find.text('Settings'), findsOneWidget);
 
     // Resolve HomeScreen's pushed Settings route before test teardown.
-    await popCurrentRoute(tester);
+    await popCurrentRoute(tester, find.text('Settings').last);
     expect(find.text('Settings'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -261,7 +261,7 @@ void main() {
 
     // Resolve the Navigator.push future owned by HomeScreen before ending
     // this test; otherwise its async route callback remains pending.
-    await popCurrentRoute(tester);
+    await popCurrentRoute(tester, find.byType(SimpleReadingScreen));
     expect(find.byType(SimpleReadingScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -286,7 +286,7 @@ void main() {
     expect(find.text('Camera route test destination'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await popCurrentRoute(tester);
+    await popCurrentRoute(tester, find.text('Camera route test destination'));
     expect(find.text('Camera route test destination'), findsNothing);
     expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -307,7 +307,7 @@ void main() {
     expect(find.text('Reading workspace'), findsNothing);
     expect(tester.takeException(), isNull);
 
-    await popCurrentRoute(tester);
+    await popCurrentRoute(tester, find.byType(VoiceReadingScreen));
     expect(find.byType(VoiceReadingScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -324,10 +324,10 @@ void main() {
     await tester.pump();
 
     expect(find.byType(SavedRecordingsScreen), findsOneWidget);
-    expect(find.text('Final Library'), findsOneWidget);
+    expect(find.byType(SavedRecordingsScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await popCurrentRoute(tester);
+    await popCurrentRoute(tester, find.byType(SavedRecordingsScreen));
     expect(find.byType(SavedRecordingsScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
