@@ -552,7 +552,7 @@ void main() {
     final decoration = tester.widget<AnimatedContainer>(selectedPill).decoration
         as BoxDecoration;
 
-    expect(decoration.color, const Color(0xFFF2E6CB));
+    expect(decoration.color, const Color(0xFFF2E6CB).withValues(alpha: 0.92));
     expect(tester.takeException(), isNull);
   });
 
