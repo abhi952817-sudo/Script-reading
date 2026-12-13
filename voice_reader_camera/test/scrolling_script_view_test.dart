@@ -167,7 +167,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('fixed focus changes color on the current word only without changing line typography', (tester) async {
+  testWidgets('fixed focus word style colors only the current word without changing line typography', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: MediaQuery(
@@ -186,6 +186,7 @@ void main() {
                   fontSize: 24,
                   focusLineMode: true,
                   focusWordCount: 3,
+                  highlightStyle: ScrollingHighlightStyle.wordHighlight,
                   fontWeight: ReaderFontWeight.bold,
                 ),
               ),
@@ -852,8 +853,8 @@ void main() {
                 fontSize: 24,
                 focusLineMode: true,
                 focusLineCount: 1,
+                highlightStyle: ScrollingHighlightStyle.fadeLine,
               ),
-              highlightStyle: ScrollingHighlightStyle.fadeLine,
             ),
           ),
         ),
