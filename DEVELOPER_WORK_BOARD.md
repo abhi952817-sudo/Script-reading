@@ -361,7 +361,7 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 
 
 ### 2026-12-13 continuation — defect-ledger revalidation
-- Primary detailed defect ledger: `DEVELOPER_IMPLEMENTATION_AUDIT.md`. `REPOSITORY_AUDIT.md` and `AUDIT_REPORT.md` remain historical and must be reconciled with current source before old findings are reapplied.
+- Central all-branches baseline/acceptance map: `REPOSITORY_AUDIT.md`. Detailed implementation-gap ledger: `DEVELOPER_IMPLEMENTATION_AUDIT.md`. Earlier `AUDIT_REPORT.md` is historical. Revalidate every old finding against current source before reapplying.
 - Current PR #28 source fixes: Script Loader file import now rejects missing/empty files, rechecks recording/Voice Matching locks after asynchronous read, handles picker errors and synchronizes the editor only on success; Camera and Voice Reading ignore speech callbacks when disposed, backgrounded or no longer listening; recording persistence removes an unverified final file after post-rename size-check failure; Final Library avoids refreshing state after route disposal.
 - Focused regression tests added for script import outcomes/lock recheck, speech callback lifecycle gating, post-rename media verification failure, and delayed Final Library deletion after disposal.
 - Exact-head CI for the latest source/documentation head is pending; no test pass, Android APK, or merged-manifest/WorkManager audit is claimed.
