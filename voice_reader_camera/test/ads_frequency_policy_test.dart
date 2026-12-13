@@ -96,7 +96,9 @@ void main() {
       var storedCount = 10;
       final counter = SuccessfulLaunchCounter(
         readCount: () async => storedCount,
-        writeCount: (value) async => storedCount = value,
+        writeCount: (value) async {
+          storedCount = value;
+        },
       );
 
       expect(await counter.launchesBeforeThisLaunch, 10);
