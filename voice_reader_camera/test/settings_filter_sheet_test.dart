@@ -79,7 +79,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('fixed highlight controls stay hidden until Fixed Highlight Scroll is enabled', (tester) async {
+  testWidgets('settings expose shared highlight style and fixed-lane controls',
+      (tester) async {
     var settings = const ReaderSettings();
     await tester.pumpWidget(
       MaterialApp(
@@ -96,17 +97,17 @@ void main() {
       ),
     );
 
-    expect(find.text('Position · Auto'), findsNothing);
-    expect(find.text('1 line'), findsNothing);
-
-    await tester.ensureVisible(find.text('Fixed Highlight Scroll'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Fixed Highlight Scroll'));
-    await tester.pump();
-
-    expect(settings.focusLineMode, isTrue);
     expect(find.text('Position · Auto'), findsOneWidget);
     expect(find.text('1 line'), findsOneWidget);
+    final wordStyle = find.byKey(
+      const ValueKey('settings-highlight-style-word'),
+    );
+    await tester.ensureVisible(wordStyle);
+    await tester.tap(wordStyle);
+    await tester.pump();
+
+    expect(settings.highlightStyle, ScrollingHighlightStyle.wordHighlight);
+    expect(find.text('Position · Auto'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
