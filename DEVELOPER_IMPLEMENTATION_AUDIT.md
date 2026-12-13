@@ -1850,3 +1850,11 @@ These findings belong to the Reading/Camera stages of the sequential audit. Do n
 - **Delete feedback:** Home Script Book now distinguishes a script that was actually deleted from one already missing; after a delete error it refreshes so recoverable stale index state can be repaired.
 - Regression tests added for TXT picker error/success, failed metadata commit rollback, delete-index repair and a selected script whose body file is already missing.
 - These changes are source/test additions only; exact-head CI remains the required execution evidence.
+
+
+### 2026-12-13 — Script Book recovery edge cases
+- Confirmed that a body file with invalid UTF-8 could throw `FormatException` during orphan/corrupt-index recovery and abort the entire Script Book listing, hiding other valid scripts. Both recovery scans now skip but preserve invalid body files and continue recovering readable scripts.
+- Confirmed that duplicate metadata rows for one script ID could appear twice in the Script Book. Valid-index loading now deduplicates by ID and rewrites the index.
+- Existing-script edits now roll back the body when the metadata index cannot be committed; missing-body metadata rows are removed on the next successful listing.
+- Regression tests cover invalid UTF-8 orphan recovery, duplicate metadata repair, existing-body rollback after index-write failure, and stale-index repair after delete failure.
+- Source/test commits: `b763ccb`, `34a52f2`, `58fb803`, `945d8f9`, `da22803`, `8927013`. Execution remains pending on exact-head CI.
