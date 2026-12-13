@@ -958,28 +958,40 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
               ),
             ),
             Expanded(
-              child: _session.tokens.isEmpty
-                  ? const Center(child: Text('Paste text or open a supported text file to begin'))
-                  : _usesTimedFocus
-                      ? ScrollingScriptView(
-                          tokens: _session.tokens,
-                          currentIndex: _session.currentIndex,
-                          settings: _session.settings.copyWith(focusLineMode: true),
-                          onTapWord: _jumpToWord,
-                        )
-                      : SingleChildScrollView(
-                          controller: _scroll,
-                          padding: const EdgeInsets.all(22),
-                          child: SelectableText(
-                            _session.lastScriptText,
-                            style: TextStyle(
-                              fontFamily: 'sans-serif',
-                              fontSize: _session.settings.fontSize,
-                              height: _session.settings.lineHeight,
-                              fontWeight: _fontWeightFor(_session.settings.fontWeight),
+              child: Container(
+                key: const ValueKey('simple-reading-viewport-panel'),
+                margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF151515),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.14),
+                  ),
+                ),
+                child: _session.tokens.isEmpty
+                    ? const Center(child: Text('Paste text or open a supported text file to begin'))
+                    : _usesTimedFocus
+                        ? ScrollingScriptView(
+                            tokens: _session.tokens,
+                            currentIndex: _session.currentIndex,
+                            settings: _session.settings.copyWith(focusLineMode: true),
+                            onTapWord: _jumpToWord,
+                          )
+                        : SingleChildScrollView(
+                            controller: _scroll,
+                            padding: const EdgeInsets.all(22),
+                            child: SelectableText(
+                              _session.lastScriptText,
+                              style: TextStyle(
+                                fontFamily: 'sans-serif',
+                                fontSize: _session.settings.fontSize,
+                                height: _session.settings.lineHeight,
+                                fontWeight: _fontWeightFor(_session.settings.fontWeight),
+                              ),
                             ),
                           ),
-                        ),
+              ),
             ),
             ConstrainedBox(
               constraints: BoxConstraints(
