@@ -26,30 +26,33 @@ object ConcurrentCameraCapabilityProbe {
             val cameraIds = manager.cameraIdList
             val frontIds = mutableSetOf<String>()
             val backIds = mutableSetOf<String>()
+            val realtimeTimestampIds = mutableSetOf<String>()
 
             cameraIds.forEach { id ->
-                val facing = manager.getCameraCharacteristics(id).get(
-                    CameraCharacteristics.LENS_FACING,
-                )
-                when (facing) {
+                val characteristics = manager.getCameraCharacteristics(id)
+                when (characteristics.get(CameraCharacteristics.LENS_FACING)) {
                     CameraCharacteristics.LENS_FACING_FRONT -> frontIds.add(id)
                     CameraCharacteristics.LENS_FACING_BACK -> backIds.add(id)
                 }
+                if (
+                    characteristics.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE) ==
+                    CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
+                ) {
+                    realtimeTimestampIds.add(id)
+                }
             }
 
-            val concurrentPair = manager.concurrentCameraIds
-                .asSequence()
-                .mapNotNull { group ->
-                    val front = group.firstOrNull { it in frontIds }
-                    val back = group.firstOrNull { it in backIds }
-                    if (front != null && back != null) front to back else null
-                }
-                .firstOrNull()
+            val concurrentPair = ConcurrentCameraPairPolicy.selectRealtimePair(
+                concurrentGroups = manager.concurrentCameraIds,
+                frontCameraIds = frontIds,
+                backCameraIds = backIds,
+                realtimeTimestampCameraIds = realtimeTimestampIds,
+            )
 
             if (concurrentPair == null) {
                 unavailable(
                     supported = false,
-                    reason = "Android does not advertise a concurrently usable front/rear camera pair on this device.",
+                    reason = "Android does not advertise a concurrent front/rear pair with compatible real-time sensor timestamps on this device.",
                     apiLevel = Build.VERSION.SDK_INT,
                     cameraCount = cameraIds.size,
                 )
