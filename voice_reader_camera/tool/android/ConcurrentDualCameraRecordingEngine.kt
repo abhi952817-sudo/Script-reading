@@ -902,7 +902,7 @@ class ConcurrentDualCameraRecordingEngine(
         }
         handler?.post {
             try {
-                handler.removeCallbacks(storageMonitor)
+                handler?.removeCallbacks(storageMonitor)
                 frontSession?.stopRepeating()
                 backSession?.stopRepeating()
                 paused = true
