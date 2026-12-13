@@ -17,6 +17,26 @@ class ConcurrentCameraPairPolicyTest {
     }
 
     @Test
+    fun acceptsInputStreamsAtOrBelowThe720pSafetyLimit() {
+        assertEquals(
+            true,
+            ConcurrentCameraPairPolicy.has720pCompatibleInput(
+                listOf(CameraVideoSize(3840, 2160), CameraVideoSize(1280, 720)),
+            ),
+        )
+    }
+
+    @Test
+    fun rejectsDualCameraInputsThatWouldExceedThe720pSafetyLimit() {
+        assertEquals(
+            false,
+            ConcurrentCameraPairPolicy.has720pCompatibleInput(
+                listOf(CameraVideoSize(3840, 2160), CameraVideoSize(720, 1280)),
+            ),
+        )
+    }
+
+    @Test
     fun rejectsAConcurrentPairWhenEitherSensorClockIsNotRealtime() {
         val pair = ConcurrentCameraPairPolicy.selectRealtimePair(
             concurrentGroups = listOf(setOf("front-1", "back-1")),
