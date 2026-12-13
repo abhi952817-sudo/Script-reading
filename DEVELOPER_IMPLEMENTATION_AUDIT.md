@@ -1887,3 +1887,9 @@ These findings belong to the Reading/Camera stages of the sequential audit. Do n
 - Current camera source now contains an actual still-photo capture path, a photo/video mode selector, a self-timer and a 3×3 grid overlay. Historical ledger statements that photo capture is absent are stale for this branch and must not be reused without fresh source verification. Home's current User Guide and What's New entries align with those current camera controls at source level.
 - The new Audio Only / Final Library route tests are authored but not yet executed. The Camera card route still needs a deterministic camera/platform initialization seam before adding a reliable widget-level route test.
 - Stage 1 is **IN PROGRESS**. Exact-head CI and POCO M6 physical acceptance remain required; source review and test authoring do not count as test/device passes.
+
+### 2026-12-13 — Stage 1 Camera card navigation coverage
+- Added optional `HomeScreen.cameraScreenBuilder` as a test-only destination seam. The default production destination remains `TeleprompterCameraScreen`.
+- Added a widget regression test for Camera card tap → pushed destination → back to Home. This isolates Home routing from Android camera permission/plugin initialization.
+- The test does not assert that the actual camera screen initializes; camera lifecycle, permission and preview validation remain in Stage 4.
+- This is test/source authoring, not an executed test result. Stage 1 is still IN PROGRESS pending exact-head CI and POCO M6 physical acceptance.
