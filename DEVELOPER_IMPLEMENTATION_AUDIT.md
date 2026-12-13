@@ -1911,3 +1911,8 @@ These findings belong to the Reading/Camera stages of the sequential audit. Do n
 - The workflow previously ran dart fix --apply before Analyze/tests, so a successful run could validate an auto-modified working tree rather than the committed source.
 - Replaced that mutating step and its patch artifact with dart fix --dry-run. Analyze, widget/unit tests and release build now operate on the checked-out commit without Dart auto-fixes being silently applied.
 - Exact-head run after this workflow change is pending; prior runs that used the mutating step are not treated as definitive exact-source validation.
+
+### Lifecycle race correction — speech start may finish after backgrounding
+- Recheck found a start/stop race in all three reading modes: the app could background while the native speech start future was pending, then the start could complete after the lifecycle stop had already been requested.
+- Simple Reading, Audio Only and Camera Reading now re-check foreground/listening ownership after native start resolves and stop the recognizer if the request became stale. Permission/settings waits and delayed restart paths also re-check foreground state. Result/status callbacks remain gated by mounted + foreground + listening ownership.
+- Existing SpeechSessionRecoveryTracker tests cover rejection while backgrounded. The new post-start cleanup paths are source changes; exact-head CI and device interruption checks remain pending.
