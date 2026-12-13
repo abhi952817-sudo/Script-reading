@@ -254,7 +254,7 @@ void main() {
                 focusLineMode: true,
                 focusWordCount: 3,
               ),
-              cameraWordHighlightStyle: true,
+              
             ),
           ),
         ),
