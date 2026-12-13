@@ -164,6 +164,34 @@ class QuickReaderControlsSheet extends StatelessWidget {
                         onChanged(settings.copyWith(autoScrollSpeed: value)),
                   ),
                 ],
+                _ControlLabel(
+                  label: 'Reading highlight style',
+                  icon: Icons.highlight,
+                ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    ChoiceChip(
+                      key: const ValueKey('quick-reader-highlight-line'),
+                      label: const Text('Style 1 · Line'),
+                      selected: settings.highlightStyle ==
+                          ScrollingHighlightStyle.fadeLine,
+                      onSelected: (_) => onChanged(settings.copyWith(
+                        highlightStyle: ScrollingHighlightStyle.fadeLine,
+                      )),
+                    ),
+                    ChoiceChip(
+                      key: const ValueKey('quick-reader-highlight-word'),
+                      label: const Text('Style 2 · Word'),
+                      selected: settings.highlightStyle ==
+                          ScrollingHighlightStyle.wordHighlight,
+                      onSelected: (_) => onChanged(settings.copyWith(
+                        highlightStyle: ScrollingHighlightStyle.wordHighlight,
+                      )),
+                    ),
+                  ],
+                ),
                 if (settings.focusLineMode) ...[
                   DropdownButtonFormField<FocusContentMode>(
                     initialValue: settings.focusContentMode,
