@@ -406,7 +406,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     final localeId = await _session.ensureSpeechLocaleResolved();
     // A pause, route change or lifecycle event may arrive while language
     // identification is pending. Do not let that stale request reopen mic.
-    if (!mounted || !_session.isListening) return false;
+    if (!mounted || !_appIsActive || !_session.isListening) return false;
     if (localeId == null) {
       _session.setListeningState(
         false,
@@ -420,12 +420,12 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       localeId: localeId,
       allowNetworkRecognition: _session.settings.allowNetworkRecognition,
       onResult: (text, isFinal) {
-        if (!mounted || !_session.isListening) return;
+        if (!mounted || !_appIsActive || !_session.isListening) return;
         _speechRecovery.recordResult(text, isFinal: isFinal);
         _session.onSpeechTranscript(text, isFinal: isFinal);
       },
       onStatus: (status) {
-        if (!mounted || !_session.isListening) return;
+        if (!mounted || !_appIsActive || !_session.isListening) return;
         final decision = _speechRecovery.handleStatus(status);
         if (decision == SpeechRecoveryAction.restart) {
           unawaited(_restartVoiceMatch());
@@ -449,7 +449,11 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         }
       },
     );
-    if (!started && mounted && _session.isListening) {
+    if (!mounted || !_appIsActive || !_session.isListening) {
+      if (started) await _speechService.stopListening();
+      return false;
+    }
+    if (!started && _session.isListening) {
       final previousStatus = _session.statusMessage;
       _session.setListeningState(
         false,
@@ -479,7 +483,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     if (_editor.text != _session.lastScriptText) {
       await _session.loadScriptFromText(_editor.text);
     }
-    if (!mounted) return;
+    if (!mounted || !_appIsActive) return;
     if (_session.tokens.isEmpty) {
       _session.setStatusMessage('Paste or load a script before starting Voice Match.');
       return;
@@ -488,7 +492,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     setState(() => _voiceMatchStarting = true);
     try {
       final permission = await Permission.microphone.request();
-      if (!mounted) return;
+      if (!mounted || !_appIsActive) return;
       if (!permission.isGranted) {
         final permanentlyBlocked =
             permission.isPermanentlyDenied || permission.isRestricted;
@@ -518,7 +522,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
             progressionMode: ReaderProgressionMode.voiceMatching,
           ),
         );
-        if (!mounted) return;
+        if (!mounted || !_appIsActive) return;
       }
       _speechRecovery.reset();
       _session.setListeningState(
@@ -534,11 +538,11 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   }
 
   Future<void> _restartVoiceMatch() async {
-    if (_speechRestarting || !mounted || !_session.isListening) return;
+    if (_speechRestarting || !mounted || !_appIsActive || !_session.isListening) return;
     _speechRestarting = true;
     try {
       await Future<void>.delayed(_speechRecovery.retryDelay);
-      if (!mounted || !_session.isListening) return;
+      if (!mounted || !_appIsActive || !_session.isListening) return;
       await _speechService.stopListening();
       await _startVoiceMatchListening();
     } finally {
