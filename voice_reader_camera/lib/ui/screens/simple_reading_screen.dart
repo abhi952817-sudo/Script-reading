@@ -21,12 +21,14 @@ class SimpleReadingScreen extends StatefulWidget {
     super.key,
     this.session,
     this.voiceRecorder,
+    this.initialHighlightStyle = ScrollingHighlightStyle.fadeLine,
   });
 
   /// Optional shared session injection for deterministic widget tests.
   /// Production navigation continues to use ReaderSessionController.shared.
   final ReaderSessionController? session;
   final SimpleVoiceRecordingClient? voiceRecorder;
+  final ScrollingHighlightStyle initialHighlightStyle;
 
   @override
   State<SimpleReadingScreen> createState() => _SimpleReadingScreenState();
@@ -59,7 +61,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   Duration _voiceElapsed = Duration.zero;
   Completer<void>? _voiceStartCompleter;
   Future<bool>? _voiceStopFuture;
-  ScrollingHighlightStyle _highlightStyle = ScrollingHighlightStyle.fadeLine;
+  late ScrollingHighlightStyle _highlightStyle;
 
   bool get _usesTimedFocus =>
       _session.settings.focusLineMode ||
@@ -89,6 +91,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     super.initState();
     _session = widget.session ?? ReaderSessionController.shared;
     _voiceRecorder = widget.voiceRecorder ?? SimpleVoiceRecordingService();
+    _highlightStyle = widget.initialHighlightStyle;
     WidgetsBinding.instance.addObserver(this);
     _lastRemoteCommandRevision = _session.remoteCommandRevision;
     _session.addListener(_handleRemoteCommand);
