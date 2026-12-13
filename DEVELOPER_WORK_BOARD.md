@@ -420,3 +420,55 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 ### 2026-12-13 — Analyze warning corrected
 - Exact-source CI on a697ff5 found one fatal warning: unused AppAdsService import in TeleprompterCameraScreen. Removed it in 492f422. Other reported findings were informational lints and are non-fatal in the workflow.
 - Re-run exact latest head before claiming Analyze success.
+
+
+## 2026-12-13 — User-requested full ledger reconciliation / recheck checkpoint
+
+**Active source:** `task/SR-2026-12-12-ADS-PLACEMENT-FREQUENCY-01`  
+**PR:** [#28](https://github.com/abhi952817-sudo/Script-reading/pull/28) — Draft / open / unmerged.  
+**Current exact source head:** `73da91cbe3e4b52c668c8c7dd3415cf2df7ae7c4`.  
+**Current exact-head CI:** [run #1624](https://github.com/abhi952817-sudo/Script-reading/actions/runs/49061645436), run ID `49061645436`. At this checkpoint, Android project generation, dependency install, non-mutating Dart fix check and Analyze have completed successfully; Flutter unit/widget tests are still running. Native JVM tests, ARM64 release APK, WorkManager DEX check, merged manifest audit and artifact upload have not yet run / are not verified.
+
+### Ledger authority and stale-document handling
+
+- `DEVELOPER_IMPLEMENTATION_AUDIT.md` is the active implementation defect ledger.
+- `DEVELOPER_WORK_BOARD.md` is the active task/sequence board.
+- `PROJECT_MASTER.md` is the product decision and release-gate record.
+- `REPOSITORY_AUDIT.md`, `AUDIT_REPORT.md`, `ICON_AUDIT.md` and `BRANCH_CONSOLIDATION.md` contain historical snapshots or specialist inventories. Their findings must be checked against the active branch before being reopened; old branch counts, file line numbers, feature absence statements and CI outcomes are not current evidence.
+- The recursive active tree contains these Markdown audit files; no file with a literal `.docmd` extension was found. The project tracking documents are `.md` files.
+
+### Current defect / gate status after active-source recheck
+
+| Area | Current status | Evidence boundary / next action |
+|---|---|---|
+| Startup gate / Privacy Notice / UMP non-blocking startup | Source fix + tests present | Exact-head Flutter tests and POCO M6 startup test still required. |
+| WorkManager startup crash mitigation | WorkManager 2.12.0 override and APK metadata/DEX assertions present | Must pass on exact-head release APK; physical startup still required. |
+| Home layout / PDF copy / splash-only logo | Source and widget assertions present | Home screenshot/tap acceptance on POCO M6 still required. |
+| Home four-card routes | Source routes and widget tests present | Latest test edits are pending exact-head execution. Camera route test uses an injected destination and does not validate camera initialization. |
+| Script Book import and data integrity | Atomic write, orphan recovery, corrupt/missing index recovery, invalid UTF-8 preservation, duplicate-row repair, rollback and picker/delete error handling implemented in source with regression tests | Exact-head test success remains pending; do not call data-safety gate complete. |
+| Ads policy | Source implements Home + Script Book banners only; no App Open; interstitial only after natural Simple Reading / Audio Only completion; first 10 successful launches skipped; 4-hour cooldown | Exact-head tests and final APK manifest/config checks pending. Test ad IDs remain; production IDs must only be supplied by owner. |
+| Final Library file handling | Route-disposal guards and zero-byte video exclusion implemented | Exact-head regression tests and actual media/device checks pending. |
+| Camera recording finalization | Native-state finalization race guard implemented | Exact-head tests and physical camera/recording interruption checks pending. |
+| Camera Script Loader | Import lock recheck, empty/missing-file handling, picker exception handling and 48dp target implemented | Exact-head tests and device picker/keyboard/recording-race checks pending. |
+| Speech lifecycle | Foreground/listening ownership gates and delayed native-start cleanup implemented across reading modes | Exact-head tests and physical interruption/provider checks pending. |
+| Fixed Highlight FH-01 | OPEN | Active-line anchoring within 1/2/3-line block not independently implemented. |
+| Fixed Highlight FH-02 | SOURCE IMPLEMENTED | Paragraph gap contributes to fixed-lane layout; exact-head widget test still needs to pass. Do not reapply old patch. |
+| Fixed Highlight FH-03 | OPEN | Active-word emphasis/progressive read-word fade remains incomplete; preserve text-only style. |
+| Fixed Highlight FH-04 | OPEN | Reveal animation duration still fixed rather than profile/dwell-aware. |
+| Fixed Highlight FH-05 | OPEN | Standard scroll still uses periodic timer rather than frame-elapsed motion. |
+| Fixed Highlight FH-06 | OPEN | FocusContentMode/focusWordCount controls do not yet drive rendered focus content; trace semantics before implementation. |
+| Camera CAM-02 | REVALIDATED / PARTIAL | Visible Script Loader arrow has 48dp hit target; unused `SessionControlBar.onPickFile` callback contract remains to be traced across all call sites before removal. |
+| Broad Android compatibility | NOT CERTIFIED | POCO M6 is one low/mid-range reference only. Later Stage 6 must define and test supported Android/API, RAM, screen and camera-capability matrix; do not claim every Android device. |
+| Physical POCO M6 acceptance | NOT RUN / BLOCKING | No verified handset result for startup/Home or later camera/speech/media flows. |
+
+### Latest CI regression and recheck actions
+
+- Earlier exact-head runs #1618 and #1619 for commit `092f6d427792e96c5c554bdc5b631a006ddd148d` failed in Flutter tests after Analyze succeeded. They do not validate later fixes.
+- Follow-up source/test changes were made on the active branch:
+  - Home route tests now scroll off-screen cards into view before tapping.
+  - The duplicate Home-title assertion was removed; route identity is checked by destination widget type.
+  - Home and Saved Recordings route tests now pop the pushed Navigator route directly so asynchronous route futures can settle deterministically.
+  - Simple Reading short-script test expectations were corrected for timed-focus dwell state; a separate standard-scroll regression seam remains.
+- These changes are **not yet verified**. Run #1624 on the exact current head is presently at Flutter tests. If it fails, inspect the failing test's exact log and last awaited operation before changing production code.
+- Recheck every previously completed scope after each fix: startup/consent, Home routes and PDF copy, Script Book CRUD/recovery, ad-frequency rules, speech lifecycle, recording file safety and Final Library disposal.
+- Do not start Stage 2 until Stage 1 gates pass. Do not build/distribute a final APK until all six sequential stages, exact-head CI, APK audits and required physical-device acceptance are complete. No merge is authorized by this checkpoint.
