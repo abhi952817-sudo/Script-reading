@@ -10,8 +10,8 @@ import 'package:voice_reader_camera/ui/screens/saved_recordings_screen.dart';
 const _onePixelPng =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=';
 
-Future<void> popCurrentRoute(WidgetTester tester, Finder routeContent) async {
-  Navigator.of(tester.element(routeContent)).pop();
+Future<void> popCurrentRoute(WidgetTester tester) async {
+  Navigator.of(tester.element(find.byType(SavedRecordingsScreen))).pop();
   await pumpUi(tester);
 }
 
@@ -112,12 +112,18 @@ void main() {
     await pumpUi(tester);
 
     expect(find.byType(InteractiveViewer), findsOneWidget);
-    expect(find.text('photo_123.png'), findsOneWidget);
-    expect(find.byTooltip('Share photo'), findsOneWidget);
+    expect(find.text('photo_123.png'), findsNWidgets(2));
+    expect(
+      find.descendant(
+        of: find.byType(SavedPhotoPreviewScreen),
+        matching: find.byTooltip('Share photo'),
+      ),
+      findsOneWidget,
+    );
 
     // Close the preview so the Future returned by Navigator.push resolves
     // before the widget test tears down the route.
-    await popCurrentRoute(tester, find.byType(InteractiveViewer));
+    await popCurrentRoute(tester);
     expect(find.byType(InteractiveViewer), findsNothing);
     expect(tester.takeException(), isNull);
   });
