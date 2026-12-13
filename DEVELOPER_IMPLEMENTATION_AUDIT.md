@@ -1871,3 +1871,12 @@ These findings belong to the Reading/Camera stages of the sequential audit. Do n
 - Confirmed assertion defects: the short-script test expected `Auto Play` after starting a timed-focus session (the actual state is `Pause` during the current word dwell); the Home route test searched for `Simple Reading` text, which appears twice. Both test expectations were corrected on the current task branch.
 - The same older run reported 10-minute timeouts in Home Script Book and Final Library widget tests. The logs did not identify the awaited operation, so these are still **OPEN** pending a current-head rerun with the workflow's 2-minute test timeout and targeted diagnosis.
 - Do not interpret the older run as validation of the later source fixes. Exact-head CI remains pending.
+
+
+### 2026-12-13 — CI regression follow-up (prior failed run 49042720664)
+- The failed run's two assertion failures were stale test expectations, not evidence of a runtime crash:
+  - Simple Reading's old short-script test expected the label `Auto Play` after starting playback, but the timed-focus UI correctly changes it to `Pause`. The test now checks the timed-focus dwell state separately.
+  - Home route test expected exactly one visible `Simple Reading` title, but the Home card and destination AppBar both display it. The test now asserts the destination widget type and resolves the pushed route.
+- Added a deterministic `initialHighlightStyle` seam to test the actual standard non-focus scroll path. A short script fitting the viewport must stop without displaying a false natural-completion state or completion ad.
+- The older run also timed out in Script Book and Final Library widget tests. Current test source uses finite frame pumping rather than waiting for unrelated decorative animations to settle. Do not mark those tests resolved until the new exact-head CI completes; if they recur, isolate each test and capture the last reached operation before changing production code.
+- Current fixes are test/source updates only. CI run for the latest head is pending; no pass is claimed.
