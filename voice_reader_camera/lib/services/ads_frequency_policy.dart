@@ -17,3 +17,33 @@ class AdsFrequencyPolicy {
     return !now.isBefore(lastShownAt.add(interstitialCooldown));
   }
 }
+
+/// Captures the successful-launch count once for the current process launch.
+///
+/// The snapshot must remain the count *before* this launch even after the
+/// successful hand-off to Home persists the increment. Both startup and the
+/// splash hand-off share this future so asynchronous preference loading cannot
+/// reset the counter or shift the first-ten-launch ad boundary.
+class SuccessfulLaunchCounter {
+  SuccessfulLaunchCounter({
+    required Future<int> Function() readCount,
+    required Future<void> Function(int value) writeCount,
+  })  : _readCount = readCount,
+        _writeCount = writeCount;
+
+  final Future<int> Function() _readCount;
+  final Future<void> Function(int value) _writeCount;
+
+  Future<int>? _launchesBeforeThisLaunch;
+  bool _recorded = false;
+
+  Future<int> get launchesBeforeThisLaunch =>
+      _launchesBeforeThisLaunch ??= _readCount();
+
+  Future<void> markSuccessfulLaunch() async {
+    if (_recorded) return;
+    final previousCount = await launchesBeforeThisLaunch;
+    await _writeCount(previousCount + 1);
+    _recorded = true;
+  }
+}
