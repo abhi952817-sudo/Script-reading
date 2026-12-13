@@ -1798,26 +1798,26 @@ Scope: rechecked the live source on `task/SR-2026-12-12-ADS-PLACEMENT-FREQUENCY-
 - `TeleprompterCameraScreen` now uses one script-mutation lock across Voice Matching, recording start/finalization, CameraX recording, Live Camera2, and Dual Camera; it rechecks after the picker returns, handles picker exceptions, restores timing scroll after a failed import, and only synchronizes/closes the editor after a successful import.
 - Script Loader open control hit target raised to 48×48 dp while retaining the compact icon.
 - Regression tests added for successful import, missing file, empty file, and a lock that becomes active before commit.
-- Source commits: `9ddb520`, `31b1ff2`, `918f13f`, `e51f87b`, `1a652f5`, `38487b0`, `89194ae`, `2c79df1`, `ac37317`, `05fb448`.
+- Source changes are recorded in the PR #28 commit history; use the linked pull request for exact commit IDs.
 
 ### Confirmed and corrected: late speech callbacks after background/stop
 - The Camera screen previously accepted transcript callbacks while the app was already inactive but the queued lifecycle handler had not yet stopped the recognizer.
 - A shared `SpeechSessionRecoveryTracker.shouldAcceptCallback` gate now requires the screen to be mounted, the app to be foreground-active, and the shared reader session to still be listening.
 - Applied to Camera speech start-after-locale-resolution, transcript, sound-level, and status callbacks; applied to Voice Reading transcript and status callbacks as well.
 - Added unit coverage for disposed, backgrounded, and stopped callback rejection.
-- Source commits: `d4cf432`, `3aba835`, `9c086d4`, `1eb4f9b`.
+- Source changes are recorded in the PR #28 commit history; use the linked pull request for exact commit IDs.
 
 ### Confirmed and corrected: unverified media left in visible library after rename
 - `RecordingFileStore.persistRecordingToDirectory` could rename a partial copy to its final name, fail the post-rename size check, and leave that unverified final file visible.
 - It now tracks the renamed destination and removes it if post-rename verification fails, while preserving the original source file for recovery.
 - Added an injectable file-length reader and a regression test that simulates a failed final-size verification and checks that neither the partial nor unverified final file remains.
-- Source commits: `31ba6d7`, `bc8d7fe`.
+- Source changes are recorded in the PR #28 commit history; use the linked pull request for exact commit IDs.
 
 ### Revalidation status
 - Speech adapter/coordinator, shared bounded recovery tracker, transcript-to-cursor integration tests, and language-detection tests are present in the active branch; they are not considered CI-verified until the latest-head workflow passes.
 - Native speech capability bridge and Strict Live timing/segmented-media pipeline remain **DEVICE PENDING**; source inspection is not a substitute for POCO M6 validation.
 - Startup/Home, Script Book, Reading, Camera, Final Library, and Settings remain in the six-stage audit order. Findings already fixed in the current branch must be rechecked rather than re-applied from historical audit text.
-- Exact-head Android CI for commit `bc8d7fe207ad75e946253d9973d45ba54f6a27c6` is pending. Flutter tests, Android JVM tests, ARM64 APK, merged-manifest/WorkManager checks, and APK artifact are not yet verified.
+- Exact-head Android CI for the current PR #28 head is pending. Flutter tests, Android JVM tests, ARM64 APK, merged-manifest/WorkManager checks, and APK artifact are not yet verified.
 - PR #28 remains Draft/open/unmerged. No APK is being released pending CI and physical-device acceptance.
 
 
@@ -1825,7 +1825,7 @@ Scope: rechecked the live source on `task/SR-2026-12-12-ADS-PLACEMENT-FREQUENCY-
 - The delete flow could finish after the Final Library route was disposed and then call `_loadRecordings()`, whose initial `setState` would target a disposed State.
 - Added mounted checks after confirmation, after the awaited delete, and at the start of refresh.
 - Added a delayed-delete widget regression test that disposes the screen while deletion is in flight.
-- Source commits: `26abc1c`, `b99549e`, `a38c7cc`.
+- Source changes are recorded in the PR #28 commit history; use the linked pull request for exact commit IDs.
 - Test execution remains pending on exact-head CI.
 
 
@@ -1857,13 +1857,13 @@ These findings belong to the Reading/Camera stages of the sequential audit. Do n
 - Confirmed that duplicate metadata rows for one script ID could appear twice in the Script Book. Valid-index loading now deduplicates by ID and rewrites the index.
 - Existing-script edits now roll back the body when the metadata index cannot be committed; missing-body metadata rows are removed on the next successful listing.
 - Regression tests cover invalid UTF-8 orphan recovery, duplicate metadata repair, existing-body rollback after index-write failure, and stale-index repair after delete failure.
-- Source/test commits: `b763ccb`, `34a52f2`, `58fb803`, `945d8f9`, `da22803`, `8927013`. Execution remains pending on exact-head CI.
+- Source and regression-test changes are recorded in the PR #28 commit history; use the linked pull request for exact commit IDs.
 
 
 ### 2026-12-13 — Final Library empty-video filtering
 - Revalidated video listing: unlike photo/audio listing, it previously accepted zero-byte `.mp4/.mov/.m4v` files. An interrupted/failed export could therefore appear as a playable item and fail only after opening.
 - Video listing now requires a positive file size; the existing listing test includes an empty MP4 and confirms it is excluded.
-- Source/test commits: `8c0afa5`, `e894dbf`. Exact-head CI pending.
+- Source and regression-test changes are recorded in the PR #28 commit history; use the linked pull request for exact commit IDs.
 
 
 ### CI finding — earlier PR #28 head (2026-12-12)
