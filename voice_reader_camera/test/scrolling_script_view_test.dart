@@ -785,6 +785,12 @@ void main() {
       reason: 'Style 2 keeps previously read text at the same font size',
     );
     expect(
+      [...activeWordStyles, ...inactiveWordStyles, ...previousLineStyles]
+          .every((style) => style.style.height == 1.6),
+      isTrue,
+      reason: 'Style 2 keeps line height identical across all text',
+    );
+    expect(
       tester.widgetList<Container>(find.byType(Container)).where(
         (container) =>
             container.decoration is BoxDecoration &&
