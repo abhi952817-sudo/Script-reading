@@ -148,7 +148,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: SavedRecordingsScreen(library: delayedLibrary)),
     );
-    await pumpUi(tester);
+    await pumpUiWithFileIo(tester);
     expect(find.text('recording_321.mp4'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Delete recording'));
