@@ -15,7 +15,7 @@ internal object NativeThreadShutdownGuard {
         if (thread == null || thread === Thread.currentThread()) return true
 
         try {
-            thread.join(timeoutMs.coerceAtLeast(0L))
+            thread.join(timeoutMs.coerceAtLeast(1L))
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
             return false
@@ -24,7 +24,7 @@ internal object NativeThreadShutdownGuard {
 
         thread.interrupt()
         try {
-            thread.join(interruptTimeoutMs.coerceAtLeast(0L))
+            thread.join(interruptTimeoutMs.coerceAtLeast(1L))
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
             return false
