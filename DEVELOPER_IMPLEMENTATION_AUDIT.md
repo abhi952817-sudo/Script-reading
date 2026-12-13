@@ -1924,3 +1924,8 @@ These findings belong to the Reading/Camera stages of the sequential audit. Do n
 ### Microphone permission continuation guard
 - Extended the same foreground guard to Simple Reading's separate voice-recording action: it now refuses to continue after a permission prompt if the app became inactive while Android was showing the prompt.
 - This complements the speech-recognition post-start guards; physical background/foreground verification is still pending.
+
+### Exact-source Analyze result and correction
+- Exact-source workflow on commit a697ff5 failed Analyze because Camera Reading still imported AppAdsService after all camera interstitial calls had been removed to honor the no-camera-ads rule.
+- Removed the unused import in commit 492f422. The remaining 124 informational lints are non-fatal under the current --no-fatal-infos setting; the only warning causing failure was the unused import.
+- New exact-head CI after 492f422 is required; no pass claimed.
