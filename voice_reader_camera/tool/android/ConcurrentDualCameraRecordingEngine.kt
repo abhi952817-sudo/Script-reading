@@ -119,6 +119,28 @@ class ConcurrentDualCameraRecordingEngine(
     private var configuredSessionCount = 0
     private var openedCameraCount = 0
     private val resultLock = Any()
+    private val storageMonitor = object : Runnable {
+        override fun run() {
+            if (!active || !recording || paused) return
+            val freeBytes = try {
+                availableOutputStorageBytes()
+            } catch (failure: Exception) {
+                failActive(
+                    "STORAGE_CHECK_FAILED",
+                    failure.message ?: "Available recording storage could not be checked during dual-camera capture.",
+                )
+                return
+            }
+            if (freeBytes < MIN_FREE_STORAGE_BYTES) {
+                failActive(
+                    "INSUFFICIENT_STORAGE",
+                    "Dual-camera recording stopped before the remaining app storage fell below the 512 MB safety reserve. The partial recording was preserved.",
+                )
+                return
+            }
+            worker?.postDelayed(this, STORAGE_CHECK_INTERVAL_MS)
+        }
+    }
 
     fun startRecording(
         outputPath: String,
@@ -218,6 +240,7 @@ class ConcurrentDualCameraRecordingEngine(
             return
         }
 
+        worker?.removeCallbacks(storageMonitor)
         startResult = result
         outputFile = output
         layout = requestedLayout
@@ -566,6 +589,15 @@ class ConcurrentDualCameraRecordingEngine(
         )
     }
 
+    private fun availableOutputStorageBytes(): Long {
+        val parent = outputFile?.parentFile
+            ?: throw IllegalStateException("The private dual-camera output directory is unavailable.")
+        if (!parent.isDirectory) {
+            throw IllegalStateException("The private dual-camera output directory is no longer available.")
+        }
+        return StatFs(parent.absolutePath).availableBytes
+    }
+
     private fun chooseCameraStreamSize(cameraId: String): Size {
         val characteristics = cameraManager.getCameraCharacteristics(cameraId)
         val map = characteristics.get(
@@ -755,6 +787,8 @@ class ConcurrentDualCameraRecordingEngine(
             failActive("DUAL_CAMERA_AUDIO_START_FAILED", message)
             return
         }
+        worker?.removeCallbacks(storageMonitor)
+        worker?.postDelayed(storageMonitor, STORAGE_CHECK_INTERVAL_MS)
         mainHandler.post {
             result.success(
                 mapOf(
@@ -868,6 +902,7 @@ class ConcurrentDualCameraRecordingEngine(
         }
         handler?.post {
             try {
+                handler.removeCallbacks(storageMonitor)
                 frontSession?.stopRepeating()
                 backSession?.stopRepeating()
                 paused = true
@@ -894,6 +929,13 @@ class ConcurrentDualCameraRecordingEngine(
         }
         handler?.post {
             try {
+                val freeBytes = availableOutputStorageBytes()
+                if (freeBytes < MIN_FREE_STORAGE_BYTES) {
+                    val message = "Dual-camera recording cannot resume because the 512 MB app-storage safety reserve is no longer available."
+                    failActive("INSUFFICIENT_STORAGE", message)
+                    mainHandler.post { result.error("INSUFFICIENT_STORAGE", message, null) }
+                    return@post
+                }
                 val front = frontSession ?: throw IllegalStateException("Front camera session is unavailable.")
                 val back = backSession ?: throw IllegalStateException("Rear camera session is unavailable.")
                 front.setRepeatingRequest(
@@ -911,6 +953,8 @@ class ConcurrentDualCameraRecordingEngine(
                 pauseStartedNanos = 0L
                 paused = false
                 compositor?.setRecordingPaused(false)
+                worker?.removeCallbacks(storageMonitor)
+                worker?.postDelayed(storageMonitor, STORAGE_CHECK_INTERVAL_MS)
                 emit(mapOf("type" to "resumed"))
                 mainHandler.post { result.success(null) }
             } catch (failure: OutOfMemoryError) {
@@ -924,6 +968,7 @@ class ConcurrentDualCameraRecordingEngine(
     }
 
     private fun finalizeRecording(failureMessage: String?) {
+        worker?.removeCallbacks(storageMonitor)
         recording = false
         if (paused && pauseStartedNanos > 0L) {
             totalPausedNanos += (SystemClock.elapsedRealtimeNanos() - pauseStartedNanos).coerceAtLeast(0L)
@@ -1110,6 +1155,7 @@ class ConcurrentDualCameraRecordingEngine(
     }
 
     private fun cleanupWithoutFinalize() {
+        worker?.removeCallbacks(storageMonitor)
         active = false
         recording = false
         paused = false
@@ -1300,6 +1346,7 @@ class ConcurrentDualCameraRecordingEngine(
         private const val DRAIN_TIMEOUT_US = 10_000L
         private const val MIN_VALID_OUTPUT_BYTES = 1_024L
         private const val MIN_FREE_STORAGE_BYTES = 512L * 1024L * 1024L
+        private const val STORAGE_CHECK_INTERVAL_MS = 10_000L
         const val LAYOUT_SPLIT = "split"
         const val LAYOUT_PIP = "pip"
         const val CROP_FIT = "fit"
