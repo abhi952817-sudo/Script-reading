@@ -238,7 +238,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('camera reading uses the gold pill for the active word only',
+  testWidgets('camera reading uses blue text only for the active word',
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -262,29 +262,29 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final goldPill = find.ancestor(
-      of: find.text('यहाँ'),
-      matching: find.byWidgetPredicate(
-        (widget) =>
-            widget is Container &&
-            widget.decoration is BoxDecoration &&
-            (widget.decoration! as BoxDecoration).color ==
-                const Color(0xFFE8BD4F),
+    final activeStyle = tester.widgetList<AnimatedDefaultTextStyle>(
+      find.ancestor(
+        of: find.text('यहाँ'),
+        matching: find.byType(AnimatedDefaultTextStyle),
       ),
     );
-    expect(goldPill, findsOneWidget);
-
-    final otherWordGoldPill = find.ancestor(
-      of: find.text('आगे'),
-      matching: find.byWidgetPredicate(
-        (widget) =>
-            widget is Container &&
-            widget.decoration is BoxDecoration &&
-            (widget.decoration! as BoxDecoration).color ==
-                const Color(0xFFE8BD4F),
-      ),
+    expect(
+      activeStyle.any((style) => style.style.color == Colors.lightBlueAccent),
+      isTrue,
     );
-    expect(otherWordGoldPill, findsNothing);
+    expect(
+      find.ancestor(
+        of: find.text('यहाँ'),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Container &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration! as BoxDecoration).color ==
+                  const Color(0xFFE8BD4F),
+        ),
+      ),
+      findsNothing,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -651,13 +651,28 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final fadedLine = find.ancestor(
-      of: find.text('यहाँ'),
-      matching: find.byWidgetPredicate(
-        (widget) => widget is AnimatedOpacity && widget.opacity == 0.32,
+    final activeLineWords = tester.widgetList<AnimatedDefaultTextStyle>(
+      find.descendant(
+        of: find.byType(ScrollingScriptView),
+        matching: find.byType(AnimatedDefaultTextStyle),
       ),
     );
-    expect(fadedLine, findsWidgets);
+    expect(
+      activeLineWords.any((style) => style.style.color == Colors.lightBlueAccent),
+      isTrue,
+      reason: 'the active visual line uses blue text without a colored lane',
+    );
+    expect(
+      tester.widgetList<Container>(find.byType(Container)).where(
+        (container) =>
+            container.decoration is BoxDecoration &&
+            ((container.decoration! as BoxDecoration).color ==
+                    const Color(0x24D5A94F) ||
+                (container.decoration! as BoxDecoration).border != null),
+      ),
+      isEmpty,
+      reason: 'line highlight must not draw a gold background or border',
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -685,28 +700,36 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final activeWord = find.ancestor(
-      of: find.text('यहाँ'),
-      matching: find.byWidgetPredicate(
-        (widget) =>
-            widget is Container &&
-            widget.decoration is BoxDecoration &&
-            (widget.decoration! as BoxDecoration).color ==
-                const Color(0x66D7A83E),
+    final activeWordStyles = tester.widgetList<AnimatedDefaultTextStyle>(
+      find.ancestor(
+        of: find.text('यहाँ'),
+        matching: find.byType(AnimatedDefaultTextStyle),
       ),
     );
-    final inactiveWord = find.ancestor(
-      of: find.text('आगे'),
-      matching: find.byWidgetPredicate(
-        (widget) =>
-            widget is Container &&
-            widget.decoration is BoxDecoration &&
-            (widget.decoration! as BoxDecoration).color ==
-                const Color(0x66D7A83E),
+    final inactiveWordStyles = tester.widgetList<AnimatedDefaultTextStyle>(
+      find.ancestor(
+        of: find.text('आगे'),
+        matching: find.byType(AnimatedDefaultTextStyle),
       ),
     );
-    expect(activeWord, findsOneWidget);
-    expect(inactiveWord, findsNothing);
+    expect(
+      activeWordStyles.any((style) => style.style.color == Colors.lightBlueAccent),
+      isTrue,
+    );
+    expect(
+      inactiveWordStyles.any((style) => style.style.color == Colors.white),
+      isTrue,
+    );
+    expect(
+      tester.widgetList<Container>(find.byType(Container)).where(
+        (container) =>
+            container.decoration is BoxDecoration &&
+            (container.decoration! as BoxDecoration).color ==
+                const Color(0x66D7A83E),
+      ),
+      isEmpty,
+      reason: 'word highlight must not use a colored pill or background',
+    );
     expect(tester.takeException(), isNull);
   });
 
