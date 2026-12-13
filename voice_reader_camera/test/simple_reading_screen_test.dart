@@ -164,6 +164,7 @@ void main() {
     await tester.pump();
     expect(styleOf(fadeFinder).backgroundColor?.resolve({}), selectedColor);
     expect(styleOf(wordFinder).backgroundColor?.resolve({}), isNull);
+    expect(session.settings.highlightStyle, ScrollingHighlightStyle.fadeLine);
     expect(tester.takeException(), isNull);
   });
   testWidgets('Simple Reading remains usable at 240px with large text and long Hindi/English tokens',
