@@ -12,7 +12,8 @@ internal object NativeThreadShutdownGuard {
         timeoutMs: Long,
         interruptTimeoutMs: Long = timeoutMs,
     ): Boolean {
-        if (thread == null || thread === Thread.currentThread()) return true
+        if (thread == null) return true
+        if (thread === Thread.currentThread()) return false
 
         try {
             thread.join(timeoutMs.coerceAtLeast(1L))
