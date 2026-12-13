@@ -911,7 +911,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                                 ),
                                 side: WidgetStatePropertyAll<BorderSide>(
                                   BorderSide(
-                                  color: _highlightStyle ==
+                                  color: _session.settings.highlightStyle ==
                                           ScrollingHighlightStyle.fadeLine
                                       ? const Color(0xFFE8C36E)
                                       : Theme.of(context).colorScheme.outline,
@@ -936,7 +936,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                                 ),
                                 side: WidgetStatePropertyAll<BorderSide>(
                                   BorderSide(
-                                  color: _highlightStyle ==
+                                  color: _session.settings.highlightStyle ==
                                           ScrollingHighlightStyle.wordHighlight
                                       ? const Color(0xFFE8C36E)
                                       : Theme.of(context).colorScheme.outline,
