@@ -1233,6 +1233,8 @@ class LiveCamera2SegmentEngine(
                 "focusSupported" to (maxAfRegions > 0 && tapFocusMode != null),
                 "exposureSupported" to (maxAeRegions > 0),
             ))
+        } catch (failure: OutOfMemoryError) {
+            result.error("DEVICE_LOW_MEMORY", "Android ran out of memory while updating camera metering controls.", null)
         } catch (failure: Exception) {
             result.error("METERING_FAILED", failure.message ?: "Could not set the camera focus/exposure point.", null)
         }
@@ -1250,6 +1252,8 @@ class LiveCamera2SegmentEngine(
             val session = captureSession ?: throw IllegalStateException("Camera2 capture session is not active.")
             session.setRepeatingRequest(builder.build(), null, cameraHandler)
             result.success(null)
+        } catch (failure: OutOfMemoryError) {
+            result.error("DEVICE_LOW_MEMORY", "Android ran out of memory while updating Camera2 controls.", null)
         } catch (failure: Exception) {
             result.error("CAMERA_CONTROL_FAILED", failure.message ?: "Could not update camera controls.", null)
         }
