@@ -94,6 +94,7 @@ void main() {
           builder: (context, setState) => Scaffold(
             body: QuickReaderControlsSheet(
               settings: settings,
+              isRecording: true,
               onChanged: (next) => setState(() => settings = next),
             ),
           ),
@@ -109,6 +110,8 @@ void main() {
     await tester.pump();
 
     expect(settings.highlightStyle, ScrollingHighlightStyle.wordHighlight);
+    expect(tester.widget<ChoiceChip>(wordStyle).onSelected, isNotNull,
+        reason: 'visual style remains changeable while recording is active');
     expect(
       tester.widget<ChoiceChip>(wordStyle).selected,
       isTrue,
