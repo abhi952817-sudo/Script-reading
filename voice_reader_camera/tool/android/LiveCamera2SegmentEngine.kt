@@ -136,6 +136,10 @@ class LiveCamera2SegmentEngine(
         requestedRingBufferMs: Int,
         result: MethodChannel.Result,
     ) {
+        if (cleanupPending.get()) {
+            result.error("CAMERA2_CLEANUP_IN_PROGRESS", "The previous Camera2 session is still releasing native resources. Retry after cleanup completes.", null)
+            return
+        }
         if (active || recording) {
             result.error("CAMERA2_ALREADY_ACTIVE", "A native Camera2 capture is already active.", null)
             return
