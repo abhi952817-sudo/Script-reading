@@ -1692,23 +1692,61 @@ private class DualCameraGlCompositor(
 
     fun stop() {
         val target = handler
-        if (target == null) {
-            releaseGlResources()
+        val glThread = thread
+        if (target == null || glThread == null) {
+            if (glThread == null) releaseGlResources()
             return
         }
-        val latch = CountDownLatch(1)
-        target.post {
+
+        if (Thread.currentThread() === glThread) {
             running.set(false)
+            releaseGlResources()
+            glThread.quitSafely()
+            handler = null
+            thread = null
+            return
+        }
+
+        val latch = CountDownLatch(1)
+        if (!target.post {
+                running.set(false)
+                try {
+                    releaseGlResources()
+                } finally {
+                    latch.countDown()
+                }
+            }
+        ) {
+            throw IllegalStateException(
+                "The GPU compositor thread rejected its cleanup request; encoder and camera surfaces must remain owned until that thread exits.",
+            )
+        }
+
+        // This method is called by the native worker/finalizer, not Android's
+        // UI thread. Never release encoder/preview surfaces while the EGL
+        // thread may still be drawing to them. A timed-out wait is not proof
+        // that the GL worker stopped.
+        var interrupted = false
+        while (true) {
             try {
-                releaseGlResources()
-            } finally {
-                latch.countDown()
+                latch.await()
+                break
+            } catch (_: InterruptedException) {
+                interrupted = true
             }
         }
-        latch.await(GL_STOP_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-        thread?.quitSafely()
-        thread = null
+
+        glThread.quitSafely()
+        while (glThread.isAlive) {
+            try {
+                glThread.join()
+            } catch (_: InterruptedException) {
+                interrupted = true
+            }
+        }
         handler = null
+        thread = null
+        if (interrupted) Thread.currentThread().interrupt()
     }
 
     private fun releaseGlResources() {
@@ -1797,7 +1835,6 @@ private class DualCameraGlCompositor(
     companion object {
         private const val EGL_RECORDABLE_ANDROID = 0x3142
         private const val GL_INIT_TIMEOUT_MS = 5_000L
-        private const val GL_STOP_TIMEOUT_MS = 3_000L
         private const val RENDER_INTERVAL_MS = 33L
         private const val MAX_SENSOR_TIMESTAMP_SKEW_NS = 500_000_000L
         private const val MAX_CONSECUTIVE_TIMESTAMP_SKEWS = 90
