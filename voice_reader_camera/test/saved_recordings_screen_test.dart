@@ -15,6 +15,13 @@ Future<void> popCurrentRoute(WidgetTester tester) async {
   await pumpUi(tester);
 }
 
+Future<void> pumpUiWithFileIo(WidgetTester tester) async {
+  await tester.runAsync(() async {
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+  });
+  await pumpUi(tester);
+}
+
 Future<void> pumpUi(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 350));
@@ -55,16 +62,19 @@ void main() {
 
   testWidgets('Saved Recordings lists a photo and opens its viewer',
       (tester) async {
-    final recordings = await library.getRecordingsDirectory();
-    final photo = File('${recordings.path}/photo_123.png');
-    await photo.writeAsBytes(base64Decode(_onePixelPng));
+    late final Directory recordings;
+    await tester.runAsync(() async {
+      recordings = await library.getRecordingsDirectory();
+      final photo = File('${recordings.path}/photo_123.png');
+      await photo.writeAsBytes(base64Decode(_onePixelPng));
+    });
 
     await tester.pumpWidget(
       MaterialApp(
         home: SavedRecordingsScreen(library: library),
       ),
     );
-    await pumpUi(tester);
+    await pumpUiWithFileIo(tester);
 
     expect(find.text('Photos'), findsOneWidget);
     expect(find.text('photo_123.png'), findsOneWidget);
@@ -87,28 +97,36 @@ void main() {
 
   testWidgets('Saved Recordings deletes only the selected photo',
       (tester) async {
-    final recordings = await library.getRecordingsDirectory();
-    final photo = File('${recordings.path}/photo_456.png');
-    final video = File('${recordings.path}/recording_789.mp4');
-    await photo.writeAsBytes(base64Decode(_onePixelPng));
-    await video.writeAsBytes([1, 2, 3, 4]);
+    late final File photo;
+    late final File video;
+    await tester.runAsync(() async {
+      final recordings = await library.getRecordingsDirectory();
+      photo = File('${recordings.path}/photo_456.png');
+      video = File('${recordings.path}/recording_789.mp4');
+      await photo.writeAsBytes(base64Decode(_onePixelPng));
+      await video.writeAsBytes([1, 2, 3, 4]);
+    });
 
     await tester.pumpWidget(
       MaterialApp(
         home: SavedRecordingsScreen(library: library),
       ),
     );
-    await pumpUi(tester);
+    await pumpUiWithFileIo(tester);
 
     await tester.tap(find.byTooltip('Delete photo'));
     await pumpUi(tester);
     expect(find.text('Delete photo?'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(TextButton, 'Delete'));
-    await pumpUi(tester);
+    await pumpUiWithFileIo(tester);
 
-    expect(await photo.exists(), isFalse);
-    expect(await video.exists(), isTrue);
+    final fileStates = await tester.runAsync(() async => (
+      await photo.exists(),
+      await video.exists(),
+    ));
+    expect(fileStates?.$1, isFalse);
+    expect(fileStates?.$2, isTrue);
     expect(find.text('photo_456.png'), findsNothing);
     expect(find.text('recording_789.mp4'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -117,9 +135,12 @@ void main() {
   testWidgets(
     'does not refresh Final Library after delete completes on a disposed route',
     (tester) async {
-    final recordings = await library.getRecordingsDirectory();
-    final video = File('${recordings.path}/recording_321.mp4');
-    await video.writeAsBytes([1, 2, 3, 4]);
+    late final File video;
+    await tester.runAsync(() async {
+      final recordings = await library.getRecordingsDirectory();
+      video = File('${recordings.path}/recording_321.mp4');
+      await video.writeAsBytes([1, 2, 3, 4]);
+    });
     final delayedLibrary = _DelayedDeleteLibrary(
       provider: () async => temporaryDirectory,
     );
@@ -138,10 +159,13 @@ void main() {
     // Dispose the route while deletion is still waiting on the fake store.
     await tester.pumpWidget(const MaterialApp(home: SizedBox()));
     delayedLibrary.deleteGate.complete();
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
 
-    expect(await video.exists(), isFalse);
+    final deleted = await tester.runAsync(() => video.exists());
+    expect(deleted, isFalse);
     expect(tester.takeException(), isNull);
     },
   );
