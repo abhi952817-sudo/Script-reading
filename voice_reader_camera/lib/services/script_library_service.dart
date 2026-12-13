@@ -161,6 +161,8 @@ class ScriptLibraryService {
         );
         knownIds.add(id);
         recoveredOrphan = true;
+      } on FormatException {
+        // Invalid UTF-8 body files are preserved but not exposed as scripts.
       } on FileSystemException {
         // Leave unreadable body files untouched and out of the visible list.
       }
@@ -207,6 +209,8 @@ class ScriptLibraryService {
                 .length,
           ),
         );
+      } on FormatException {
+        // Invalid UTF-8 body files are preserved but not advertised as usable.
       } on FileSystemException {
         // A file that cannot be read is not advertised as a usable script.
       }
