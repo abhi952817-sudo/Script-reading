@@ -965,7 +965,6 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           tokens: _session.tokens,
                           currentIndex: _session.currentIndex,
                           settings: _session.settings.copyWith(focusLineMode: true),
-                          highlightStyle: _session.settings.highlightStyle,
                           onTapWord: _jumpToWord,
                         )
                       : SingleChildScrollView(
