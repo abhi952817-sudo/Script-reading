@@ -1916,3 +1916,7 @@ These findings belong to the Reading/Camera stages of the sequential audit. Do n
 - Recheck found a start/stop race in all three reading modes: the app could background while the native speech start future was pending, then the start could complete after the lifecycle stop had already been requested.
 - Simple Reading, Audio Only and Camera Reading now re-check foreground/listening ownership after native start resolves and stop the recognizer if the request became stale. Permission/settings waits and delayed restart paths also re-check foreground state. Result/status callbacks remain gated by mounted + foreground + listening ownership.
 - Existing SpeechSessionRecoveryTracker tests cover rejection while backgrounded. The new post-start cleanup paths are source changes; exact-head CI and device interruption checks remain pending.
+
+### CI queue correction
+- Stale push verification runs remained active in the Flutter test step and prevented newer task-head runs from starting promptly. Since only the newest source head is relevant after a code correction, workflow concurrency now cancels stale same-branch runs and prioritizes the latest commit.
+- This changes scheduling only; no test result is inferred. Exact latest-head run remains pending.
