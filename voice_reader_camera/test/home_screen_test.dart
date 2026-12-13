@@ -450,7 +450,7 @@ void main() {
   testWidgets('Script Book reports when a selected script is already missing',
       (tester) async {
     final library = _MemoryScriptLibrary(reportMissingDelete: true);
-    final saved = await library.saveScript('Saved body', title: 'Missing Later');
+    await library.saveScript('Saved body', title: 'Missing Later');
 
     await tester.pumpWidget(
       MaterialApp(home: HomeScreen(scriptLibrary: library, showBannerAd: false)),
