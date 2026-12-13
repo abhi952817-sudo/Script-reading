@@ -230,13 +230,16 @@ class ConcurrentDualCameraRecordingEngine(
             outputWidth = 1280
             outputHeight = ((outputWidth / safeRatio).toInt() / 2) * 2
         } else if (safeRatio < 0.999f) {
-            outputWidth = 720
-            outputHeight = ((outputWidth / safeRatio).toInt() / 2) * 2
+            outputHeight = 1280
+            outputWidth = ((outputHeight * safeRatio).toInt() / 2) * 2
         } else {
             outputWidth = 720
             outputHeight = 720
         }
-        outputHeight = outputHeight.coerceIn(270, 3840)
+        // Keep the long edge at 720p-class for every supported aspect ratio.
+        // A malformed ultra-tall ratio must not silently allocate a 2K/4K canvas.
+        outputWidth = outputWidth.coerceIn(270, 1280)
+        outputHeight = outputHeight.coerceIn(270, 1280)
         active = true
         recording = true
         paused = false
