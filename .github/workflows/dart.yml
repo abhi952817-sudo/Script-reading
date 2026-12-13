@@ -118,9 +118,9 @@ jobs:
               if line.endswith("FAILED") or line.endswith("SKIPPED")
           ]
 
-          if len(passed) != 27 or failed:
+          if len(passed) != 29 or failed:
               raise SystemExit(
-                  "Expected exactly twenty-seven native JVM tests (four error policy + five shutdown + two camera-pair + four speech-locale + eight media-metadata + four Strict Live video-size policy); "
+                  "Expected exactly twenty-nine native JVM tests (four error policy + five shutdown + four camera-pair/720p preflight + four speech-locale + eight media-metadata + four Strict Live video-size policy); "
                   f"observed {len(passed)} PASSED and {len(failed)} FAILED/SKIPPED. "
                   "Test output:\\n" + "\\n".join(test_lines)
               )
