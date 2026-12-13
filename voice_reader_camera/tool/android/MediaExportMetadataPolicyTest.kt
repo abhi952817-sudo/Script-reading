@@ -25,7 +25,7 @@ class MediaExportMetadataPolicyTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
-    fun rejectsDuplicateOrOverlappingSegments() {
+    fun rejectsOverlappingSegments() {
         MediaExportMetadataPolicy.parseSegments(
             listOf(
                 mapOf("path" to "/tmp/one.mp4", "startMs" to 0L, "endMs" to 3L),
@@ -44,6 +44,33 @@ class MediaExportMetadataPolicyTest {
                     "endMs" to Long.MAX_VALUE,
                 ),
             ),
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsDuplicateSegmentPaths() {
+        MediaExportMetadataPolicy.parseSegments(
+            listOf(
+                mapOf("path" to "/tmp/same.mp4", "startMs" to 0L, "endMs" to 1L),
+                mapOf("path" to "/tmp/same.mp4", "startMs" to 1L, "endMs" to 2L),
+            ),
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsOverlappingClipWindows() {
+        MediaExportMetadataPolicy.parseWindows(
+            listOf(
+                mapOf("startMs" to 0L, "endMs" to 200L),
+                mapOf("startMs" to 100L, "endMs" to 300L),
+            ),
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsClipWindowWithMissingEndTime() {
+        MediaExportMetadataPolicy.parseWindows(
+            listOf(mapOf("startMs" to 0L)),
         )
     }
 
