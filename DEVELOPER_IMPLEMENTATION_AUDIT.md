@@ -1901,3 +1901,8 @@ These findings belong to the Reading/Camera stages of the sequential audit. Do n
 - APK branding mismatch: bootstrap_android.sh previously generated the APK with the stale launcher label Voice Reader while the checked-in manifest says AK TELEPROMP RECORDER. Both generated-manifest label substitutions now use the approved app name; CI also checks the final APK's aapt application label. The first-run privacy notice uses the same app name.
 - CI evidence: run #1546 failed Analyze because the intermediate commit still had an unused _preferences field. That redundant field was removed in the next commit. The other Analyze message was an informational lint in speech_controller_service.dart, permitted by --no-fatal-infos. This intermediate failure is not evidence that the latest head passed.
 - Validation status: launch-counter and path-prefix regression tests are authored but not yet confirmed executed. APK label check is added but not yet executed. Stage 1 remains IN PROGRESS; no device acceptance, APK handoff or merge is claimed.
+
+### Additional regression found during recheck — Audio Only picker failure
+- Voice Reading's Open text action previously awaited FilePicker without a try/catch. A platform picker exception could escape the async UI callback.
+- Added an injectable picker callback for tests and a safe error status; added a widget regression test to prove picker failure does not crash Audio Only.
+- Test authored; exact-head CI execution remains pending.
