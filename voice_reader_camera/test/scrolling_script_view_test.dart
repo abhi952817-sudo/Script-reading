@@ -730,6 +730,17 @@ void main() {
       inactiveWordStyles.any((style) => style.style.color == Colors.white),
       isTrue,
     );
+    final previousLineStyles = tester.widgetList<AnimatedDefaultTextStyle>(
+      find.ancestor(
+        of: find.text('पहला'),
+        matching: find.byType(AnimatedDefaultTextStyle),
+      ),
+    );
+    expect(
+      previousLineStyles.every((style) => style.style.fontSize == 24),
+      isTrue,
+      reason: 'Style 2 keeps previously read text at the same font size',
+    );
     expect(
       tester.widgetList<Container>(find.byType(Container)).where(
         (container) =>
