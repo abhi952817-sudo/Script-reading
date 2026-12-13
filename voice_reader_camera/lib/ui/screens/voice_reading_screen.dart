@@ -88,7 +88,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
             type: FileType.custom,
             allowedExtensions: ScriptLoaderService.supportedTextExtensions,
           ));
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         _session.setStatusMessage('Could not open the selected text file.');
       }
