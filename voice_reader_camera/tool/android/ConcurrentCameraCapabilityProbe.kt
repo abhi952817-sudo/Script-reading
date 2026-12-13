@@ -59,17 +59,32 @@ object ConcurrentCameraCapabilityProbe {
             } else {
                 val frontSizes = videoSizes(manager, concurrentPair.first)
                 val backSizes = videoSizes(manager, concurrentPair.second)
-                mapOf(
-                    "supported" to true,
-                    "apiLevel" to Build.VERSION.SDK_INT,
-                    "cameraCount" to cameraIds.size,
-                    "frontCameraId" to concurrentPair.first,
-                    "backCameraId" to concurrentPair.second,
-                    "frontVideoSizes" to frontSizes,
-                    "backVideoSizes" to backSizes,
-                    "reason" to "Android advertises a concurrent front/rear camera pair. The selected dual-stream sizes and frame rates still require session preflight.",
-                    "captureImplemented" to true,
-                )
+                if (!ConcurrentCameraPairPolicy.has720pCompatibleInput(frontSizes.map {
+                        CameraVideoSize(it.getValue("width"), it.getValue("height"))
+                    }) ||
+                    !ConcurrentCameraPairPolicy.has720pCompatibleInput(backSizes.map {
+                        CameraVideoSize(it.getValue("width"), it.getValue("height"))
+                    })
+                ) {
+                    unavailable(
+                        supported = false,
+                        reason = "The concurrent camera pair does not expose front and rear input streams within the 720p dual-camera safety limit. Use Normal Video on this device.",
+                        apiLevel = Build.VERSION.SDK_INT,
+                        cameraCount = cameraIds.size,
+                    )
+                } else {
+                    mapOf(
+                        "supported" to true,
+                        "apiLevel" to Build.VERSION.SDK_INT,
+                        "cameraCount" to cameraIds.size,
+                        "frontCameraId" to concurrentPair.first,
+                        "backCameraId" to concurrentPair.second,
+                        "frontVideoSizes" to frontSizes,
+                        "backVideoSizes" to backSizes,
+                        "reason" to "Android advertises a concurrent front/rear pair with real-time sensor clocks and 720p-compatible input streams. The actual session still requires runtime preflight.",
+                        "captureImplemented" to true,
+                    )
+                }
             }
         } catch (error: SecurityException) {
             unavailable(
