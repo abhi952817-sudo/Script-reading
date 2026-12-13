@@ -119,7 +119,7 @@ void main() {
     // Dispose the route tree after verifying the preview; this resolves the
     // Navigator.push future without depending on a platform back-button UI.
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(InteractiveViewer), findsNothing);
     expect(tester.takeException(), isNull);
   });
