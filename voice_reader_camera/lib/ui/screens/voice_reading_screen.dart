@@ -17,11 +17,13 @@ class VoiceReadingScreen extends StatefulWidget {
   const VoiceReadingScreen({
     super.key,
     this.session,
+    this.pickTxtFile,
   });
 
   /// Optional session injection for tests; production Audio Only uses the
   /// same controller as Simple Reading and Camera Reading.
   final ReaderSessionController? session;
+  final Future<FilePickerResult?> Function()? pickTxtFile;
 
   @override
   State<VoiceReadingScreen> createState() => _VoiceReadingScreenState();
@@ -79,10 +81,19 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
       );
       return;
     }
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ScriptLoaderService.supportedTextExtensions,
-    );
+    final FilePickerResult? result;
+    try {
+      result = await (widget.pickTxtFile?.call() ??
+          FilePicker.platform.pickFiles(
+            type: FileType.custom,
+            allowedExtensions: ScriptLoaderService.supportedTextExtensions,
+          ));
+    } catch (error) {
+      if (mounted) {
+        _session.setStatusMessage('Could not open the selected text file.');
+      }
+      return;
+    }
     if (!mounted || result == null || result.files.isEmpty) return;
     final path = result.files.first.path;
     if (path == null) {
