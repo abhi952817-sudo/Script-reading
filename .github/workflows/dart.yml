@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: android-apk-${{ github.ref }}
+  group: android-apk-${{ github.event.pull_request.head.ref || github.ref_name }}
   # Always validate the newest branch head. A newer commit supersedes stale
   # runs so an old stalled test job cannot block verification of current code.
   cancel-in-progress: true
