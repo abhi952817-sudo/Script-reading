@@ -13,16 +13,12 @@ class ScrollingScriptView extends StatefulWidget {
   final ReaderSettings settings;
   final ValueChanged<int>? onTapWord;
 
-  /// Shared visual style selected in ReaderSettings and rendered by this engine.
-  final ScrollingHighlightStyle highlightStyle;
-
   const ScrollingScriptView({
     super.key,
     required this.tokens,
     required this.currentIndex,
     required this.settings,
     this.onTapWord,
-    this.highlightStyle = ScrollingHighlightStyle.standard,
   });
 
   @override
@@ -112,7 +108,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
 
   void _revealCurrentChunk() {
     if (widget.settings.focusLineMode ||
-        widget.highlightStyle != ScrollingHighlightStyle.standard ||
+        widget.settings.highlightStyle != ScrollingHighlightStyle.standard ||
         widget.tokens.isEmpty) return;
     final safeIndex = widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt();
     final chunkIndex = safeIndex ~/ _normalChunkSize;
@@ -340,7 +336,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     }
 
     if (!widget.settings.focusLineMode &&
-        widget.highlightStyle == ScrollingHighlightStyle.standard &&
+        widget.settings.highlightStyle == ScrollingHighlightStyle.standard &&
         (oldWidget.currentIndex != widget.currentIndex ||
             oldWidget.settings.focusLineMode != widget.settings.focusLineMode)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -349,9 +345,9 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     }
 
     if ((widget.settings.focusLineMode ||
-            widget.highlightStyle != ScrollingHighlightStyle.standard) &&
+            widget.settings.highlightStyle != ScrollingHighlightStyle.standard) &&
         (oldWidget.settings.focusLineMode != widget.settings.focusLineMode ||
-            oldWidget.highlightStyle != widget.highlightStyle ||
+            oldWidget.settings.highlightStyle != widget.settings.highlightStyle ||
             oldWidget.settings.focusWordCount != widget.settings.focusWordCount ||
             oldWidget.settings.focusLineCount != widget.settings.focusLineCount ||
             oldWidget.settings.lineHeight != widget.settings.lineHeight ||
@@ -385,7 +381,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     final isRead = token.index < widget.currentIndex;
     final isHighlighted = isCurrent || highlightGroup;
     final useReadingWordHighlight =
-        widget.highlightStyle == ScrollingHighlightStyle.wordHighlight &&
+        widget.settings.highlightStyle == ScrollingHighlightStyle.wordHighlight &&
             isCurrent;
     return GestureDetector(
       onTap: () => widget.onTapWord?.call(token.index),
@@ -690,7 +686,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     }
 
     if (widget.settings.focusLineMode ||
-        widget.highlightStyle != ScrollingHighlightStyle.standard) {
+        widget.settings.highlightStyle != ScrollingHighlightStyle.standard) {
       return LayoutBuilder(
         builder: (context, constraints) => _buildFocusMode(constraints),
       );
