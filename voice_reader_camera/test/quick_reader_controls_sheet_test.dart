@@ -141,7 +141,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('focus-only quick controls stay hidden until Highlight Mode is enabled', (tester) async {
+  testWidgets('camera quick controls keep focus settings available for both styles',
+      (tester) async {
     var settings = const ReaderSettings(focusLineMode: false);
     await tester.pumpWidget(
       MaterialApp(
@@ -156,17 +157,11 @@ void main() {
       ),
     );
 
-    expect(find.text('Highlight words · 3'), findsNothing);
-    expect(find.text('Top'), findsNothing);
-    expect(find.text('1 line'), findsNothing);
-
-    await tester.ensureVisible(find.text('Highlight Mode'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Highlight Mode'));
-    await tester.pump();
+    expect(find.text('Reading highlight style'), findsOneWidget);
     expect(find.text('Highlight words · 3'), findsOneWidget);
     expect(find.text('Top'), findsOneWidget);
     expect(find.text('1 line'), findsOneWidget);
+    expect(find.text('Highlight Mode'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
