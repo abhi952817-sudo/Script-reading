@@ -417,7 +417,19 @@ class ConcurrentDualCameraRecordingEngine(
                         continue
                     }
                     if (recorder.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
-                        try { recorder.startRecording() } catch (failure: Exception) {
+                        try {
+                            recorder.startRecording()
+                        } catch (failure: OutOfMemoryError) {
+                            if (audioInputRunning.get() && !paused) {
+                                worker?.post {
+                                    failActive(
+                                        "DEVICE_LOW_MEMORY",
+                                        "Android ran out of memory while restarting dual-camera microphone capture.",
+                                    )
+                                }
+                            }
+                            break
+                        } catch (failure: Exception) {
                             if (audioInputRunning.get() && !paused) throw failure
                         }
                         if (recorder.recordingState != AudioRecord.RECORDSTATE_RECORDING) continue
