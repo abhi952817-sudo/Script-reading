@@ -150,6 +150,13 @@ class MatchedRecordingProcessor(private val context: Context) {
                                             "segmentCount" to segments.size,
                                             "sizeBytes" to output.length(),
                                         ))
+                                    } catch (failure: OutOfMemoryError) {
+                                        safeDelete(tempOutput)
+                                        result.error(
+                                            "DEVICE_LOW_MEMORY",
+                                            "Android ran out of memory while finalizing the camera merge. Original segments were preserved.",
+                                            null,
+                                        )
                                     } catch (failure: Exception) {
                                         safeDelete(tempOutput)
                                         result.error(
@@ -1067,6 +1074,13 @@ class MatchedRecordingProcessor(private val context: Context) {
                                     "originalRetained" to source.exists(),
                                 ),
                             )
+                        } catch (failure: OutOfMemoryError) {
+                            safeDelete(videoTemp, audioTemp, videoFinal, audioFinal)
+                            result.error(
+                                "DEVICE_LOW_MEMORY",
+                                "Android ran out of memory while finalizing matched outputs. The original was preserved.",
+                                null,
+                            )
                         } catch (failure: Exception) {
                             safeDelete(videoTemp, audioTemp, videoFinal, audioFinal)
                             result.error(
@@ -1154,6 +1168,15 @@ class MatchedRecordingProcessor(private val context: Context) {
                 .build()
             activeTransformers[output.absolutePath] = transformer
             transformer.start(composition, output.absolutePath)
+        } catch (failure: OutOfMemoryError) {
+            activeTransformers.remove(output.absolutePath)
+            safeDelete(output)
+            completion(
+                IllegalStateException(
+                    "Android ran out of memory while preparing the matched media export. The original was preserved.",
+                    failure,
+                ),
+            )
         } catch (failure: Exception) {
             activeTransformers.remove(output.absolutePath)
             completion(failure)
