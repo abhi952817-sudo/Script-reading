@@ -373,3 +373,11 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - Previous CI log showed the old short-script test asserting the wrong button label after start and the Home navigation test counting duplicate `Simple Reading` labels from the card and destination AppBar. Both tests have been corrected; Home now asserts `SimpleReadingScreen` route identity.
 - Added explicit standard-scroll-mode short-script regression coverage through an initial highlight-style injection, so the zero-scroll-extent guard is tested independently of timed-focus mode.
 - Exact-head PR CI run `49046519939` for `f1a94d450ce365dff3ab00d3cf0e7dca60a46c60` is pending. The earlier Script Book/Final Library widget-test timeouts remain unverified until this run completes.
+
+### 2026-12-13 — Stage 1 Home route coverage extension
+- Added two focused widget tests in `voice_reader_camera/test/home_screen_test.dart`:
+  - Audio Only Home card opens `VoiceReadingScreen` directly and returns to Home.
+  - Final Library Home card opens `SavedRecordingsScreen` directly and returns to Home.
+- Existing Home coverage already checks Simple Reading direct navigation, PDF page-one labels, four card presence, banner placement and Info navigation. Existing splash test checks the splash logo is absent after Home appears.
+- This extends automated route coverage; tests have only been authored, not executed yet. Camera card route remains outside this new test batch because its screen immediately initializes camera/platform capability services and needs a deterministic camera/platform test seam before a reliable widget test can be added.
+- Stage 1 remains **IN PROGRESS** until exact-head CI passes and POCO M6 startup/Home acceptance is completed. PR #28 remains Draft/open/unmerged; no APK release or merge.
