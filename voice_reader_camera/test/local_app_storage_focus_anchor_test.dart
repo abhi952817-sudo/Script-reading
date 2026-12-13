@@ -33,6 +33,21 @@ void main() {
     expect((await storage.loadSettings()).focusLineCount, 1);
   });
 
+  test('reading highlight style is shared and persists locally', () async {
+    final storage = LocalAppStorage();
+    await storage.saveSettings(const ReaderSettings(
+      highlightStyle: ScrollingHighlightStyle.wordHighlight,
+    ));
+    expect((await storage.loadSettings()).highlightStyle,
+        ScrollingHighlightStyle.wordHighlight);
+
+    await storage.saveSettings(const ReaderSettings(
+      highlightStyle: ScrollingHighlightStyle.fadeLine,
+    ));
+    expect((await storage.loadSettings()).highlightStyle,
+        ScrollingHighlightStyle.fadeLine);
+  });
+
   test('legacy default position migrates to automatic positioning', () async {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.withData({
