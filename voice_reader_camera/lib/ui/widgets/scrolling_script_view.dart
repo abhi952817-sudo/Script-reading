@@ -530,7 +530,9 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     );
     final isPreviouslyRead = line.end <= widget.currentIndex;
     final linesBehind = (activeLineIndex - lineIndex).clamp(0, 4);
-    final lineScale = linesBehind == 0
+    final lineScale = widget.settings.highlightStyle !=
+            ScrollingHighlightStyle.fadeLine ||
+        linesBehind == 0
         ? 1.0
         : (1.0 - (linesBehind * 0.07)).clamp(0.72, 1.0).toDouble();
 
@@ -556,7 +558,10 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     // normal font size. Every word on one visual line shares the same scale.
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 160),
-      opacity: isPreviouslyRead ? 0.82 : 1.0,
+      opacity: isPreviouslyRead &&
+              widget.settings.highlightStyle == ScrollingHighlightStyle.fadeLine
+          ? 0.82
+          : 1.0,
       child: content,
     );
   }
