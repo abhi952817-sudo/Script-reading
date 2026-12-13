@@ -1152,3 +1152,54 @@ These are candidate destinations in the app, not files changed by this branch:
 - **Branch status:** `feature/poco-camera-settings` is audited and is NOT the active work branch. User correction on 2026-12-02: active work is in `feature/unified-reading-recording-modes`, specifically to resolve the script/reading issue fully. Defer any further audit or edits to that active branch until the user says its current work is complete. Current count: 13 of 14 branches audited at the documented scope; `feature/unified-reading-recording-modes` is the active/deferred branch. This remains a source/design audit, not a line-by-line review of every file or a runtime/device validation.
 
 **No application source, branch, PR, workflow or dependency was changed during this branch audit.** This section records findings in the central audit file only.
+
+
+---
+
+## 27. Active PR #28 — revalidation of historical all-branch findings (2026-12-13)
+
+**Important scope correction:** Sections 3–26 above are a historical baseline/all-branch audit from 2026-12-02, mostly comparing older feature branches against `main`. They must not be read as a current inventory of missing features on the active PR #28 task branch. The current Android task branch is `task/SR-2026-12-12-ADS-PLACEMENT-FREQUENCY-01`, targeting `integration/unified-final-apk-2026-12-12`. PR #28 is Draft/open/unmerged. Current head at this checkpoint: `dd4aa1d5d2433db561ab55e33776ea53f29b3e58`.
+
+### Revalidated P0/P1 items on the active PR #28 source
+
+| Historical finding | Active-branch evidence | Current disposition |
+|---|---|---|
+| Photo capture absent | Camera screen has a photo path and persists the resulting file through `RecordingFileStore`; Final Library lists photos | Implemented in source; POCO M6 photo capture, orientation and restart validation pending |
+| Audio-only recording absent | Voice Reading/Audio Only route and local voice-recording service are present | Implemented in source; microphone permission, real capture/playback and interruption checks pending on device |
+| Bluetooth remote absent | Home registers Android hardware-key events and maps HID/media/navigation keys to shared reader commands; Settings exposes connect/disconnect and manual command controls | Implemented for standard paired HID input in source; test actual remote key codes/reconnect on POCO M6 |
+| Independent reading absent | Simple Reading and Voice Reading routes are present; manual cursor/auto progression and voice-follow are separated | Implemented in source; complete mode-switch, long-script and device acceptance pending |
+| TXT-only import | Home Script Book and Camera Script Loader accept supported text files; PDF/Word remain explicitly unsupported | Current product boundary; do not claim PDF/DOCX support |
+| Approved screen system absent | Home, Script Book, Simple Reading, Voice Reading, Camera and Final Library screens are present | Source/UI exists; six-stage screen audit and device checks remain |
+| Camera effects preview-only | Preview/filter controls and export-related source exist, but source presence alone does not prove that final saved media contains the selected effect | OPEN: verify actual saved video/photo output; keep preview-only vs baked effect distinction explicit |
+| Offline speech provider/device dependent | On-device recognition capability detection and locale handling exist | DEVICE PENDING: Hindi/English offline-pack/provider behavior must be checked on target hardware; do not promise universal offline recognition |
+| Speech matching real-world conditions | Shared speech session/coordinator, bounded recovery and transcript integration tests exist | DEVICE PENDING: noise, accents, pauses, repeated words, long reading and route/lifecycle handoff |
+| Camera lifecycle | Foreground-state handling, queued stop/finalize and recording route guards exist | DEVICE PENDING: calls, lock screen, app switching, permission revocation, camera contention and resume |
+| Recording copy integrity basic | Active `RecordingFileStore` verifies source/copy/final lengths, uses partial files and safe rename; new regression covers post-rename verification cleanup | Source/test implemented; exact-head CI and low-storage/device interruption checks pending |
+| Camera controls limited | Active settings/quick-control widgets expose more camera preferences than historical main baseline | Capability-by-device and saved-output verification still open; do not expose unsupported controls as working |
+| Settings crowded/mixed | Home Settings and compact camera/reader quick sheets are separated in the active UI | Source exists; Stage 6 review and responsive/accessibility pass pending |
+| Touch targets/accessibility | Script Loader arrow now has a 48×48 dp target | Only this control is confirmed here; full 48dp, labels, TalkBack and contrast audit remains open |
+| Local data app-private | Scripts and recordings use app-private local storage with local delete/export flows | Product boundary remains; verify delete-all, uninstall expectations, export and low-storage behavior |
+| Synchronous file metadata work | Active library listing uses asynchronous `stat()`/directory operations | Historical synchronous-stat risk is not reproduced in the inspected active paths; stress-test many/large files remains useful |
+| Portrait/landscape output geometry | Camera preview/recording paths exist | OPEN: reproduce preview crop vs saved dimensions/orientation in portrait and landscape on POCO M6 |
+
+### Newly confirmed active-branch defects corrected (source + regression tests authored)
+
+- Camera Script Loader: reject missing/empty files; handle picker failures; recheck the recording/Voice Matching lock after picker return and after asynchronous file read; preserve the old script on rejected imports; close/synchronize the editor only after success.
+- Speech callbacks: ignore late callbacks when the route is disposed, app is backgrounded or session is no longer listening.
+- Recording persistence: remove an unverified final media file if post-rename length verification fails; preserve original source for recovery.
+- Final Library: guard delete/refresh after route disposal; exclude zero-byte video files.
+- Script Book: handle TXT picker errors; roll back an existing script body when metadata index commit fails; repair missing/invalid/duplicate metadata; skip but preserve invalid UTF-8 orphan files; distinguish already-missing deletes.
+- Widget tests: route-opening tests now explicitly pop the pushed route so their async navigation futures resolve. Two older assertion errors (duplicate Home title finder and timed-focus short-script expectation) were corrected.
+
+Detailed implementation evidence and remaining Fixed Highlight/Camera findings are tracked in `DEVELOPER_IMPLEMENTATION_AUDIT.md`. That file is the implementation-gap ledger; this document remains the all-branches baseline and current acceptance-gate map.
+
+### CI and release gate at this checkpoint
+
+- Earlier PR #28 workflow run `49040708156` passed source analysis but failed Flutter tests: two incorrect assertions and several Home/Final Library widget-test timeouts. The current branch contains corrected assertions and explicit route cleanup; exact-head rerun is required to confirm whether the timeouts are resolved.
+- Current-head Android CI is pending for `dd4aa1d5d2433db561ab55e33776ea53f29b3e58` (run `49044242430`). Flutter tests, Android JVM tests, ARM64 release APK, WorkManager DEX/merged-manifest checks and artifact upload are not verified for this head.
+- POCO M6 5G / Android 15 / HyperOS 2 physical acceptance remains NOT RUN.
+- No APK is approved for distribution. PR #28 remains Draft/open/unmerged; do not merge without explicit user approval.
+
+### Current execution order
+
+Continue the six-stage audit in order: (1) Startup/Privacy/Splash/Home, (2) Script Book, (3) Reading, (4) Camera, (5) Final Library, (6) Settings/device compatibility. For every confirmed defect, inspect the active code, make a bounded fix, add a regression test, rerun previously completed-scope checks, and verify exact-head CI. Historical branch gaps must be revalidated before being re-applied. Source review and CI do not substitute for physical POCO M6 acceptance.
