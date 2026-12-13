@@ -766,4 +766,56 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+
+  testWidgets('fade-line style colors every word on the active visual line blue',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 360,
+            height: 620,
+            child: ScrollingScriptView(
+              tokens: sampleTokens,
+              currentIndex: 2,
+              settings: const ReaderSettings(
+                fontSize: 24,
+                focusLineMode: true,
+                focusLineCount: 1,
+              ),
+              highlightStyle: ScrollingHighlightStyle.fadeLine,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (final word in ['यहाँ', 'आगे']) {
+      final styles = tester.widgetList<AnimatedDefaultTextStyle>(
+        find.ancestor(
+          of: find.text(word),
+          matching: find.byType(AnimatedDefaultTextStyle),
+        ),
+      );
+      expect(
+        styles.any((style) => style.style.color == Colors.lightBlueAccent),
+        isTrue,
+        reason: '$word belongs to the active visual line',
+      );
+    }
+    final previousLineStyles = tester.widgetList<AnimatedDefaultTextStyle>(
+      find.ancestor(
+        of: find.text('पहला'),
+        matching: find.byType(AnimatedDefaultTextStyle),
+      ),
+    );
+    expect(
+      previousLineStyles.any((style) => style.style.fontSize! < 24),
+      isTrue,
+      reason: 'previously read lines progressively shrink',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
 }
