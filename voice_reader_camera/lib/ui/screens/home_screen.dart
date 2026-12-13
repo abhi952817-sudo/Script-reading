@@ -1773,7 +1773,7 @@ class _HomeNavigationItem extends StatelessWidget {
                 height: 54,
                 decoration: BoxDecoration(
                   color: selected
-                      ? const Color(0xFFDDE4E9).withValues(alpha: 0.88)
+                      ? const Color(0xFFF2E6CB).withValues(alpha: 0.92)
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(30),
                   border: selected
