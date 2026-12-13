@@ -1319,3 +1319,7 @@ The historical December 4–5 ad implementation notes above describe an earlier 
 
 ### 2026-12-13 — Microphone permission lifecycle
 - Simple Reading's separate voice recorder now checks foreground state before continuing from Android microphone permission. Exact-head CI and device verification pending.
+
+### 2026-12-13 — Camera import cleanup
+- Removed the unused AppAdsService import from TeleprompterCameraScreen after confirming Camera Reading has no interstitial calls under the approved ad policy.
+- The prior exact-source Analyze failure was caused by this warning. New exact-head CI pending.
