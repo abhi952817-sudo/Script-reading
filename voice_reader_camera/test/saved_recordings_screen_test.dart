@@ -10,6 +10,11 @@ import 'package:voice_reader_camera/ui/screens/saved_recordings_screen.dart';
 const _onePixelPng =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=';
 
+Future<void> popCurrentRoute(WidgetTester tester) async {
+  tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+  await pumpUi(tester);
+}
+
 Future<void> pumpUi(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 350));
@@ -75,8 +80,7 @@ void main() {
 
     // Close the preview so the Future returned by Navigator.push resolves
     // before the widget test tears down the route.
-    await tester.pageBack();
-    await pumpUi(tester);
+    await popCurrentRoute(tester);
     expect(find.byType(InteractiveViewer), findsNothing);
     expect(tester.takeException(), isNull);
   });
