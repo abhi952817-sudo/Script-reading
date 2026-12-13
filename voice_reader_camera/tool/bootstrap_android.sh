@@ -422,11 +422,13 @@ cp "tool/android/MatchedRecordingProcessor.kt" "$native_dir/MatchedRecordingProc
 cp "tool/android/CameraEffectFactory.kt" "$native_dir/CameraEffectFactory.kt"
 cp "tool/android/LiveMatchedAudioEngine.kt" "$native_dir/LiveMatchedAudioEngine.kt"
 cp "tool/android/StrictLiveSpeechErrorPolicy.kt" "$native_dir/StrictLiveSpeechErrorPolicy.kt"
+cp "tool/android/NativeThreadShutdownGuard.kt" "$native_dir/NativeThreadShutdownGuard.kt"
 cp "tool/android/LiveCamera2SegmentEngine.kt" "$native_dir/LiveCamera2SegmentEngine.kt"
 
 native_test_dir="android/app/src/test/kotlin/com/voicereader/voice_reader_camera"
 mkdir -p "$native_test_dir"
 cp "tool/android/StrictLiveSpeechErrorPolicyTest.kt" "$native_test_dir/StrictLiveSpeechErrorPolicyTest.kt"
+cp "tool/android/NativeThreadShutdownGuardTest.kt" "$native_test_dir/NativeThreadShutdownGuardTest.kt"
 cp "tool/android/ConcurrentCameraCapabilityProbe.kt" "$native_dir/ConcurrentCameraCapabilityProbe.kt"
 cp "tool/android/ConcurrentDualCameraRecordingEngine.kt" "$native_dir/ConcurrentDualCameraRecordingEngine.kt"
 
