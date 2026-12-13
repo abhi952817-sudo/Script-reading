@@ -499,7 +499,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
 
     _speechRecovery.beginWindow();
-    return _speechService.startListening(
+    final started = await _speechService.startListening(
       localeId: localeId,
       allowNetworkRecognition:
           _sessionController.settings.allowNetworkRecognition,
@@ -563,6 +563,15 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         }
       },
     );
+    if (!SpeechSessionRecoveryTracker.shouldAcceptCallback(
+      mounted: mounted,
+      appIsActive: _foregroundState.isForeground,
+      isListening: _sessionController.isListening,
+    )) {
+      if (started) await _speechService.stopListening();
+      return false;
+    }
+    return started;
   }
 
   Future<void> _restartSpeechListening() async {
@@ -570,7 +579,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     _speechRestarting = true;
     try {
       await Future<void>.delayed(_speechRecovery.retryDelay);
-      if (!mounted || !_sessionController.isListening) {
+      if (!mounted || !_foregroundState.isForeground || !_sessionController.isListening) {
         return;
       }
       // Always close the previous native session before opening another.
@@ -798,13 +807,15 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     // Commit the editor before language identification so pasted text and the
     // recognizer locale always refer to the same script revision.
     await _sessionController.loadScriptFromText(_pasteController.text);
-    if (!mounted) return;
+    if (!mounted || !_foregroundState.isForeground) return;
     if (_sessionController.tokens.isEmpty) {
       _sessionController.setStatusMessage('Paste or load a script before starting Voice Matching.');
       return;
     }
 
-    if (!await _requestMicrophonePermission() || !mounted) return;
+    if (!await _requestMicrophonePermission() ||
+        !mounted ||
+        !_foregroundState.isForeground) return;
     if (_sessionController.settings.progressionMode !=
         ReaderProgressionMode.voiceMatching) {
       await _sessionController.updateSettings(
@@ -812,7 +823,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           progressionMode: ReaderProgressionMode.voiceMatching,
         ),
       );
-      if (!mounted) return;
+      if (!mounted || !_foregroundState.isForeground) return;
     }
     _speechRecovery.reset();
     _sessionController.setListeningState(
