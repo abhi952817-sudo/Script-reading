@@ -24,6 +24,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.nio.ByteBuffer
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicBoolean
 
 private data class ClipWindow(val startMs: Long, val endMs: Long)
 
@@ -397,10 +398,28 @@ class MatchedRecordingProcessor(private val context: Context) {
                     .build()
                 val completed = CountDownLatch(1)
                 val started = CountDownLatch(1)
+                val abortRequested = AtomicBoolean(false)
                 var exportFailure: Exception? = null
                 var startFailure: Exception? = null
                 var transformer: Transformer? = null
+
+                fun requestCancellation() {
+                    val cancellationPosted = CountDownLatch(1)
+                    if (mainHandler.post {
+                            try { transformer?.cancel() } catch (_: Exception) {}
+                            finally { cancellationPosted.countDown() }
+                        }
+                    ) {
+                        cancellationPosted.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                    }
+                }
+
                 mainHandler.post {
+                    if (abortRequested.get()) {
+                        started.countDown()
+                        completed.countDown()
+                        return@post
+                    }
                     try {
                         val created = Transformer.Builder(context)
                             .addListener(object : Transformer.Listener {
@@ -409,6 +428,7 @@ class MatchedRecordingProcessor(private val context: Context) {
                                     exportResult: ExportResult,
                                 ) {
                                     activeTransformers.remove(temporary.absolutePath)
+                                    if (abortRequested.get()) safeDelete(temporary)
                                     completed.countDown()
                                 }
 
@@ -419,13 +439,20 @@ class MatchedRecordingProcessor(private val context: Context) {
                                 ) {
                                     activeTransformers.remove(temporary.absolutePath)
                                     exportFailure = exportException
+                                    if (abortRequested.get()) safeDelete(temporary)
                                     completed.countDown()
                                 }
                             })
                             .build()
                         transformer = created
                         activeTransformers[temporary.absolutePath] = created
-                        created.start(edited, temporary.absolutePath)
+                        if (abortRequested.get()) {
+                            activeTransformers.remove(temporary.absolutePath)
+                            created.cancel()
+                            completed.countDown()
+                        } else {
+                            created.start(edited, temporary.absolutePath)
+                        }
                     } catch (failure: OutOfMemoryError) {
                         activeTransformers.remove(temporary.absolutePath)
                         safeDelete(temporary)
@@ -444,16 +471,14 @@ class MatchedRecordingProcessor(private val context: Context) {
                 }
                 try {
                     if (!started.await(10, java.util.concurrent.TimeUnit.SECONDS)) {
+                        abortRequested.set(true)
+                        requestCancellation()
                         throw IllegalStateException("Media3 could not start segment normalization on the application thread.")
                     }
                     startFailure?.let { throw it }
                     if (!completed.await(120, java.util.concurrent.TimeUnit.SECONDS)) {
-                        val cancelled = CountDownLatch(1)
-                        mainHandler.post {
-                            try { transformer?.cancel() } catch (_: Exception) {}
-                            finally { cancelled.countDown() }
-                        }
-                        cancelled.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                        abortRequested.set(true)
+                        requestCancellation()
                         throw IllegalStateException("Media3 timed out while normalizing a switched-camera segment.")
                     }
                     exportFailure?.let { throw it }
@@ -468,8 +493,16 @@ class MatchedRecordingProcessor(private val context: Context) {
                         ),
                     )
                 } catch (failure: Throwable) {
-                    activeTransformers.remove(temporary.absolutePath)
-                    safeDelete(temporary)
+                    abortRequested.set(true)
+                    if (completed.count == 0L) {
+                        activeTransformers.remove(temporary.absolutePath)
+                        safeDelete(temporary)
+                    } else {
+                        // A cancelled Transformer may still be writing. Its
+                        // completion/error callback deletes the temp only after
+                        // Media3 has stopped owning the output file.
+                        requestCancellation()
+                    }
                     throw failure
                 }
             }
