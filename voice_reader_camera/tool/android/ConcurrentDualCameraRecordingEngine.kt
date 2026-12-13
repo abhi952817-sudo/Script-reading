@@ -405,8 +405,8 @@ class ConcurrentDualCameraRecordingEngine(
         audioNextPresentationTimeUs =
             ((SystemClock.elapsedRealtimeNanos() - startedAtNanos).coerceAtLeast(0L) / 1_000L)
         audioInputThread = Thread({
-            val pcm = ByteArray(AUDIO_PCM_CHUNK_BYTES)
             try {
+                val pcm = ByteArray(AUDIO_PCM_CHUNK_BYTES)
                 while (audioInputRunning.get()) {
                     if (paused) {
                         try { Thread.sleep(12L) } catch (_: InterruptedException) { Thread.currentThread().interrupt(); break }
@@ -442,6 +442,15 @@ class ConcurrentDualCameraRecordingEngine(
                         offset += chunk
                     }
                 }
+            } catch (failure: OutOfMemoryError) {
+                if (audioInputRunning.get() && !paused) {
+                    worker?.post {
+                        failActive(
+                            "DEVICE_LOW_MEMORY",
+                            "Android ran out of memory during dual-camera microphone capture. The recording will be stopped safely.",
+                        )
+                    }
+                }
             } catch (failure: Exception) {
                 if (audioInputRunning.get() && !paused) {
                     worker?.post { failActive("DUAL_CAMERA_AUDIO_CAPTURE_FAILED", failure.message ?: "Microphone capture failed.") }
@@ -449,9 +458,9 @@ class ConcurrentDualCameraRecordingEngine(
             }
         }, "dual-camera-audio-input").apply { isDaemon = true; start() }
         audioDrainThread = Thread({
-            val info = MediaCodec.BufferInfo()
             var eos = false
             try {
+                val info = MediaCodec.BufferInfo()
                 while (audioDrainRunning.get() && !eos) {
                     val index = codec.dequeueOutputBuffer(info, DRAIN_TIMEOUT_US)
                     when {
@@ -478,6 +487,13 @@ class ConcurrentDualCameraRecordingEngine(
                             codec.releaseOutputBuffer(index, false)
                         }
                     }
+                }
+            } catch (failure: OutOfMemoryError) {
+                worker?.post {
+                    failActive(
+                        "DEVICE_LOW_MEMORY",
+                        "Android ran out of memory while draining dual-camera audio. The recording will be stopped safely.",
+                    )
                 }
             } catch (failure: Exception) {
                 worker?.post { failActive("DUAL_CAMERA_AUDIO_ENCODER_FAILED", failure.message ?: "AAC encoding failed.") }
@@ -696,6 +712,11 @@ class ConcurrentDualCameraRecordingEngine(
         startedAtNanos = SystemClock.elapsedRealtimeNanos()
         try {
             startAudioPipelines()
+        } catch (failure: OutOfMemoryError) {
+            val message = "Android ran out of memory while starting dual-camera audio capture. Use the single-camera recorder on this device."
+            mainHandler.post { result.error("DEVICE_LOW_MEMORY", message, null) }
+            failActive("DEVICE_LOW_MEMORY", message)
+            return
         } catch (failure: Exception) {
             val message = failure.message ?: "Could not start synchronized microphone capture."
             mainHandler.post {
@@ -736,9 +757,9 @@ class ConcurrentDualCameraRecordingEngine(
         val codec = encoder ?: throw IllegalStateException("Video encoder is unavailable.")
         drainRunning.set(true)
         drainThread = Thread({
-            val info = MediaCodec.BufferInfo()
             var eos = false
             try {
+                val info = MediaCodec.BufferInfo()
                 while (drainRunning.get() && !eos) {
                     val index = codec.dequeueOutputBuffer(info, DRAIN_TIMEOUT_US)
                     when {
@@ -767,6 +788,13 @@ class ConcurrentDualCameraRecordingEngine(
                             codec.releaseOutputBuffer(index, false)
                         }
                     }
+                }
+            } catch (failure: OutOfMemoryError) {
+                worker?.post {
+                    failActive(
+                        "DEVICE_LOW_MEMORY",
+                        "Android ran out of memory while draining dual-camera video. The recording will be stopped safely.",
+                    )
                 }
             } catch (failure: Exception) {
                 worker?.post {
