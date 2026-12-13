@@ -28,6 +28,11 @@ import java.util.concurrent.CountDownLatch
 private data class ClipWindow(val startMs: Long, val endMs: Long)
 
 class MatchedRecordingProcessor(private val context: Context) {
+    private companion object {
+        const val MAX_CAMERA2_SEGMENTS = 500
+        const val MAX_MATCHED_WINDOWS = 500
+    }
+
     private val mainHandler = Handler(Looper.getMainLooper())
     private val activeTransformers = java.util.concurrent.ConcurrentHashMap<String, Transformer>()
 
@@ -115,8 +120,10 @@ class MatchedRecordingProcessor(private val context: Context) {
                     parent,
                     output.nameWithoutExtension + ".partial.mp4",
                 )
+                if (tempOutput.exists() || output.exists()) {
+                    throw IllegalStateException("The allocated camera-merge output path is already in use.")
+                }
                 temporary = tempOutput
-                safeDelete(tempOutput, output)
 
                 mainHandler.post {
                     try {
@@ -131,8 +138,8 @@ class MatchedRecordingProcessor(private val context: Context) {
                                         if (!tempOutput.isFile || tempOutput.length() <= 0L) {
                                             throw IllegalStateException("Media3 completed without a usable MP4.")
                                         }
-                                        if (output.exists() && !output.delete()) {
-                                            throw IllegalStateException("Could not replace the reserved output file.")
+                                        if (output.exists()) {
+                                            throw IllegalStateException("The camera-merge destination appeared during export; the existing file was preserved.")
                                         }
                                         if (!tempOutput.renameTo(output)) {
                                             throw IllegalStateException("Could not finalize the merged camera recording.")
@@ -217,15 +224,31 @@ class MatchedRecordingProcessor(private val context: Context) {
             result.error("INVALID_AUDIO_OFFSET", "Audio must start at or after the camera timeline origin.", null)
             return
         }
-        val segments = rawSegments.mapNotNull { raw ->
-            val path = raw["path"] as? String ?: return@mapNotNull null
-            val start = (raw["startMs"] as? Number)?.toLong() ?: return@mapNotNull null
-            val end = (raw["endMs"] as? Number)?.toLong() ?: return@mapNotNull null
-            if (path.isBlank() || start < 0L || end <= start) null
-            else VideoSegmentSource(File(path), start * 1000L, end * 1000L)
-        }.sortedBy { it.startUs }
-        if (segments.isEmpty()) {
-            result.error("NO_VIDEO_SEGMENTS", "The rolling buffer contains no finalized video segments.", null)
+        if (rawSegments.isEmpty() || rawSegments.size > MAX_CAMERA2_SEGMENTS) {
+            result.error("INVALID_VIDEO_SEGMENTS", "The rolling buffer returned an invalid number of video segments.", null)
+            return
+        }
+        val segments = try {
+            rawSegments.mapIndexed { index, raw ->
+                val path = raw["path"] as? String
+                    ?: throw IllegalArgumentException("Camera2 segment $index has no path.")
+                val start = (raw["startMs"] as? Number)?.toLong()
+                    ?: throw IllegalArgumentException("Camera2 segment $index has no start time.")
+                val end = (raw["endMs"] as? Number)?.toLong()
+                    ?: throw IllegalArgumentException("Camera2 segment $index has no end time.")
+                if (path.isBlank() || start < 0L || end <= start ||
+                    start > Long.MAX_VALUE / 1000L || end > Long.MAX_VALUE / 1000L
+                ) {
+                    throw IllegalArgumentException("Camera2 segment $index has invalid timing or path data.")
+                }
+                VideoSegmentSource(File(path), start * 1000L, end * 1000L)
+            }.sortedBy { it.startUs }
+        } catch (failure: IllegalArgumentException) {
+            result.error("INVALID_VIDEO_SEGMENTS", failure.message, null)
+            return
+        }
+        if (segments.map { it.file.absolutePath }.toSet().size != segments.size) {
+            result.error("DUPLICATE_VIDEO_SEGMENTS", "The rolling buffer returned the same video segment more than once.", null)
             return
         }
         for (index in segments.indices) {
@@ -260,8 +283,11 @@ class MatchedRecordingProcessor(private val context: Context) {
                 if (!parentDirectory.exists() && !parentDirectory.mkdirs()) {
                     throw IllegalStateException("Could not create the final recording directory.")
                 }
-                temporary = File(parentDirectory, output.name + ".partial")
-                safeDelete(temporary, output)
+                val candidateTemporary = File(parentDirectory, output.name + ".partial")
+                if (candidateTemporary.exists() || output.exists()) {
+                    throw IllegalStateException("The allocated synchronized-source output path is already in use.")
+                }
+                temporary = candidateTemporary
                 val normalizedSegments = normalizeSegmentsForMux(segments)
                 val durationMs = try {
                     muxVideoSegmentsAndAudio(
@@ -368,7 +394,9 @@ class MatchedRecordingProcessor(private val context: Context) {
                     parent,
                     "normalized_" + System.nanoTime().toString() + "_" + index.toString() + ".mp4",
                 )
-                safeDelete(temporary)
+                if (temporary.exists()) {
+                    throw IllegalStateException("A normalized segment output path is already in use.")
+                }
                 val presentation = Presentation.createForWidthAndHeight(
                     outputWidth,
                     outputHeight,
@@ -741,8 +769,11 @@ class MatchedRecordingProcessor(private val context: Context) {
                 if (!parent.exists() && !parent.mkdirs()) {
                     throw IllegalStateException("Could not create the mux output directory.")
                 }
-                temporary = File(parent, output.name + ".partial")
-                safeDelete(temporary, output)
+                val candidateTemporary = File(parent, output.name + ".partial")
+                if (candidateTemporary.exists() || output.exists()) {
+                    throw IllegalStateException("The allocated mux output path is already in use.")
+                }
+                temporary = candidateTemporary
                 val durationMs = muxVideoAndAudioTracks(
                     videoSource = video,
                     audioSource = audio,
@@ -934,13 +965,23 @@ class MatchedRecordingProcessor(private val context: Context) {
             result.error("INVALID_CROP_MODE", "Matched-clip crop mode must be fit or fill.", null)
             return
         }
-        val windows = rawWindows.mapNotNull { raw ->
-            val start = (raw["startMs"] as? Number)?.toLong() ?: return@mapNotNull null
-            val end = (raw["endMs"] as? Number)?.toLong() ?: return@mapNotNull null
-            if (start < 0L || end <= start) null else ClipWindow(start, end)
-        }.sortedBy { it.startMs }
-        if (windows.isEmpty()) {
-            result.error("NO_ACCEPTED_WINDOWS", "No accepted-line clip windows were provided. The original was kept.", null)
+        if (rawWindows.isEmpty() || rawWindows.size > MAX_MATCHED_WINDOWS) {
+            result.error("INVALID_CLIP_WINDOWS", "The matched export received an invalid number of clip windows.", null)
+            return
+        }
+        val windows = try {
+            rawWindows.mapIndexed { index, raw ->
+                val start = (raw["startMs"] as? Number)?.toLong()
+                    ?: throw IllegalArgumentException("Clip window $index has no start time.")
+                val end = (raw["endMs"] as? Number)?.toLong()
+                    ?: throw IllegalArgumentException("Clip window $index has no end time.")
+                if (start < 0L || end <= start) {
+                    throw IllegalArgumentException("Clip window $index has invalid timing.")
+                }
+                ClipWindow(start, end)
+            }.sortedBy { it.startMs }
+        } catch (failure: IllegalArgumentException) {
+            result.error("INVALID_CLIP_WINDOWS", failure.message, null)
             return
         }
         for (index in 1 until windows.size) {
@@ -956,11 +997,15 @@ class MatchedRecordingProcessor(private val context: Context) {
             result.error("PROCESSING_DIRECTORY_FAILED", "Could not create the temporary export directory. The original was kept.", null)
             return
         }
-        val stamp = System.currentTimeMillis()
+        val stamp = System.currentTimeMillis().toString() + "_" + System.nanoTime().toString()
         val videoTemp = File(processing, "matched_${stamp}.tmp.mp4")
         val audioTemp = File(processing, "clean_audio_${stamp}.tmp.m4a")
         val videoFinal = File(parent, "matched_${stamp}.mp4")
         val audioFinal = File(parent, "clean_audio_${stamp}.m4a")
+        if (listOf(videoTemp, audioTemp, videoFinal, audioFinal).any { it.exists() }) {
+            result.error("OUTPUT_PATH_IN_USE", "A matched-export output path is already in use. The original was preserved.", null)
+            return
+        }
 
         exportComposition(
             source = source,
@@ -1048,9 +1093,12 @@ class MatchedRecordingProcessor(private val context: Context) {
         completion: (Exception?) -> Unit,
     ) {
         try {
-            output.parentFile?.mkdirs()
-            if (output.exists() && !output.delete()) {
-                throw IllegalStateException("Could not prepare the temporary export file.")
+            val parent = output.parentFile
+            if (parent != null && !parent.exists() && !parent.mkdirs()) {
+                throw IllegalStateException("Could not create the temporary export directory.")
+            }
+            if (output.exists()) {
+                throw IllegalStateException("The temporary export path is already in use.")
             }
             val items = windows.map { window ->
                 val clipping = MediaItem.ClippingConfiguration.Builder()
