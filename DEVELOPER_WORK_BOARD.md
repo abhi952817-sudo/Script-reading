@@ -403,3 +403,8 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 ### 2026-12-13 — CI source-integrity correction
 - Replaced the mutating dart fix --apply step with dart fix --dry-run and removed the lint-patch artifact step. This prevents CI from analyzing/testing an uncommitted auto-fixed working tree.
 - Exact committed-source CI is now the required evidence. Latest run pending; no pass claimed.
+
+### 2026-12-13 — Speech lifecycle start/stop race
+- Rechecked microphone lifecycle in Simple Reading, Audio Only and Camera Reading. Fixed the race where a native start request could finish after backgrounding had already queued a stop.
+- All three screens now validate foreground/listening ownership after native start completes and stop stale starts. Permission and restart waits also re-check foreground state.
+- Existing callback ownership tests cover inactive-app rejection; exact-head CI and physical interruption tests remain pending.
