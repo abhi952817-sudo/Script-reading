@@ -499,3 +499,23 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - Outstanding fixed-highlight items remain FH-01 OPEN, FH-03 OPEN, FH-04 OPEN, FH-05 OPEN and FH-06 OPEN. FH-02 is implemented in source but still needs its test to pass.
 - CAM-02 remains partial: visible Script Loader action is implemented; unused `SessionControlBar.onPickFile` callback contract still needs a call-site trace before removal.
 - Broad Android compatibility remains uncertified. POCO M6 is one reference device; Stage 6 must define the supported API/device matrix and verify graceful feature fallback.
+
+
+## 2026-12-13 — Latest route-test cleanup recheck
+
+**Code/test revision:** `0bbcdfef310c39cbd7e6b60aafce2215513a118f`.  
+**Current PR:** #28 remains Draft / open / unmerged.  
+**CI run #1662:** Analyze succeeded; Flutter unit/widget tests were still running when this note was written. A new exact-head run will be triggered by this documentation-only commit.
+
+### Latest test cleanup change
+
+- Replaced the unsuccessful simulated Back/pop helpers in Home and Final Library widget tests. Flutter's test navigator retained the route when only the `MaterialApp` home was replaced; the test now disposes the whole app root with `SizedBox.shrink()` after asserting the destination. This is test teardown, not a claim that Android Back behavior has been validated.
+- Final Library preview test now disposes the app root after confirming the viewer, rather than relying on a platform navigation-bar back button.
+- This revision must still pass the complete Flutter test suite. Previous exact-head runs exposed concrete failures; no test result is being carried forward as a pass.
+
+### Release gates remain unchanged
+
+- Stage 1 is IN PROGRESS. Do not start Stage 2 until exact-head CI and POCO M6 first-launch Privacy Notice/UMP/Splash/Home acceptance pass.
+- Native Android JVM tests, ARM64 release APK build, WorkManager DEX verification, merged manifest audit and artifact upload remain unverified on the current source revision.
+- No APK build/distribution and no PR merge until all required sequential stages, CI checks and physical-device acceptance are complete.
+- Outstanding: FH-01, FH-03, FH-04, FH-05, FH-06 OPEN; FH-02 source-implemented but test verification pending; CAM-02 partial; broad Android compatibility uncertified pending Stage 6 matrix and fallback checks.
