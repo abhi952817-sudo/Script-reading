@@ -91,6 +91,7 @@ class ConcurrentDualCameraRecordingEngine(
     private val muxerLock = Object()
     private var drainThread: Thread? = null
     private val drainRunning = AtomicBoolean(false)
+    private val cleanupPending = AtomicBoolean(false)
     private val frameCount = AtomicLong(0L)
 
     @Volatile private var active = false
@@ -862,7 +863,17 @@ class ConcurrentDualCameraRecordingEngine(
         paused = false
         audioInputRunning.set(false)
         try { audioRecord?.stop() } catch (_: Exception) {}
-        try { audioInputThread?.join(AUDIO_THREAD_STOP_TIMEOUT_MS) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
+        if (!NativeThreadShutdownGuard.joinUntilStopped(
+                audioInputThread,
+                AUDIO_THREAD_STOP_TIMEOUT_MS,
+                STOP_DRAIN_TIMEOUT_MS,
+            )
+        ) {
+            deferFinalizeBecauseThreadsStillRunning(
+                "The microphone input thread did not stop safely. The partial recording was preserved and not reported as saved.",
+            )
+            return
+        }
         audioEncoder?.let { codec ->
             try {
                 val eosDeadline = SystemClock.elapsedRealtime() + AUDIO_EOS_TIMEOUT_MS
@@ -893,19 +904,23 @@ class ConcurrentDualCameraRecordingEngine(
         } catch (_: Exception) {
         }
 
-        val audioDrain = audioDrainThread
-        if (audioDrain != null && audioDrain !== Thread.currentThread()) {
-            try { audioDrain.join(STOP_DRAIN_TIMEOUT_MS) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
+        val audioDrainStopped = NativeThreadShutdownGuard.joinUntilStopped(
+            audioDrainThread,
+            STOP_DRAIN_TIMEOUT_MS,
+            STOP_DRAIN_TIMEOUT_MS,
+        )
+        val videoDrainStopped = NativeThreadShutdownGuard.joinUntilStopped(
+            drainThread,
+            STOP_DRAIN_TIMEOUT_MS,
+            STOP_DRAIN_TIMEOUT_MS,
+        )
+        if (!audioDrainStopped || !videoDrainStopped) {
+            deferFinalizeBecauseThreadsStillRunning(
+                "An audio/video encoder drain thread did not stop safely. The partial recording was preserved and not reported as saved.",
+            )
+            return
         }
         audioDrainRunning.set(false)
-        val drain = drainThread
-        if (drain != null && drain !== Thread.currentThread()) {
-            try {
-                drain.join(STOP_DRAIN_TIMEOUT_MS)
-            } catch (_: InterruptedException) {
-                Thread.currentThread().interrupt()
-            }
-        }
         drainRunning.set(false)
 
         val bothTracksMuxed = synchronized(muxerLock) {
@@ -1028,6 +1043,7 @@ class ConcurrentDualCameraRecordingEngine(
     private fun cleanupWithoutFinalize() {
         active = false
         recording = false
+        paused = false
         closeCameraInputs()
         try { compositor?.stop() } catch (_: Exception) {}
         compositor = null
@@ -1035,17 +1051,31 @@ class ConcurrentDualCameraRecordingEngine(
         audioInputRunning.set(false)
         audioDrainRunning.set(false)
         try { audioRecord?.stop() } catch (_: Exception) {}
+
+        val threads = listOf(audioInputThread, audioDrainThread, drainThread)
+        val allStopped = threads.all { thread ->
+            NativeThreadShutdownGuard.joinUntilStopped(
+                thread,
+                STOP_DRAIN_TIMEOUT_MS,
+                STOP_DRAIN_TIMEOUT_MS,
+            )
+        }
+        if (!allStopped) {
+            deferCleanupUntilThreadsStop(threads)
+            return
+        }
+
+        try { if (muxerStarted) muxer?.stop() } catch (_: Exception) {}
+        muxerStarted = false
+        try { muxer?.release() } catch (_: Exception) {}
+        muxer = null
         try { audioEncoder?.stop() } catch (_: Exception) {}
         try { audioEncoder?.release() } catch (_: Exception) {}
         audioEncoder = null
         try { audioRecord?.release() } catch (_: Exception) {}
         audioRecord = null
-        try { encoder?.signalEndOfInputStream() } catch (_: Exception) {}
-        try { drainThread?.join(1_000L) } catch (_: Exception) {}
-        try { if (muxerStarted) muxer?.stop() } catch (_: Exception) {}
-        muxerStarted = false
-        try { muxer?.release() } catch (_: Exception) {}
-        muxer = null
+        audioInputThread = null
+        audioDrainThread = null
         try { encoder?.stop() } catch (_: Exception) {}
         try { encoder?.release() } catch (_: Exception) {}
         encoder = null
@@ -1056,6 +1086,71 @@ class ConcurrentDualCameraRecordingEngine(
         workerThread?.quitSafely()
         workerThread = null
         worker = null
+    }
+
+    private fun deferFinalizeBecauseThreadsStillRunning(message: String) {
+        fatalError = message
+        active = false
+        recording = false
+        paused = false
+        audioInputRunning.set(false)
+        audioDrainRunning.set(false)
+        drainRunning.set(false)
+        try { audioRecord?.stop() } catch (_: Exception) {}
+        closeCameraInputs()
+        try { compositor?.stop() } catch (_: Exception) {}
+        compositor = null
+
+        val pendingStart = synchronized(resultLock) {
+            val pending = startResult
+            startResult = null
+            pending
+        }
+        val pendingStop = stopResult
+        stopResult = null
+        mainHandler.post {
+            pendingStart?.error("DUAL_CAMERA_START_ABORTED", message, null)
+            pendingStop?.error("DUAL_CAMERA_FINALIZE_FAILED", message, null)
+        }
+        emit(
+            mapOf(
+                "type" to "stopped",
+                "durationMs" to 0L,
+                "hasAudio" to false,
+                "outputValid" to false,
+                "error" to message,
+            ),
+        )
+        deferCleanupUntilThreadsStop(listOf(audioInputThread, audioDrainThread, drainThread))
+    }
+
+    private fun deferCleanupUntilThreadsStop(threads: List<Thread?>) {
+        if (!cleanupPending.compareAndSet(false, true)) return
+        Thread({
+            for (thread in threads) {
+                if (thread == null || thread === Thread.currentThread()) continue
+                while (thread.isAlive) {
+                    try {
+                        thread.join(STOP_DRAIN_TIMEOUT_MS)
+                    } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        return@Thread
+                    }
+                }
+            }
+            val cleanup = Runnable {
+                cleanupPending.set(false)
+                cleanupWithoutFinalize()
+            }
+            val handler = worker
+            if (handler == null || !handler.post(cleanup)) {
+                cleanupPending.set(false)
+                cleanupWithoutFinalize()
+            }
+        }, "dual-camera-deferred-cleanup").apply {
+            isDaemon = true
+            start()
+        }
     }
 
     private fun closeCameraInputs() {
@@ -1091,6 +1186,7 @@ class ConcurrentDualCameraRecordingEngine(
     }
 
     override fun close() {
+        if (cleanupPending.get()) return
         val handler = worker
         if (handler == null) {
             cleanupWithoutFinalize()
