@@ -1864,3 +1864,10 @@ These findings belong to the Reading/Camera stages of the sequential audit. Do n
 - Revalidated video listing: unlike photo/audio listing, it previously accepted zero-byte `.mp4/.mov/.m4v` files. An interrupted/failed export could therefore appear as a playable item and fail only after opening.
 - Video listing now requires a positive file size; the existing listing test includes an empty MP4 and confirms it is excluded.
 - Source/test commits: `8c0afa5`, `e894dbf`. Exact-head CI pending.
+
+
+### CI finding — earlier PR #28 head (2026-12-12)
+- Run `49040708156` reached Flutter tests after source analysis succeeded, but the test job failed.
+- Confirmed assertion defects: the short-script test expected `Auto Play` after starting a timed-focus session (the actual state is `Pause` during the current word dwell); the Home route test searched for `Simple Reading` text, which appears twice. Both test expectations were corrected on the current task branch.
+- The same older run reported 10-minute timeouts in Home Script Book and Final Library widget tests. The logs did not identify the awaited operation, so these are still **OPEN** pending a current-head rerun with the workflow's 2-minute test timeout and targeted diagnosis.
+- Do not interpret the older run as validation of the later source fixes. Exact-head CI remains pending.
