@@ -286,6 +286,16 @@ class LiveCamera2SegmentEngine(
                 configureOutputSizes(target.second, preserveVideoSize = true)
                 textureEntry?.surfaceTexture()?.setDefaultBufferSize(previewWidth, previewHeight)
                 openCameraForSwitch(result)
+            } catch (failure: OutOfMemoryError) {
+                switchInProgress.set(false)
+                result.error(
+                    "DEVICE_LOW_MEMORY",
+                    "Android ran out of memory while preparing the camera switch. Existing segments are being preserved.",
+                    null,
+                )
+                if (cameraReleased) {
+                    requestRecoverableStop("Camera switching ran out of memory after releasing the active camera. Existing segments are being finalized.")
+                }
             } catch (failure: Exception) {
                 switchInProgress.set(false)
                 result.error(
