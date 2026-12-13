@@ -26,7 +26,7 @@ Last updated: 2026-12-13
 - No merge to `main` is recorded here.
 
 ## Next development target
-- Use `DEVELOPER_IMPLEMENTATION_AUDIT.md` as the detailed defect ledger. Revalidate each historical finding against the current PR #28 branch before reapplying a fix; mark stale/superseded items explicitly.
+- Use `REPOSITORY_AUDIT.md` as the central all-branches baseline/acceptance map and `DEVELOPER_IMPLEMENTATION_AUDIT.md` as the detailed implementation-gap ledger. Revalidate every historical finding against the current PR #28 branch before reapplying a fix; mark stale/superseded items explicitly.
 - Follow the user's six-stage sequence: (1) Startup/Privacy/Splash/Home, (2) Script Book, (3) Reading, (4) Camera, (5) Final Library, (6) Settings/device compatibility. Complete and verify each stage before moving to the next.
 - For every confirmed issue: identify the exact current method, make the smallest safe change, add a focused regression test, rerun prior completed-scope regression checks, then verify exact-head CI. Source inspection is not a test result.
 - Revisit the landscape recording aspect-ratio issue during Stage 4; reproduce it against the current camera preview/recording/export path before changing code.
@@ -1285,7 +1285,7 @@ The historical December 4–5 ad implementation notes above describe an earlier 
 
 
 ## 2026-12-13 — current PR #28 audit checkpoint
-- The detailed defect ledger is `DEVELOPER_IMPLEMENTATION_AUDIT.md`; `REPOSITORY_AUDIT.md` and `AUDIT_REPORT.md` are historical branch/audit evidence and must be reconciled against the active source before treating an old item as open.
+- `REPOSITORY_AUDIT.md` is the central all-branches baseline/acceptance map; `DEVELOPER_IMPLEMENTATION_AUDIT.md` is the active implementation-gap ledger; `AUDIT_REPORT.md` is an earlier historical report. Reconcile all historical findings against the active source before treating an item as open.
 - Current task branch: `task/SR-2026-12-12-ADS-PLACEMENT-FREQUENCY-01`, PR #28 to `integration/unified-final-apk-2026-12-12`.
 - Confirmed source fixes on the current task branch: guarded Camera Script Loader import/empty-file handling, foreground-only speech callbacks, post-rename recording-file verification cleanup, and Final Library delete-after-dispose protection. Focused regression tests were added; execution remains pending on exact-head CI.
 - The PR is still Draft/open/unmerged. No APK is approved for distribution. Physical POCO M6 acceptance remains pending.
