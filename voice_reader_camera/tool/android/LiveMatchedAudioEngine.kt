@@ -199,8 +199,8 @@ class LiveMatchedAudioEngine(
             if (directory != null && !directory.exists() && !directory.mkdirs()) {
                 throw IllegalStateException("Could not create the private audio directory.")
             }
-            if (output.exists() && !output.delete()) {
-                throw IllegalStateException("Could not prepare the temporary audio file.")
+            if (output.exists()) {
+                throw IllegalStateException("The allocated temporary audio path is already in use; the existing file was preserved.")
             }
 
             val minBuffer = AudioRecord.getMinBufferSize(
