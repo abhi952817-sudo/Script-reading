@@ -85,6 +85,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('camera quick controls update the shared reading highlight style',
+      (tester) async {
+    var settings = const ReaderSettings();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: QuickReaderControlsSheet(
+              settings: settings,
+              onChanged: (next) => setState(() => settings = next),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final wordStyle = find.byKey(
+      const ValueKey('quick-reader-highlight-word'),
+    );
+    await tester.ensureVisible(wordStyle);
+    await tester.tap(wordStyle);
+    await tester.pump();
+
+    expect(settings.highlightStyle, ScrollingHighlightStyle.wordHighlight);
+    expect(
+      tester.widget<ChoiceChip>(wordStyle).selected,
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('voice controls show automatic language detection only in Voice Matching mode', (tester) async {
     var settings = const ReaderSettings();
     await tester.pumpWidget(
