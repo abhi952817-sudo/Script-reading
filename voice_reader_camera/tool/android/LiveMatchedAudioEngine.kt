@@ -630,10 +630,12 @@ class LiveMatchedAudioEngine(
     fun monotonicTimeNanos(): Long = SystemClock.elapsedRealtimeNanos()
 
     private fun captureAudio(session: Session) {
-        val samples = ShortArray(FRAMES_PER_READ)
         var totalFrames = 0L
-        val speechDownsampler = SpeechPcmDownsampler()
         try {
+            // Keep even the first low-memory allocations inside the guarded
+            // block so OOM still reaches the resource-release finally section.
+            val samples = ShortArray(FRAMES_PER_READ)
+            val speechDownsampler = SpeechPcmDownsampler()
             while (session.running.get()) {
                 val count = session.recorder.read(samples, 0, samples.size, AudioRecord.READ_BLOCKING)
                 if (count < 0) {
