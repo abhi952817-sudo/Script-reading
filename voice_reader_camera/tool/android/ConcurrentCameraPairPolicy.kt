@@ -2,6 +2,9 @@ package com.voicereader.voice_reader_camera
 
 /** Shared preflight policy used by both the capability bridge and recorder. */
 internal object ConcurrentCameraPairPolicy {
+    fun has720pCompatibleInput(sizes: Collection<CameraVideoSize>): Boolean =
+        sizes.any { it.width > 0 && it.height > 0 && it.width <= 1280 && it.height <= 720 }
+
     fun selectRealtimePair(
         concurrentGroups: Collection<Set<String>>,
         frontCameraIds: Set<String>,
