@@ -1357,27 +1357,27 @@ class LiveCamera2SegmentEngine(
                 if (retainedSegments.isEmpty() || durationMs <= 0L) {
                     throw IllegalStateException("No valid MP4 video segments were finalized.")
                 }
-                mainHandler.post {
-                    val response = mapOf(
-                        "videoStartElapsedRealtimeNanos" to videoStartElapsedRealtimeNanos,
-                        "durationMs" to durationMs,
-                        "segments" to retainedSegments,
-                        "totalSegmentCount" to totalSegmentsCreated,
-                        "deletedSegmentCount" to deletedSegmentCount,
-                        "retainedOriginal" to keepOriginal,
-                        "recordingError" to drainError,
-                    )
-                    releaseResources(deleteUncommitted = false)
-                    result.success(response)
-                }
+                val response = mapOf(
+                    "videoStartElapsedRealtimeNanos" to videoStartElapsedRealtimeNanos,
+                    "durationMs" to durationMs,
+                    "segments" to retainedSegments,
+                    "totalSegmentCount" to totalSegmentsCreated,
+                    "deletedSegmentCount" to deletedSegmentCount,
+                    "retainedOriginal" to keepOriginal,
+                    "recordingError" to drainError,
+                )
+                // Codec, camera and texture teardown can block on OEM drivers.
+                // Keep it on this finalizer worker, never on Android's UI thread.
+                releaseResources(deleteUncommitted = false)
+                mainHandler.post { result.success(response) }
             } catch (failure: Exception) {
+                if (drainThread?.isAlive == true) {
+                    drainRunning.set(false)
+                    deferCleanupUntilDrainStopped()
+                } else {
+                    releaseResources(deleteUncommitted = false)
+                }
                 mainHandler.post {
-                    if (drainThread?.isAlive == true) {
-                        drainRunning.set(false)
-                        deferCleanupUntilDrainStopped()
-                    } else {
-                        releaseResources(deleteUncommitted = false)
-                    }
                     result.error(
                         "CAMERA2_FINALIZE_FAILED",
                         failure.message ?: "Camera2 segments could not be finalized. Existing segment files were left in the processing directory.",
