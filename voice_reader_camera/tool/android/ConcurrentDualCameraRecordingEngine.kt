@@ -1199,8 +1199,8 @@ class ConcurrentDualCameraRecordingEngine(
         try { backDevice?.close() } catch (_: Exception) {}
         frontDevice = null
         backDevice = null
-        try { frontInputSurface?.release() } catch (_: Exception) {}
-        try { backInputSurface?.release() } catch (_: Exception) {}
+        // The EGL compositor owns and releases these Surface wrappers.
+        // Camera sessions are closed above before the compositor tears down.
         frontInputSurface = null
         backInputSurface = null
     }
