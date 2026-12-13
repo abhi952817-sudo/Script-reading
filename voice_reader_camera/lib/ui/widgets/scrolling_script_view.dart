@@ -316,7 +316,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
 
   int _findActiveFocusLine(int tokenIndex) {
     var low = 0;
-    var high = _focusBlocks.length - 1;
+    var high = _lineStarts.length - 1;
     var result = 0;
 
     while (low <= high) {
@@ -339,6 +339,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
       _focusChunkKeys = const [];
       _cachedTokens = null;
       _focusBlockKeys = const [];
+      _focusLineKeys = const [];
       _lastRevealedFocusLine = null;
     }
 
