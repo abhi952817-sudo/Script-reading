@@ -10,8 +10,8 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import 'package:voice_reader_camera/services/local_app_storage.dart';
 import 'package:voice_reader_camera/services/script_library_service.dart';
 import 'package:voice_reader_camera/ui/screens/home_screen.dart';
-import 'package:voice_reader_camera/ui/screens/simple_reading_screen.dart';
 import 'package:voice_reader_camera/ui/screens/saved_recordings_screen.dart';
+import 'package:voice_reader_camera/ui/screens/simple_reading_screen.dart';
 import 'package:voice_reader_camera/ui/screens/voice_reading_screen.dart';
 
 Future<void> pumpUi(WidgetTester tester) async {
@@ -233,7 +233,7 @@ void main() {
     await tester.pump();
 
     expect(find.byType(SavedRecordingsScreen), findsOneWidget);
-    expect(find.text('Saved Recordings'), findsOneWidget);
+    expect(find.text('Final Library'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pageBack();
