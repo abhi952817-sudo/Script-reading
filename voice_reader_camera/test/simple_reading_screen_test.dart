@@ -189,7 +189,7 @@ void main() {
   });
 
 
-  testWidgets('short script that fits viewport stops without false completion',
+  testWidgets('short script remains active for its word dwell without premature completion',
       (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(360, 640);
@@ -216,8 +216,15 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('Auto Play'), findsOneWidget);
-    expect(find.text('Pause'), findsNothing);
+    // Default Simple Reading uses timed focus mode, so the short script
+    // must remain active for the current word's dwell instead of completing
+    // immediately on the first frame.
+    expect(find.text('Pause'), findsOneWidget);
+    expect(find.text('Auto Play'), findsNothing);
+    expect(session.currentIndex, 0);
+    expect(session.statusMessage, isNot('Script completed.'));
+    await tester.tap(find.text('Pause'));
+    await tester.pump();
     expect(tester.takeException(), isNull);
   });
 
