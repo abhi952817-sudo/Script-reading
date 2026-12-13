@@ -25,6 +25,22 @@ void main() {
     expect(safe.focusAnchorAuto, isTrue);
   });
 
+  test('highlight style copies and survives sanitizing independently', () {
+    const original = ReaderSettings(
+      fontSize: 31,
+      autoScrollSpeed: 54,
+      highlightStyle: ScrollingHighlightStyle.fadeLine,
+    );
+    final changed = original.copyWith(
+      highlightStyle: ScrollingHighlightStyle.wordHighlight,
+    );
+    expect(changed.highlightStyle, ScrollingHighlightStyle.wordHighlight);
+    expect(changed.sanitized().highlightStyle,
+        ScrollingHighlightStyle.wordHighlight);
+    expect(changed.fontSize, 31);
+    expect(changed.autoScrollSpeed, 54);
+  });
+
   test('uses automatic script language selection by default', () {
     expect(const ReaderSettings().localeId, 'auto');
     expect(
