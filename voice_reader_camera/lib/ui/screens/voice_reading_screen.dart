@@ -141,7 +141,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
     final localeId = await _session.ensureSpeechLocaleResolved();
     // The user may pause while on-device language identification is pending.
     // A stale start request must never reopen the microphone after that pause.
-    if (!mounted || !_session.isListening) return;
+    if (!mounted || !_appIsActive || !_session.isListening) return;
     if (localeId == null) {
       _session.setListeningState(
         false,
@@ -203,7 +203,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
           return;
         }
         if (decision == SpeechRecoveryAction.pause) {
-          if (mounted && _session.isListening) {
+          if (mounted && _appIsActive && _session.isListening) {
             _session.setListeningState(false, status: _speechRecovery.pauseMessage);
             unawaited(_speech.stopListening());
           }
@@ -222,7 +222,11 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
         }
       },
     );
-    if (!started && mounted) {
+    if (!mounted || !_appIsActive || !_session.isListening) {
+      if (started) await _speech.stopListening();
+      return;
+    }
+    if (!started) {
       final previous = _session.statusMessage;
       _session.setListeningState(
         false,
@@ -234,7 +238,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
   }
 
   Future<void> _restart() async {
-    if (_restarting || !mounted || !_session.isListening) return;
+    if (_restarting || !mounted || !_appIsActive || !_session.isListening) return;
     _restarting = true;
     try {
       await Future<void>.delayed(_speechRecovery.retryDelay);
@@ -268,7 +272,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
 
   Future<void> _toggle() async {
     await _commitPendingScript();
-    if (!mounted) return;
+    if (!mounted || !_appIsActive) return;
     if (_session.isListening) {
       _session.setListeningState(false, status: 'Voice matching paused');
       await _speech.stopListening();
@@ -279,7 +283,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
       return;
     }
     final permission = await Permission.microphone.request();
-    if (!mounted) return;
+    if (!mounted || !_appIsActive) return;
     if (!permission.isGranted) {
       final permanentlyBlocked =
           permission.isPermanentlyDenied || permission.isRestricted;
@@ -307,7 +311,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
           progressionMode: ReaderProgressionMode.voiceMatching,
         ),
       );
-      if (!mounted) return;
+      if (!mounted || !_appIsActive) return;
     }
     _speechRecovery.reset();
     _completionHandled = false;
@@ -326,10 +330,10 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
         status: 'Updating voice recognition settings…',
       );
       await _speech.stopListening();
-      if (!mounted) return;
+      if (!mounted || !_appIsActive) return;
     }
     await _session.updateSettings(updated);
-    if (restartSpeech && mounted) {
+    if (restartSpeech && mounted && _appIsActive) {
       _speechRecovery.reset();
       _session.setListeningState(true, status: 'Restarting voice recognition…');
       await _listen();
