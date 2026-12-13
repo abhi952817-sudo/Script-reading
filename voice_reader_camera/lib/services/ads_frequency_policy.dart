@@ -39,7 +39,10 @@ class SuccessfulLaunchCounter {
   bool _recorded = false;
 
   Future<int> get launchesBeforeThisLaunch =>
-      _launchesBeforeThisLaunch ??= _readCount();
+      _launchesBeforeThisLaunch ??= _readCount().catchError((Object error) {
+        _launchesBeforeThisLaunch = null;
+        throw error;
+      });
 
   Future<void> markSuccessfulLaunch() {
     if (_recorded) return Future<void>.value();
