@@ -1906,3 +1906,8 @@ These findings belong to the Reading/Camera stages of the sequential audit. Do n
 - Voice Reading's Open text action previously awaited FilePicker without a try/catch. A platform picker exception could escape the async UI callback.
 - Added an injectable picker callback for tests and a safe error status; added a widget regression test to prove picker failure does not crash Audio Only.
 - Test authored; exact-head CI execution remains pending.
+
+### CI exact-source integrity correction
+- The workflow previously ran dart fix --apply before Analyze/tests, so a successful run could validate an auto-modified working tree rather than the committed source.
+- Replaced that mutating step and its patch artifact with dart fix --dry-run. Analyze, widget/unit tests and release build now operate on the checked-out commit without Dart auto-fixes being silently applied.
+- Exact-head run after this workflow change is pending; prior runs that used the mutating step are not treated as definitive exact-source validation.
