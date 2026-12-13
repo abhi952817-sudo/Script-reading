@@ -69,7 +69,6 @@ void main() {
       );
     });
   });
-}
 
   group('SuccessfulLaunchCounter', () {
     test('waits for the stored count and records one successful launch', () async {
@@ -128,3 +127,4 @@ void main() {
       expect(writes, 1);
     });
   });
+}
