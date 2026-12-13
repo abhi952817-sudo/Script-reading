@@ -63,22 +63,17 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   Duration _voiceElapsed = Duration.zero;
   Completer<void>? _voiceStartCompleter;
   Future<bool>? _voiceStopFuture;
-  ScrollingHighlightStyle _highlightStyle = ScrollingHighlightStyle.fadeLine;
-
   bool get _usesTimedFocus =>
       _session.settings.focusLineMode ||
-      _highlightStyle != ScrollingHighlightStyle.standard;
+      _session.settings.highlightStyle != ScrollingHighlightStyle.standard;
 
-  void _selectHighlightStyle(ScrollingHighlightStyle style) {
-    if (_highlightStyle == style || !mounted) return;
-    final shouldResume = _running;
-    if (shouldResume) _pause();
-    setState(() => _highlightStyle = style);
-    if (shouldResume) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _session.settings.autoScrollEnabled) _start();
-      });
-    }
+  Future<void> _selectHighlightStyle(ScrollingHighlightStyle style) async {
+    if (_session.settings.highlightStyle == style || !mounted) return;
+    // This is a visual-only preference. Persist it without pausing the reader,
+    // changing the cursor, or resetting the active word timer.
+    await _session.updateSettings(
+      _session.settings.copyWith(highlightStyle: style),
+    );
   }
 
   FontWeight _fontWeightFor(ReaderFontWeight weight) => switch (weight) {
@@ -910,7 +905,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                               ),
                               style: ButtonStyle(
                                 backgroundColor: WidgetStatePropertyAll<Color?>(
-                                  _highlightStyle == ScrollingHighlightStyle.fadeLine
+                                  _session.settings.highlightStyle == ScrollingHighlightStyle.fadeLine
                                       ? const Color(0x334A3B22)
                                       : null,
                                 ),
@@ -935,7 +930,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                               ),
                               style: ButtonStyle(
                                 backgroundColor: WidgetStatePropertyAll<Color?>(
-                                  _highlightStyle == ScrollingHighlightStyle.wordHighlight
+                                  _session.settings.highlightStyle == ScrollingHighlightStyle.wordHighlight
                                       ? const Color(0x334A3B22)
                                       : null,
                                 ),
@@ -970,7 +965,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           tokens: _session.tokens,
                           currentIndex: _session.currentIndex,
                           settings: _session.settings.copyWith(focusLineMode: true),
-                          highlightStyle: _highlightStyle,
+                          highlightStyle: _session.settings.highlightStyle,
                           onTapWord: _jumpToWord,
                         )
                       : SingleChildScrollView(
