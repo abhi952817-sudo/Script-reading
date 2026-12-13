@@ -309,9 +309,9 @@ class ConcurrentDualCameraRecordingEngine(
             pipScale = pipScale,
             pipX = pipX,
             pipY = pipY,
-            onFrameRendered = {
+            onFrameRendered = { firstVideoFrameElapsedNanos ->
                 frameCount.incrementAndGet()
-                worker?.post { completeStartAfterFirstFrame() }
+                worker?.post { completeStartAfterFirstFrame(firstVideoFrameElapsedNanos) }
             },
             onFatalError = { message ->
                 worker?.post { failActive("DUAL_CAMERA_RENDER_FAILED", message) }
@@ -725,14 +725,17 @@ class ConcurrentDualCameraRecordingEngine(
     }
 
     /** Do not report Start as successful until both camera streams have supplied a frame. */
-    private fun completeStartAfterFirstFrame() {
-        if (!active || frameCount.get() <= 0L) return
+    private fun completeStartAfterFirstFrame(firstVideoFrameElapsedNanos: Long) {
+        if (!active || frameCount.get() <= 0L || firstVideoFrameElapsedNanos <= 0L) return
         val result = synchronized(resultLock) {
             val pending = startResult
             startResult = null
             pending
         } ?: return
-        startedAtNanos = SystemClock.elapsedRealtimeNanos()
+        // Use the exact first composed video-frame origin for the audio PTS
+        // offset. Starting the microphone after the first frame must not shift
+        // its samples back to zero and introduce an A/V sync error.
+        startedAtNanos = firstVideoFrameElapsedNanos
         try {
             startAudioPipelines()
         } catch (failure: OutOfMemoryError) {
@@ -1317,7 +1320,7 @@ private class DualCameraGlCompositor(
     private val pipScale: Float,
     private val pipX: Float,
     private val pipY: Float,
-    private val onFrameRendered: () -> Unit,
+    private val onFrameRendered: (Long) -> Unit,
     private val onFatalError: (String) -> Unit,
 ) {
     private var thread: HandlerThread? = null
@@ -1571,8 +1574,9 @@ private class DualCameraGlCompositor(
             val presentationTimeNs =
                 (now - firstFrameNanos - pausedSoFar).coerceAtLeast(1L)
             drawToSurface(encoderEglSurface, presentationTimeNs)
-            // Complete the Start handshake as soon as an encoded frame is submitted.
-            onFrameRendered()
+            // The video and audio tracks share the exact first composed-frame
+            // elapsed-realtime origin, even though microphone startup follows it.
+            onFrameRendered(firstFrameNanos)
             drawToSurface(previewEglSurface, null)
         }
     }
