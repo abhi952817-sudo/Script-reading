@@ -1486,8 +1486,8 @@ class LiveCamera2SegmentEngine(
     }
 
     override fun close() {
-        if (cleanupPending.get()) return
         active = false
+        if (!cleanupPending.compareAndSet(false, true)) return
         val wasRecording = recording
         recording = false
         if (wasRecording) {
@@ -1499,26 +1499,49 @@ class LiveCamera2SegmentEngine(
         if (drainRunning.get() && encoderEosSignaled.compareAndSet(false, true)) {
             try { encoder?.signalEndOfInputStream() } catch (_: Exception) {}
         }
-        if (!NativeThreadShutdownGuard.joinUntilStopped(
+
+        // Activity teardown must not block the UI thread while waiting for
+        // MediaCodec. Keep draining briefly, then stop and release only after
+        // the encoder worker has actually exited.
+        Thread({
+            var stopped = NativeThreadShutdownGuard.joinUntilStopped(
                 drainThread,
                 ENCODER_STOP_TIMEOUT_MS,
                 CAMERA_FAILURE_CLEANUP_TIMEOUT_MS,
             )
-        ) {
-            drainRunning.set(false)
-            deferCleanupUntilDrainStopped()
-            return
-        }
-        drainRunning.set(false)
-        try {
-            synchronized(segmentLock) {
-                val base = basePresentationTimeUs ?: lastPresentationTimeUs
-                closeCurrentSegment(
-                    (lastPresentationTimeUs - base + FRAME_DURATION_US).coerceAtLeast(1L),
-                )
+            if (!stopped) {
+                drainRunning.set(false)
+                drainThread?.interrupt()
+                val thread = drainThread
+                while (thread?.isAlive == true) {
+                    try {
+                        thread.join(CAMERA_FAILURE_CLEANUP_TIMEOUT_MS.toLong())
+                    } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        return@Thread
+                    }
+                }
+                stopped = thread?.isAlive != true
             }
-        } catch (_: Exception) {}
-        releaseResources(deleteUncommitted = false)
+            if (!stopped) return@Thread
+
+            val cleanup = Runnable {
+                synchronized(segmentLock) {
+                    val base = basePresentationTimeUs ?: lastPresentationTimeUs
+                    try {
+                        closeCurrentSegment(
+                            (lastPresentationTimeUs - base + FRAME_DURATION_US).coerceAtLeast(1L),
+                        )
+                    } catch (_: Exception) {}
+                }
+                cleanupPending.set(false)
+                releaseResources(deleteUncommitted = false)
+            }
+            if (!mainHandler.post(cleanup)) cleanup.run()
+        }, "strict-camera2-close-cleanup").apply {
+            isDaemon = true
+            start()
+        }
     }
 
     private fun deferCleanupUntilDrainStopped() {
