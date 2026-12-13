@@ -394,3 +394,8 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - Updated the Privacy Notice heading to the approved app name.
 - Latest source/test changes are on the task branch; CI for the exact latest head is pending. The earlier intermediate Analyze run failed only on an unused field that was removed in a follow-up commit. Do not count this as a pass.
 - Stage 1 remains IN PROGRESS. Keep PR #28 Draft/open/unmerged and do not distribute an APK before exact-head CI and POCO M6 acceptance.
+
+### 2026-12-13 — Audio Only picker regression
+- Recheck found Voice Reading's Open text action did not catch FilePicker platform exceptions, unlike Home Script Book and Camera Script Loader.
+- Added a safe failure path and injected picker seam; added a widget test for picker failure. This tests the error path only; real Android file selection remains device verification.
+- Exact-head CI pending; Stage 1 remains IN PROGRESS.
