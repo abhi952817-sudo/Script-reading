@@ -399,3 +399,7 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - Recheck found Voice Reading's Open text action did not catch FilePicker platform exceptions, unlike Home Script Book and Camera Script Loader.
 - Added a safe failure path and injected picker seam; added a widget test for picker failure. This tests the error path only; real Android file selection remains device verification.
 - Exact-head CI pending; Stage 1 remains IN PROGRESS.
+
+### 2026-12-13 — CI source-integrity correction
+- Replaced the mutating dart fix --apply step with dart fix --dry-run and removed the lint-patch artifact step. This prevents CI from analyzing/testing an uncommitted auto-fixed working tree.
+- Exact committed-source CI is now the required evidence. Latest run pending; no pass claimed.
