@@ -158,6 +158,7 @@ class RecordingFileStore {
     Directory directory, {
     String filePrefix = 'camera_segment',
   }) async {
+    _validatePart(filePrefix, 'filePrefix', 40);
     if (!await source.exists()) {
       throw FileSystemException('Camera temporary recording does not exist', source.path);
     }
