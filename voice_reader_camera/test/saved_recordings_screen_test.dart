@@ -11,7 +11,9 @@ const _onePixelPng =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=';
 
 Future<void> popCurrentRoute(WidgetTester tester) async {
-  Navigator.of(tester.element(find.byType(SavedRecordingsScreen))).pop();
+  // Simulate Android system Back so the route stack and PopScope contract are
+  // exercised exactly as they are on the device.
+  await tester.pageBack();
   await pumpUi(tester);
 }
 
