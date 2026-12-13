@@ -2767,7 +2767,11 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         ),
                       ),
                     ),
-                  SizedBox(height: _isScriptLoaderExpanded ? 76 : 0),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeInOut,
+                    height: _isScriptLoaderExpanded ? 76 : 0,
+                  ),
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
