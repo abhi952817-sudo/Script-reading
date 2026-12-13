@@ -1479,6 +1479,7 @@ class LiveCamera2SegmentEngine(
 
     override fun close() {
         if (cleanupPending.get()) return
+        active = false
         val wasRecording = recording
         recording = false
         if (wasRecording) {
@@ -1514,6 +1515,8 @@ class LiveCamera2SegmentEngine(
 
     private fun deferCleanupUntilDrainStopped() {
         if (!cleanupPending.compareAndSet(false, true)) return
+        active = false
+        recording = false
         drainRunning.set(false)
         drainThread?.interrupt()
         Thread({
