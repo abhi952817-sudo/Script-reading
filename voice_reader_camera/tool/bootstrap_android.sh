@@ -430,6 +430,7 @@ mkdir -p "$native_test_dir"
 cp "tool/android/StrictLiveSpeechErrorPolicyTest.kt" "$native_test_dir/StrictLiveSpeechErrorPolicyTest.kt"
 cp "tool/android/NativeThreadShutdownGuardTest.kt" "$native_test_dir/NativeThreadShutdownGuardTest.kt"
 cp "tool/android/ConcurrentCameraPairPolicyTest.kt" "$native_test_dir/ConcurrentCameraPairPolicyTest.kt"
+cp "tool/android/SpeechLocaleMatchPolicyTest.kt" "$native_test_dir/SpeechLocaleMatchPolicyTest.kt"
 cp "tool/android/ConcurrentCameraCapabilityProbe.kt" "$native_dir/ConcurrentCameraCapabilityProbe.kt"
 cp "tool/android/ConcurrentCameraPairPolicy.kt" "$native_dir/ConcurrentCameraPairPolicy.kt"
 cp "tool/android/ConcurrentDualCameraRecordingEngine.kt" "$native_dir/ConcurrentDualCameraRecordingEngine.kt"
@@ -957,6 +958,7 @@ PY
 # Keep the generated MainActivity patch idempotent so bootstrap can be rerun.
 native_dir="android/app/src/main/kotlin/com/voicereader/voice_reader_camera"
 cp "tool/android/SpeechRecognitionCapabilityHandler.kt" "$native_dir/SpeechRecognitionCapabilityHandler.kt"
+cp "tool/android/SpeechLocaleMatchPolicy.kt" "$native_dir/SpeechLocaleMatchPolicy.kt"
 
 python3 - <<'PY'
 from pathlib import Path
