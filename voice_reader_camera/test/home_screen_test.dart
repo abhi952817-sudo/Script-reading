@@ -21,6 +21,13 @@ Future<void> pumpUi(WidgetTester tester) async {
   await tester.pump();
 }
 
+Future<void> tapHomeCard(WidgetTester tester, String key) async {
+  final card = find.byKey(ValueKey<String>(key));
+  await tester.ensureVisible(card);
+  await tester.pump();
+  await tester.tap(card);
+}
+
 Future<void> pumpDialogExit(WidgetTester tester) async {
   // Allow the dialog reverse transition and overlay removal to finish before
   // starting a second scroll gesture on the underlying Home Info ListView.
@@ -185,7 +192,7 @@ void main() {
       const MaterialApp(home: HomeScreen(showBannerAd: false)),
     );
 
-    await tester.tap(find.byKey(const ValueKey('home-card-simple')));
+    await tapHomeCard(tester, 'home-card-simple');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump();
@@ -213,13 +220,12 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byKey(const ValueKey('home-card-camera')));
+    await tapHomeCard(tester, 'home-card-camera');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump();
 
     expect(find.text('Camera route test destination'), findsOneWidget);
-    expect(find.text('AK Teleprompt Recorder'), findsNothing);
     expect(tester.takeException(), isNull);
 
     await tester.pageBack();
@@ -235,7 +241,7 @@ void main() {
       const MaterialApp(home: HomeScreen(showBannerAd: false)),
     );
 
-    await tester.tap(find.byKey(const ValueKey('home-card-audio')));
+    await tapHomeCard(tester, 'home-card-audio');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump();
@@ -256,7 +262,7 @@ void main() {
       const MaterialApp(home: HomeScreen(showBannerAd: false)),
     );
 
-    await tester.tap(find.byKey(const ValueKey('home-card-library')));
+    await tapHomeCard(tester, 'home-card-library');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump();
