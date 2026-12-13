@@ -28,11 +28,6 @@ import java.util.concurrent.CountDownLatch
 private data class ClipWindow(val startMs: Long, val endMs: Long)
 
 class MatchedRecordingProcessor(private val context: Context) {
-    private companion object {
-        const val MAX_CAMERA2_SEGMENTS = 500
-        const val MAX_MATCHED_WINDOWS = 500
-    }
-
     private val mainHandler = Handler(Looper.getMainLooper())
     private val activeTransformers = java.util.concurrent.ConcurrentHashMap<String, Transformer>()
 
@@ -231,41 +226,18 @@ class MatchedRecordingProcessor(private val context: Context) {
             result.error("INVALID_AUDIO_OFFSET", "Audio must start at or after the camera timeline origin.", null)
             return
         }
-        if (rawSegments.isEmpty() || rawSegments.size > MAX_CAMERA2_SEGMENTS) {
-            result.error("INVALID_VIDEO_SEGMENTS", "The rolling buffer returned an invalid number of video segments.", null)
-            return
-        }
         val segments = try {
-            rawSegments.mapIndexed { index, raw ->
-                val path = raw["path"] as? String
-                    ?: throw IllegalArgumentException("Camera2 segment $index has no path.")
-                val start = (raw["startMs"] as? Number)?.toLong()
-                    ?: throw IllegalArgumentException("Camera2 segment $index has no start time.")
-                val end = (raw["endMs"] as? Number)?.toLong()
-                    ?: throw IllegalArgumentException("Camera2 segment $index has no end time.")
-                if (path.isBlank() || start < 0L || end <= start ||
-                    start > Long.MAX_VALUE / 1000L || end > Long.MAX_VALUE / 1000L
-                ) {
-                    throw IllegalArgumentException("Camera2 segment $index has invalid timing or path data.")
-                }
-                VideoSegmentSource(File(path), start * 1000L, end * 1000L)
-            }.sortedBy { it.startUs }
+            MediaExportMetadataPolicy.parseSegments(rawSegments).map {
+                VideoSegmentSource(File(it.path), it.startUs, it.endUs)
+            }
         } catch (failure: IllegalArgumentException) {
             result.error("INVALID_VIDEO_SEGMENTS", failure.message, null)
-            return
-        }
-        if (segments.map { it.file.absolutePath }.toSet().size != segments.size) {
-            result.error("DUPLICATE_VIDEO_SEGMENTS", "The rolling buffer returned the same video segment more than once.", null)
             return
         }
         for (index in segments.indices) {
             val segment = segments[index]
             if (!segment.file.isFile || segment.file.length() <= 0L) {
                 result.error("SEGMENT_NOT_FOUND", "A pinned Camera2 video segment is missing or empty.", null)
-                return
-            }
-            if (index > 0 && segment.startUs < segments[index - 1].endUs) {
-                result.error("OVERLAPPING_SEGMENTS", "Camera2 segment metadata is not chronological.", null)
                 return
             }
         }
@@ -972,21 +944,10 @@ class MatchedRecordingProcessor(private val context: Context) {
             result.error("INVALID_CROP_MODE", "Matched-clip crop mode must be fit or fill.", null)
             return
         }
-        if (rawWindows.isEmpty() || rawWindows.size > MAX_MATCHED_WINDOWS) {
-            result.error("INVALID_CLIP_WINDOWS", "The matched export received an invalid number of clip windows.", null)
-            return
-        }
         val windows = try {
-            rawWindows.mapIndexed { index, raw ->
-                val start = (raw["startMs"] as? Number)?.toLong()
-                    ?: throw IllegalArgumentException("Clip window $index has no start time.")
-                val end = (raw["endMs"] as? Number)?.toLong()
-                    ?: throw IllegalArgumentException("Clip window $index has no end time.")
-                if (start < 0L || end <= start) {
-                    throw IllegalArgumentException("Clip window $index has invalid timing.")
-                }
-                ClipWindow(start, end)
-            }.sortedBy { it.startMs }
+            MediaExportMetadataPolicy.parseWindows(rawWindows).map {
+                ClipWindow(it.startMs, it.endMs)
+            }
         } catch (failure: IllegalArgumentException) {
             result.error("INVALID_CLIP_WINDOWS", failure.message, null)
             return
