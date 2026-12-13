@@ -418,6 +418,14 @@ class MatchedRecordingProcessor(private val context: Context) {
                         transformer = created
                         activeTransformers[temporary.absolutePath] = created
                         created.start(edited, temporary.absolutePath)
+                    } catch (failure: OutOfMemoryError) {
+                        activeTransformers.remove(temporary.absolutePath)
+                        safeDelete(temporary)
+                        startFailure = IllegalStateException(
+                            "Android ran out of memory while preparing a normalized camera segment.",
+                            failure,
+                        )
+                        completed.countDown()
                     } catch (failure: Exception) {
                         startFailure = failure
                         completed.countDown()
@@ -450,14 +458,14 @@ class MatchedRecordingProcessor(private val context: Context) {
                             endUs = segment.endUs,
                         ),
                     )
-                } catch (failure: Exception) {
+                } catch (failure: Throwable) {
                     activeTransformers.remove(temporary.absolutePath)
                     safeDelete(temporary)
                     throw failure
                 }
             }
             return normalized
-        } catch (failure: Exception) {
+        } catch (failure: Throwable) {
             normalized.forEach { safeDelete(it.file) }
             throw failure
         }
@@ -620,7 +628,7 @@ class MatchedRecordingProcessor(private val context: Context) {
                         videoGlobalTimeUs = segmentStartUs
                         videoTimeUs = segmentStartUs - timelineOriginUs
                         return true
-                    } catch (failure: Exception) {
+                    } catch (failure: Throwable) {
                         try { extractor.release() } catch (_: Exception) {}
                         throw failure
                     }
