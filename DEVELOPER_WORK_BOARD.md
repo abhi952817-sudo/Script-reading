@@ -472,3 +472,30 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - These changes are **not yet verified**. Run #1624 on the exact current head is presently at Flutter tests. If it fails, inspect the failing test's exact log and last awaited operation before changing production code.
 - Recheck every previously completed scope after each fix: startup/consent, Home routes and PDF copy, Script Book CRUD/recovery, ad-frequency rules, speech lifecycle, recording file safety and Final Library disposal.
 - Do not start Stage 2 until Stage 1 gates pass. Do not build/distribute a final APK until all six sequential stages, exact-head CI, APK audits and required physical-device acceptance are complete. No merge is authorized by this checkpoint.
+
+
+## 2026-12-13 — Follow-up reconciliation after widget-test recheck
+
+**Code/test head reviewed:** `8a9ea79bdadd71ef73f54a19bc44f24e478dbbfc` (the documentation-only commit that follows this note does not change app/test source).  
+**PR #28:** still Draft / open / unmerged. No merge authorized.  
+**CI:** run #1655 on the preceding source revision failed in Flutter tests; its failures identified route-disposal and preview assertions. Run #1658 was still running when this ledger update began. A fresh exact-head CI is required after this documentation commit.
+
+### Verified source/test changes since the prior checkpoint
+
+- Home Script Book widget tests now use an in-memory `ScriptLibraryService` test double. Real file persistence and recovery remain covered separately by `script_library_service_test.dart`; this keeps widget tests focused on UI behavior.
+- Final Library widget tests now use an in-memory listing test double and explicitly create/delete media files through `tester.runAsync`, avoiding filesystem futures being stranded in Flutter's fake-async zone.
+- Final Library photo preview no longer refreshes the entire recording index after returning. Viewing a photo does not mutate the media library; this removes unnecessary filesystem work.
+- Preview title assertions are scoped for the two expected copies (gallery tile and preview AppBar).
+- Home destination tests verify that each card opens its intended destination, then dispose the test app tree to clean up the pushed route. These tests do **not** claim to validate physical Android Back behavior.
+- The test-fixture constructor mismatch found by Analyze was corrected. Analyze succeeded on the subsequent exact-source run before unit tests began.
+- Each changed test/source file was fetched again after its write to confirm the intended content was present. The latest CI outcome is still required; source review is not test evidence.
+
+### Current completion gates
+
+- The previous Flutter suite completed in about 40 seconds, so the former 10-minute hangs were replaced by concrete assertions. The latest route-cleanup/test-fixture changes still require a successful complete suite.
+- If tests pass, continue with Native Android JVM tests, ARM64 release APK build, WorkManager metadata/DEX verification, merged manifest audit and artifact upload. Do not skip a failed stage.
+- Stage 1 remains IN PROGRESS until exact-head CI passes and the owner verifies first-launch Privacy Notice/UMP/Splash/Home on POCO M6. No APK is to be distributed before that physical check.
+- Stage 2 (Home + Script Book) remains gated behind Stage 1. Continue the six-stage order.
+- Outstanding fixed-highlight items remain FH-01 OPEN, FH-03 OPEN, FH-04 OPEN, FH-05 OPEN and FH-06 OPEN. FH-02 is implemented in source but still needs its test to pass.
+- CAM-02 remains partial: visible Script Loader action is implemented; unused `SessionControlBar.onPickFile` callback contract still needs a call-site trace before removal.
+- Broad Android compatibility remains uncertified. POCO M6 is one reference device; Stage 6 must define the supported API/device matrix and verify graceful feature fallback.
