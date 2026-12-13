@@ -1525,7 +1525,7 @@ class LiveCamera2SegmentEngine(
             }
             if (!stopped) return@Thread
 
-            val cleanup = Runnable {
+            try {
                 synchronized(segmentLock) {
                     val base = basePresentationTimeUs ?: lastPresentationTimeUs
                     try {
@@ -1534,10 +1534,10 @@ class LiveCamera2SegmentEngine(
                         )
                     } catch (_: Exception) {}
                 }
-                cleanupPending.set(false)
                 releaseResources(deleteUncommitted = false)
+            } finally {
+                cleanupPending.set(false)
             }
-            if (!mainHandler.post(cleanup)) cleanup.run()
         }, "strict-camera2-close-cleanup").apply {
             isDaemon = true
             start()
@@ -1560,16 +1560,16 @@ class LiveCamera2SegmentEngine(
                     return@Thread
                 }
             }
-            val cleanup = Runnable {
+            try {
                 synchronized(segmentLock) {
                     val base = basePresentationTimeUs ?: lastPresentationTimeUs
                     val endOffset = (lastPresentationTimeUs - base + FRAME_DURATION_US).coerceAtLeast(1L)
                     try { closeCurrentSegment(endOffset) } catch (_: Exception) {}
                 }
-                cleanupPending.set(false)
                 releaseResources(deleteUncommitted = false)
+            } finally {
+                cleanupPending.set(false)
             }
-            if (!mainHandler.post(cleanup)) cleanup.run()
         }, "strict-camera2-deferred-cleanup").apply {
             isDaemon = true
             start()
