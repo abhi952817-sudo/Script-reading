@@ -183,6 +183,15 @@ class MatchedRecordingProcessor(private val context: Context) {
                         )
                     }
                 }
+            } catch (failure: OutOfMemoryError) {
+                temporary?.let { safeDelete(it) }
+                mainHandler.post {
+                    result.error(
+                        "DEVICE_LOW_MEMORY",
+                        "Android ran out of memory while merging camera segments. Original segments were preserved.",
+                        null,
+                    )
+                }
             } catch (failure: Exception) {
                 temporary?.let { safeDelete(it) }
                 mainHandler.post {
@@ -280,6 +289,15 @@ class MatchedRecordingProcessor(private val context: Context) {
                         "videoSegmentCount" to segments.size,
                         "sizeBytes" to output.length(),
                     ))
+                }
+            } catch (failure: OutOfMemoryError) {
+                temporary?.let { safeDelete(it) }
+                mainHandler.post {
+                    result.error(
+                        "DEVICE_LOW_MEMORY",
+                        "Android ran out of memory while synchronizing camera segments and audio. Original segments and audio were preserved.",
+                        null,
+                    )
                 }
             } catch (failure: Exception) {
                 temporary?.let { safeDelete(it) }
@@ -744,6 +762,15 @@ class MatchedRecordingProcessor(private val context: Context) {
                         "durationMs" to durationMs,
                         "sizeBytes" to output.length(),
                     ))
+                }
+            } catch (failure: OutOfMemoryError) {
+                temporary?.let { safeDelete(it) }
+                mainHandler.post {
+                    result.error(
+                        "DEVICE_LOW_MEMORY",
+                        "Android ran out of memory while synchronizing live audio and video. Both source files were preserved.",
+                        null,
+                    )
                 }
             } catch (failure: Exception) {
                 temporary?.let { safeDelete(it) }
