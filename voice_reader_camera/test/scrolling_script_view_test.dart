@@ -254,7 +254,6 @@ void main() {
                 focusLineMode: true,
                 focusWordCount: 3,
               ),
-              
             ),
           ),
         ),
@@ -271,6 +270,17 @@ void main() {
     expect(
       activeStyle.any((style) => style.style.color == Colors.lightBlueAccent),
       isTrue,
+    );
+    final secondLineWordStyles = tester.widgetList<AnimatedDefaultTextStyle>(
+      find.ancestor(
+        of: find.text('आगे'),
+        matching: find.byType(AnimatedDefaultTextStyle),
+      ),
+    );
+    expect(
+      secondLineWordStyles.any((style) => style.style.color == Colors.lightBlueAccent),
+      isTrue,
+      reason: 'Style 1 highlights every word on the active visual line',
     );
     expect(
       find.ancestor(
