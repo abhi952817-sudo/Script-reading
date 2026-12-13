@@ -17,6 +17,7 @@ void main() {
 
     expect(settings.focusAnchorAuto, isTrue);
     expect(settings.focusAnchorPosition, 0.5);
+    expect(settings.highlightStyle, ScrollingHighlightStyle.fadeLine);
   });
 
 
@@ -46,6 +47,17 @@ void main() {
     ));
     expect((await storage.loadSettings()).highlightStyle,
         ScrollingHighlightStyle.fadeLine);
+  });
+
+  test('invalid stored highlight style index is safely clamped', () async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.withData({
+      'reading_highlight_style': 999,
+    });
+
+    final settings = await LocalAppStorage().loadSettings();
+
+    expect(settings.highlightStyle, ScrollingHighlightStyle.values.last);
   });
 
   test('legacy default position migrates to automatic positioning', () async {
