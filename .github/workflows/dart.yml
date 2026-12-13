@@ -152,6 +152,11 @@ jobs:
           apk="build/app/outputs/flutter-apk/app-release.apk"
           "$aapt" dump permissions "$apk" | tee build/android-merged-permissions.txt
           "$aapt" dump xmltree "$apk" AndroidManifest.xml | tee build/android-merged-manifest-tree.txt
+          "$aapt" dump badging "$apk" | tee build/android-apk-badging.txt
+          if ! grep -Fq "application-label:'AK TELEPROMP RECORDER'" build/android-apk-badging.txt; then
+            echo "The release APK does not use the approved AK TELEPROMP RECORDER app label."
+            exit 1
+          fi
           if grep -Eq 'android.permission.(READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|READ_MEDIA_[A-Z_]+)' build/android-merged-permissions.txt; then
             echo "Unexpected broad shared-storage permission found in the merged APK manifest."
             exit 1
@@ -184,5 +189,6 @@ jobs:
             voice_reader_camera/build/app/outputs/flutter-apk/app-release.apk
             voice_reader_camera/build/android-merged-permissions.txt
             voice_reader_camera/build/android-merged-manifest-tree.txt
+            voice_reader_camera/build/android-apk-badging.txt
           if-no-files-found: error
           retention-days: 14
