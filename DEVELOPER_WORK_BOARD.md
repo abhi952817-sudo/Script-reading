@@ -367,3 +367,9 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - Exact-head CI for the latest source/documentation head is pending; no test pass, Android APK, or merged-manifest/WorkManager audit is claimed.
 - Stage sequence remains Startup/Privacy/Splash/Home -> Script Book -> Reading -> Camera -> Final Library -> Settings/device compatibility. The defect ledger can be read across stages, but stage completion gates remain sequential.
 - PR #28 remains Draft/open/unmerged. No APK distribution until exact-head CI and POCO M6 physical acceptance pass.
+
+
+### 2026-12-13 — CI regression follow-up
+- Previous CI log showed the old short-script test asserting the wrong button label after start and the Home navigation test counting duplicate `Simple Reading` labels from the card and destination AppBar. Both tests have been corrected; Home now asserts `SimpleReadingScreen` route identity.
+- Added explicit standard-scroll-mode short-script regression coverage through an initial highlight-style injection, so the zero-scroll-extent guard is tested independently of timed-focus mode.
+- Exact-head PR CI run `49046519939` for `f1a94d450ce365dff3ab00d3cf0e7dca60a46c60` is pending. The earlier Script Book/Final Library widget-test timeouts remain unverified until this run completes.
