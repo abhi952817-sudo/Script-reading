@@ -538,4 +538,22 @@ void main() {
   });
 
 
+
+  testWidgets('selected Home navigation pill matches the PDF gold tint',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: HomeScreen(showBannerAd: false)),
+    );
+
+    final selectedPill = find.ancestor(
+      of: find.text('Home'),
+      matching: find.byType(AnimatedContainer),
+    ).first;
+    final decoration = tester.widget<AnimatedContainer>(selectedPill).decoration
+        as BoxDecoration;
+
+    expect(decoration.color, const Color(0xFFF2E6CB));
+    expect(tester.takeException(), isNull);
+  });
+
 }
