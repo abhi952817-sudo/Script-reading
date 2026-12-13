@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_reader_camera/services/ads_frequency_policy.dart';
 
@@ -69,3 +70,61 @@ void main() {
     });
   });
 }
+
+  group('SuccessfulLaunchCounter', () {
+    test('waits for the stored count and records one successful launch', () async {
+      final storedCount = Completer<int>();
+      final writes = <int>[];
+      final counter = SuccessfulLaunchCounter(
+        readCount: () => storedCount.future,
+        writeCount: (value) async => writes.add(value),
+      );
+
+      final snapshot = counter.launchesBeforeThisLaunch;
+      final mark = counter.markSuccessfulLaunch();
+      await Future<void>.delayed(Duration.zero);
+      expect(writes, isEmpty);
+
+      storedCount.complete(9);
+      expect(await snapshot, 9);
+      await mark;
+
+      expect(writes, [10]);
+      expect(await counter.launchesBeforeThisLaunch, 9);
+    });
+
+    test('keeps the pre-launch snapshot after persisting the increment', () async {
+      var storedCount = 10;
+      final counter = SuccessfulLaunchCounter(
+        readCount: () async => storedCount,
+        writeCount: (value) async => storedCount = value,
+      );
+
+      expect(await counter.launchesBeforeThisLaunch, 10);
+      await counter.markSuccessfulLaunch();
+
+      expect(storedCount, 11);
+      expect(await counter.launchesBeforeThisLaunch, 10);
+    });
+
+    test('does not increment twice when the splash hand-off is repeated',
+        () async {
+      var storedCount = 4;
+      var writes = 0;
+      final counter = SuccessfulLaunchCounter(
+        readCount: () async => storedCount,
+        writeCount: (value) async {
+          storedCount = value;
+          writes++;
+        },
+      );
+
+      await Future.wait([
+        counter.markSuccessfulLaunch(),
+        counter.markSuccessfulLaunch(),
+      ]);
+
+      expect(storedCount, 5);
+      expect(writes, 1);
+    });
+  });
