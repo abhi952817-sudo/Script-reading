@@ -24,9 +24,11 @@ void main() {
     final directory = await service.getRecordingsDirectory();
     final first = File('${directory.path}/first.mp4');
     final second = File('${directory.path}/second.mov');
+    final empty = File('${directory.path}/empty.mp4');
     final ignored = File('${directory.path}/notes.txt');
     await first.writeAsBytes([1, 2, 3]);
     await second.writeAsBytes([4, 5, 6]);
+    await empty.writeAsBytes([]);
     await ignored.writeAsString('not a video');
 
     final recordings = await service.listRecordings();
