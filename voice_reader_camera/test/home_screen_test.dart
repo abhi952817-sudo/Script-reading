@@ -235,7 +235,7 @@ void main() {
     expect(find.text('Settings'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Settings'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -255,7 +255,7 @@ void main() {
     expect(find.text('Reading workspace'), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(SimpleReadingScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -281,7 +281,7 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Camera route test destination'), findsNothing);
     expect(find.byType(HomeScreen), findsNothing);
     expect(tester.takeException(), isNull);
@@ -303,7 +303,7 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(VoiceReadingScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -323,7 +323,7 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(SavedRecordingsScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
