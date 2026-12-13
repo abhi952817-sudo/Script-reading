@@ -328,6 +328,14 @@ class LiveCamera2SegmentEngine(
                     cameraDevice = device
                     try {
                         createRecordingSessionForSwitch(device, result)
+                    } catch (failure: OutOfMemoryError) {
+                        switchInProgress.set(false)
+                        result.error(
+                            "DEVICE_LOW_MEMORY",
+                            "Android ran out of memory while configuring the requested camera. Existing segments are being finalized.",
+                            null,
+                        )
+                        requestRecoverableStop("Camera switching ran out of memory. Existing segments are being finalized.")
                     } catch (failure: Exception) {
                         switchInProgress.set(false)
                         result.error(
@@ -456,6 +464,10 @@ class LiveCamera2SegmentEngine(
                                 )
                             }
                         }, 5_000L)
+                    } catch (failure: OutOfMemoryError) {
+                        switchInProgress.set(false)
+                        result.error("DEVICE_LOW_MEMORY", "Android ran out of memory while starting the camera switch.", null)
+                        requestRecoverableStop("Camera switching ran out of memory. Existing segments are being finalized.")
                     } catch (failure: Exception) {
                         switchInProgress.set(false)
                         result.error("CAMERA_SWITCH_SESSION_FAILED", failure.message ?: "Could not start the new camera capture session.", null)
@@ -638,7 +650,13 @@ class LiveCamera2SegmentEngine(
             object : CameraDevice.StateCallback() {
                 override fun onOpened(device: CameraDevice) {
                     cameraDevice = device
-                    createRecordingSession(device, result)
+                    try {
+                        createRecordingSession(device, result)
+                    } catch (failure: OutOfMemoryError) {
+                        failStart(result, "Android ran out of memory while configuring Camera2. Completed segments will be preserved.")
+                    } catch (failure: Exception) {
+                        failStart(result, failure.message ?: "Could not configure the Camera2 recording session.")
+                    }
                 }
 
                 override fun onDisconnected(device: CameraDevice) {
@@ -727,7 +745,11 @@ class LiveCamera2SegmentEngine(
                                             sensorToElapsedOffsetsNanos.add(elapsedNow - timestamp)
                                         }
                                     }
-                                    tryCompleteStartFromSensorClock()
+                                    try {
+                                        tryCompleteStartFromSensorClock()
+                                    } catch (failure: OutOfMemoryError) {
+                                        failStart(result, "Android ran out of memory while calibrating Camera2 recording timestamps.")
+                                    }
                                 }
                             },
                             handler,
@@ -742,6 +764,8 @@ class LiveCamera2SegmentEngine(
                                 )
                             }
                         }, 5_000L)
+                    } catch (failure: OutOfMemoryError) {
+                        failStart(result, "Android ran out of memory while starting the Camera2 repeating request.")
                     } catch (failure: Exception) {
                         failStart(result, failure.message ?: "Could not start the Camera2 repeating request.")
                     }
