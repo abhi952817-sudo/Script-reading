@@ -583,8 +583,9 @@ class ConcurrentDualCameraRecordingEngine(
             ?: bounded.maxByOrNull { it.width.toLong() * it.height }
             ?: choices.filter { it.width <= MAX_INPUT_WIDTH && it.height <= MAX_INPUT_HEIGHT }
                 .maxByOrNull { it.width.toLong() * it.height }
-            ?: choices.minByOrNull { it.width.toLong() * it.height }
-            ?: throw IllegalStateException("Camera $cameraId has no usable output size.")
+            ?: throw IllegalStateException(
+                "Camera $cameraId has no supported input stream at or below the dual-camera 720p safety limit. Use the normal single-camera recorder on this device.",
+            )
     }
 
     private fun openConcurrentPair() {
