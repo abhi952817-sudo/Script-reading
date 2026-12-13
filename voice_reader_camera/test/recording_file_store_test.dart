@@ -79,7 +79,8 @@ void main() {
     );
 
     expect(await source.exists(), isTrue);
-    expect(await Directory('${root.path}/escaped_123456789.mp4').exists(), isFalse);
+    expect(await File('${root.path}/recordings/escaped_123456789.mp4').exists(), isFalse);
+    expect(await segmentDirectory.exists(), isFalse);
   });
 
   test('persists camera switch segments in a private work directory', () async {
