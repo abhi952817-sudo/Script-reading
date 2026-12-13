@@ -324,7 +324,6 @@ void main() {
     await tester.pump();
 
     expect(find.byType(SavedRecordingsScreen), findsOneWidget);
-    expect(find.byType(SavedRecordingsScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await popCurrentRoute(tester, find.byType(SavedRecordingsScreen));
