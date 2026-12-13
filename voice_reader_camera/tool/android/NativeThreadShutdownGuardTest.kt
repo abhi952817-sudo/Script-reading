@@ -14,7 +14,7 @@ class NativeThreadShutdownGuardTest {
 
     @Test
     fun currentThreadIsNotJoined() {
-        assertTrue(NativeThreadShutdownGuard.joinUntilStopped(Thread.currentThread(), 1L))
+        assertFalse(NativeThreadShutdownGuard.joinUntilStopped(Thread.currentThread(), 1L))
     }
 
     @Test
