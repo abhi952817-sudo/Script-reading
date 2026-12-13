@@ -10,6 +10,7 @@ import 'package:voice_reader_camera/services/local_app_storage.dart';
 import 'package:voice_reader_camera/services/script_language_detection_service.dart';
 import 'package:voice_reader_camera/services/simple_voice_recording_service.dart';
 import 'package:voice_reader_camera/ui/screens/simple_reading_screen.dart';
+import 'package:voice_reader_camera/ui/widgets/scrolling_script_view.dart';
 
 class _FakeLanguageIdentifier implements LanguageIdentificationClient {
   @override
@@ -189,7 +190,7 @@ void main() {
   });
 
 
-  testWidgets('short script remains active for its word dwell without premature completion',
+  testWidgets('short script remains active for its word dwell in timed focus mode',
       (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(360, 640);
@@ -227,5 +228,48 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
   });
+
+
+  testWidgets(
+    'short script fitting the viewport stops auto-scroll without false completion',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 640);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await session.loadScriptFromText('A short script.');
+      await session.updateSettings(
+        session.settings.copyWith(
+          autoScrollEnabled: false,
+          focusLineMode: false,
+          progressionMode: ReaderProgressionMode.speedAutoScroll,
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SimpleReadingScreen(
+            session: session,
+            voiceRecorder: _FakeSimpleVoiceRecorder(),
+            initialHighlightStyle: ScrollingHighlightStyle.standard,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+
+      final playButton = find.widgetWithText(FilledButton, 'Auto Play');
+      await tester.ensureVisible(playButton);
+      await tester.tap(playButton);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Auto Play'), findsOneWidget);
+      expect(find.text('Pause'), findsNothing);
+      expect(session.statusMessage, isNot('Script completed.'));
+      expect(tester.takeException(), isNull);
+    },
+  );
 
 }
