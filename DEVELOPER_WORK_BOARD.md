@@ -408,3 +408,7 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - Rechecked microphone lifecycle in Simple Reading, Audio Only and Camera Reading. Fixed the race where a native start request could finish after backgrounding had already queued a stop.
 - All three screens now validate foreground/listening ownership after native start completes and stop stale starts. Permission and restart waits also re-check foreground state.
 - Existing callback ownership tests cover inactive-app rejection; exact-head CI and physical interruption tests remain pending.
+
+### 2026-12-13 — CI latest-head scheduling
+- Updated workflow concurrency to cancel stale same-branch runs when a newer commit arrives. This prevents an older stalled Flutter test run from blocking the latest code verification.
+- The latest exact-head workflow is pending; no pass is claimed.
