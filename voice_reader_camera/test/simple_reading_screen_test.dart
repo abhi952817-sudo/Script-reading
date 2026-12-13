@@ -141,6 +141,9 @@ void main() {
     await tester.pump();
     expect(styleOf(wordFinder).backgroundColor?.resolve({}), selectedColor);
     expect(styleOf(fadeFinder).backgroundColor?.resolve({}), isNull);
+    expect(session.settings.highlightStyle, ScrollingHighlightStyle.wordHighlight);
+    final persisted = await LocalAppStorage().loadSettings();
+    expect(persisted.highlightStyle, ScrollingHighlightStyle.wordHighlight);
 
     final styleSelector = find.byKey(
       const ValueKey('simple-reading-style-selector'),
