@@ -25,12 +25,15 @@ class HomeScreen extends StatefulWidget {
     this.scriptLibrary,
     this.showBannerAd = true,
     this.pickTxtFile,
+    this.cameraScreenBuilder,
   });
 
   /// Injectable local library for tests; production uses the app-private store.
   final ScriptLibraryService? scriptLibrary;
   final bool showBannerAd;
   final Future<FilePickerResult?> Function()? pickTxtFile;
+  /// Injectable camera destination for Home navigation tests.
+  final WidgetBuilder? cameraScreenBuilder;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -345,7 +348,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         _openScreen(const SimpleReadingScreen()),
                       ),
                       onCamera: () => unawaited(
-                        _openScreen(const TeleprompterCameraScreen()),
+                        _openScreen(
+                          widget.cameraScreenBuilder?.call(context) ??
+                              const TeleprompterCameraScreen(),
+                        ),
                       ),
                       onAudio: () => unawaited(
                         _openScreen(const VoiceReadingScreen()),
