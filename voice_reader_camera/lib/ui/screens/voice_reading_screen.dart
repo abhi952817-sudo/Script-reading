@@ -242,7 +242,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
     _restarting = true;
     try {
       await Future<void>.delayed(_speechRecovery.retryDelay);
-      if (mounted && _session.isListening) {
+      if (mounted && _appIsActive && _session.isListening) {
         // End the previous native recognition window before reopening it,
         // including a normal 'done' or recoverable no-match timeout.
         await _speech.stopListening();
