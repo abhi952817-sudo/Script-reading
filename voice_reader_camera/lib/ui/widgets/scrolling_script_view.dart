@@ -539,6 +539,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     final activeLineIndex = _findActiveFocusLine(
       widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt(),
     );
+    final isPreviouslyRead = line.end <= widget.currentIndex;
     final linesBehind = (activeLineIndex - lineIndex).clamp(0, 4);
     final lineScale = linesBehind == 0
         ? 1.0
@@ -565,7 +566,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     // normal font size. Every word on one visual line shares the same scale.
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 160),
-      opacity: isActive ? 1.0 : 0.82,
+      opacity: isPreviouslyRead ? 0.82 : 1.0,
       child: content,
     );
   }
