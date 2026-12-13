@@ -69,6 +69,7 @@ class LiveCamera2SegmentEngine(
     @Volatile private var drainError: String? = null
     private val encoderEosSignaled = AtomicBoolean(false)
     private val startupCleanupInProgress = AtomicBoolean(false)
+    private val cleanupPending = AtomicBoolean(false)
     private var segmentDirectory: File? = null
     private var keepOriginal = true
     private var ringBufferMs = DEFAULT_RING_BUFFER_MS
@@ -1276,9 +1277,14 @@ class LiveCamera2SegmentEngine(
 
         Thread({
             try {
-                drainThread?.join(ENCODER_STOP_TIMEOUT_MS)
-                if (drainThread?.isAlive == true) {
-                    throw IllegalStateException("The Camera2 video encoder did not finish within the shutdown limit.")
+                if (!NativeThreadShutdownGuard.joinUntilStopped(
+                        drainThread,
+                        ENCODER_STOP_TIMEOUT_MS,
+                        CAMERA_FAILURE_CLEANUP_TIMEOUT_MS,
+                    )
+                ) {
+                    drainRunning.set(false)
+                    throw IllegalStateException("The Camera2 video encoder did not finish within the shutdown limit; cleanup was deferred until its worker exits.")
                 }
                 synchronized(segmentLock) {
                     val base = basePresentationTimeUs ?: lastPresentationTimeUs
@@ -1316,7 +1322,12 @@ class LiveCamera2SegmentEngine(
                 }
             } catch (failure: Exception) {
                 mainHandler.post {
-                    releaseResources(deleteUncommitted = false)
+                    if (drainThread?.isAlive == true) {
+                        drainRunning.set(false)
+                        deferCleanupUntilDrainStopped()
+                    } else {
+                        releaseResources(deleteUncommitted = false)
+                    }
                     result.error(
                         "CAMERA2_FINALIZE_FAILED",
                         failure.message ?: "Camera2 segments could not be finalized. Existing segment files were left in the processing directory.",
@@ -1362,11 +1373,15 @@ class LiveCamera2SegmentEngine(
                         drainRunning.set(false)
                     }
                 }
-                drainThread?.join(ENCODER_STOP_TIMEOUT_MS)
-                if (drainThread?.isAlive == true) {
+                if (!NativeThreadShutdownGuard.joinUntilStopped(
+                        drainThread,
+                        ENCODER_STOP_TIMEOUT_MS,
+                        CAMERA_FAILURE_CLEANUP_TIMEOUT_MS,
+                    )
+                ) {
                     drainRunning.set(false)
-                    drainThread?.interrupt()
-                    drainThread?.join(CAMERA_FAILURE_CLEANUP_TIMEOUT_MS)
+                    deferCleanupUntilDrainStopped()
+                    return@Thread
                 }
 
                 // Preserve every valid segment written before the startup/runtime
@@ -1381,8 +1396,13 @@ class LiveCamera2SegmentEngine(
                 releaseResources(deleteUncommitted = false)
             } catch (failure: Exception) {
                 drainError = drainError ?: failure.message
-                // Keep segment files on disk even when native cleanup is incomplete.
-                releaseResources(deleteUncommitted = false)
+                // Never release the encoder while its drain worker can still use it.
+                if (drainThread?.isAlive == true) {
+                    drainRunning.set(false)
+                    deferCleanupUntilDrainStopped()
+                } else {
+                    releaseResources(deleteUncommitted = false)
+                }
             } finally {
                 mainHandler.post {
                     result.error(
@@ -1396,6 +1416,10 @@ class LiveCamera2SegmentEngine(
     }
 
     private fun releaseResources(deleteUncommitted: Boolean) {
+        if (drainThread?.isAlive == true) {
+            deferCleanupUntilDrainStopped()
+            return
+        }
         setKeepScreenOn(false)
         recording = false
         active = false
@@ -1454,25 +1478,68 @@ class LiveCamera2SegmentEngine(
     }
 
     override fun close() {
-        if (recording) {
-            recording = false
+        if (cleanupPending.get()) return
+        val wasRecording = recording
+        recording = false
+        if (wasRecording) {
             try { captureSession?.stopRepeating() } catch (_: Exception) {}
             try { captureSession?.abortCaptures() } catch (_: Exception) {}
-            try { captureSession?.close() } catch (_: Exception) {}
-            captureSession = null
+        }
+        try { captureSession?.close() } catch (_: Exception) {}
+        captureSession = null
+        if (drainRunning.get() && encoderEosSignaled.compareAndSet(false, true)) {
             try { encoder?.signalEndOfInputStream() } catch (_: Exception) {}
-            try { drainThread?.join(ENCODER_STOP_TIMEOUT_MS) } catch (_: Exception) {}
-            try {
-                synchronized(segmentLock) {
-                    val base = basePresentationTimeUs ?: lastPresentationTimeUs
-                    closeCurrentSegment(
-                        (lastPresentationTimeUs - base + FRAME_DURATION_US).coerceAtLeast(1L),
-                    )
-                }
-            } catch (_: Exception) {}
+        }
+        if (!NativeThreadShutdownGuard.joinUntilStopped(
+                drainThread,
+                ENCODER_STOP_TIMEOUT_MS,
+                CAMERA_FAILURE_CLEANUP_TIMEOUT_MS,
+            )
+        ) {
+            drainRunning.set(false)
+            deferCleanupUntilDrainStopped()
+            return
         }
         drainRunning.set(false)
+        try {
+            synchronized(segmentLock) {
+                val base = basePresentationTimeUs ?: lastPresentationTimeUs
+                closeCurrentSegment(
+                    (lastPresentationTimeUs - base + FRAME_DURATION_US).coerceAtLeast(1L),
+                )
+            }
+        } catch (_: Exception) {}
         releaseResources(deleteUncommitted = false)
+    }
+
+    private fun deferCleanupUntilDrainStopped() {
+        if (!cleanupPending.compareAndSet(false, true)) return
+        drainRunning.set(false)
+        drainThread?.interrupt()
+        Thread({
+            val thread = drainThread
+            while (thread?.isAlive == true) {
+                try {
+                    thread.join(CAMERA_FAILURE_CLEANUP_TIMEOUT_MS.toLong())
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    return@Thread
+                }
+            }
+            val cleanup = Runnable {
+                synchronized(segmentLock) {
+                    val base = basePresentationTimeUs ?: lastPresentationTimeUs
+                    val endOffset = (lastPresentationTimeUs - base + FRAME_DURATION_US).coerceAtLeast(1L)
+                    try { closeCurrentSegment(endOffset) } catch (_: Exception) {}
+                }
+                cleanupPending.set(false)
+                releaseResources(deleteUncommitted = false)
+            }
+            if (!mainHandler.post(cleanup)) cleanup.run()
+        }, "strict-camera2-deferred-cleanup").apply {
+            isDaemon = true
+            start()
+        }
     }
 
     private companion object {
