@@ -1053,12 +1053,16 @@ class ConcurrentDualCameraRecordingEngine(
         try { audioRecord?.stop() } catch (_: Exception) {}
 
         val threads = listOf(audioInputThread, audioDrainThread, drainThread)
-        val allStopped = threads.all { thread ->
-            NativeThreadShutdownGuard.joinUntilStopped(
-                thread,
-                STOP_DRAIN_TIMEOUT_MS,
-                STOP_DRAIN_TIMEOUT_MS,
-            )
+        var allStopped = true
+        for (thread in threads) {
+            if (!NativeThreadShutdownGuard.joinUntilStopped(
+                    thread,
+                    STOP_DRAIN_TIMEOUT_MS,
+                    STOP_DRAIN_TIMEOUT_MS,
+                )
+            ) {
+                allStopped = false
+            }
         }
         if (!allStopped) {
             deferCleanupUntilThreadsStop(threads)
