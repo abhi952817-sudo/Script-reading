@@ -130,6 +130,10 @@ class ConcurrentDualCameraRecordingEngine(
         requestedPipY: Float,
         result: MethodChannel.Result,
     ) {
+        if (cleanupPending.get()) {
+            result.error("DUAL_CAMERA_CLEANUP_IN_PROGRESS", "The previous dual-camera session is still releasing native resources. Retry after cleanup completes.", null)
+            return
+        }
         if (active || startResult != null) {
             result.error("DUAL_CAMERA_ALREADY_ACTIVE", "A simultaneous dual-camera recording is already active.", null)
             return
@@ -1170,13 +1174,19 @@ class ConcurrentDualCameraRecordingEngine(
                 }
             }
             val cleanup = Runnable {
-                cleanupPending.set(false)
-                cleanupWithoutFinalize()
+                try {
+                    cleanupWithoutFinalize()
+                } finally {
+                    cleanupPending.set(false)
+                }
             }
             val handler = worker
             if (handler == null || !handler.post(cleanup)) {
-                cleanupPending.set(false)
-                cleanupWithoutFinalize()
+                try {
+                    cleanupWithoutFinalize()
+                } finally {
+                    cleanupPending.set(false)
+                }
             }
         }, "dual-camera-deferred-cleanup").apply {
             isDaemon = true
