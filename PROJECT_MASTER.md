@@ -1307,3 +1307,8 @@ The historical December 4–5 ad implementation notes above describe an earlier 
 ### 2026-12-13 — Exact-source CI validation
 - CI no longer runs dart fix --apply before analysis/tests. It now uses dart fix --dry-run so checks and APK build run against the exact Git commit.
 - Await exact-head CI after this workflow change. Stage 1 remains IN PROGRESS.
+
+### 2026-12-13 — Reading lifecycle race fix
+- Added post-start foreground/listening checks in Simple Reading, Audio Only and Camera Reading so a delayed native speech start cannot leave the microphone active after backgrounding.
+- Added foreground checks after permission/settings awaits and before delayed restarts. Existing speech callback ownership tests cover background rejection.
+- Exact-head CI and device-level interruption verification remain pending.
