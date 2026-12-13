@@ -343,10 +343,12 @@ class ConcurrentDualCameraRecordingEngine(
             }
         }
         val videoEncoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+        // Publish ownership immediately so every later setup failure is covered
+        // by cleanupWithoutFinalize(), including configure/surface/start errors.
+        encoder = videoEncoder
         videoEncoder.configure(videoFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
         encoderInputSurface = videoEncoder.createInputSurface()
         videoEncoder.start()
-        encoder = videoEncoder
         muxer = MediaMuxer(output.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
     }
 
