@@ -256,8 +256,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: HomeScreen(scriptLibrary: library, showBannerAd: false)),
     );
+    print('SR_TEST_HOME_BOOK_MOUNTED');
 
     await tester.tap(find.text('Script Book'));
+    print('SR_TEST_HOME_BOOK_TAPPED');
     // Home contains persistent decorative animations; pump the tab transition
     // and allow the asynchronous local file refresh to complete without
     // waiting for every unrelated animation to settle.
@@ -269,16 +271,22 @@ void main() {
     expect(find.byKey(const ValueKey('script-book-type')), findsOneWidget);
     expect(find.byKey(const ValueKey('script-book-import')), findsOneWidget);
     expect(find.text('PDF files are not allowed. Use .txt only.'), findsOneWidget);
+    print('SR_TEST_HOME_BOOK_READY');
 
     await tester.tap(find.byKey(const ValueKey('script-book-paste')));
+    print('SR_TEST_HOME_EDITOR_OPENED');
     await pumpUi(tester);
     await tester.enterText(find.byType(TextField).at(0), 'Morning News');
+    print('SR_TEST_HOME_TITLE_ENTERED');
     await tester.enterText(
       find.byType(TextField).at(1),
       'Good morning team.\nToday we discuss progress.',
     );
+    print('SR_TEST_HOME_BODY_ENTERED');
     await tester.tap(find.byKey(const ValueKey('script-editor-save')));
+    print('SR_TEST_HOME_SAVE_TAPPED');
     await pumpUi(tester);
+    print('SR_TEST_HOME_SAVE_DONE');
 
     final saved = (await library.listScripts()).single;
     expect(saved.title, 'Morning News');
