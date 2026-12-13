@@ -129,6 +129,12 @@ void main() {
     final fadeFinder = find.byKey(const ValueKey('simple-reading-style-fade'));
     final wordFinder = find.byKey(const ValueKey('simple-reading-style-word'));
     final selectedColor = const Color(0x334A3B22);
+    final autoPlayFinder = find.text('Auto Play');
+    await tester.ensureVisible(autoPlayFinder);
+    await tester.tap(autoPlayFinder);
+    await tester.pump();
+    expect(find.text('Pause'), findsOneWidget);
+    final cursorBeforeStyleChange = session.currentIndex;
 
     ButtonStyle styleOf(Finder finder) =>
         tester.widget<OutlinedButton>(finder).style!;
@@ -142,6 +148,9 @@ void main() {
     expect(styleOf(wordFinder).backgroundColor?.resolve({}), selectedColor);
     expect(styleOf(fadeFinder).backgroundColor?.resolve({}), isNull);
     expect(session.settings.highlightStyle, ScrollingHighlightStyle.wordHighlight);
+    expect(session.currentIndex, cursorBeforeStyleChange);
+    expect(find.text('Pause'), findsOneWidget,
+        reason: 'changing highlight style must not pause auto scroll');
     final persisted = await LocalAppStorage().loadSettings();
     expect(persisted.highlightStyle, ScrollingHighlightStyle.wordHighlight);
 
