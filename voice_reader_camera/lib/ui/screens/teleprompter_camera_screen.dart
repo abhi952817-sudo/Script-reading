@@ -3053,7 +3053,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                       currentIndex: _sessionController.currentIndex,
                       settings: _sessionController.settings,
                       onTapWord: _jumpToTimingWord,
-                      highlightStyle: _sessionController.settings.highlightStyle,
                     ),
                   ),
                   AudioLevelMeter(
