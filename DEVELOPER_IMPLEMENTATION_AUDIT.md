@@ -1858,3 +1858,9 @@ These findings belong to the Reading/Camera stages of the sequential audit. Do n
 - Existing-script edits now roll back the body when the metadata index cannot be committed; missing-body metadata rows are removed on the next successful listing.
 - Regression tests cover invalid UTF-8 orphan recovery, duplicate metadata repair, existing-body rollback after index-write failure, and stale-index repair after delete failure.
 - Source/test commits: `b763ccb`, `34a52f2`, `58fb803`, `945d8f9`, `da22803`, `8927013`. Execution remains pending on exact-head CI.
+
+
+### 2026-12-13 — Final Library empty-video filtering
+- Revalidated video listing: unlike photo/audio listing, it previously accepted zero-byte `.mp4/.mov/.m4v` files. An interrupted/failed export could therefore appear as a playable item and fail only after opening.
+- Video listing now requires a positive file size; the existing listing test includes an empty MP4 and confirms it is excluded.
+- Source/test commits: `8c0afa5`, `e894dbf`. Exact-head CI pending.
