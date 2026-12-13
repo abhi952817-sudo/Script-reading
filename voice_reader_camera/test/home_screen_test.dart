@@ -200,6 +200,35 @@ void main() {
     expect(find.byType(SimpleReadingScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('Camera Home card opens its configured destination',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HomeScreen(
+          showBannerAd: false,
+          cameraScreenBuilder: (_) => const Scaffold(
+            body: Text('Camera route test destination'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('home-card-camera')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump();
+
+    expect(find.text('Camera route test destination'), findsOneWidget);
+    expect(find.text('AK Teleprompt Recorder'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.pageBack();
+    await pumpUi(tester);
+    expect(find.text('Camera route test destination'), findsNothing);
+    expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Audio Only Home card opens Voice Reading directly',
       (tester) async {
     await tester.pumpWidget(
