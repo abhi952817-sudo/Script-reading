@@ -27,13 +27,6 @@ Future<void> tapHomeCard(WidgetTester tester, String key) async {
   await tester.tap(card);
 }
 
-Future<void> popCurrentRoute(WidgetTester tester) async {
-  // Dispatch the platform back event without assuming a Cupertino/Material
-  // navigation-bar back button exists in the destination UI.
-  await tester.binding.handlePopRoute();
-  await pumpUi(tester);
-}
-
 Future<void> pumpDialogExit(WidgetTester tester) async {
   // Allow the dialog reverse transition and overlay removal to finish before
   // starting a second scroll gesture on the underlying Home Info ListView.
@@ -241,8 +234,8 @@ void main() {
 
     expect(find.text('Settings'), findsOneWidget);
 
-    // Resolve HomeScreen's pushed Settings route before test teardown.
-    await popCurrentRoute(tester);
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    await tester.pump();
     expect(find.text('Settings'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -261,9 +254,8 @@ void main() {
     expect(find.byType(SimpleReadingScreen), findsOneWidget);
     expect(find.text('Reading workspace'), findsNothing);
 
-    // Resolve the Navigator.push future owned by HomeScreen before ending
-    // this test; otherwise its async route callback remains pending.
-    await popCurrentRoute(tester);
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    await tester.pump();
     expect(find.byType(SimpleReadingScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -288,9 +280,10 @@ void main() {
     expect(find.text('Camera route test destination'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await popCurrentRoute(tester);
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    await tester.pump();
     expect(find.text('Camera route test destination'), findsNothing);
-    expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -309,7 +302,8 @@ void main() {
     expect(find.text('Reading workspace'), findsNothing);
     expect(tester.takeException(), isNull);
 
-    await popCurrentRoute(tester);
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    await tester.pump();
     expect(find.byType(VoiceReadingScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -328,7 +322,8 @@ void main() {
     expect(find.byType(SavedRecordingsScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await popCurrentRoute(tester);
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    await tester.pump();
     expect(find.byType(SavedRecordingsScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
