@@ -181,6 +181,14 @@ class MatchedRecordingProcessor(private val context: Context) {
                             .build()
                         activeTransformers[output.absolutePath] = transformer
                         transformer.start(composition, tempOutput.absolutePath)
+                    } catch (failure: OutOfMemoryError) {
+                        activeTransformers.remove(output.absolutePath)
+                        safeDelete(tempOutput)
+                        result.error(
+                            "DEVICE_LOW_MEMORY",
+                            "Android ran out of memory while starting the CameraX segment merge. Original segments were preserved.",
+                            null,
+                        )
                     } catch (failure: Exception) {
                         activeTransformers.remove(output.absolutePath)
                         safeDelete(tempOutput)
@@ -421,6 +429,7 @@ class MatchedRecordingProcessor(private val context: Context) {
                     } catch (failure: OutOfMemoryError) {
                         activeTransformers.remove(temporary.absolutePath)
                         safeDelete(temporary)
+                        try { transformer?.cancel() } catch (_: Exception) {}
                         startFailure = IllegalStateException(
                             "Android ran out of memory while preparing a normalized camera segment.",
                             failure,
