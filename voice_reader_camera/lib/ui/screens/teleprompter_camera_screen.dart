@@ -2767,7 +2767,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         ),
                       ),
                     ),
-                  const SizedBox(height: 76),
+                  SizedBox(height: _isScriptLoaderExpanded ? 76 : 0),
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
