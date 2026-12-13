@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -41,23 +40,79 @@ Future<void> pumpDialogExit(WidgetTester tester) async {
   await tester.pump();
 }
 
+class _MemoryScriptLibrary extends ScriptLibraryService {
+  _MemoryScriptLibrary({this.reportMissingDelete = false});
+
+  final bool reportMissingDelete;
+  final Map<String, SavedScript> _scripts = {};
+  final Map<String, String> _bodies = {};
+  int _sequence = 0;
+
+  @override
+  Future<List<SavedScript>> listScripts() async {
+    final scripts = _scripts.values.toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return List.unmodifiable(scripts);
+  }
+
+  @override
+  Future<SavedScript> saveScript(String text, {String? title, String? id}) async {
+    if (text.trim().isEmpty) {
+      throw ArgumentError.value(text, 'text', 'Script text cannot be empty.');
+    }
+    final existing = id == null ? null : _scripts[id];
+    if (id != null && existing == null) {
+      throw ArgumentError.value(id, 'id', 'Saved script does not exist.');
+    }
+    final sequence = _sequence++;
+    final now = DateTime.utc(2026, 12, 13).add(Duration(seconds: sequence));
+    final effectiveId = id ?? 'script_test_$sequence';
+    final firstLine = text
+        .split(RegExp(r'\r?\n'))
+        .map((line) => line.trim())
+        .firstWhere((line) => line.isNotEmpty, orElse: () => 'Untitled Script');
+    final requestedTitle = title?.trim();
+    final effectiveTitle = requestedTitle == null || requestedTitle.isEmpty
+        ? (existing?.title ?? firstLine)
+        : requestedTitle;
+    final saved = SavedScript(
+      id: effectiveId,
+      title: effectiveTitle,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+      wordCount: RegExp(r'\S+').allMatches(text).length,
+      lineCount: text
+          .split(RegExp(r'\r?\n'))
+          .where((line) => line.trim().isNotEmpty)
+          .length,
+    );
+    _scripts[effectiveId] = saved;
+    _bodies[effectiveId] = text;
+    return saved;
+  }
+
+  @override
+  Future<String> loadScript(String id) async {
+    final body = _bodies[id];
+    if (body == null) throw StateError('Saved script is unavailable.');
+    return body;
+  }
+
+  @override
+  Future<bool> deleteScript(String id) async {
+    final removed = _scripts.remove(id);
+    _bodies.remove(id);
+    if (removed == null) return false;
+    return !reportMissingDelete;
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late Directory temporaryDirectory;
-
-  setUp(() async {
-    temporaryDirectory = await Directory.systemTemp.createTemp(
-      'ak_home_script_book_test_',
-    );
+  setUp(() {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
-  });
-
-  tearDown(() async {
-    if (await temporaryDirectory.exists()) {
-      await temporaryDirectory.delete(recursive: true);
-    }
   });
 
   testWidgets('home renders the PDF page-one content and navigation',
@@ -278,9 +333,7 @@ void main() {
   });
 
   testWidgets('Script Book reports a text picker failure without crashing', (tester) async {
-    final library = ScriptLibraryService(
-      documentsDirectoryProvider: () async => temporaryDirectory,
-    );
+    final library = _MemoryScriptLibrary();
     await tester.pumpWidget(
       MaterialApp(
         home: HomeScreen(
@@ -306,10 +359,7 @@ void main() {
 
   testWidgets('Script Book imports a selected TXT file into the local library',
       (tester) async {
-    final library = ScriptLibraryService(
-      documentsDirectoryProvider: () async => temporaryDirectory,
-      timestampProvider: () => 654321,
-    );
+    final library = _MemoryScriptLibrary();
     final bytes = Uint8List.fromList(utf8.encode('One two three four.'));
     await tester.pumpWidget(
       MaterialApp(
@@ -339,10 +389,7 @@ void main() {
   });
 
   testWidgets('Script Book saves, edits and deletes local scripts', (tester) async {
-    final library = ScriptLibraryService(
-      documentsDirectoryProvider: () async => temporaryDirectory,
-      timestampProvider: () => 123456,
-    );
+    final library = _MemoryScriptLibrary();
     await tester.pumpWidget(
       MaterialApp(home: HomeScreen(scriptLibrary: library, showBannerAd: false)),
     );
@@ -402,12 +449,8 @@ void main() {
 
   testWidgets('Script Book reports when a selected script is already missing',
       (tester) async {
-    final library = ScriptLibraryService(
-      documentsDirectoryProvider: () async => temporaryDirectory,
-      timestampProvider: () => 765432,
-    );
+    final library = _MemoryScriptLibrary(reportMissingDelete: true);
     final saved = await library.saveScript('Saved body', title: 'Missing Later');
-    final scriptsDirectory = await library.getScriptsDirectory();
 
     await tester.pumpWidget(
       MaterialApp(home: HomeScreen(scriptLibrary: library, showBannerAd: false)),
@@ -416,7 +459,6 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
 
-    await File('${scriptsDirectory.path}/${saved.id}.txt').delete();
     await tester.tap(find.byTooltip('Delete Missing Later'));
     await pumpUi(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
@@ -471,10 +513,7 @@ void main() {
     await storage.saveLastScript(
       'Legacy one-time script migration text.',
     );
-    final library = ScriptLibraryService(
-      documentsDirectoryProvider: () async => temporaryDirectory,
-      timestampProvider: () => 654321,
-    );
+    final library = _MemoryScriptLibrary();
 
     await tester.pumpWidget(
       MaterialApp(home: HomeScreen(scriptLibrary: library, showBannerAd: false)),
