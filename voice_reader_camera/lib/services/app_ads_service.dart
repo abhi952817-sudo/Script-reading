@@ -27,7 +27,6 @@ class AppAdsService extends ChangeNotifier {
   static const String _legacyLastAppOpenAtKey =
       'ads.last_app_open_at_ms.v1';
 
-  SharedPreferences? _preferences;
   Future<SharedPreferences>? _preferencesFuture;
   Future<void>? _startupFuture;
   Future<void>? _sdkInitializationFuture;
@@ -82,7 +81,6 @@ class AppAdsService extends ChangeNotifier {
 
   Future<SharedPreferences> _loadPreferences() {
     return _preferencesFuture ??= SharedPreferences.getInstance().then((prefs) {
-      _preferences = prefs;
       return prefs;
     }).catchError((Object error) {
       _preferencesFuture = null;
