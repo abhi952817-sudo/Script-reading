@@ -429,7 +429,9 @@ native_test_dir="android/app/src/test/kotlin/com/voicereader/voice_reader_camera
 mkdir -p "$native_test_dir"
 cp "tool/android/StrictLiveSpeechErrorPolicyTest.kt" "$native_test_dir/StrictLiveSpeechErrorPolicyTest.kt"
 cp "tool/android/NativeThreadShutdownGuardTest.kt" "$native_test_dir/NativeThreadShutdownGuardTest.kt"
+cp "tool/android/ConcurrentCameraPairPolicyTest.kt" "$native_test_dir/ConcurrentCameraPairPolicyTest.kt"
 cp "tool/android/ConcurrentCameraCapabilityProbe.kt" "$native_dir/ConcurrentCameraCapabilityProbe.kt"
+cp "tool/android/ConcurrentCameraPairPolicy.kt" "$native_dir/ConcurrentCameraPairPolicy.kt"
 cp "tool/android/ConcurrentDualCameraRecordingEngine.kt" "$native_dir/ConcurrentDualCameraRecordingEngine.kt"
 
 python3 - <<'PY'
