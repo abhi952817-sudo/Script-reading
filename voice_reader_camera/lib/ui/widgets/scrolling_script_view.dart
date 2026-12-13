@@ -13,7 +13,7 @@ class ScrollingScriptView extends StatefulWidget {
   final ReaderSettings settings;
   final ValueChanged<int>? onTapWord;
 
-remove camera bool field  /// Optional Simple Reading visual style, rendered by this shared engine.
+  /// Shared visual style selected in ReaderSettings and rendered by this engine.
   final ScrollingHighlightStyle highlightStyle;
 
   const ScrollingScriptView({
