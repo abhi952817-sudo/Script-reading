@@ -183,12 +183,13 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
   }
 
   Future<void> _viewPhoto(File file) async {
+    // Viewing a photo does not mutate the library. Refreshing every list after
+    // preview adds redundant filesystem work and delays returning to the grid.
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => SavedPhotoPreviewScreen(file: file),
       ),
     );
-    if (mounted) await _loadRecordings();
   }
 
   Widget _photoTile(File file) {
