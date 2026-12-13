@@ -11,6 +11,8 @@ import 'package:voice_reader_camera/services/local_app_storage.dart';
 import 'package:voice_reader_camera/services/script_library_service.dart';
 import 'package:voice_reader_camera/ui/screens/home_screen.dart';
 import 'package:voice_reader_camera/ui/screens/simple_reading_screen.dart';
+import 'package:voice_reader_camera/ui/screens/saved_recordings_screen.dart';
+import 'package:voice_reader_camera/ui/screens/voice_reading_screen.dart';
 
 Future<void> pumpUi(WidgetTester tester) async {
   // Home has decorative animations that intentionally remain active.
@@ -198,6 +200,48 @@ void main() {
     expect(find.byType(SimpleReadingScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('Audio Only Home card opens Voice Reading directly',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: HomeScreen(showBannerAd: false)),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('home-card-audio')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump();
+
+    expect(find.byType(VoiceReadingScreen), findsOneWidget);
+    expect(find.text('Reading workspace'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.pageBack();
+    await pumpUi(tester);
+    expect(find.byType(VoiceReadingScreen), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Final Library Home card opens Saved Recordings directly',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: HomeScreen(showBannerAd: false)),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('home-card-library')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump();
+
+    expect(find.byType(SavedRecordingsScreen), findsOneWidget);
+    expect(find.text('Saved Recordings'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pageBack();
+    await pumpUi(tester);
+    expect(find.byType(SavedRecordingsScreen), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Script Book reports a text picker failure without crashing', (tester) async {
     final library = ScriptLibraryService(
       documentsDirectoryProvider: () async => temporaryDirectory,
