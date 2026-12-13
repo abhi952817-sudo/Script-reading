@@ -28,16 +28,26 @@ class AppAdsService extends ChangeNotifier {
       'ads.last_app_open_at_ms.v1';
 
   SharedPreferences? _preferences;
+  Future<SharedPreferences>? _preferencesFuture;
   Future<void>? _startupFuture;
   Future<void>? _sdkInitializationFuture;
 
   bool _canRequestAds = false;
   bool _sdkInitialized = false;
-  bool _successfulLaunchRecorded = false;
   bool _loadingInterstitial = false;
   bool _showingInterstitial = false;
 
   int _successfulLaunchesBeforeThisLaunch = 0;
+  late final SuccessfulLaunchCounter _launchCounter = SuccessfulLaunchCounter(
+    readCount: () async {
+      final preferences = await _loadPreferences();
+      return preferences.getInt(successfulLaunchCountKey) ?? 0;
+    },
+    writeCount: (value) async {
+      final preferences = await _loadPreferences();
+      await preferences.setInt(successfulLaunchCountKey, value);
+    },
+  );
   InterstitialAd? _interstitialAd;
 
   bool get canRequestAds => _canRequestAds && _sdkInitialized;
@@ -51,9 +61,9 @@ class AppAdsService extends ChangeNotifier {
     if (defaultTargetPlatform != TargetPlatform.android) return;
 
     try {
-      _preferences = await SharedPreferences.getInstance();
+      await _loadPreferences();
       _successfulLaunchesBeforeThisLaunch =
-          _preferences!.getInt(successfulLaunchCountKey) ?? 0;
+          await _launchCounter.launchesBeforeThisLaunch;
       await _refreshConsentAndAdsPermission();
     } catch (error, stackTrace) {
       debugPrint('Ad startup is safely disabled: $error\n$stackTrace');
@@ -64,17 +74,20 @@ class AppAdsService extends ChangeNotifier {
 
   /// Count only after the branded splash reaches its Home hand-off.
   Future<void> markAppLaunchSuccessful() async {
-    if (_successfulLaunchRecorded ||
-        defaultTargetPlatform != TargetPlatform.android) {
-      return;
-    }
-    final preferences =
-        _preferences ??= await SharedPreferences.getInstance();
-    await preferences.setInt(
-      successfulLaunchCountKey,
-      _successfulLaunchesBeforeThisLaunch + 1,
-    );
-    _successfulLaunchRecorded = true;
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    _successfulLaunchesBeforeThisLaunch =
+        await _launchCounter.launchesBeforeThisLaunch;
+    await _launchCounter.markSuccessfulLaunch();
+  }
+
+  Future<SharedPreferences> _loadPreferences() {
+    return _preferencesFuture ??= SharedPreferences.getInstance().then((prefs) {
+      _preferences = prefs;
+      return prefs;
+    }).catchError((Object error) {
+      _preferencesFuture = null;
+      throw error;
+    });
   }
 
   Future<void> _refreshConsentAndAdsPermission() async {
@@ -245,8 +258,7 @@ class AppAdsService extends ChangeNotifier {
 
     SharedPreferences preferences;
     try {
-      preferences =
-          _preferences ??= await SharedPreferences.getInstance();
+      preferences = await _loadPreferences();
     } catch (error) {
       _showingInterstitial = false;
       debugPrint('Interstitial cooldown could not be checked; ad skipped: $error');
@@ -330,8 +342,7 @@ class AppAdsService extends ChangeNotifier {
     int? previousTimestamp,
   ) async {
     try {
-      final preferences =
-          _preferences ??= await SharedPreferences.getInstance();
+      final preferences = await _loadPreferences();
       if (previousTimestamp == null) {
         await preferences.remove(lastInterstitialAtKey);
       } else {
