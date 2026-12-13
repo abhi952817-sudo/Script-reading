@@ -542,7 +542,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     final linesBehind = (activeLineIndex - lineIndex).clamp(0, 4);
     final lineScale = linesBehind == 0
         ? 1.0
-        : (1.0 - (linesBehind * 0.07)).clamp(0.72, 1.0);
+        : (1.0 - (linesBehind * 0.07)).clamp(0.72, 1.0).toDouble();
 
     final content = Wrap(
       spacing: 8,
