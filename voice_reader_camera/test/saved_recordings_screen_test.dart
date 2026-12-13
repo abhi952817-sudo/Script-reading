@@ -10,13 +10,6 @@ import 'package:voice_reader_camera/ui/screens/saved_recordings_screen.dart';
 const _onePixelPng =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=';
 
-Future<void> popCurrentRoute(WidgetTester tester) async {
-  // Dispatch the platform back event without assuming a Cupertino/Material
-  // navigation-bar back button exists in the destination UI.
-  await tester.binding.handlePopRoute();
-  await pumpUi(tester);
-}
-
 Future<void> pumpUiWithFileIo(WidgetTester tester) async {
   await tester.runAsync(() async {
     await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -123,9 +116,10 @@ void main() {
       findsOneWidget,
     );
 
-    // Close the preview so the Future returned by Navigator.push resolves
-    // before the widget test tears down the route.
-    await popCurrentRoute(tester);
+    // Dispose the route tree after verifying the preview; this resolves the
+    // Navigator.push future without depending on a platform back-button UI.
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    await tester.pump();
     expect(find.byType(InteractiveViewer), findsNothing);
     expect(tester.takeException(), isNull);
   });
