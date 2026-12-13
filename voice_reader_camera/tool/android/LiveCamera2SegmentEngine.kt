@@ -205,6 +205,11 @@ class LiveCamera2SegmentEngine(
 
             configureEncoder()
             openCamera(result)
+        } catch (failure: OutOfMemoryError) {
+            failStart(
+                result,
+                "Android ran out of memory while preparing Camera2 recording. The app will preserve completed segments and release initialized resources.",
+            )
         } catch (failure: Exception) {
             failStart(
                 result,
