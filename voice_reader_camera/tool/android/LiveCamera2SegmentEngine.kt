@@ -827,8 +827,8 @@ class LiveCamera2SegmentEngine(
     }
 
     private fun drainEncoderLoop(videoEncoder: MediaCodec) {
-        val info = MediaCodec.BufferInfo()
         try {
+            val info = MediaCodec.BufferInfo()
             var eos = false
             while (drainRunning.get() && !eos) {
                 val index = videoEncoder.dequeueOutputBuffer(info, ENCODER_DRAIN_TIMEOUT_US)
@@ -850,6 +850,9 @@ class LiveCamera2SegmentEngine(
                     else -> Unit
                 }
             }
+        } catch (failure: OutOfMemoryError) {
+            drainError = "Android ran out of memory while draining Camera2 video. Completed segments will be preserved."
+            emit(mapOf("type" to "encoderError", "message" to drainError))
         } catch (failure: Exception) {
             drainError = failure.message ?: "The video encoder failed while writing a segment."
             emit(mapOf("type" to "encoderError", "message" to drainError))
