@@ -385,107 +385,35 @@ class LiveMatchedAudioEngine(
                 "audioStartElapsedRealtimeNanos" to session.audioStartNanos,
             ))
         } catch (failure: OutOfMemoryError) {
+            val message = "Android ran out of memory while starting Strict Live. Close other apps and retry. If this repeats, this phone may not have enough free memory for simultaneous camera, microphone, audio encoding and on-device recognition. Normal Video or Simple Reading can be used instead."
             val session = startingSession
             if (session != null) {
-                session.running.set(false)
-                try { session.recorder.stop() } catch (_: Exception) {}
-                try { session.recognizer.cancel() } catch (_: Exception) {}
-                session.speechQueue.clear()
-                session.speechQueue.offer(session.speechEnd)
-                try { session.writePipe.close() } catch (_: Exception) {}
-                try { session.captureThread?.join(1_000L) } catch (_: Exception) {}
-                try { session.pipeThread?.join(1_000L) } catch (_: Exception) {}
-                session.captureThread?.interrupt()
-                session.pipeThread?.interrupt()
-
-                if (session.captureThread?.isAlive != true &&
-                    session.captureResourcesReleased.compareAndSet(false, true)
-                ) {
-                    try { session.recorder.release() } catch (_: Exception) {}
-                    try { session.encoder.stop() } catch (_: Exception) {}
-                    try { session.encoder.release() } catch (_: Exception) {}
-                    try { session.muxer?.stop() } catch (_: Exception) {}
-                    try { session.muxer?.release() } catch (_: Exception) {}
-                    session.muxer = null
-                }
-                synchronized(stateLock) {
-                    if (active === session) active = null
-                }
-                try { session.recognizer.destroy() } catch (_: Exception) {}
-                try { session.readPipe.close() } catch (_: Exception) {}
-                try { session.writePipe.close() } catch (_: Exception) {}
+                cleanupSessionAfterFailure(session, message, result, "DEVICE_LOW_MEMORY")
             } else {
                 try { recorder?.stop() } catch (_: Exception) {}
                 try { recorder?.release() } catch (_: Exception) {}
                 try { encoder?.stop() } catch (_: Exception) {}
                 try { encoder?.release() } catch (_: Exception) {}
-                pipes?.forEach { descriptor ->
-                    try { descriptor.close() } catch (_: Exception) {}
-                }
+                pipes?.forEach { descriptor -> try { descriptor.close() } catch (_: Exception) {} }
                 try { recognizer?.destroy() } catch (_: Exception) {}
+                result.error("DEVICE_LOW_MEMORY", message, null)
             }
-            result.error(
-                "DEVICE_LOW_MEMORY",
-                "Android ran out of memory while starting Strict Live. Close other apps and retry. If this repeats, this phone may not have enough free memory for simultaneous camera, microphone, audio encoding and on-device recognition. Normal Video or Simple Reading can be used instead.",
-                null,
-            )
         } catch (failure: Exception) {
+            val message = failure.message ?: "Could not start live audio capture."
             val session = startingSession
-            Thread({
-                if (session != null) {
-                    session.running.set(false)
-                    try { session.recorder.stop() } catch (_: Exception) {}
-                    try { session.recognizer.cancel() } catch (_: Exception) {}
-                    session.speechQueue.clear()
-                    session.speechQueue.offer(session.speechEnd)
-                    try { session.writePipe.close() } catch (_: Exception) {}
-
-                    try { session.captureThread?.join(5_000L) } catch (_: Exception) {}
-                    try { session.pipeThread?.join(3_000L) } catch (_: Exception) {}
-                    session.captureThread?.interrupt()
-                    session.pipeThread?.interrupt()
-
-                    val captureStillRunning = session.captureThread?.isAlive == true
-                    if (!captureStillRunning &&
-                        session.captureResourcesReleased.compareAndSet(false, true)
-                    ) {
-                        try { session.recorder.release() } catch (_: Exception) {}
-                        try { session.encoder.stop() } catch (_: Exception) {}
-                        try { session.encoder.release() } catch (_: Exception) {}
-                        try { session.muxer?.stop() } catch (_: Exception) {}
-                        try { session.muxer?.release() } catch (_: Exception) {}
-                    }
-                    synchronized(stateLock) {
-                        if (active === session) active = null
-                    }
-                    mainHandler.post {
-                        try { session.recognizer.destroy() } catch (_: Exception) {}
-                        try { session.readPipe.close() } catch (_: Exception) {}
-                        try { session.writePipe.close() } catch (_: Exception) {}
-                        result.error(
-                            "LIVE_AUDIO_START_FAILED",
-                            failure.message ?: "Could not start live audio capture.",
-                            null,
-                        )
-                    }
-                } else {
-                    try { recorder?.stop() } catch (_: Exception) {}
-                    try { recorder?.release() } catch (_: Exception) {}
-                    try { encoder?.stop() } catch (_: Exception) {}
-                    try { encoder?.release() } catch (_: Exception) {}
-                    pipes?.forEach { descriptor ->
-                        try { descriptor.close() } catch (_: Exception) {}
-                    }
-                    mainHandler.post {
-                        try { recognizer?.destroy() } catch (_: Exception) {}
-                        result.error(
-                            "LIVE_AUDIO_START_FAILED",
-                            failure.message ?: "Could not start live audio capture.",
-                            null,
-                        )
-                    }
+            if (session != null) {
+                cleanupSessionAfterFailure(session, message, result, "LIVE_AUDIO_START_FAILED")
+            } else {
+                try { recorder?.stop() } catch (_: Exception) {}
+                try { recorder?.release() } catch (_: Exception) {}
+                try { encoder?.stop() } catch (_: Exception) {}
+                try { encoder?.release() } catch (_: Exception) {}
+                pipes?.forEach { descriptor -> try { descriptor.close() } catch (_: Exception) {} }
+                mainHandler.post {
+                    try { recognizer?.destroy() } catch (_: Exception) {}
+                    result.error("LIVE_AUDIO_START_FAILED", message, null)
                 }
-            }, "live-audio-start-cleanup").start()
+            }
         }
     }
 
@@ -493,6 +421,7 @@ class LiveMatchedAudioEngine(
         session: Session,
         reason: String,
         result: MethodChannel.Result?,
+        errorCode: String = "LIVE_AUDIO_STOP_FAILED",
     ) {
         session.running.set(false)
         try { session.recorder.stop() } catch (_: Exception) {}
@@ -500,16 +429,49 @@ class LiveMatchedAudioEngine(
         session.speechQueue.clear()
         session.speechQueue.offer(session.speechEnd)
         try { session.writePipe.close() } catch (_: Exception) {}
+        try { session.readPipe.close() } catch (_: Exception) {}
+
+        val partialSuffix = if (session.audioPath.isFile && session.audioPath.length() > 0L) {
+            " Partial audio was preserved at " + session.audioPath.absolutePath
+        } else ""
+        mainHandler.post { result?.error(errorCode, reason + partialSuffix, null) }
 
         Thread({
-            try { session.captureThread?.join(5_000L) } catch (_: Exception) {}
-            try { session.pipeThread?.join(3_000L) } catch (_: Exception) {}
-            session.captureThread?.interrupt()
-            session.pipeThread?.interrupt()
+            val captureStopped = NativeThreadShutdownGuard.joinUntilStopped(
+                session.captureThread,
+                5_000L,
+                3_000L,
+            )
+            val pipeStopped = NativeThreadShutdownGuard.joinUntilStopped(
+                session.pipeThread,
+                3_000L,
+                3_000L,
+            )
+            if (!captureStopped || !pipeStopped) {
+                session.running.set(false)
+                try { session.recorder.stop() } catch (_: Exception) {}
+                try { session.recognizer.cancel() } catch (_: Exception) {}
+                try { session.readPipe.close() } catch (_: Exception) {}
+                try { session.writePipe.close() } catch (_: Exception) {}
+                session.captureThread?.interrupt()
+                session.pipeThread?.interrupt()
+            }
 
-            if (session.captureThread?.isAlive != true &&
-                session.captureResourcesReleased.compareAndSet(false, true)
-            ) {
+            // Do not clear the active session or permit a new microphone
+            // session while either old worker can still own its resources.
+            for (thread in listOf(session.captureThread, session.pipeThread)) {
+                if (thread == null || thread === Thread.currentThread()) continue
+                while (thread.isAlive) {
+                    try {
+                        thread.join(1_000L)
+                    } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        return@Thread
+                    }
+                }
+            }
+
+            if (session.captureResourcesReleased.compareAndSet(false, true)) {
                 try { session.recorder.release() } catch (_: Exception) {}
                 try { session.encoder.stop() } catch (_: Exception) {}
                 try { session.encoder.release() } catch (_: Exception) {}
@@ -517,25 +479,16 @@ class LiveMatchedAudioEngine(
                 try { session.muxer?.release() } catch (_: Exception) {}
                 session.muxer = null
             }
-
             synchronized(stateLock) {
                 if (active === session) active = null
             }
-            mainHandler.post {
-                try { session.recognizer.destroy() } catch (_: Exception) {}
-                try { session.readPipe.close() } catch (_: Exception) {}
-                try { session.writePipe.close() } catch (_: Exception) {}
-                // Keep any partial AAC source. It may be the only remaining
-                // recovery media if the encoder had already written samples.
-                result?.error(
-                    "LIVE_AUDIO_STOP_FAILED",
-                    reason + (if (session.audioPath.isFile && session.audioPath.length() > 0L)
-                        " Partial audio was preserved at " + session.audioPath.absolutePath
-                        else ""),
-                    null,
-                )
-            }
-        }, "live-audio-failure-cleanup").start()
+            try { session.recognizer.destroy() } catch (_: Exception) {}
+            try { session.readPipe.close() } catch (_: Exception) {}
+            try { session.writePipe.close() } catch (_: Exception) {}
+        }, "live-audio-failure-cleanup").apply {
+            isDaemon = true
+            start()
+        }
     }
 
     fun stop(result: MethodChannel.Result) {
