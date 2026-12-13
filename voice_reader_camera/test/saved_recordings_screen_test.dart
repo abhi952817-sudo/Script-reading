@@ -11,9 +11,9 @@ const _onePixelPng =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=';
 
 Future<void> popCurrentRoute(WidgetTester tester) async {
-  // Simulate Android system Back so the route stack and PopScope contract are
-  // exercised exactly as they are on the device.
-  await tester.pageBack();
+  // Dispatch the platform back event without assuming a Cupertino/Material
+  // navigation-bar back button exists in the destination UI.
+  await tester.binding.handlePopRoute();
   await pumpUi(tester);
 }
 
