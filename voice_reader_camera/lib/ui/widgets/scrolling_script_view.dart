@@ -414,49 +414,17 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
                 fontFamily: 'sans-serif',
                 fontSize: fontSize,
                 height: widget.settings.lineHeight,
-                color: useCameraHighlight
-                    ? const Color(0xFF171717)
-                    : useReadingWordHighlight
-                        ? const Color(0xFFFFE8AE)
-                        : isHighlighted
-                            ? Colors.lightBlueAccent
-                            : Colors.white,
-                fontWeight: useCameraHighlight || useReadingWordHighlight
+                color: (useCameraHighlight || useReadingWordHighlight || isHighlighted)
+                    ? Colors.lightBlueAccent
+                    : Colors.white,
+                fontWeight: useCameraHighlight || useReadingWordHighlight || isHighlighted
                     ? FontWeight.w700
                     : _fontWeightForSettings(widget.settings.fontWeight),
                 shadows: useCameraHighlight
                     ? const []
                     : const [Shadow(blurRadius: 6, color: Colors.black87)],
               ),
-              child: useCameraHighlight
-                  ? Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 1,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE8BD4F),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(token.rawText, softWrap: true),
-                    )
-                  : useReadingWordHighlight
-                      ? Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0x66D7A83E),
-                            borderRadius: BorderRadius.circular(7),
-                            border: Border.all(
-                              color: const Color(0xFFFFD979),
-                              width: 1.1,
-                            ),
-                          ),
-                          child: Text(token.rawText, softWrap: true),
-                        )
-                      : Text(token.rawText, softWrap: true),
+              child: Text(token.rawText, softWrap: true),
             ),
           ),
         ),
@@ -567,6 +535,15 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   ) {
     final isActive =
         line.start <= widget.currentIndex && widget.currentIndex < line.end;
+    final lineIndex = _lineStarts.indexOf(line.start);
+    final activeLineIndex = _findActiveFocusLine(
+      widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt(),
+    );
+    final linesBehind = (activeLineIndex - lineIndex).clamp(0, 4);
+    final lineScale = linesBehind == 0
+        ? 1.0
+        : (1.0 - (linesBehind * 0.07)).clamp(0.72, 1.0);
+
     final content = Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -575,45 +552,21 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
         for (var i = line.start; i < line.end; i++)
           _wordWidget(
             widget.tokens[i],
-            fontSize: baseSize,
+            fontSize: baseSize * lineScale,
             maxWidth: maxWordWidth,
             focusStyle: true,
-            highlightGroup: false,
+            highlightGroup: isActive,
           ),
       ],
     );
 
-    // Keep the standard focus renderer visually unchanged. The line wrapper
-    // is only needed for the optional Fade Line treatment.
-    if (widget.highlightStyle != ScrollingHighlightStyle.fadeLine) {
-      return content;
-    }
-
+    // Style 1 changes text only: no lane, pill, border, or background.
+    // Previously read lines shrink progressively; upcoming lines keep the
+    // normal font size. Every word on one visual line shares the same scale.
     return AnimatedOpacity(
-      duration: const Duration(milliseconds: 190),
-      opacity: isActive ? 1.0 : 0.32,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 190),
-        curve: Curves.easeOutCubic,
-        width: double.infinity,
-        padding: EdgeInsets.symmetric(
-          horizontal: isActive ? 8 : 2,
-          vertical: isActive ? 7 : 2,
-        ),
-        decoration: BoxDecoration(
-          color: isActive ? const Color(0x24D5A94F) : Colors.transparent,
-          borderRadius: BorderRadius.circular(11),
-          border: isActive
-              ? const Border.symmetric(
-                  vertical: BorderSide(
-                    color: Color(0xCCF3D27C),
-                    width: 2,
-                  ),
-                )
-              : null,
-        ),
-        child: content,
-      ),
+      duration: const Duration(milliseconds: 160),
+      opacity: isActive ? 1.0 : 0.82,
+      child: content,
     );
   }
 
