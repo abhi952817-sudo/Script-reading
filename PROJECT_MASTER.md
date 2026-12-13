@@ -1289,3 +1289,8 @@ The historical December 4–5 ad implementation notes above describe an earlier 
 - Current task branch: `task/SR-2026-12-12-ADS-PLACEMENT-FREQUENCY-01`, PR #28 to `integration/unified-final-apk-2026-12-12`.
 - Confirmed source fixes on the current task branch: guarded Camera Script Loader import/empty-file handling, foreground-only speech callbacks, post-rename recording-file verification cleanup, and Final Library delete-after-dispose protection. Focused regression tests were added; execution remains pending on exact-head CI.
 - The PR is still Draft/open/unmerged. No APK is approved for distribution. Physical POCO M6 acceptance remains pending.
+
+### Stage 1 Home route coverage — 2026-12-13 follow-up
+- Added Home widget route coverage for Simple Reading, Audio Only, Camera destination and Final Library, including back navigation. Camera uses an optional injected destination builder in tests; the production default still opens `TeleprompterCameraScreen`.
+- This verifies Home routing only. Camera platform initialization and real device behavior remain in Stage 4.
+- Exact-head CI is still queued/pending; test additions are not yet executed. Stage 1 remains IN PROGRESS, and POCO M6 acceptance is outstanding. PR #28 remains Draft/open/unmerged; no APK handoff or merge.
