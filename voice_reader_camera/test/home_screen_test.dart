@@ -169,6 +169,11 @@ void main() {
     await tester.pump();
 
     expect(find.text('Settings'), findsOneWidget);
+
+    // Resolve HomeScreen's pushed Settings route before test teardown.
+    await tester.pageBack();
+    await pumpUi(tester);
+    expect(find.text('Settings'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
