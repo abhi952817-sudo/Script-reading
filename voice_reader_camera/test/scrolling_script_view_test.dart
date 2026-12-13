@@ -710,4 +710,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('re-anchors the active line when cursor advances within a multi-line focus block',
+      (tester) async {
+    Widget harness(int index) => MaterialApp(
+      home: Scaffold(
+        body: SizedBox(
+          width: 360,
+          height: 600,
+          child: ScrollingScriptView(
+            tokens: sampleTokens,
+            currentIndex: index,
+            settings: const ReaderSettings(
+              fontSize: 24,
+              focusLineMode: true,
+              focusWordCount: 1,
+              focusLineCount: 3,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(harness(0));
+    await tester.pumpAndSettle();
+    final viewport = tester.getRect(find.byType(Viewport).first);
+
+    await tester.pumpWidget(harness(1));
+    await tester.pumpAndSettle();
+    final activeLine = tester.getCenter(find.text('पैराग्राफ').first).dy;
+    final expected = viewport.top + viewport.height * 0.5;
+    expect((activeLine - expected).abs(), lessThan(30));
+    expect(tester.takeException(), isNull);
+  });
+
 }
