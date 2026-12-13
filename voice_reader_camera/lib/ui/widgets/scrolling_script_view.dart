@@ -545,7 +545,8 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
             fontSize: baseSize * lineScale,
             maxWidth: maxWordWidth,
             focusStyle: true,
-            highlightGroup: isActive,
+            highlightGroup: isActive &&
+                widget.settings.highlightStyle == ScrollingHighlightStyle.fadeLine,
           ),
       ],
     );
