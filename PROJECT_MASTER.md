@@ -1316,3 +1316,6 @@ The historical December 4–5 ad implementation notes above describe an earlier 
 ### 2026-12-13 — CI queue management
 - CI now cancels stale runs on the same branch when a newer commit arrives, so the newest task head gets the available runner instead of waiting behind an old stalled test.
 - Exact latest-head verification remains pending.
+
+### 2026-12-13 — Microphone permission lifecycle
+- Simple Reading's separate voice recorder now checks foreground state before continuing from Android microphone permission. Exact-head CI and device verification pending.
