@@ -686,6 +686,49 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Style 1 progressively shrinks earlier visual lines',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 360,
+            height: 620,
+            child: ScrollingScriptView(
+              tokens: sampleTokens,
+              currentIndex: 4,
+              settings: const ReaderSettings(
+                fontSize: 24,
+                focusLineMode: true,
+                focusLineCount: 1,
+                highlightStyle: ScrollingHighlightStyle.fadeLine,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    double fontSizeFor(String word) {
+      final styles = tester.widgetList<AnimatedDefaultTextStyle>(
+        find.ancestor(
+          of: find.text(word),
+          matching: find.byType(AnimatedDefaultTextStyle),
+        ),
+      );
+      return styles.first.style.fontSize!;
+    }
+
+    final oldestLine = fontSizeFor('पहला');
+    final mostRecentLine = fontSizeFor('यहाँ');
+    final activeLine = fontSizeFor('दूसरा');
+    expect(oldestLine, lessThan(mostRecentLine));
+    expect(mostRecentLine, lessThan(activeLine));
+    expect(activeLine, 24);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Simple Reading word style highlights the active word only',
       (tester) async {
     await tester.pumpWidget(
