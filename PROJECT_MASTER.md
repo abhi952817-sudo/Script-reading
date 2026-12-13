@@ -1303,3 +1303,7 @@ The historical December 4–5 ad implementation notes above describe an earlier 
 ### 2026-12-13 — Audio Only file picker safety
 - Fixed uncaught FilePicker exceptions in Audio Only's Open text action and added a focused widget regression test using the existing Voice Reading screen test file.
 - Test execution is pending exact-head CI. Stage 1 remains IN PROGRESS.
+
+### 2026-12-13 — Exact-source CI validation
+- CI no longer runs dart fix --apply before analysis/tests. It now uses dart fix --dry-run so checks and APK build run against the exact Git commit.
+- Await exact-head CI after this workflow change. Stage 1 remains IN PROGRESS.
