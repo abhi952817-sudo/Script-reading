@@ -238,7 +238,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('camera reading uses blue text only for the active word',
+  testWidgets('camera reading uses Style 1 blue text across the active visual line',
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
