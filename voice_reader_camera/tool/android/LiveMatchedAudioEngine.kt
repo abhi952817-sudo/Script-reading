@@ -823,6 +823,7 @@ class LiveMatchedAudioEngine(
             // already-accepted lines and the original recording can be saved.
             session.speechQueue.clear()
             try { session.recognizer.cancel() } catch (_: Exception) {}
+            try { session.writePipe.close() } catch (_: Exception) {}
             session.recognitionEnded.countDown()
         } catch (failure: IOException) {
             if (!session.recognitionFailed.get()) {
