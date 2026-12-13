@@ -551,7 +551,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   }
 
   Future<void> _startVoiceRecording() async {
-    if (_voiceRecording || _voiceStarting || _session.tokens.isEmpty) return;
+    if (!mounted || !_appIsActive || _voiceRecording || _voiceStarting || _session.tokens.isEmpty) return;
     if (_session.isListening) {
       _session.setStatusMessage(
         'Pause Voice Match before starting a separate voice recording. Both features use the microphone.',
@@ -563,7 +563,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     _voiceStartCompleter = startCompleter;
     try {
       final permission = await Permission.microphone.request();
-      if (!mounted) return;
+      if (!mounted || !_appIsActive) return;
       if (!permission.isGranted) {
         final permanentlyBlocked =
             permission.isPermanentlyDenied || permission.isRestricted;
