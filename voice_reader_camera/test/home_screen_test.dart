@@ -28,6 +28,11 @@ Future<void> tapHomeCard(WidgetTester tester, String key) async {
   await tester.tap(card);
 }
 
+Future<void> popCurrentRoute(WidgetTester tester) async {
+  tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+  await pumpUi(tester);
+}
+
 Future<void> pumpDialogExit(WidgetTester tester) async {
   // Allow the dialog reverse transition and overlay removal to finish before
   // starting a second scroll gesture on the underlying Home Info ListView.
@@ -180,8 +185,7 @@ void main() {
     expect(find.text('Settings'), findsOneWidget);
 
     // Resolve HomeScreen's pushed Settings route before test teardown.
-    await tester.pageBack();
-    await pumpUi(tester);
+    await popCurrentRoute(tester);
     expect(find.text('Settings'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -202,8 +206,7 @@ void main() {
 
     // Resolve the Navigator.push future owned by HomeScreen before ending
     // this test; otherwise its async route callback remains pending.
-    await tester.pageBack();
-    await pumpUi(tester);
+    await popCurrentRoute(tester);
     expect(find.byType(SimpleReadingScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -228,8 +231,7 @@ void main() {
     expect(find.text('Camera route test destination'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.pageBack();
-    await pumpUi(tester);
+    await popCurrentRoute(tester);
     expect(find.text('Camera route test destination'), findsNothing);
     expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -250,8 +252,7 @@ void main() {
     expect(find.text('Reading workspace'), findsNothing);
     expect(tester.takeException(), isNull);
 
-    await tester.pageBack();
-    await pumpUi(tester);
+    await popCurrentRoute(tester);
     expect(find.byType(VoiceReadingScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -271,8 +272,7 @@ void main() {
     expect(find.text('Final Library'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.pageBack();
-    await pumpUi(tester);
+    await popCurrentRoute(tester);
     expect(find.byType(SavedRecordingsScreen), findsNothing);
     expect(tester.takeException(), isNull);
   });
