@@ -257,6 +257,11 @@ class ConcurrentDualCameraRecordingEngine(
                         )
                     }
                 }, START_TIMEOUT_MS)
+            } catch (failure: OutOfMemoryError) {
+                failStart(
+                    "DEVICE_LOW_MEMORY",
+                    "Android ran out of memory while preparing simultaneous camera recording. The app will release any initialized resources; use the single-camera recorder on this device.",
+                )
             } catch (failure: Exception) {
                 failStart(
                     "DUAL_CAMERA_START_FAILED",
