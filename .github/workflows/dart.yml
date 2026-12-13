@@ -62,13 +62,16 @@ jobs:
           policy_test="app/src/test/kotlin/com/voicereader/voice_reader_camera/StrictLiveSpeechErrorPolicyTest.kt"
           shutdown_test="app/src/test/kotlin/com/voicereader/voice_reader_camera/NativeThreadShutdownGuardTest.kt"
           camera_pair_test="app/src/test/kotlin/com/voicereader/voice_reader_camera/ConcurrentCameraPairPolicyTest.kt"
+          speech_locale_test="app/src/test/kotlin/com/voicereader/voice_reader_camera/SpeechLocaleMatchPolicyTest.kt"
           test -s "$policy_test"
           test -s "$shutdown_test"
           test -s "$camera_pair_test"
+          test -s "$speech_locale_test"
           ./gradlew :app:testDebugUnitTest \
             --tests com.voicereader.voice_reader_camera.StrictLiveSpeechErrorPolicyTest \
             --tests com.voicereader.voice_reader_camera.NativeThreadShutdownGuardTest \
             --tests com.voicereader.voice_reader_camera.ConcurrentCameraPairPolicyTest \
+            --tests com.voicereader.voice_reader_camera.SpeechLocaleMatchPolicyTest \
             --console=plain 2>&1 | tee native-jvm-tests.log
           python3 - <<'PY'
           from pathlib import Path
@@ -79,6 +82,7 @@ jobs:
               "StrictLiveSpeechErrorPolicyTest >",
               "NativeThreadShutdownGuardTest >",
               "ConcurrentCameraPairPolicyTest >",
+              "SpeechLocaleMatchPolicyTest >",
           )
           test_lines = [
               line.strip() for line in lines
@@ -90,9 +94,9 @@ jobs:
               if line.endswith("FAILED") or line.endswith("SKIPPED")
           ]
 
-          if len(passed) != 11 or failed:
+          if len(passed) != 15 or failed:
               raise SystemExit(
-                  "Expected exactly eleven native JVM tests (four error policy + five shutdown + two camera-pair policy); "
+                  "Expected exactly fifteen native JVM tests (four error policy + five shutdown + two camera-pair + four speech-locale policy); "
                   f"observed {len(passed)} PASSED and {len(failed)} FAILED/SKIPPED. "
                   "Test output:\\n" + "\\n".join(test_lines)
               )
