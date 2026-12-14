@@ -78,6 +78,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Home Settings control opens the functional Settings screen',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: HomeScreen(showBannerAd: false)),
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('home-settings-control')),
+    );
+    await pumpUi(tester);
+
+    expect(find.text('Remote Control'), findsOneWidget);
+    expect(find.text('Simple Script Scrolling'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('home navigation remains within the viewport on compact width',
       (tester) async {
     tester.view.devicePixelRatio = 1;
