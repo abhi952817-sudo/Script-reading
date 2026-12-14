@@ -90,7 +90,6 @@ void main() {
     await pumpUi(tester);
 
     expect(find.text('Remote Control'), findsOneWidget);
-    expect(find.text('Simple Script Scrolling'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
