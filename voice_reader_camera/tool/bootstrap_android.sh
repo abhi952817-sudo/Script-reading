@@ -68,8 +68,8 @@ if "android.speech.RecognitionService" not in content:
 # Optional hardware keeps Simple Reading installable without camera/microphone.
 if "android.hardware.camera" not in content:
     content = content.replace("    <application", '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.microphone" android:required="false" />\n    <application', 1)
-content = content.replace('android:label="voice_reader_camera"', 'android:label="Voice Reader"')
-content = content.replace('android:label="Voice Reader Camera"', 'android:label="Voice Reader"')
+content = content.replace('android:label="voice_reader_camera"', 'android:label="AK Teleprompt Recorder"')
+content = content.replace('android:label="Voice Reader Camera"', 'android:label="AK Teleprompt Recorder"')
 if 'android:allowBackup=' not in content:
     content = content.replace('<application', '<application\n        android:allowBackup="false"', 1)
 else:
@@ -180,8 +180,8 @@ for folder in res.glob("mipmap-*"):
 manifest = Path("android/app/src/main/AndroidManifest.xml")
 xml = manifest.read_text()
 xml = xml.replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@mipmap/ic_launcher"\n        android:roundIcon="@mipmap/ic_launcher"')
-xml = xml.replace('android:label="voice_reader_camera"', 'android:label="Voice Reader"')
-xml = xml.replace('android:label="Voice Reader Camera"', 'android:label="Voice Reader"')
+xml = xml.replace('android:label="voice_reader_camera"', 'android:label="AK Teleprompt Recorder"')
+xml = xml.replace('android:label="Voice Reader Camera"', 'android:label="AK Teleprompt Recorder"')
 if "com.google.android.gms.ads.APPLICATION_ID" not in xml:
     xml = xml.replace(
         "    </application>",
