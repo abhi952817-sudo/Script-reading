@@ -47,6 +47,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   bool _running = false;
   bool _resumeAfterBackground = false;
   bool _hasStartedCurrentScript = false;
+  bool _isScriptEditorExpanded = true;
   late final SimpleVoiceRecordingClient _voiceRecorder;
   final SpeechControllerService _speechService = SpeechControllerService();
   final SpeechSessionRecoveryTracker _speechRecovery =
@@ -779,7 +780,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     animation: _session,
     builder: (context, _) => Scaffold(
       appBar: AppBar(
-        title: const Text('Simple Reading'),
+        title: const Text('Teleprompter\nRecorder'),
         actions: [
           IconButton(onPressed: _settings, icon: const Icon(Icons.tune)),
         ],
@@ -787,7 +788,42 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       body: SafeArea(
         child: Column(
           children: [
-            SizedBox(
+            Padding(
+              padding: const EdgeInsets.only(top: 2, bottom: 0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: const BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 7),
+                  Text(
+                    _voiceRecording ? _formatVoiceDuration(_voiceElapsed) : '00:00',
+                    key: const ValueKey('simple-reading-recording-timer'),
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              key: const ValueKey('simple-reading-editor-toggle'),
+              tooltip: _isScriptEditorExpanded ? 'Collapse script editor' : 'Expand script editor',
+              onPressed: () => setState(() => _isScriptEditorExpanded = !_isScriptEditorExpanded),
+              icon: AnimatedRotation(
+                turns: _isScriptEditorExpanded ? 0.5 : 0,
+                duration: const Duration(milliseconds: 200),
+                child: const Icon(Icons.keyboard_arrow_down_rounded, size: 30),
+              ),
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeInOut,
+              alignment: Alignment.topCenter,
+              child: _isScriptEditorExpanded
+                  ?
+              SizedBox(
               // Keep the editor and highlight selector reachable on short
               // phone screens; their area scrolls instead of pushing the
               // reading viewport and bottom controls off-screen.
@@ -800,6 +836,13 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
               padding: const EdgeInsets.all(12),
               child: Column(
                 children: [
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: EdgeInsets.only(bottom: 6),
+                      child: Text('Script Editor / स्क्रिप्ट करें', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white70)),
+                    ),
+                  ),
                   TextField(
                     readOnly: _voiceRecording || _voiceStarting ||
                         _voiceMatchStarting || _session.isListening,
@@ -956,6 +999,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   ],
                 ),
               ),
+            ),
+                  : const SizedBox.shrink(),
             ),
             Expanded(
               child: Container(
