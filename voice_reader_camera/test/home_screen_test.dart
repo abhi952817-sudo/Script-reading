@@ -59,6 +59,8 @@ void main() {
     expect(find.byKey(const ValueKey<String>('home-artwork-camera')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-artwork-audio')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-artwork-library')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-liquid-connector-left')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('home-liquid-connector-right')), findsNothing);
     expect(find.byKey(const ValueKey<String>('home-card-simple')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-card-camera')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-card-audio')), findsOneWidget);
