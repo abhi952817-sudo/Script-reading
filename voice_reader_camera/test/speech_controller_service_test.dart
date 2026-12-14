@@ -309,6 +309,29 @@ void main() {
       );
     });
 
+    test('matches speech error codes only at complete token boundaries', () {
+      expect(
+        SpeechControllerService.isRecoverableSessionWarning('error_no_match'),
+        isTrue,
+      );
+      expect(
+        SpeechControllerService.isRecoverableSessionWarning(
+          'Speech warning: error_speech_timeout.',
+        ),
+        isTrue,
+      );
+      expect(
+        SpeechControllerService.isProviderFailure('error_server_disconnected'),
+        isTrue,
+      );
+      expect(
+        SpeechControllerService.isProviderFailure(
+          'error_server_disconnected_extra',
+        ),
+        isFalse,
+      );
+    });
+
     test('allows bounded retry for temporary Android provider failures', () {
       expect(
         SpeechControllerService.isRecoverableError(
