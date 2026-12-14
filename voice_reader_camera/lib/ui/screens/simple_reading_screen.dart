@@ -796,7 +796,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   Container(
                     width: 7,
                     height: 7,
-                    decoration: const BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: _voiceRecording ? Colors.redAccent : Colors.white54, shape: BoxShape.circle),
                   ),
                   const SizedBox(width: 7),
                   Text(
