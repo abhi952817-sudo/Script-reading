@@ -109,6 +109,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Simple Reading editor collapses and releases reading viewport space',
+      (tester) async {
+    await tester.view.setPhysicalSize(const Size(390, 844));
+    await tester.view.setDevicePixelRatio(1);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const MaterialApp(home: SimpleReadingScreen(showBannerAd: false)));
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('simple-reading-recording-timer')), findsOneWidget);
+    expect(find.byKey(const ValueKey('simple-reading-editor-toggle')), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    final expandedViewport = tester.getSize(find.byKey(const ValueKey('simple-reading-viewport-panel')));
+
+    await tester.tap(find.byKey(const ValueKey('simple-reading-editor-toggle')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TextField), findsNothing);
+    final collapsedViewport = tester.getSize(find.byKey(const ValueKey('simple-reading-viewport-panel')));
+    expect(collapsedViewport.height, greaterThan(expandedViewport.height));
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('Simple Reading style buttons and swipe switch the shared style',
       (tester) async {
     tester.view.devicePixelRatio = 1;
