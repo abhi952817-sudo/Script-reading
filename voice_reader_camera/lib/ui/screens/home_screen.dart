@@ -11,7 +11,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../controllers/reader_session_controller.dart';
 import '../../services/local_app_storage.dart';
 import '../../services/script_library_service.dart';
-import '../widgets/privacy_options_button.dart';
 import '../widgets/consented_banner_ad.dart';
 import 'simple_reading_screen.dart';
 import 'saved_recordings_screen.dart';
@@ -663,10 +662,11 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 14),
         const Text(
-          'About & Support',
+          'ABOUT & SUPPORT',
           style: TextStyle(
-            color: Color(0xFF1E2F50),
-            fontSize: 18,
+            color: Color(0xFF68727C),
+            fontSize: 12,
+            letterSpacing: 1.2,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -729,14 +729,7 @@ class _HomeScreenState extends State<HomeScreen> {
             'This is an in-app summary, not a substitute for a separately published legal policy or full terms of service.',
           )),
         ),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.privacy_tip_outlined),
-            title: const Text('Privacy options'),
-            subtitle: const Text('Review advertising consent choices'),
-            trailing: const PrivacyOptionsButton(),
-          ),
-        ),
+
       ],
     );
   }
