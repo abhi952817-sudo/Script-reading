@@ -276,27 +276,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _settingsCategory({
     required IconData icon,
     required String title,
-    required String subtitle,
     required VoidCallback onOpen,
   }) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: ExpansionTile(
-        leading: Icon(icon, color: const Color(0xFF98752B)),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(subtitle),
-        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-        children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: OutlinedButton.icon(
-              onPressed: onOpen,
-              icon: const Icon(Icons.tune, size: 18),
-              label: const Text('Open settings'),
-            ),
-          ),
-        ],
-      ),
+    return ListTile(
+      leading: Icon(icon, color: const Color(0xFF98752B)),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: onOpen,
     );
   }
 
@@ -308,15 +294,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           seedColor: const Color(0xFF98752B),
           brightness: Brightness.light,
         ),
-        scaffoldBackgroundColor: const Color(0xFFF4F6F9),
+        scaffoldBackgroundColor: const Color(0xFFF3F2FA),
       ),
       child: Scaffold(
-      backgroundColor: const Color(0xFFF4F6F9),
-      appBar: AppBar(
-        title: const Text('Settings'),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF202633),
-      ),
+      backgroundColor: const Color(0xFFF3F2FA),
       body: FutureBuilder<ReaderSettings>(
         future: _settingsFuture,
         builder: (context, snapshot) {
@@ -330,6 +311,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
             children: [
+              const Padding(
+                padding: EdgeInsets.only(bottom: 14),
+                child: Column(
+                  children: [
+                    Text('Settings', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: Color(0xFF202633))),
+                    SizedBox(height: 3),
+                    Text('AK Teleprompt Recorder', style: TextStyle(fontSize: 13, color: Color(0xFF98752B), fontWeight: FontWeight.w600)),
+                  ],
+                ),
+              ),
               Card(
                 key: const ValueKey('local-profile-card'),
                 child: ListTile(
@@ -467,42 +458,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              _settingsCategory(
-                icon: Icons.menu_book_outlined,
-                title: 'Simple Script Scrolling',
-                subtitle: 'Font, speed, line spacing and reading progression',
-                onOpen: () => unawaited(_openSettingsPanel(
-                  initialSettings: settings,
-                  showReaderSettings: true,
-                )),
-              ),
-              _settingsCategory(
-                icon: Icons.videocam_outlined,
-                title: 'Camera Recording & Video',
-                subtitle: 'Camera quality, aspect ratio, effects and recording options',
-                onOpen: () => unawaited(_openSettingsPanel(
-                  initialSettings: settings,
-                  showReaderSettings: false,
-                )),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(4, 8, 4, 8),
+                child: Text('COLLAPSED SETTINGS', style: TextStyle(color: Color(0xFF68727C), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
               ),
               Card(
-                child: ListTile(
-                  leading: const Icon(Icons.logout_outlined),
-                  title: const Text('Logout'),
-                  subtitle: const Text('This build uses local device storage'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: _showLogoutInformation,
-                ),
-              ),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.delete_forever_outlined,
-                      color: Color(0xFFB42318)),
-                  title: const Text('Delete App Data'),
-                  subtitle: const Text('Remove scripts, recordings and local settings'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: _deleteAppData,
+                color: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                child: Column(
+                  children: [
+                    _settingsCategory(
+                      icon: Icons.menu_book_outlined,
+                      title: 'Simple Script Scrolling',
+                      onOpen: () => unawaited(_openSettingsPanel(initialSettings: settings, showReaderSettings: true)),
+                    ),
+                    const Divider(height: 1, indent: 56),
+                    _settingsCategory(
+                      icon: Icons.videocam_outlined,
+                      title: 'Camera Recording & Video',
+                      onOpen: () => unawaited(_openSettingsPanel(initialSettings: settings, showReaderSettings: false)),
+                    ),
+                    const Divider(height: 1, indent: 56),
+                    ListTile(
+                      leading: const Icon(Icons.logout_outlined, color: Color(0xFFB74747)),
+                      title: const Text('Logout', style: TextStyle(color: Color(0xFFB74747))),
+                      trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFFB74747)),
+                      onTap: _showLogoutInformation,
+                    ),
+                    const Divider(height: 1, indent: 56),
+                    ListTile(
+                      leading: const Icon(Icons.delete_forever_outlined, color: Color(0xFFB74747)),
+                      title: const Text('Delete App Data', style: TextStyle(color: Color(0xFFB74747))),
+                      trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFFB74747)),
+                      onTap: _deleteAppData,
+                    ),
+                  ],
                 ),
               ),
               Card(
