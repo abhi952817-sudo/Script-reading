@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../services/app_ads_service.dart';
 import '../widgets/script_reader_logo.dart';
+import 'app_startup_gate.dart';
 import 'home_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -81,7 +82,8 @@ class _SplashScreenState extends State<SplashScreen>
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 880),
         reverseTransitionDuration: const Duration(milliseconds: 280),
-        pageBuilder: (context, animation, secondaryAnimation) => const HomeScreen(),
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const AppStartupGate(child: HomeScreen()),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           final eased = CurvedAnimation(parent: animation, curve: Curves.easeInOutCubic);
           final slide = Tween<Offset>(
