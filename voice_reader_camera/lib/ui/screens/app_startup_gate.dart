@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -73,6 +75,21 @@ class _AppStartupGateState extends State<AppStartupGate> {
     } catch (error) {
       debugPrint('Ad services stayed disabled after startup error: $error');
     }
+
+    // Count and show an eligible app-open ad only after the first-run
+    // information notice has been acknowledged and ad services initialized.
+    unawaited(
+      AppAdsService.instance.markAppLaunchSuccessful().catchError((Object error) {
+        debugPrint('Could not persist successful launch count: $error');
+      }),
+    );
+    unawaited(
+      AppAdsService.instance.showAppOpenOnStartup().catchError((Object error) {
+        debugPrint('Startup ad was skipped safely: $error');
+        return false;
+      }),
+    );
+
     if (!mounted) return;
     setState(() {
       _starting = false;
