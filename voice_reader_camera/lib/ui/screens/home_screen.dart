@@ -587,82 +587,77 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        const Card(
-          child: Column(
-            children: [
-              ListTile(
-                leading: Icon(Icons.apps_outlined),
-                title: Text('AK TELEPROMP RECORDER'),
-                subtitle: Text('Version 1.0.0'),
-              ),
-              Divider(height: 1),
-              ListTile(
-                leading: Icon(Icons.storage_outlined),
-                title: Text('Local storage'),
-                subtitle: Text('Scripts and recordings are stored on this device.'),
-              ),
-            ],
+        Card(
+          color: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            child: Row(
+              children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF171719),
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: const Text(
+                    'AK',
+                    style: TextStyle(
+                      color: Color(0xFFE4B84D),
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Version 1.0.0', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF202633))),
+                      SizedBox(height: 3),
+                      Text('Latest Update', style: TextStyle(fontSize: 12, color: Color(0xFF697386))),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE4F4E9),
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  child: const Text(
+                    'Installed',
+                    style: TextStyle(color: Color(0xFF237A4B), fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
+        const Padding(
+          padding: EdgeInsets.only(left: 4, bottom: 10),
+          child: Text(
+            "WHAT'S NEW",
+            style: TextStyle(color: Color(0xFF68727C), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2),
+          ),
+        ),
         Card(
-          child: ExpansionTile(
-            key: const ValueKey('info-whats-new'),
-            leading: const Icon(Icons.new_releases_outlined, color: Color(0xFF927126)),
-            title: const Text(
-              "What's New",
-              style: TextStyle(fontWeight: FontWeight.w700),
-            ),
-            subtitle: const Text('Features available in this build'),
-            children: const [
-              ListTile(
-                dense: true,
-                leading: Icon(Icons.menu_book_outlined),
-                title: Text('Local Script Book'),
-                subtitle: Text('Save, edit, open and organize scripts on this device.'),
-              ),
-              ListTile(
-                dense: true,
-                leading: Icon(Icons.text_fields_outlined),
-                title: Text('Fade Line and Word Highlight'),
-                subtitle: Text('Two reading highlight styles using the shared renderer.'),
-              ),
-              ListTile(
-                dense: true,
-                leading: Icon(Icons.timer_outlined),
-                title: Text('Recording countdown'),
-                subtitle: Text('Choose a 3–10 second delay before recording starts.'),
-              ),
-              ListTile(
-                dense: true,
-                leading: Icon(Icons.videocam_outlined),
-                title: Text('Camera filters and recording controls'),
-                subtitle: Text('Live filters, camera quality, frame rate and video options.'),
-              ),
-              ListTile(
-                dense: true,
-                leading: Icon(Icons.photo_camera_outlined),
-                title: Text('Photo Capture & Photos Gallery'),
-                subtitle: Text('Capture still images, preview, share and delete them locally.'),
-              ),
-              ListTile(
-                dense: true,
-                leading: Icon(Icons.graphic_eq_outlined),
-                title: Text('Voice Match Audio Level'),
-                subtitle: Text('Shows the active recognition input level without opening a second microphone.'),
-              ),
-              ListTile(
-                dense: true,
-                leading: Icon(Icons.grid_3x3_outlined),
-                title: Text('Self Timer & Camera Grid'),
-                subtitle: Text('Use the same countdown for Photo/Video and a 3×3 framing guide.'),
-              ),
-              ListTile(
-                dense: true,
-                leading: Icon(Icons.bluetooth_outlined),
-                title: Text('External remote key controls'),
-                subtitle: Text('Use supported key events from a paired HID remote or keyboard.'),
-              ),
+          key: const ValueKey('info-whats-new'),
+          color: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          child: const Column(
+            children: [
+              ListTile(leading: Icon(Icons.star_outline_rounded, color: Color(0xFFB58A2B)), title: Text('Enhanced Voice Match 2.0')),
+              Divider(height: 1, indent: 54),
+              ListTile(leading: Icon(Icons.star_outline_rounded, color: Color(0xFFB58A2B)), title: Text('Multi-Speed Auto Play')),
+              Divider(height: 1, indent: 54),
+              ListTile(leading: Icon(Icons.star_outline_rounded, color: Color(0xFFB58A2B)), title: Text('Smart Text Import')),
+              Divider(height: 1, indent: 54),
+              ListTile(leading: Icon(Icons.star_outline_rounded, color: Color(0xFFB58A2B)), title: Text('Teleprompter Overlay')),
             ],
           ),
         ),
@@ -753,33 +748,41 @@ class _HomeScreenState extends State<HomeScreen> {
       data: _homeTheme,
       child: Scaffold(
         backgroundColor: _background,
-        body: DecoratedBox(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Color(0xFFFAF9FD),
-                Color(0xFFF3F2FA),
-                Color(0xFFECEEF6),
-              ],
-              stops: [0, 0.58, 1],
+        body: Column(
+          children: [
+            Expanded(
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xFFFAF9FD),
+                      Color(0xFFF3F2FA),
+                      Color(0xFFECEEF6),
+                    ],
+                    stops: [0, 0.58, 1],
+                  ),
+                ),
+                // Scaffold already positions its body below the system status bar.
+                // Do not apply a second top SafeArea inset here.
+                child: SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: IndexedStack(
+                    index: _selectedTab,
+                    children: [
+                      _buildHomeTab(),
+                      _buildScriptTab(),
+                      _buildUpdatesTab(),
+                    ],
+                  ),
+                ),
+              ),
             ),
-          ),
-          // Scaffold already positions its body below the system status bar.
-          // Do not apply a second top SafeArea inset here.
-          child: SafeArea(
-            top: false,
-            bottom: false,
-            child: IndexedStack(
-              index: _selectedTab,
-              children: [
-                _buildHomeTab(),
-                _buildScriptTab(),
-                _buildUpdatesTab(),
-              ],
-            ),
-          ),
+            if (_selectedTab == 1 && widget.showBannerAd)
+              const ConsentedBannerAd(),
+          ],
         ),
         bottomNavigationBar: _HomeNavigationBar(
           selectedIndex: _selectedTab,
