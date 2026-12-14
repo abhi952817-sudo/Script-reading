@@ -59,6 +59,12 @@ void main() {
     expect(find.text('photo_123.png'), findsOneWidget);
     expect(find.byTooltip('Share photo'), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    // Close the preview route so the photo widget releases its file stream
+    // before the temporary test directory is removed.
+    await tester.pageBack();
+    await pumpUi(tester);
+    expect(find.byType(InteractiveViewer), findsNothing);
   });
 
   testWidgets('Saved Recordings deletes only the selected photo',
