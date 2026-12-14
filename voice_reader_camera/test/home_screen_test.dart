@@ -47,13 +47,13 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
 
     expect(find.text('Script Book'), findsOneWidget);
-    expect(find.text('AK TELEPROMP RECORDER'), findsOneWidget);
+    expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-settings-control')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-settings-gear')), findsOneWidget);
-    expect(find.text('Settings'), findsNothing);
+    expect(find.text('Settings'), findsOneWidget);
     expect(
       tester.getSize(find.byKey(const ValueKey<String>('home-settings-gear'))),
-      const Size(64, 64),
+      const Size(48, 48),
     );
     expect(find.byKey(const ValueKey<String>('home-artwork-simple')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-artwork-camera')), findsOneWidget);
@@ -74,6 +74,17 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Simple Reading home card opens the PDF teleprompter screen directly',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: HomeScreen(showBannerAd: false)));
+    await tester.tap(find.byKey(const ValueKey<String>('home-card-simple')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.text('Reading workspace'), findsNothing);
+    expect(find.byKey(const ValueKey('simple-reading-viewport-panel')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('home navigation remains within the viewport on compact width',
       (tester) async {
     tester.view.devicePixelRatio = 1;
@@ -103,7 +114,7 @@ void main() {
 
     await tester.tap(find.text('Home'));
     await pumpUi(tester);
-    expect(find.text('AK TELEPROMP RECORDER'), findsOneWidget);
+    expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets('Script Book saves, edits and deletes local scripts', (tester) async {
