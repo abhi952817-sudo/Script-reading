@@ -12,6 +12,7 @@ import '../../controllers/reader_session_controller.dart';
 import '../../services/local_app_storage.dart';
 import '../../services/script_library_service.dart';
 import '../widgets/consented_banner_ad.dart';
+import '../widgets/script_reader_logo.dart';
 import 'simple_reading_screen.dart';
 import 'saved_recordings_screen.dart';
 import 'voice_reading_screen.dart';
@@ -301,18 +302,35 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: EdgeInsets.fromLTRB(horizontal, 26, horizontal, 10),
           child: Column(
             children: [
-              const Text(
-                'AK Teleprompt Recorder',
-                key: ValueKey('home-title'),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                style: TextStyle(
-                  color: Color(0xFF080A0D),
-                  fontSize: 25,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.85,
-                  height: 1.18,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Hero(
+                    tag: scriptReaderLogoHeroTag,
+                    flightShuttleBuilder: scriptReaderLogoFlightShuttleBuilder,
+                    child: const ScriptReaderLogo(
+                      key: ValueKey<String>('home-brand-logo'),
+                      size: 42,
+                    ),
+                  ),
+                  const SizedBox(width: 9),
+                  const Flexible(
+                    child: Text(
+                      'AK Teleprompt Recorder',
+                      key: ValueKey('home-title'),
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Color(0xFF080A0D),
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.7,
+                        height: 1.18,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 18),
               _GoldSettingsControl(onTap: _showSettings),
