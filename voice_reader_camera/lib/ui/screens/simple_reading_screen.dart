@@ -21,7 +21,7 @@ class SimpleReadingScreen extends StatefulWidget {
   const SimpleReadingScreen({
     super.key,
     this.session,
-    this.showBannerAd = true,
+    this.showBannerAd = false,
     this.voiceRecorder,
   });
 
