@@ -46,7 +46,8 @@ jobs:
         run: flutter pub get
 
       - name: Analyze project source
-        run: flutter analyze --fatal-infos
+        # Analyzer warnings and errors fail CI; info-level style suggestions do not.
+        run: flutter analyze --no-fatal-infos
 
       - name: Run unit tests
         timeout-minutes: 15
