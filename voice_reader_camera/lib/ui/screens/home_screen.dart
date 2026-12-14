@@ -334,7 +334,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 33),
+              const SizedBox(height: 18),
               if (_selectedTab == 0 && widget.showBannerAd) const _SponsoredAdPanel(),
             ],
           ),
@@ -979,91 +979,60 @@ class _HomeFeatureGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final horizontalGap = compact ? 12.0 : 16.0;
-    final verticalGap = compact ? 22.0 : 24.3;
+    // Match the PDF's clean two-by-two card grid. Keep the four existing
+    // destinations and their artwork; do not add a second Home renderer.
+    const horizontalGap = 16.0;
+    const verticalGap = 18.0;
     return LayoutBuilder(
       builder: (context, constraints) {
         final cardWidth = (constraints.maxWidth - horizontalGap) / 2;
         final cardHeight = cardWidth * 1.02;
         return SizedBox(
           height: cardHeight * 2 + verticalGap,
-          child: Stack(
-            clipBehavior: Clip.none,
+          child: Column(
             children: [
-              Positioned.fill(
-                child: Column(
+              Expanded(
+                child: Row(
                   children: [
                     Expanded(
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: _HomeFeatureCard(
-                              kind: _FeatureKind.simple,
-                              title: 'Simple Reading',
-                              subtitle: 'Script + Voice Match',
-                              onTap: onSimple,
-                            ),
-                          ),
-                          SizedBox(width: horizontalGap),
-                          Expanded(
-                            child: _HomeFeatureCard(
-                              kind: _FeatureKind.camera,
-                              title: 'Camera Reading',
-                              subtitle: 'Script on Camera',
-                              onTap: onCamera,
-                            ),
-                          ),
-                        ],
+                      child: _HomeFeatureCard(
+                        kind: _FeatureKind.simple,
+                        title: 'Simple Reading',
+                        subtitle: 'Script + Voice Match',
+                        onTap: onSimple,
                       ),
                     ),
-                    SizedBox(height: verticalGap),
+                    const SizedBox(width: horizontalGap),
                     Expanded(
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: _HomeFeatureCard(
-                              kind: _FeatureKind.audio,
-                              title: 'Audio Only',
-                              subtitle: 'Voice + Scrolling',
-                              onTap: onAudio,
-                            ),
-                          ),
-                          SizedBox(width: horizontalGap),
-                          Expanded(
-                            child: _HomeFeatureCard(
-                              kind: _FeatureKind.library,
-                              title: 'Final Library',
-                              subtitle: 'Saved Videos',
-                              onTap: onLibrary,
-                            ),
-                          ),
-                        ],
+                      child: _HomeFeatureCard(
+                        kind: _FeatureKind.camera,
+                        title: 'Camera Reading',
+                        subtitle: 'Script on Camera',
+                        onTap: onCamera,
                       ),
                     ),
                   ],
                 ),
               ),
-              IgnorePointer(
-                child: Stack(
+              const SizedBox(height: verticalGap),
+              Expanded(
+                child: Row(
                   children: [
-                    Positioned(
-                      left: (cardWidth - 40) / 2,
-                      top: cardHeight - 10,
-                      width: 40,
-                      height: verticalGap + 30,
-                      child: const CustomPaint(
-                        key: ValueKey('home-liquid-connector-left'),
-                        painter: _LiquidConnectorPainter(),
+                    Expanded(
+                      child: _HomeFeatureCard(
+                        kind: _FeatureKind.audio,
+                        title: 'Audio Only',
+                        subtitle: 'Voice + Scrolling',
+                        onTap: onAudio,
                       ),
                     ),
-                    Positioned(
-                      left: cardWidth + horizontalGap + (cardWidth - 40) / 2,
-                      top: cardHeight - 10,
-                      width: 40,
-                      height: verticalGap + 30,
-                      child: const CustomPaint(
-                        key: ValueKey('home-liquid-connector-right'),
-                        painter: _LiquidConnectorPainter(),
+                    const SizedBox(width: horizontalGap),
+                    Expanded(
+                      child: _HomeFeatureCard(
+                        kind: _FeatureKind.library,
+                        title: 'Final Library',
+                        subtitle: 'Saved Videos',
+                        onTap: onLibrary,
                       ),
                     ),
                   ],
@@ -1401,108 +1370,6 @@ class _FeatureArtworkPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _FeatureArtworkPainter oldDelegate) =>
       kind != oldDelegate.kind;
-}
-
-class _LiquidConnectorPainter extends CustomPainter {
-  const _LiquidConnectorPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.width / 2;
-    final height = size.height;
-
-    // Filled hourglass-shaped translucent ribbon. The source image has a
-    // wide glass flare where it leaves/enters each card and a narrow waist.
-    final liquid = Path()
-      ..moveTo(2, 0)
-      ..cubicTo(8, height * 0.14, 22, height * 0.23, center - 7, height * 0.43)
-      ..cubicTo(center - 11, height * 0.60, 10, height * 0.82, 2, height)
-      ..lineTo(size.width - 2, height)
-      ..cubicTo(size.width - 10, height * 0.82, center + 11, height * 0.60, center + 7, height * 0.43)
-      ..cubicTo(size.width - 22, height * 0.23, size.width - 8, height * 0.14, size.width - 2, 0)
-      ..close();
-
-    final softGlow = Paint()
-      ..color = const Color(0x66FFFFFF)
-      ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, 4.5);
-    canvas.drawPath(liquid, softGlow);
-
-    final glassFill = Paint()
-      ..shader = ui.Gradient.linear(
-        Offset(0, 0),
-        Offset(0, height),
-        const [
-          Color(0x28FFFFFF),
-          Color(0xA6FFFFFF),
-          Color(0x70EAFBFF),
-          Color(0x9CFFFFFF),
-          Color(0x24FFFFFF),
-        ],
-        const [0.0, 0.18, 0.48, 0.82, 1.0],
-      );
-    canvas.drawPath(liquid, glassFill);
-
-    final outerEdge = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.35
-      ..strokeJoin = StrokeJoin.round
-      ..color = const Color(0xAFFFFFFF);
-    canvas.drawPath(liquid, outerEdge);
-
-    // Two brighter edge reflections give the connector a curved, wet-glass
-    // appearance rather than the look of a thin white line.
-    final leftHighlight = Path()
-      ..moveTo(3, 1)
-      ..cubicTo(9, height * 0.18, 24, height * 0.27, center - 8, height * 0.45)
-      ..cubicTo(center - 12, height * 0.61, 12, height * 0.82, 3, height - 1);
-    final rightHighlight = Path()
-      ..moveTo(size.width - 3, 1)
-      ..cubicTo(size.width - 9, height * 0.18, size.width - 24, height * 0.27, center + 8, height * 0.45)
-      ..cubicTo(center + 12, height * 0.61, size.width - 12, height * 0.82, size.width - 3, height - 1);
-
-    final highlightPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 2.3
-      ..color = const Color(0xBFFFFFFF)
-      ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, 1.1);
-    canvas.drawPath(leftHighlight, highlightPaint);
-    canvas.drawPath(rightHighlight, highlightPaint);
-
-    // A fine central glint follows the narrowed waist and fades toward both
-    // cards, matching the glossy reflections in the reference artwork.
-    final centerGlint = Path()
-      ..moveTo(center - 1, height * 0.06)
-      ..cubicTo(center + 2, height * 0.28, center - 2, height * 0.45, center, height * 0.56)
-      ..cubicTo(center + 2, height * 0.73, center - 1, height * 0.86, center + 1, height * 0.98);
-    final glintPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 1.5
-      ..color = const Color(0x88FFFFFF);
-    canvas.drawPath(centerGlint, glintPaint);
-
-    // Tiny translucent droplet at the end of the right-hand connector.
-    final drop = Path()
-      ..moveTo(center + 8, height * 0.70)
-      ..cubicTo(center + 14, height * 0.80, center + 12, height * 0.89, center + 8, height * 0.92)
-      ..cubicTo(center + 4, height * 0.88, center + 3, height * 0.80, center + 8, height * 0.70)
-      ..close();
-    canvas.drawPath(
-      drop,
-      Paint()..color = const Color(0x44FFFFFF),
-    );
-    canvas.drawPath(
-      drop,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.8
-        ..color = const Color(0x88FFFFFF),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _LiquidConnectorPainter oldDelegate) => false;
 }
 
 class _SponsoredAdPanel extends StatelessWidget {
