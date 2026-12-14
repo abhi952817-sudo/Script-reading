@@ -353,7 +353,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   subtitle: Text(
                     _profileEmail.isEmpty
-                        ? 'AK TELEPROMP RECORDER · Local profile'
+                        ? 'AK Teleprompt Recorder · Local profile'
                         : _profileEmail,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
