@@ -25,6 +25,7 @@ void main() {
       find.byKey(const ValueKey<String>('home-title')),
       findsOneWidget,
     );
+    expect(find.byKey(const ValueKey<String>('home-brand-logo')), findsNothing);
     expect(find.text('AK TELEPROMPT RECORDER'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-card-simple')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-card-camera')), findsOneWidget);
