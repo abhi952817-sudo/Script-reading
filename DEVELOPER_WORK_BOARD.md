@@ -24,6 +24,15 @@ Use short-lived `task/<Task-ID>-<slug>` branches for independent tasks or parall
 - Do not delete historical branches until their useful work has a recorded disposition and the user authorizes cleanup.
 - Test/build success, source review and physical-device acceptance are separate evidence categories.
 
+## Task SR-2026-12-14-HOME-PDF-UI-01 — PDF four-card Home
+
+- **Status:** IMPLEMENTED IN TASK BRANCH; exact-head CI and device QA pending.
+- **Branch:** `task/SR-2026-12-14-PDF-HOME-UI-01`; base/target: `integration/unified-app-2026-12-14`.
+- **Scope:** use PDF page 1 as Home source of truth; retire the old three-card “Your reading studio” layout from the active flow; preserve all four card routes, Script Book, Settings, Info, consented ad behavior and library media support.
+- **Changed:** `home_screen.dart` title, visible Settings caption, PDF card subtitles; `home_screen_test.dart` expectations; `UI_UX_BLUEPRINT.md` Home decision.
+- **Acceptance:** four cards route to Reading Modes, Camera, Voice Reading and Saved Recordings; Settings opens SettingsScreen; Sponsored Ad stays below cards; Home/Script Book/Info navigation works; compact-width layout has no overflow.
+- **Validation:** widget tests, Flutter analyze, ARM64 release APK and physical-device visual/route checks are pending. No merge to Integration or main is authorized by this task record.
+
 ## Task SR-2026-12-07-A — Exact-head CI verification
 
 - **Owner:** Developer A — current ChatGPT session.
