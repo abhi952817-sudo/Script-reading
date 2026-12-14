@@ -706,7 +706,9 @@ class SpeechControllerService {
     // Underscores are code-name characters; this avoids classifying
     // error_server_disconnected as a generic error_server by accident.
     final pattern = RegExp(
-      '(^|[^a-z0-9_])${RegExp.escape(code)}(\$|[^a-z0-9_])',
+      r'(^|[^a-z0-9_])' +
+          RegExp.escape(code) +
+          r'($|[^a-z0-9_])',
     );
     return pattern.hasMatch(message);
   }
