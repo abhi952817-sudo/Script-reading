@@ -13,7 +13,7 @@ import '../../services/local_app_storage.dart';
 import '../../services/script_library_service.dart';
 import '../widgets/privacy_options_button.dart';
 import '../widgets/consented_banner_ad.dart';
-import 'reading_modes_screen.dart';
+import 'simple_reading_screen.dart';
 import 'saved_recordings_screen.dart';
 import 'voice_reading_screen.dart';
 import 'teleprompter_camera_screen.dart';
@@ -35,7 +35,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  static const _background = Color(0xFFF4F8FC);
+  static const _background = Color(0xFFF3F2FA);
   static const _navInk = Color(0xFF26364F);
 
   static final ThemeData _homeTheme = ThemeData(
@@ -303,7 +303,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             children: [
               const Text(
-                'AK TELEPROMP RECORDER',
+                'AK Teleprompt Recorder',
                 key: ValueKey('home-title'),
                 textAlign: TextAlign.center,
                 maxLines: 1,
@@ -321,7 +321,7 @@ class _HomeScreenState extends State<HomeScreen> {
               _HomeFeatureGrid(
                 compact: compact,
                 onSimple: () => unawaited(
-                  _openScreen(const ReadingModesScreen()),
+                  _openScreen(const SimpleReadingScreen(showBannerAd: false)),
                 ),
                 onCamera: () => unawaited(
                   _openScreen(const TeleprompterCameraScreen()),
@@ -759,9 +759,9 @@ class _HomeScreenState extends State<HomeScreen> {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                Color(0xFFFCFDFE),
-                Color(0xFFF4F8FC),
-                Color(0xFFE6ECF3),
+                Color(0xFFFAF9FD),
+                Color(0xFFF3F2FA),
+                Color(0xFFECEEF6),
               ],
               stops: [0, 0.58, 1],
             ),
@@ -937,46 +937,28 @@ class _GoldSettingsControl extends StatelessWidget {
         child: InkWell(
           key: const ValueKey('home-settings-control'),
           onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: Container(
-            width: 82,
-            height: 82,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const RadialGradient(
-                center: Alignment(-0.35, -0.45),
-                radius: 0.95,
-                colors: [
-                  Color(0xDFFFFFFF),
-                  Color(0x78FFFFFF),
-                  Color(0x18D8C18A),
-                ],
-                stops: [0, 0.62, 1],
-              ),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.78),
-                width: 1.1,
-              ),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x1D9A7A37),
-                  blurRadius: 15,
-                  spreadRadius: 1,
-                  offset: Offset(0, 4),
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.settings_outlined,
+                  key: ValueKey('home-settings-gear'),
+                  size: 48,
+                  color: Color(0xFFB99132),
                 ),
-                BoxShadow(
-                  color: Color(0x99FFFFFF),
-                  blurRadius: 5,
-                  offset: Offset(-2, -2),
+                const SizedBox(height: 2),
+                const Text(
+                  'Settings',
+                  style: TextStyle(
+                    color: Color(0xFF806327),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
-            ),
-            alignment: Alignment.center,
-            child: const Icon(
-              Icons.settings_outlined,
-              key: ValueKey('home-settings-gear'),
-              size: 64,
-              color: Color(0xFFB99132),
             ),
           ),
         ),
@@ -984,7 +966,6 @@ class _GoldSettingsControl extends StatelessWidget {
     );
   }
 }
-
 class _HomeFeatureGrid extends StatelessWidget {
   const _HomeFeatureGrid({
     required this.compact,
@@ -1056,7 +1037,7 @@ class _HomeFeatureGrid extends StatelessWidget {
                             child: _HomeFeatureCard(
                               kind: _FeatureKind.library,
                               title: 'Final Library',
-                              subtitle: 'Photos, Videos & Audio',
+                              subtitle: 'Saved Videos',
                               onTap: onLibrary,
                             ),
                           ),
@@ -1729,7 +1710,7 @@ class _HomeNavigationItem extends StatelessWidget {
                 height: 54,
                 decoration: BoxDecoration(
                   color: selected
-                      ? const Color(0xFFDDE4E9).withValues(alpha: 0.88)
+                      ? const Color(0xFFF4E8CE)
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(30),
                   border: selected
