@@ -864,24 +864,26 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   Row(
                     children: [
                       Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _voiceRecording || _voiceStarting ||
-                                  _voiceMatchStarting || _session.isListening
-                              ? null
-                              : _pick,
-                          icon: const Icon(Icons.file_open),
-                          label: const Text('Gallery Text'),
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 46), padding: const EdgeInsets.symmetric(horizontal: 3)),
+                          onPressed: _voiceRecording || _voiceStarting || _voiceMatchStarting || _session.isListening ? null : _pick,
+                          child: const Text('Gallery Text', maxLines: 1, overflow: TextOverflow.ellipsis),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       Expanded(
-                        child: FilledButton.icon(
-                          onPressed: _voiceRecording || _voiceStarting ||
-                                  _voiceMatchStarting || _session.isListening
-                              ? null
-                              : _load,
-                          icon: const Icon(Icons.menu_book),
-                          label: const Text('Load to Screen'),
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 46), padding: const EdgeInsets.symmetric(horizontal: 3)),
+                          onPressed: _editor.text.trim().isEmpty || _voiceRecording || _voiceStarting || _voiceMatchStarting || _session.isListening ? null : _formatScriptForSpeaking,
+                          child: const Text('Ag Format', maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(minimumSize: const Size(0, 46), padding: const EdgeInsets.symmetric(horizontal: 3)),
+                          onPressed: _voiceRecording || _voiceStarting || _voiceMatchStarting || _session.isListening ? null : _load,
+                          child: const Text('Load to Screen', maxLines: 1, overflow: TextOverflow.ellipsis),
                         ),
                       ),
                     ],
@@ -896,20 +898,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                       label: const Text('Clear script'),
                     ),
                   ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: _editor.text.trim().isEmpty ||
-                              _voiceRecording ||
-                              _voiceStarting ||
-                              _voiceMatchStarting ||
-                              _session.isListening
-                          ? null
-                          : _formatScriptForSpeaking,
-                      icon: const Icon(Icons.auto_fix_high),
-                      label: const Text('Ag Format'),
-                    ),
-                  ),
+
                 ],
               ),
             ),
