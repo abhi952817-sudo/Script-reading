@@ -221,7 +221,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final text = await _scriptLibrary.loadScript(script.id);
       await ReaderSessionController.shared.loadScriptFromText(text);
       if (!mounted) return;
-      await _openScreen(const ReadingModesScreen());
+      await _openScreen(const SimpleReadingScreen(showBannerAd: false));
     } catch (_) {
       _showScriptMessage('The selected script could not be loaded.');
     }
