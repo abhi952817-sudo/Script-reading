@@ -303,7 +303,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             children: [
               const Text(
-                'AK TELEPROMP RECORDER',
+                'AK Teleprompt Recorder',
                 key: ValueKey('home-title'),
                 textAlign: TextAlign.center,
                 maxLines: 1,
@@ -592,7 +592,7 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               ListTile(
                 leading: Icon(Icons.apps_outlined),
-                title: Text('AK TELEPROMP RECORDER'),
+                title: Text('AK Teleprompt Recorder'),
                 subtitle: Text('Version 1.0.0'),
               ),
               Divider(height: 1),
@@ -937,46 +937,28 @@ class _GoldSettingsControl extends StatelessWidget {
         child: InkWell(
           key: const ValueKey('home-settings-control'),
           onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: Container(
-            width: 82,
-            height: 82,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const RadialGradient(
-                center: Alignment(-0.35, -0.45),
-                radius: 0.95,
-                colors: [
-                  Color(0xDFFFFFFF),
-                  Color(0x78FFFFFF),
-                  Color(0x18D8C18A),
-                ],
-                stops: [0, 0.62, 1],
-              ),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.78),
-                width: 1.1,
-              ),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x1D9A7A37),
-                  blurRadius: 15,
-                  spreadRadius: 1,
-                  offset: Offset(0, 4),
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.settings_outlined,
+                  key: ValueKey('home-settings-gear'),
+                  size: 48,
+                  color: Color(0xFFB99132),
                 ),
-                BoxShadow(
-                  color: Color(0x99FFFFFF),
-                  blurRadius: 5,
-                  offset: Offset(-2, -2),
+                const SizedBox(height: 2),
+                const Text(
+                  'Settings',
+                  style: TextStyle(
+                    color: Color(0xFF8A6B32),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
-            ),
-            alignment: Alignment.center,
-            child: const Icon(
-              Icons.settings_outlined,
-              key: ValueKey('home-settings-gear'),
-              size: 64,
-              color: Color(0xFFB99132),
             ),
           ),
         ),
@@ -1056,7 +1038,7 @@ class _HomeFeatureGrid extends StatelessWidget {
                             child: _HomeFeatureCard(
                               kind: _FeatureKind.library,
                               title: 'Final Library',
-                              subtitle: 'Photos, Videos & Audio',
+                              subtitle: 'Saved Videos',
                               onTap: onLibrary,
                             ),
                           ),
