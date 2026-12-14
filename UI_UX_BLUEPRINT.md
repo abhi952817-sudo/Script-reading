@@ -240,26 +240,27 @@ Timing Scroll और Voice Matching actions केवल संबंधित m
 - Script खाली होने पर microphone permission न माँगें; पहले script load करने का निर्देश दें।
 - Permanent permission denial पर Open App Settings recovery रखें।
 
-## 6. Home और Saved Library cards
+## 6. PDF Home और Saved Library
 
-### Home
+### Home — approved PDF layout
 
-वर्तमान तीन मुख्य navigation destinations बनाए रखें:
+Home पर तीन पुराने बड़े cards वाला “Your reading studio” layout न रखें। PDF page 1 वाला structure रखें:
 
-1. Reading Workspace
-2. Camera Recording
-3. Saved Library
+1. शीर्षक: **AK Teleprompt Recorder**।
+2. सुनहरा Settings gear और उसके नीचे दिखने वाला “Settings” label।
+3. बराबर आकार के 2×2 रंगीन cards:
+   - Simple Reading — Script + Voice Match
+   - Camera Reading — Script on Camera
+   - Audio Only — Voice + Scrolling
+   - Final Library — Saved Videos
+4. चार cards के ठीक नीचे Sponsored Ad panel।
+5. स्क्रीन के नीचे स्थायी तीन विकल्प: Home, Script Book, Info।
 
-तीनों cards की height, corner radius, padding, icon size और title style एक समान हों। Card में:
-- Leading icon
-- 18–20sp title
-- 14–16sp description, जरूरत पर wrap
-- Trailing arrow
-- पूरी card tappable
+हर card पूरा tappable हो और अपने मौजूदा functional destination पर जाए: ReadingModesScreen, TeleprompterCameraScreen, VoiceReadingScreen और SavedRecordingsScreen। “Saved Videos” PDF का visible label है; Library में उपलब्ध Photos, Videos, Voice Recordings और Clean Audio support हटाना नहीं है।
 
-Home navigation cards को Script Loader वाले “केवल arrow” collapse behavior में न बदलें। Navigation card का काम feature ढूँढने देना है; collapse pattern केवल expandable panels/action groups पर लागू होगा।
+Settings gear पूरा SettingsScreen खोले। Script Book में Paste Text, Type Script, Import TXT, saved-script Play/Edit/Delete और local migration सुरक्षित रहें। Info tab के मौजूदा guide, FAQ, support और privacy actions सुरक्षित रहें।
 
-Saved Recordings का AppBar shortcut रह सकता है, लेकिन Home card और icon का action एक ही destination पर जाए।
+पुराने तीन-card Home layout को active integration flow में वापस न लाएँ। Historical branches को तुलना/rollback के लिए रखें; उन्हें delete न करें।
 
 ### Saved Library
 
