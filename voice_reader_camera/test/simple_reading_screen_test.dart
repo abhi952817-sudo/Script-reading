@@ -90,6 +90,8 @@ void main() {
     expect(find.text('Load to Screen'), findsOneWidget);
     expect(find.text('Style 1 · Line'), findsOneWidget);
     expect(find.text('Style 2 · Word'), findsOneWidget);
+    expect(find.byKey(const ValueKey('simple-reading-viewport-panel')),
+        findsOneWidget);
     expect(find.text('Auto Play'), findsOneWidget);
     expect(find.text('Voice Match'), findsOneWidget);
     expect(find.text('Record'), findsOneWidget);
@@ -107,6 +109,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Simple Reading editor collapses and releases reading viewport space',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const MaterialApp(home: SimpleReadingScreen(showBannerAd: false)));
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('simple-reading-recording-timer')), findsOneWidget);
+    expect(find.byKey(const ValueKey('simple-reading-editor-toggle')), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    final expandedViewport = tester.getSize(find.byKey(const ValueKey('simple-reading-viewport-panel')));
+
+    await tester.tap(find.byKey(const ValueKey('simple-reading-editor-toggle')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TextField), findsNothing);
+    final collapsedViewport = tester.getSize(find.byKey(const ValueKey('simple-reading-viewport-panel')));
+    expect(collapsedViewport.height, greaterThan(expandedViewport.height));
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('Simple Reading style buttons and swipe switch the shared style',
       (tester) async {
     tester.view.devicePixelRatio = 1;
@@ -129,6 +153,14 @@ void main() {
     final fadeFinder = find.byKey(const ValueKey('simple-reading-style-fade'));
     final wordFinder = find.byKey(const ValueKey('simple-reading-style-word'));
     final selectedColor = const Color(0x334A3B22);
+    final autoPlayFinder = find.text('Auto Play');
+    await tester.ensureVisible(autoPlayFinder);
+    await tester.tap(autoPlayFinder);
+    await tester.pump();
+    expect(find.text('Pause'), findsOneWidget);
+    final cursorBeforeStyleChange = session.currentIndex;
+    final speedBeforeStyleChange = session.settings.autoScrollSpeed;
+    final timingProfileBeforeStyleChange = session.settings.timingProfileId;
 
     ButtonStyle styleOf(Finder finder) =>
         tester.widget<OutlinedButton>(finder).style!;
@@ -141,6 +173,14 @@ void main() {
     await tester.pump();
     expect(styleOf(wordFinder).backgroundColor?.resolve({}), selectedColor);
     expect(styleOf(fadeFinder).backgroundColor?.resolve({}), isNull);
+    expect(session.settings.highlightStyle, ScrollingHighlightStyle.wordHighlight);
+    expect(session.currentIndex, cursorBeforeStyleChange);
+    expect(session.settings.autoScrollSpeed, speedBeforeStyleChange);
+    expect(session.settings.timingProfileId, timingProfileBeforeStyleChange);
+    expect(find.text('Pause'), findsOneWidget,
+        reason: 'changing highlight style must not pause auto scroll');
+    final persisted = await LocalAppStorage().loadSettings();
+    expect(persisted.highlightStyle, ScrollingHighlightStyle.wordHighlight);
 
     final styleSelector = find.byKey(
       const ValueKey('simple-reading-style-selector'),
@@ -150,6 +190,7 @@ void main() {
     await tester.pump();
     expect(styleOf(fadeFinder).backgroundColor?.resolve({}), selectedColor);
     expect(styleOf(wordFinder).backgroundColor?.resolve({}), isNull);
+    expect(session.settings.highlightStyle, ScrollingHighlightStyle.fadeLine);
     expect(tester.takeException(), isNull);
   });
   testWidgets('Simple Reading remains usable at 240px with large text and long Hindi/English tokens',

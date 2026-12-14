@@ -47,18 +47,21 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
 
     expect(find.text('Script Book'), findsOneWidget);
-    expect(find.text('AK TELEPROMP RECORDER'), findsOneWidget);
+    expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-brand-logo')), findsNothing);
     expect(find.byKey(const ValueKey<String>('home-settings-control')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-settings-gear')), findsOneWidget);
-    expect(find.text('Settings'), findsNothing);
+    expect(find.text('Settings'), findsOneWidget);
     expect(
       tester.getSize(find.byKey(const ValueKey<String>('home-settings-gear'))),
-      const Size(64, 64),
+      const Size(48, 48),
     );
     expect(find.byKey(const ValueKey<String>('home-artwork-simple')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-artwork-camera')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-artwork-audio')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-artwork-library')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-liquid-connector-left')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('home-liquid-connector-right')), findsNothing);
     expect(find.byKey(const ValueKey<String>('home-card-simple')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-card-camera')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-card-audio')), findsOneWidget);
@@ -74,6 +77,17 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Simple Reading home card opens the PDF teleprompter screen directly',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: HomeScreen(showBannerAd: false)));
+    await tester.tap(find.byKey(const ValueKey<String>('home-card-simple')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.text('Reading workspace'), findsNothing);
+    expect(find.byKey(const ValueKey('simple-reading-viewport-panel')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('home navigation remains within the viewport on compact width',
       (tester) async {
     tester.view.devicePixelRatio = 1;
@@ -103,7 +117,7 @@ void main() {
 
     await tester.tap(find.text('Home'));
     await pumpUi(tester);
-    expect(find.text('AK TELEPROMP RECORDER'), findsOneWidget);
+    expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets('Script Book saves, edits and deletes local scripts', (tester) async {
@@ -174,7 +188,8 @@ void main() {
     await pumpUi(tester);
 
     expect(find.byKey(const ValueKey('info-whats-new')), findsOneWidget);
-    expect(find.text("What's New"), findsOneWidget);
+    expect(find.text('Teleprompter Overlay'), findsOneWidget);
+    expect(find.text("WHAT'S NEW"), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('info-user-guide')),

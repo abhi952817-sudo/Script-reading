@@ -16,6 +16,7 @@ class LocalAppStorage {
   static const _autoScrollSpeedKey = 'auto_scroll_speed';
   static const _timingProfileKey = 'reader_timing_profile_id';
   static const _focusLineModeKey = 'focus_line_mode';
+  static const _highlightStyleKey = 'reading_highlight_style';
   static const _focusContentModeKey = 'focus_content_mode';
   static const _focusWordCountKey = 'focus_word_count';
   static const _focusLineCountKey = 'focus_line_count';
@@ -61,6 +62,10 @@ class LocalAppStorage {
     };
     final focusWordCount =
         await _preferences.getInt(_focusWordCountKey) ?? migratedWordCount;
+    final highlightStyleIndex = await _preferences.getInt(_highlightStyleKey) ??
+        ScrollingHighlightStyle.fadeLine.index;
+    final safeHighlightStyleIndex = highlightStyleIndex
+        .clamp(0, ScrollingHighlightStyle.values.length - 1).toInt();
     final storedFocusAnchorPosition =
         await _preferences.getDouble(_focusAnchorPositionKey);
     final storedFocusAnchorAuto =
@@ -131,6 +136,7 @@ class LocalAppStorage {
       autoScrollEnabled: await _preferences.getBool(_autoScrollEnabledKey) ?? true,
       autoScrollSpeed: await _preferences.getDouble(_autoScrollSpeedKey) ?? 32.0,
       focusLineMode: await _preferences.getBool(_focusLineModeKey) ?? false,
+      highlightStyle: ScrollingHighlightStyle.values[safeHighlightStyleIndex],
       videoQuality: CameraVideoQuality.values[safeVideoQualityIndex],
       frameRate: CameraFrameRate.values[safeFrameRateIndex],
       stabilizationMode: CameraStabilizationMode.values[safeStabilizationIndex],
@@ -177,6 +183,7 @@ class LocalAppStorage {
     await _preferences.setDouble(_autoScrollSpeedKey, settings.autoScrollSpeed);
     await _preferences.setString(_timingProfileKey, settings.timingProfileId);
     await _preferences.setBool(_focusLineModeKey, settings.focusLineMode);
+    await _preferences.setInt(_highlightStyleKey, settings.highlightStyle.index);
     await _preferences.setInt(_videoQualityKey, settings.videoQuality.index);
     await _preferences.setInt(_frameRateKey, settings.frameRate.index);
     await _preferences.setInt(_stabilizationModeKey, settings.stabilizationMode.index);

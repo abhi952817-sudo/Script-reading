@@ -95,6 +95,8 @@ extension PresenterProfileLabels on PresenterProfile {
       };
 }
 
+enum ScrollingHighlightStyle { standard, fadeLine, wordHighlight }
+
 class ReaderSettings {
   final double fontSize, lineHeight, readFadeOpacity, autoScrollSpeed;
   final double focusAnchorPosition;
@@ -114,6 +116,7 @@ class ReaderSettings {
   final FocusContentMode focusContentMode;
   final bool isFrontCamera, allowNetworkRecognition, autoScrollEnabled;
   final bool focusLineMode;
+  final ScrollingHighlightStyle highlightStyle;
   final CameraVideoQuality videoQuality;
   final CameraFrameRate frameRate;
   final CameraStabilizationMode stabilizationMode;
@@ -134,6 +137,7 @@ class ReaderSettings {
     this.focusAnchorAuto = true,
     this.autoScrollEnabled = true,
     this.focusLineMode = false,
+    this.highlightStyle = ScrollingHighlightStyle.fadeLine,
     this.focusContentMode = FocusContentMode.automatic,
     this.focusWordCount = 3,
     this.focusLineCount = 1,
@@ -217,6 +221,7 @@ class ReaderSettings {
       focusAnchorAuto: focusAnchorAuto,
       autoScrollEnabled: autoScrollEnabled,
       focusLineMode: focusLineMode,
+      highlightStyle: highlightStyle,
       focusContentMode: focusContentMode,
       focusWordCount: focusWordCount.clamp(1, 10),
       focusLineCount: focusLineCount.clamp(1, 3),
@@ -276,6 +281,7 @@ class ReaderSettings {
     bool? allowNetworkRecognition,
     bool? autoScrollEnabled,
     bool? focusLineMode,
+    ScrollingHighlightStyle? highlightStyle,
     CameraVideoQuality? videoQuality,
     CameraFrameRate? frameRate,
     CameraStabilizationMode? stabilizationMode,
@@ -297,6 +303,7 @@ class ReaderSettings {
     focusAnchorAuto: focusAnchorAuto ?? this.focusAnchorAuto,
     autoScrollEnabled: autoScrollEnabled ?? this.autoScrollEnabled,
     focusLineMode: focusLineMode ?? this.focusLineMode,
+    highlightStyle: highlightStyle ?? this.highlightStyle,
     focusContentMode: focusContentMode ?? this.focusContentMode,
     focusWordCount: focusWordCount ?? this.focusWordCount,
     focusLineCount: focusLineCount ?? this.focusLineCount,

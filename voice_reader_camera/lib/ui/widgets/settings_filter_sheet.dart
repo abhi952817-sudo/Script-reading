@@ -197,14 +197,36 @@ class SettingsFilterSheet extends StatelessWidget {
                 value: settings.autoScrollEnabled,
                 onChanged: (value) => onChanged(settings.copyWith(autoScrollEnabled: value)),
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                secondary: const Icon(Icons.center_focus_strong),
-                title: const Text('Fixed Highlight Scroll'),
-                value: settings.focusLineMode,
-                onChanged: (value) => onChanged(settings.copyWith(focusLineMode: value)),
+              _SettingLabel(
+                icon: Icons.highlight,
+                label: 'Reading highlight style',
               ),
-              if (settings.focusLineMode) ...[
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  ChoiceChip(
+                    key: const ValueKey('settings-highlight-style-line'),
+                    label: const Text('Style 1 · Line'),
+                    selected: settings.highlightStyle ==
+                        ScrollingHighlightStyle.fadeLine,
+                    onSelected: (_) => onChanged(settings.copyWith(
+                      highlightStyle: ScrollingHighlightStyle.fadeLine,
+                    )),
+                  ),
+                  ChoiceChip(
+                    key: const ValueKey('settings-highlight-style-word'),
+                    label: const Text('Style 2 · Word'),
+                    selected: settings.highlightStyle ==
+                        ScrollingHighlightStyle.wordHighlight,
+                    onSelected: (_) => onChanged(settings.copyWith(
+                      highlightStyle: ScrollingHighlightStyle.wordHighlight,
+                    )),
+                  ),
+                ],
+              ),
+              if (settings.focusLineMode ||
+                  settings.highlightStyle != ScrollingHighlightStyle.standard) ...[
                 _SettingLabel(
                   icon: Icons.vertical_align_center,
                   label: settings.focusAnchorAuto

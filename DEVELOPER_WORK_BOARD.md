@@ -262,3 +262,151 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - Artifact: `voice-reader-camera-arm64-apk`; artifact ID `16490699936`; SHA-256 digest of uploaded artifact ZIP: `a3bd36126daa20ccd8cefb5b741aba129fbaad4b802e105bb94e051448de731c`; expires 2026-12-25.
 - **Still pending:** install and physical interaction test on POCO M6. CI success does not verify touch accuracy, real camera layout, recording start/stop, speed adjustment feel, font resizing, or Auto Scroll behavior on device.
 - PR #22 remains Draft/open/unmerged. No merge performed.
+
+---
+
+# AUTHORITATIVE CONTINUATION HANDOFF — 2026-12-14
+> This section supersedes older active-branch, PR-head, UI-stage and ad-placement statements above wherever they conflict. It is written so development can continue without relying on ChatGPT memory. Preserve all earlier history; do not erase historical records.
+
+## 1. Repository identity and scope
+- Repository: `abhi952817-sudo/Script-reading`.
+- Product: Android app, **AK Teleprompt Recorder** (repository/project has historically also been called Script Reading / Voice Reader Camera).
+- This is NOT the separate `AK TEST SERIES` repository. Never mix the two projects, code, tasks or requirements.
+- Current work is Android only. No iOS implementation is in scope.
+- App source root: `voice_reader_camera/`.
+- Main project references: `PROJECT_MASTER.md`, `DEVELOPER_WORK_BOARD.md`, `UI_UX_BLUEPRINT.md`, `REPOSITORY_AUDIT.md`, `DEVELOPER_IMPLEMENTATION_AUDIT.md`, `AUDIT_REPORT.md`, `ICON_AUDIT.md`, and `voice_reader_camera/README.md`. Read these before broad changes; older entries can be stale and this handoff is the latest summary.
+- Design authority: user-supplied 11-page PDF, `AK Teleprompter V3 Glass Concept - Reference UI (1).pdf`. Compare actual page images, not only extracted text or old mockups. User says the PDF reflects the newer design; the old app screen/logo must not override it.
+
+## 2. User's permanent development rules
+1. Work on the named task branch and use PRs. Do not commit directly to `main`; do not merge any PR or branch without the user's explicit approval.
+2. One screen at a time. Fully inspect source, compare against the PDF, correct, test, review and report the current screen before moving to the next screen.
+3. The current UI sequence is six stages. **Stage 1 only (Startup / Privacy / Splash / Home) is active. Do not start Script Book / Stage 2 until Stage 1 is fully complete and verified.**
+4. Preserve existing working code and services. Modify or remove the mismatching implementation in the existing files; do not create duplicate screens, renderers, controllers, widgets or parallel architecture.
+5. Do not blindly merge a feature branch. Compare exact files and behavior, keep the strongest compatible implementation, record dispositions for unique work, and remove no historical branch without user approval.
+6. Keep PRs Draft while work/audit/testing is incomplete. No final APK until startup/root crash and all release gates are fixed and verified. A diagnostic test build is not a final APK and must be explicitly distinguished.
+7. Never claim source inspection is a test, CI pass is physical-device verification, or a planned action has been completed. Report separately: source review, Flutter format/analyze, unit/widget tests, native tests, CI/build/APK, manifest audit, and physical device.
+8. Do not invent features or show fake controls. Hide unsupported features or clearly disable them with an accurate explanation.
+9. Before every GitHub write, fetch the current branch head and current file SHA; write sequentially to the same path. Preserve unrelated changes. Record changed files, commits, tests, CI IDs/results, artifact, device status and next action in BOTH tracking files after every phase.
+10. User prefers concise Hindi explanations; explain technical English terms in Hindi where useful. Use copy-ready, exact file/branch/commit references.
+
+## 3. Current branch and PR state (verified 2026-12-14)
+- Current task branch: `task/SR-2026-12-13-FH-01-active-line-anchor`.
+- Current branch HEAD: `f9779b7a3e0c35b7c764a26185fbe34f1d7a7509`.
+- PR #29: [FH-01](https://github.com/abhi952817-sudo/Script-reading/pull/29), Draft / Open / Unmerged.
+- PR #29 base: `integration/unified-final-apk-2026-12-12`; latest head above; metadata reports 74 commits, 23 changed files, 888 additions and 666 deletions. It is an accumulated task branch; review the diff, not only the latest commits.
+- Latest PR #29 workflow lookup for both `push` and `pull_request` events at HEAD `f9779b7...` returned no workflow runs. Flutter tests/analyzer and device tests are therefore NOT VERIFIED for this head.
+- No merge to Integration or `main` is authorized. PR #29 body includes shared Style 1/2 active-line anchoring, shared `ReaderSettings.highlightStyle`, local persistence, framed Simple/Audio reading viewports and tests; cross-PR blockers are documented below.
+- PR #22: [Camera-first UI](https://github.com/abhi952817-sudo/Script-reading/pull/22), Draft / Open / Unmerged; current PR metadata head `729db15edd4c3b79b501ed48938641179a8bb8bd`, base `integration/merge-readiness-fixes`. A prior exact-head run #1004 / `48721194579` passed at older head `a0eb741b145b85c83852663062a9c07197c43260`; do NOT apply that pass to newer head `729db15...` without rerunning checks.
+- PR #19 (Simple Reading UI) is Draft/unmerged and introduces a duplicate `simple_reading_script_view.dart` renderer. Do not merge it or leave duplicate rendering architecture; audit imports/callsites and port only unique required behavior into the shared existing renderer.
+- PR #22 uses an older `cameraWordHighlightStyle` path in some code; reconcile it with shared `ReaderSettings.highlightStyle` before any merge.
+- Keep `main` untouched. Older board references to `integration/merge-readiness-fixes` as the active branch are historical and superseded by the current PR #29 base/branch above.
+
+## 4. Product, device and privacy constraints
+- Android baseline: Poco M6 5G / Android 15 / HyperOS 2 / 4GB RAM. Prioritize smoothness and low memory use; do not add always-on heavy processing, unnecessary dependencies or cloud services.
+- User previously reported app startup failure on Poco M6: launch icon is tapped, a report/error indicator appears briefly, then app closes/returns. A crash report was discussed earlier. Root cause is NOT yet established as fixed. Do not send a final APK until the startup crash is diagnosed and fixed; request the crash report again only if it is not available in project files/context.
+- Guest-first: no mandatory login or payment. Local profile, scripts, preferences and recordings. No unauthorized cloud upload. Login is reserved for future optional advanced smart features.
+- Offline/local-first. No cloud sync or AI fallback. Do not claim local-only behavior for any SDK/provider path without checking the actual implementation and network behavior.
+- No cloud AI / external AI API is approved for the Android first-version camera plan. Heavy custom gesture training, object tracking and ML Kit/MediaPipe tracking are deferred; do not add them to the Android 4GB baseline. Hardware/camera capability must be checked before exposing advanced options.
+- Bluetooth remote remains a lightweight candidate/approved direction, but check actual code before claiming it is implemented.
+- No unsupported HDR, photo capture, countdown, background blur, audio-level meter, or new grading engine should be shown as working unless implemented and tested.
+- Preserve user media; do not delete or rewrite scripts/recordings during recovery/audit without explicit user action.
+
+## 5. Exact Home / Splash design requirement — current highest priority
+### Home Screen (PDF page 1)
+- The updated PDF Home Screen has **NO brand logo**. Do not display any app logo, icon, thumbnail or reserved logo slot in the Home header.
+- Show the centered text title **AK Teleprompt Recorder** by itself.
+- Preserve the PDF layout: centered large gold Settings gear and Settings label; 2×2 feature cards in this order: Simple Reading (purple; Script + Voice Match), Camera Reading (red; Script on Camera), Audio Only (violet; Voice + Scrolling), Final Library (teal; Saved Videos); Sponsored Ad panel immediately beneath the four cards; bottom pill navigation Home / Script Book / Info.
+- Keep working routes and existing card artwork. Do not add non-PDF decorative liquid connectors.
+- Existing file to modify: `voice_reader_camera/lib/ui/screens/home_screen.dart`. No duplicate Home screen file/widget.
+- Home source was already structurally close to page 1. The 2026-12-14 change removed the logo row, leaving the centered title; it did not redesign every dimension from scratch. Compare rendered UI against PDF and record exact mismatches before declaring pixel/layout fidelity.
+### Splash Screen logo
+- User supplied a new reference logo image in chat: white rounded-square outer tile, blue/lavender inner rounded panel, colorful ribbon-style AK letters (purple/blue/cyan and gold/orange), red dot near top-right, open book below. This is the approved direction; it replaces the older logo artwork inside the existing splash animation.
+- User's exact behavior: keep the existing splash animation style and timing/feature cues; show the new logo during startup only; it must not remain on Home. It should visually reach the Home-header destination/transition point and then disappear, leaving only the Home title. Do not add a permanent logo to Home.
+- Existing splash animation source: `voice_reader_camera/lib/ui/screens/splash_screen.dart`; shared logo widget/effect source: `voice_reader_camera/lib/ui/widgets/script_reader_logo.dart`; image asset: `voice_reader_camera/assets/images/script_reader_logo.webp`; asset declaration in `voice_reader_camera/pubspec.yaml`.
+- Current Splash source still references the existing asset `assets/images/script_reader_logo.webp`; the newly supplied logo image has **NOT** yet been successfully installed/replaced in that asset. A Git blob was created during an unsuccessful asset attempt (blob SHA `a183d481cc2aa10f1d76c526efaffb5ca84366ec`) but was NOT linked into the branch tree; do not treat it as an app asset or claim the new logo is installed.
+- Current splash code has a 3,400 ms controller, logo fade/intro scale/rise, feature pulses for camera/microphone/book, system click/alert sounds and haptic cues, then an 880 ms route fade/slide into Home. The old particle Hero flight helper remains in `script_reader_logo.dart`, but the latest change removed the Hero wrapper from Splash and Home. Consequently the prior particle Hero flight is currently NOT running. This is a known gap: implement a transition that preserves the approved existing animation feel, moves/dissolves the logo at the Home destination and removes it before Home settles, without adding a persistent Home logo. Do not state that the old Hero/particle handoff is preserved until tested.
+- Keep existing splash timing and cues unless a source-level reason requires adjustment; do not change the 3.4 s sequence casually. New artwork must be optimized to an appropriate transparent/rounded WebP/PNG asset and tested on the low-RAM target.
+### Current Home/Splash commits and source state
+- Home logo removal: commit `aa665f49963dd3af5e812ef289b0e98ffcdcc759`.
+- Splash Hero wrapper removal: commit `ef9629841c35481d5ebca5a6001ffc0140a6789a`.
+- Home test changed to assert no permanent Home logo: commit `870434875b2d1e162f2badede053bd6358935de4`.
+- Splash test updated to assert Home has no logo: current latest commit `f9779b7a3e0c35b7c764a26185fbe34f1d7a7509`.
+- Latest source blob SHAs at branch HEAD: `home_screen.dart` = `4d98d2bee6f5af72cecf28de6979b9da102ab285`; `splash_screen.dart` = `5cea2c2ac9763abf011ac639d7eb8589cc353f82`; `home_screen_test.dart` = `26059aadb0a33b67d784b4d1e432a7de1d7ad9c3`; `splash_screen_test.dart` = `6c0192d45241e0b3dddf821def251e5c923b8aef`; `script_reader_logo.dart` = `69d4ffd2de092625bb2cc4f28a8ef372de1dee7b`.
+- Tests have source assertions only; no Flutter test run has been executed on latest HEAD. The splash test pumps 2.8 s to inspect the feature sparkle and then advances through route transition; test behavior still needs to be executed.
+- Home's existing layout still contains Settings, four cards, sponsored ad and bottom navigation. Check actual Home content and ad panel against page 1.
+
+## 6. Reading UI shared requirements (PR #29)
+- One shared reading renderer/controller across Simple Reading, Audio Only and Camera Reading. No parallel/duplicate renderer or route.
+- Fixed focus lane stays at a fixed screen position; text scrolls through it.
+- User changed highlight from gold/yellow bar to **text color only** (blue); no yellow line, background strip, pill, border or highlight box.
+- Style 1: every word on the current active visual line turns blue; previously read lines progressively shrink as they move upward; upcoming lines remain normal.
+- Style 2: only the current word turns blue; all text keeps identical font size and line height. No background/pill/border.
+- Style selection is shared and persisted via existing `ReaderSettings.highlightStyle` / `LocalAppStorage`; changing style must not reset cursor, timer, speed progress, pause/resume state or restart recording.
+- Simple Reading and Audio Only use PDF-like reading frame around the viewport; Camera Reading overlays text on camera preview without a frame.
+- Simple Reading / Audio Only Script Editor collapse arrow must reclaim all available viewport area; collapsed editor must not leave reserved blank gap.
+- Test wrapped/multi-line active-line anchoring and style switching while reading/recording.
+- PR #29 description lists active visual line anchoring, per-line keys, shared style enum/persistence and framed viewports. Review exact source before relying on that description as proof.
+
+## 7. Camera Reading constraints (PR #22 and PDF pages 7–11)
+- Camera UI must remain camera-first, dark/translucent glass; preserve PDF icon locations and thumb reach.
+- Expandable Script Loader: chevron above panel; expanded editor and actions; collapsed state removes panel height and blank gap.
+- Top camera capsule; supported exposure compensation on left vertical slider, zero EV at midpoint, up increases and down decreases; show only if hardware reports a valid range.
+- Bottom two-row translucent control panel; camera switch at bottom-right; dedicated double-chevron opens filter-only sheet; top gear opens advanced camera settings.
+- Microphone near flash is Voice Matching. Saved-video/library shortcut opens local saved videos.
+- Existing camera filters: Original/None, Vivid, Warm, Cool, Mono. User corrected earlier lockout: filters must be selectable while recording. Standard CameraX path changes segments, remembers per-segment preset, exports each segment with its preset then joins. This can create a brief boundary/audio gap and needs physical testing. Do not claim identical per-change filter timeline for Strict Live/dual-camera paths.
+- Auto Scroll D-pad replaces PHOTO/VIDEO selector above record: Up/Down speed ±2 (range 5–100), center Auto Scroll, Left/Right font ±1sp (range 16–42); no text label; active center gold and Play/Pause. Record button 70dp, aligned under D-pad; adjacent round controls 54dp. Narrow layout wraps to prevent overflow.
+- Auto Scroll starts with a loaded script, automatically enables Focus Line on first start to keep active text visible, switches Voice Matching to speed progression where appropriate, and must refuse incompatible Strict Matched Clips recording. Bottom Pause is for recording pause/resume, not reading.
+- No fake PHOTO/HDR/countdown/audio meter/background blur/new color grading. Camera capability controls are shown only when supported.
+- Current PR #22 metadata head is `729db15...`; prior CI #1004 passed only on older `a0eb741...`. Re-run exact-head checks before considering merge.
+- Standard filter segment switching smoothness/audio continuity on Poco M6 is pending physical verification.
+
+## 8. Ad placement and frequency — latest user decision overrides older master entries
+- Banner ads: exactly two placements only:
+  1. Home Screen directly below the four feature cards.
+  2. Script Management / Script Book page at the bottom.
+- No banner on Info, Reading, Voice Match, Camera Recording, Final Library / Saved Library, Playback.
+- Full-screen ad: only after a successful user completion of either Simple Reading or Audio Only. No ad on pause, manual stop, back, interruption or startup. Minimum four-hour interval between eligible full-screen ads. Skip the first ten successful app launches.
+- User explicitly said this is NOT App Open startup advertising. App Open OFF. No extra ad locations.
+- Long session exception discussed: if a single session lasts about four hours or more, a full-screen ad may be allowed at completion; this is an optional future exception and must not be implemented without checking the final exact user rule.
+- All current Google test IDs remain test-only; real IDs must be supplied by user later. Never invent production AdMob IDs.
+- Important source mismatch to audit: current `splash_screen.dart` calls `AppAdsService.instance.showAppOpenOnStartup()`. This conflicts with the latest user instruction that App Open ads are OFF. Remove/disable the App Open call and audit AppAdsService gating/call sites before claiming ad compliance.
+- Earlier master history describes other placements/cooldowns (Reading Workspace, Saved Library, 15-minute interstitial, four-hour App Open). Those are superseded by the exact two-banner/after-completion rule above. Preserve history but implement latest decision only.
+
+## 9. Local data, imports and product behavior
+- Guest-first/local-first. No mandatory account. Local scripts and recordings should remain usable offline.
+- Script Book is the user's local script collection; preserve save/edit/delete/import behavior and truthful errors.
+- File import currently supports TXT only; do not claim PDF/DOCX import. Existing text picker should say Open text file, not Gallery/Upload.
+- Saved Library is local saved videos/audio; retry and user-friendly error paths were added in earlier source work. Preserve local media.
+- Speech language should be automatic/script-based where that is what the controller actually implements. Do not expose a manual language selector that does not affect provider locale.
+- Optional network speech recognition is a separate provider path; do not claim zero network use when it is enabled. User has not authorized uploading script/media to cloud.
+- Existing services should be reused; don't duplicate local storage, speech, camera, recording, or reader controllers.
+
+## 10. Six-stage UI audit workflow
+- Stage 1: Startup / Privacy / Splash / Home — ACTIVE and not complete.
+- Do not begin Stage 2 (Script Book) until Stage 1 source, PDF comparison, tests/CI and visual/device review are complete.
+- The user wants full screen-by-screen audit from first app launch through all screens; keep a clear list of what is verified and what is still pending.
+- For Stage 1 verify native Android splash resources, Flutter Splash animation, new logo asset, transition timing, App Open ad disabled, first-launch privacy/UMP behavior, Home title/no-logo, Settings, four cards/routes, Sponsored Ad position, bottom navigation, responsive layout and no startup crash.
+- Never conflate launcher icon (Android app icon outside app) with Splash logo or Home header. User's latest request concerns only the Splash logo and no Home logo. The launcher icon is a separate asset/scope and must not be changed unless requested.
+
+## 11. Release gates and required evidence
+- Source review and PDF mapping complete.
+- Focused widget/unit tests + full Flutter tests + `flutter analyze` pass on exact PR HEAD.
+- Native JVM tests pass where applicable.
+- ARM64 release APK build succeeds; inspect actual APK artifact and merged manifest/permissions.
+- Verify test ad IDs and no unintended ad placement.
+- Install and test on POCO M6 5G / Android 15 / HyperOS 2 / 4GB: cold launch, crash/root issue, splash animation/frame pacing, Home geometry, navigation, scripts, microphone/camera permissions, recording, orientation, playback/share/delete, background/interruption and low-memory behavior.
+- Record each item PASS / FAIL / BLOCKED with evidence. CI does not prove device behavior.
+- No final APK or merge until the root startup crash and relevant release gates are resolved and the user explicitly authorizes release/merge.
+
+## 12. Current immediate next work
+1. Stay on Stage 1 / PR #29. Re-fetch latest branch head before every write.
+2. Correct the Splash/Home behavior: new user-supplied logo asset must replace the old asset; preserve the existing startup feature cues/animation style; create a final dissolve/particle transition that visually reaches the Home title position and disappears; Home stays logo-free. The current code has removed Hero on both ends and therefore does not yet implement that destination handoff.
+3. Verify Android native splash uses the intended image too, if it currently references the same asset; inspect generated resources/bootstrap script before changing.
+4. Remove/disable the App Open startup-ad invocation and audit all ad placements against Section 8.
+5. Run the Home/Splash widget tests and Flutter analyze on exact HEAD; fix actual failures. Do not call source assertions a passed test.
+6. Inspect current crash evidence and root cause; only request a re-upload if no report/file is accessible.
+7. Render/install a diagnostic build only when needed and clearly label it non-final; test on Poco M6.
+8. Finish the entire Stage 1 audit, update both tracking files again, then and only then begin Stage 2.
+
+## 13. Documentation rule
+This handoff is the current continuation source if ChatGPT memory is cleared. At the start of a future session, read this handoff in both tracking files, fetch the live PR #29 metadata/head, and inspect the current code before making claims. If repository state differs, GitHub HEAD/source wins over this text; update this handoff with a dated correction rather than silently carrying stale information.

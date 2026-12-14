@@ -11,9 +11,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../controllers/reader_session_controller.dart';
 import '../../services/local_app_storage.dart';
 import '../../services/script_library_service.dart';
-import '../widgets/privacy_options_button.dart';
 import '../widgets/consented_banner_ad.dart';
-import 'reading_modes_screen.dart';
+import 'simple_reading_screen.dart';
 import 'saved_recordings_screen.dart';
 import 'voice_reading_screen.dart';
 import 'teleprompter_camera_screen.dart';
@@ -35,7 +34,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  static const _background = Color(0xFFF4F8FC);
+  static const _background = Color(0xFFF3F2FA);
   static const _navInk = Color(0xFF26364F);
 
   static final ThemeData _homeTheme = ThemeData(
@@ -221,7 +220,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final text = await _scriptLibrary.loadScript(script.id);
       await ReaderSessionController.shared.loadScriptFromText(text);
       if (!mounted) return;
-      await _openScreen(const ReadingModesScreen());
+      await _openScreen(const SimpleReadingScreen(showBannerAd: false));
     } catch (_) {
       _showScriptMessage('The selected script could not be loaded.');
     }
@@ -303,15 +302,16 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             children: [
               const Text(
-                'AK TELEPROMP RECORDER',
+                'AK Teleprompt Recorder',
                 key: ValueKey('home-title'),
                 textAlign: TextAlign.center,
                 maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: Color(0xFF080A0D),
-                  fontSize: 25,
+                  fontSize: 22,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: -0.85,
+                  letterSpacing: -0.7,
                   height: 1.18,
                 ),
               ),
@@ -321,7 +321,7 @@ class _HomeScreenState extends State<HomeScreen> {
               _HomeFeatureGrid(
                 compact: compact,
                 onSimple: () => unawaited(
-                  _openScreen(const ReadingModesScreen()),
+                  _openScreen(const SimpleReadingScreen(showBannerAd: false)),
                 ),
                 onCamera: () => unawaited(
                   _openScreen(const TeleprompterCameraScreen()),
@@ -335,7 +335,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 33),
+              const SizedBox(height: 18),
               if (_selectedTab == 0 && widget.showBannerAd) const _SponsoredAdPanel(),
             ],
           ),
@@ -587,91 +587,87 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        const Card(
-          child: Column(
-            children: [
-              ListTile(
-                leading: Icon(Icons.apps_outlined),
-                title: Text('AK TELEPROMP RECORDER'),
-                subtitle: Text('Version 1.0.0'),
-              ),
-              Divider(height: 1),
-              ListTile(
-                leading: Icon(Icons.storage_outlined),
-                title: Text('Local storage'),
-                subtitle: Text('Scripts and recordings are stored on this device.'),
-              ),
-            ],
+        Card(
+          color: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            child: Row(
+              children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF171719),
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: const Text(
+                    'AK',
+                    style: TextStyle(
+                      color: Color(0xFFE4B84D),
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Version 1.0.0', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF202633))),
+                      SizedBox(height: 3),
+                      Text('Latest Update', style: TextStyle(fontSize: 12, color: Color(0xFF697386))),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE4F4E9),
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  child: const Text(
+                    'Installed',
+                    style: TextStyle(color: Color(0xFF237A4B), fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
+        const Padding(
+          padding: EdgeInsets.only(left: 4, bottom: 10),
+          child: Text(
+            "WHAT'S NEW",
+            style: TextStyle(color: Color(0xFF68727C), fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2),
+          ),
+        ),
         Card(
-          child: ExpansionTile(
-            key: const ValueKey('info-whats-new'),
-            leading: const Icon(Icons.new_releases_outlined, color: Color(0xFF927126)),
-            title: const Text(
-              "What's New",
-              style: TextStyle(fontWeight: FontWeight.w700),
-            ),
-            subtitle: const Text('Features available in this build'),
-            children: const [
-              ListTile(
-                dense: true,
-                leading: Icon(Icons.menu_book_outlined),
-                title: Text('Local Script Book'),
-                subtitle: Text('Save, edit, open and organize scripts on this device.'),
-              ),
-              ListTile(
-                dense: true,
-                leading: Icon(Icons.text_fields_outlined),
-                title: Text('Fade Line and Word Highlight'),
-                subtitle: Text('Two reading highlight styles using the shared renderer.'),
-              ),
-              ListTile(
-                dense: true,
-                leading: Icon(Icons.timer_outlined),
-                title: Text('Recording countdown'),
-                subtitle: Text('Choose a 3–10 second delay before recording starts.'),
-              ),
-              ListTile(
-                dense: true,
-                leading: Icon(Icons.videocam_outlined),
-                title: Text('Camera filters and recording controls'),
-                subtitle: Text('Live filters, camera quality, frame rate and video options.'),
-              ),
-              ListTile(
-                dense: true,
-                leading: Icon(Icons.photo_camera_outlined),
-                title: Text('Photo Capture & Photos Gallery'),
-                subtitle: Text('Capture still images, preview, share and delete them locally.'),
-              ),
-              ListTile(
-                dense: true,
-                leading: Icon(Icons.graphic_eq_outlined),
-                title: Text('Voice Match Audio Level'),
-                subtitle: Text('Shows the active recognition input level without opening a second microphone.'),
-              ),
-              ListTile(
-                dense: true,
-                leading: Icon(Icons.grid_3x3_outlined),
-                title: Text('Self Timer & Camera Grid'),
-                subtitle: Text('Use the same countdown for Photo/Video and a 3×3 framing guide.'),
-              ),
-              ListTile(
-                dense: true,
-                leading: Icon(Icons.bluetooth_outlined),
-                title: Text('External remote key controls'),
-                subtitle: Text('Use supported key events from a paired HID remote or keyboard.'),
-              ),
+          key: const ValueKey('info-whats-new'),
+          color: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          child: const Column(
+            children: [
+              ListTile(leading: Icon(Icons.star_outline_rounded, color: Color(0xFFB58A2B)), title: Text('Enhanced Voice Match 2.0')),
+              Divider(height: 1, indent: 54),
+              ListTile(leading: Icon(Icons.star_outline_rounded, color: Color(0xFFB58A2B)), title: Text('Multi-Speed Auto Play')),
+              Divider(height: 1, indent: 54),
+              ListTile(leading: Icon(Icons.star_outline_rounded, color: Color(0xFFB58A2B)), title: Text('Smart Text Import')),
+              Divider(height: 1, indent: 54),
+              ListTile(leading: Icon(Icons.star_outline_rounded, color: Color(0xFFB58A2B)), title: Text('Teleprompter Overlay')),
             ],
           ),
         ),
         const SizedBox(height: 14),
         const Text(
-          'About & Support',
+          'ABOUT & SUPPORT',
           style: TextStyle(
-            color: Color(0xFF1E2F50),
-            fontSize: 18,
+            color: Color(0xFF68727C),
+            fontSize: 12,
+            letterSpacing: 1.2,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -734,14 +730,7 @@ class _HomeScreenState extends State<HomeScreen> {
             'This is an in-app summary, not a substitute for a separately published legal policy or full terms of service.',
           )),
         ),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.privacy_tip_outlined),
-            title: const Text('Privacy options'),
-            subtitle: const Text('Review advertising consent choices'),
-            trailing: const PrivacyOptionsButton(),
-          ),
-        ),
+
       ],
     );
   }
@@ -753,33 +742,41 @@ class _HomeScreenState extends State<HomeScreen> {
       data: _homeTheme,
       child: Scaffold(
         backgroundColor: _background,
-        body: DecoratedBox(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Color(0xFFFCFDFE),
-                Color(0xFFF4F8FC),
-                Color(0xFFE6ECF3),
-              ],
-              stops: [0, 0.58, 1],
+        body: Column(
+          children: [
+            Expanded(
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xFFFAF9FD),
+                      Color(0xFFF3F2FA),
+                      Color(0xFFECEEF6),
+                    ],
+                    stops: [0, 0.58, 1],
+                  ),
+                ),
+                // Scaffold already positions its body below the system status bar.
+                // Do not apply a second top SafeArea inset here.
+                child: SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: IndexedStack(
+                    index: _selectedTab,
+                    children: [
+                      _buildHomeTab(),
+                      _buildScriptTab(),
+                      _buildUpdatesTab(),
+                    ],
+                  ),
+                ),
+              ),
             ),
-          ),
-          // Scaffold already positions its body below the system status bar.
-          // Do not apply a second top SafeArea inset here.
-          child: SafeArea(
-            top: false,
-            bottom: false,
-            child: IndexedStack(
-              index: _selectedTab,
-              children: [
-                _buildHomeTab(),
-                _buildScriptTab(),
-                _buildUpdatesTab(),
-              ],
-            ),
-          ),
+            if (_selectedTab == 1 && widget.showBannerAd)
+              const ConsentedBannerAd(),
+          ],
         ),
         bottomNavigationBar: _HomeNavigationBar(
           selectedIndex: _selectedTab,
@@ -937,46 +934,28 @@ class _GoldSettingsControl extends StatelessWidget {
         child: InkWell(
           key: const ValueKey('home-settings-control'),
           onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: Container(
-            width: 82,
-            height: 82,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const RadialGradient(
-                center: Alignment(-0.35, -0.45),
-                radius: 0.95,
-                colors: [
-                  Color(0xDFFFFFFF),
-                  Color(0x78FFFFFF),
-                  Color(0x18D8C18A),
-                ],
-                stops: [0, 0.62, 1],
-              ),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.78),
-                width: 1.1,
-              ),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x1D9A7A37),
-                  blurRadius: 15,
-                  spreadRadius: 1,
-                  offset: Offset(0, 4),
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.settings_outlined,
+                  key: ValueKey('home-settings-gear'),
+                  size: 48,
+                  color: Color(0xFFB99132),
                 ),
-                BoxShadow(
-                  color: Color(0x99FFFFFF),
-                  blurRadius: 5,
-                  offset: Offset(-2, -2),
+                const SizedBox(height: 2),
+                const Text(
+                  'Settings',
+                  style: TextStyle(
+                    color: Color(0xFF806327),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
-            ),
-            alignment: Alignment.center,
-            child: const Icon(
-              Icons.settings_outlined,
-              key: ValueKey('home-settings-gear'),
-              size: 64,
-              color: Color(0xFFB99132),
             ),
           ),
         ),
@@ -984,7 +963,6 @@ class _GoldSettingsControl extends StatelessWidget {
     );
   }
 }
-
 class _HomeFeatureGrid extends StatelessWidget {
   const _HomeFeatureGrid({
     required this.compact,
@@ -1002,91 +980,60 @@ class _HomeFeatureGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final horizontalGap = compact ? 12.0 : 16.0;
-    final verticalGap = compact ? 22.0 : 24.3;
+    // Match the PDF's clean two-by-two card grid. Keep the four existing
+    // destinations and their artwork; do not add a second Home renderer.
+    const horizontalGap = 16.0;
+    const verticalGap = 18.0;
     return LayoutBuilder(
       builder: (context, constraints) {
         final cardWidth = (constraints.maxWidth - horizontalGap) / 2;
         final cardHeight = cardWidth * 1.02;
         return SizedBox(
           height: cardHeight * 2 + verticalGap,
-          child: Stack(
-            clipBehavior: Clip.none,
+          child: Column(
             children: [
-              Positioned.fill(
-                child: Column(
+              Expanded(
+                child: Row(
                   children: [
                     Expanded(
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: _HomeFeatureCard(
-                              kind: _FeatureKind.simple,
-                              title: 'Simple Reading',
-                              subtitle: 'Script + Voice Match',
-                              onTap: onSimple,
-                            ),
-                          ),
-                          SizedBox(width: horizontalGap),
-                          Expanded(
-                            child: _HomeFeatureCard(
-                              kind: _FeatureKind.camera,
-                              title: 'Camera Reading',
-                              subtitle: 'Script on Camera',
-                              onTap: onCamera,
-                            ),
-                          ),
-                        ],
+                      child: _HomeFeatureCard(
+                        kind: _FeatureKind.simple,
+                        title: 'Simple Reading',
+                        subtitle: 'Script + Voice Match',
+                        onTap: onSimple,
                       ),
                     ),
-                    SizedBox(height: verticalGap),
+                    const SizedBox(width: horizontalGap),
                     Expanded(
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: _HomeFeatureCard(
-                              kind: _FeatureKind.audio,
-                              title: 'Audio Only',
-                              subtitle: 'Voice + Scrolling',
-                              onTap: onAudio,
-                            ),
-                          ),
-                          SizedBox(width: horizontalGap),
-                          Expanded(
-                            child: _HomeFeatureCard(
-                              kind: _FeatureKind.library,
-                              title: 'Final Library',
-                              subtitle: 'Photos, Videos & Audio',
-                              onTap: onLibrary,
-                            ),
-                          ),
-                        ],
+                      child: _HomeFeatureCard(
+                        kind: _FeatureKind.camera,
+                        title: 'Camera Reading',
+                        subtitle: 'Script on Camera',
+                        onTap: onCamera,
                       ),
                     ),
                   ],
                 ),
               ),
-              IgnorePointer(
-                child: Stack(
+              const SizedBox(height: verticalGap),
+              Expanded(
+                child: Row(
                   children: [
-                    Positioned(
-                      left: (cardWidth - 40) / 2,
-                      top: cardHeight - 10,
-                      width: 40,
-                      height: verticalGap + 30,
-                      child: const CustomPaint(
-                        key: ValueKey('home-liquid-connector-left'),
-                        painter: _LiquidConnectorPainter(),
+                    Expanded(
+                      child: _HomeFeatureCard(
+                        kind: _FeatureKind.audio,
+                        title: 'Audio Only',
+                        subtitle: 'Voice + Scrolling',
+                        onTap: onAudio,
                       ),
                     ),
-                    Positioned(
-                      left: cardWidth + horizontalGap + (cardWidth - 40) / 2,
-                      top: cardHeight - 10,
-                      width: 40,
-                      height: verticalGap + 30,
-                      child: const CustomPaint(
-                        key: ValueKey('home-liquid-connector-right'),
-                        painter: _LiquidConnectorPainter(),
+                    const SizedBox(width: horizontalGap),
+                    Expanded(
+                      child: _HomeFeatureCard(
+                        kind: _FeatureKind.library,
+                        title: 'Final Library',
+                        subtitle: 'Saved Videos',
+                        onTap: onLibrary,
                       ),
                     ),
                   ],
@@ -1426,108 +1373,6 @@ class _FeatureArtworkPainter extends CustomPainter {
       kind != oldDelegate.kind;
 }
 
-class _LiquidConnectorPainter extends CustomPainter {
-  const _LiquidConnectorPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.width / 2;
-    final height = size.height;
-
-    // Filled hourglass-shaped translucent ribbon. The source image has a
-    // wide glass flare where it leaves/enters each card and a narrow waist.
-    final liquid = Path()
-      ..moveTo(2, 0)
-      ..cubicTo(8, height * 0.14, 22, height * 0.23, center - 7, height * 0.43)
-      ..cubicTo(center - 11, height * 0.60, 10, height * 0.82, 2, height)
-      ..lineTo(size.width - 2, height)
-      ..cubicTo(size.width - 10, height * 0.82, center + 11, height * 0.60, center + 7, height * 0.43)
-      ..cubicTo(size.width - 22, height * 0.23, size.width - 8, height * 0.14, size.width - 2, 0)
-      ..close();
-
-    final softGlow = Paint()
-      ..color = const Color(0x66FFFFFF)
-      ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, 4.5);
-    canvas.drawPath(liquid, softGlow);
-
-    final glassFill = Paint()
-      ..shader = ui.Gradient.linear(
-        Offset(0, 0),
-        Offset(0, height),
-        const [
-          Color(0x28FFFFFF),
-          Color(0xA6FFFFFF),
-          Color(0x70EAFBFF),
-          Color(0x9CFFFFFF),
-          Color(0x24FFFFFF),
-        ],
-        const [0.0, 0.18, 0.48, 0.82, 1.0],
-      );
-    canvas.drawPath(liquid, glassFill);
-
-    final outerEdge = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.35
-      ..strokeJoin = StrokeJoin.round
-      ..color = const Color(0xAFFFFFFF);
-    canvas.drawPath(liquid, outerEdge);
-
-    // Two brighter edge reflections give the connector a curved, wet-glass
-    // appearance rather than the look of a thin white line.
-    final leftHighlight = Path()
-      ..moveTo(3, 1)
-      ..cubicTo(9, height * 0.18, 24, height * 0.27, center - 8, height * 0.45)
-      ..cubicTo(center - 12, height * 0.61, 12, height * 0.82, 3, height - 1);
-    final rightHighlight = Path()
-      ..moveTo(size.width - 3, 1)
-      ..cubicTo(size.width - 9, height * 0.18, size.width - 24, height * 0.27, center + 8, height * 0.45)
-      ..cubicTo(center + 12, height * 0.61, size.width - 12, height * 0.82, size.width - 3, height - 1);
-
-    final highlightPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 2.3
-      ..color = const Color(0xBFFFFFFF)
-      ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, 1.1);
-    canvas.drawPath(leftHighlight, highlightPaint);
-    canvas.drawPath(rightHighlight, highlightPaint);
-
-    // A fine central glint follows the narrowed waist and fades toward both
-    // cards, matching the glossy reflections in the reference artwork.
-    final centerGlint = Path()
-      ..moveTo(center - 1, height * 0.06)
-      ..cubicTo(center + 2, height * 0.28, center - 2, height * 0.45, center, height * 0.56)
-      ..cubicTo(center + 2, height * 0.73, center - 1, height * 0.86, center + 1, height * 0.98);
-    final glintPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 1.5
-      ..color = const Color(0x88FFFFFF);
-    canvas.drawPath(centerGlint, glintPaint);
-
-    // Tiny translucent droplet at the end of the right-hand connector.
-    final drop = Path()
-      ..moveTo(center + 8, height * 0.70)
-      ..cubicTo(center + 14, height * 0.80, center + 12, height * 0.89, center + 8, height * 0.92)
-      ..cubicTo(center + 4, height * 0.88, center + 3, height * 0.80, center + 8, height * 0.70)
-      ..close();
-    canvas.drawPath(
-      drop,
-      Paint()..color = const Color(0x44FFFFFF),
-    );
-    canvas.drawPath(
-      drop,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.8
-        ..color = const Color(0x88FFFFFF),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _LiquidConnectorPainter oldDelegate) => false;
-}
-
 class _SponsoredAdPanel extends StatelessWidget {
   const _SponsoredAdPanel();
 
@@ -1729,7 +1574,7 @@ class _HomeNavigationItem extends StatelessWidget {
                 height: 54,
                 decoration: BoxDecoration(
                   color: selected
-                      ? const Color(0xFFDDE4E9).withValues(alpha: 0.88)
+                      ? const Color(0xFFF4E8CE)
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(30),
                   border: selected

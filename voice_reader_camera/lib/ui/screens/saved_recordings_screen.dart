@@ -10,7 +10,7 @@ class SavedRecordingsScreen extends StatefulWidget {
   const SavedRecordingsScreen({
     super.key,
     this.library,
-    this.showBannerAd = true,
+    this.showBannerAd = false,
   });
 
   final RecordingLibraryService? library;

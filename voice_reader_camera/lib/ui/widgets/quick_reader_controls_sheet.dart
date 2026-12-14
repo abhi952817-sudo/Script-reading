@@ -164,7 +164,36 @@ class QuickReaderControlsSheet extends StatelessWidget {
                         onChanged(settings.copyWith(autoScrollSpeed: value)),
                   ),
                 ],
-                if (settings.focusLineMode) ...[
+                _ControlLabel(
+                  label: 'Reading highlight style',
+                  icon: Icons.highlight,
+                ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    ChoiceChip(
+                      key: const ValueKey('quick-reader-highlight-line'),
+                      label: const Text('Style 1 · Line'),
+                      selected: settings.highlightStyle ==
+                          ScrollingHighlightStyle.fadeLine,
+                      onSelected: (_) => onChanged(settings.copyWith(
+                        highlightStyle: ScrollingHighlightStyle.fadeLine,
+                      )),
+                    ),
+                    ChoiceChip(
+                      key: const ValueKey('quick-reader-highlight-word'),
+                      label: const Text('Style 2 · Word'),
+                      selected: settings.highlightStyle ==
+                          ScrollingHighlightStyle.wordHighlight,
+                      onSelected: (_) => onChanged(settings.copyWith(
+                        highlightStyle: ScrollingHighlightStyle.wordHighlight,
+                      )),
+                    ),
+                  ],
+                ),
+                if (settings.focusLineMode ||
+                    settings.highlightStyle != ScrollingHighlightStyle.standard) ...[
                   DropdownButtonFormField<FocusContentMode>(
                     initialValue: settings.focusContentMode,
                     isExpanded: true,
@@ -262,17 +291,8 @@ class QuickReaderControlsSheet extends StatelessWidget {
                     settings.copyWith(autoScrollEnabled: value),
                   ),
                 ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Highlight Mode'),
-                  subtitle: const Text(
-                    'Keep the active reading line highlighted while the camera is running.',
-                  ),
-                  value: settings.focusLineMode,
-                  onChanged: (value) =>
-                      onChanged(settings.copyWith(focusLineMode: value)),
-                ),
-                if (settings.focusLineMode) ...[
+                if (settings.focusLineMode ||
+                    settings.highlightStyle != ScrollingHighlightStyle.standard) ...[
                   Wrap(
                     spacing: 8,
                     children: [
@@ -343,7 +363,8 @@ class QuickReaderControlsSheet extends StatelessWidget {
                       style: TextStyle(fontSize: 12),
                     ),
                 ],
-                if (settings.focusLineMode &&
+                if ((settings.focusLineMode ||
+                        settings.highlightStyle != ScrollingHighlightStyle.standard) &&
                     settings.progressionMode == ReaderProgressionMode.speedAutoScroll) ...[
                   DropdownButtonFormField<String>(
                     initialValue: SpeechTimingProfileService.isKnownProfile(
