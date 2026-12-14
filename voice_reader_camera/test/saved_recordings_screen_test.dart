@@ -60,9 +60,9 @@ void main() {
     expect(find.byTooltip('Share photo'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    // Close the preview route so the photo widget releases its file stream
-    // before the temporary test directory is removed.
-    await tester.pageBack();
+    // Use the visible AppBar Back action rather than a platform back request;
+    // widget tests do not need an Android system-back channel to close a route.
+    await tester.tap(find.byTooltip('Back'));
     await pumpUi(tester);
     expect(find.byType(InteractiveViewer), findsNothing);
   });
