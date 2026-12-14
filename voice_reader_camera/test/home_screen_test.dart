@@ -185,7 +185,8 @@ void main() {
     await pumpUi(tester);
 
     expect(find.byKey(const ValueKey('info-whats-new')), findsOneWidget);
-    expect(find.text("What's New"), findsOneWidget);
+    expect(find.text('Teleprompter Overlay'), findsOneWidget);
+    expect(find.text("WHAT'S NEW"), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('info-user-guide')),
