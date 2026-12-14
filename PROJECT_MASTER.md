@@ -1176,3 +1176,29 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Artifact: `voice-reader-camera-arm64-apk`; artifact ID `16490699936`; SHA-256 digest of uploaded artifact ZIP: `a3bd36126daa20ccd8cefb5b741aba129fbaad4b802e105bb94e051448de731c`; expires 2026-12-25.
 - **Still pending:** install and physical interaction test on POCO M6. CI success does not verify touch accuracy, real camera layout, recording start/stop, speed adjustment feel, font resizing, or Auto Scroll behavior on device.
 - PR #22 remains Draft/open/unmerged. No merge performed.
+
+
+
+---
+
+# CURRENT AUTHORITATIVE HANDOFF — 2026-12-14
+
+The full continuation handoff is maintained in `DEVELOPER_WORK_BOARD.md` under **AUTHORITATIVE CONTINUATION HANDOFF — 2026-12-14**. Read that section before resuming work; it contains current branch/PR heads, user guardrails, device/privacy constraints, exact PDF UI requirements, current Splash/Home logo mismatch, shared reading styles, Camera Reading behavior, latest AdMob rules, six-stage order, release gates and next actions.
+
+## Current source-of-truth pointers
+- Repository: `abhi952817-sudo/Script-reading`; Android app only; this is not AK TEST SERIES.
+- Active task branch: `task/SR-2026-12-13-FH-01-active-line-anchor`; current HEAD at this checkpoint: `f9779b7a3e0c35b7c764a26185fbe34f1d7a7509`.
+- PR #29 is Draft/Open/Unmerged, base `integration/unified-final-apk-2026-12-12`; no exact-head CI run was returned for current HEAD. Do not merge without explicit user approval.
+- Stage 1 (Startup / Privacy / Splash / Home) remains the only active UI stage. Do not start Script Book / Stage 2 before Stage 1 is fully verified.
+- PDF: `AK Teleprompter V3 Glass Concept - Reference UI (1).pdf`, 11 pages; PDF page 1 is Home. Home has NO logo; centered title only. Preserve gold Settings control, four ordered cards, Home banner directly beneath cards, and Home/Script Book/Info bottom navigation.
+- Splash must use the user's newly supplied colorful AK/open-book logo, preserve the existing startup animation feel/cues, transition to the Home title location and disappear. The new image is not yet installed into `assets/images/script_reader_logo.webp`. Current code removed Hero wrappers from Splash and Home; therefore the old particle Hero handoff is not currently active. Do not claim the transition is complete.
+- Latest logo-related source commits: `aa665f49963dd3af5e812ef289b0e98ffcdcc759` (Home logo removed), `ef9629841c35481d5ebca5a6001ffc0140a6789a` (Splash Hero wrapper removed), `870434875b2d1e162f2badede053bd6358935de4` (Home test asserts no logo), `f9779b7a3e0c35b7c764a26185fbe34f1d7a7509` (Splash test asserts no logo on Home). These changes have not been run through Flutter tests.
+- The startup animation currently has a 3.4 s controller, feature pulses/system sounds/haptics and an 880 ms Home route fade/slide. The Home header must remain logo-free.
+- Latest ads rule: exactly two banners (Home below four cards; Script Book bottom); no Info/Reading/Voice Match/Camera/Library/Playback banners. Full-screen only after successful Simple Reading or Audio Only completion, >=4 h cooldown, first 10 successful launches skipped; App Open startup OFF. Current Splash still calls `showAppOpenOnStartup()`, a known mismatch requiring correction.
+- Device target: Poco M6 5G / Android 15 / HyperOS 2 / 4GB. User previously reported a startup crash (report indicator flashes then app closes); root cause not established. No final APK until root cause is fixed and release gates pass.
+- Guest-first/local-first; no mandatory login; no unauthorized cloud uploads; keep processing lightweight; no fake/unimplemented camera or AI features.
+- Shared reading styles: Style 1 active visual line blue text only, earlier lines shrink progressively; Style 2 current word blue text only, same font metrics. No yellow line/background/pill/border. Shared persisted `ReaderSettings.highlightStyle`; style switch must preserve cursor/timing/recording.
+- PR #22 remains Draft/unmerged and current metadata head is `729db15edd4c3b79b501ed48938641179a8bb8bd`; older CI pass #1004 applies to older head `a0eb741...` only. PR #19 has a duplicate Simple Reading renderer and must be reconciled, not merged wholesale.
+- All source-review, automated-test, CI/APK and physical-device results must be reported as separate evidence. No final APK, merge or Stage 2 without the relevant gates and explicit user authorization.
+
+For the detailed screen-by-screen requirements and exact next-work checklist, use the full dated handoff in `DEVELOPER_WORK_BOARD.md`. Older sections in this file are historical records; where they conflict with the 2026-12-14 handoff, the handoff is authoritative.
