@@ -45,28 +45,12 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Apply official Dart lint fixes and export patch
-        shell: bash
-        run: |
-          set -euo pipefail
-          dart fix --apply
-          git diff > "$RUNNER_TEMP/dart-lint-fixes.patch"
-
-      - name: Upload Dart lint fix patch
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: dart-lint-fixes-${{ github.run_id }}
-          path: ${{ runner.temp }}/dart-lint-fixes.patch
-          if-no-files-found: warn
-          retention-days: 7
-
       - name: Analyze project source
-        run: flutter analyze --no-fatal-infos
+        run: flutter analyze --fatal-infos
 
       - name: Run unit tests
         timeout-minutes: 15
-        run: flutter test --reporter expanded
+        run: flutter test --concurrency=1 --timeout=2m --reporter expanded
 
       - name: Run native Android app JVM unit tests
         shell: bash
