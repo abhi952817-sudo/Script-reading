@@ -78,7 +78,7 @@ class ReadingModesScreen extends StatelessWidget {
             ],
           ),
         ),
-        bottomNavigationBar: const ConsentedBannerAd(),
+        bottomNavigationBar: null,
       );
 }
 
