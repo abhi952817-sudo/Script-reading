@@ -1,10 +1,21 @@
 # PROJECT MASTER — Script Reading
 
-Last updated: 2026-12-07
+Last updated: 2026-12-16
+
+## Current direction — 2026-12-16
+
+- The new UI is the only visual baseline. Do not restore old Home/cards/screens or old layout just to recover a feature.
+- Bring forward only verified feature behavior, services, data contracts and tests; adapt their presentation to the new UI. Build genuinely new interactions only where the new design requires them.
+- Reuse the shared `ReaderSessionController`, storage services and existing capture pipelines. Do not create a second engine/service for an already-owned responsibility.
+- A card/feature is complete only after UI actions, navigation, shared state, persistence, permissions, loading/empty/error states and targeted tests pass. Source presence alone is not completion.
+- Track source review, automated test, CI, APK and physical-device evidence separately.
+- First gate: Script Book Play → shared script session → Simple Reading or Create Video. Script Book must keep one saved script usable by both modes.
+- Work toward one release-candidate APK from the task/integration branch. Keep `main` protected; merge only after the release gates and explicit approval.
+- Maintain these existing Markdown records as the project handoff; keep entries short and update status rather than creating duplicate reports.
 
 ## Repository guardrails
 - Repository: `abhi952817-sudo/Script-reading`.
-- Active development branch: `integration/merge-readiness-fixes`.
+- Active development branch: `integration/unified-app-2026-12-14` (current task branch: `task/SR-2026-12-16-new-ui-feature-completion`).
 - Do not modify or merge into `main` unless the user explicitly approves.
 - Keep work on the active feature branch; do not mix files from other branches without a file-level comparison.
 - Treat CI success, automated tests, and physical-device verification as separate evidence.
@@ -25,7 +36,7 @@ Last updated: 2026-12-07
 - CI success confirms the workflow passed; it does not establish physical-device camera, microphone, layout, performance or recording compatibility.
 - No merge to `main` is recorded here.
 
-## Next development target
+## Historical next development target (2026-12-07)
 - Resume the previously identified landscape recording aspect-ratio issue on this same branch. First inspect the current camera preview/recording orientation and export paths, then reproduce the issue with tests before changing implementation.
 - After the landscape issue, continue the remaining ordered feature/audit backlog; inspect the icon branch separately and do not merge it blindly.
 
