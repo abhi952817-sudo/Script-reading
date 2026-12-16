@@ -40,6 +40,8 @@ All counts are branch-compare evidence at task start, not approval to merge. Kee
 - `fix/SR-2026-12-12-camera-ui-guards` adds file-picker revalidation and queued filter changes, but its camera screen creates a separate `ReaderSessionController()` while current Integration uses `.shared`. Do not port the whole screen; review only guards that preserve the shared controller.
 - `feature/poco-camera-settings` wires a collapsible ScriptLoader widget, but its camera screen also constructs a separate controller. Reuse the widget only after adapting it to the current shared session, TXT-only picker wording, storage contract and approved layout.
 - `feat/professional-tabler-icons` adds `tabler_icons_plus` and reusable tooltip/48dp icon buttons. This is a visual/accessibility candidate, not a functional merge; port only after dependency/license and design review.
+- The same icon branch rewrites `SessionControlBar` and `CameraBackgroundView`: the new bar drops Photo mode, pause/resume, camera switching and quick controls, while the preview rewrite drops tap-to-focus/focus indicator behavior. Do not replace these current widgets. Any icon adoption must preserve the current actions and preview interactions.
+
 
 
 ---
