@@ -2,6 +2,8 @@
 
 > **Historical snapshot notice (2026-12-06):** This audit records the repository as it stood on 2026-12-02 and is not the current branch/consolidation status. Its 14-branch inventory and release-scope conclusions predate the later Camera2 Strict Live Matched Clips and Dual Camera work. Use `BRANCH_CONSOLIDATION.md` for the current branch dispositions, selected implementations and open verification gates. Preserve this document as audit history; do not treat it as the latest source of truth.
 
+> **Current execution pointer (2026-12-16):** New-UI implementation and feature-card acceptance are tracked in `DEVELOPER_WORK_BOARD.md`; active branch disposition is in `BRANCH_CONSOLIDATION.md`; visual requirements are in `UI_UX_BLUEPRINT.md`. This 2026-12-02 audit remains historical evidence, not current source status.
+
 
 **Audit date:** 2026-12-02  
 **Repository:** `abhi952817-sudo/Script-reading`  
