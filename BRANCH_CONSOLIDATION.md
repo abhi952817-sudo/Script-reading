@@ -29,7 +29,7 @@ All counts are branch-compare evidence at task start, not approval to merge. Kee
 
 ---
 
-# Branch Consolidation — Script Reading
+## Historical branch consolidation — 2026-12-06
 
 **Date:** 2026-12-06  
 **Repository:** `abhi952817-sudo/Script-reading`  
