@@ -1152,3 +1152,13 @@ These are candidate destinations in the app, not files changed by this branch:
 - **Branch status:** `feature/poco-camera-settings` is audited and is NOT the active work branch. User correction on 2026-12-02: active work is in `feature/unified-reading-recording-modes`, specifically to resolve the script/reading issue fully. Defer any further audit or edits to that active branch until the user says its current work is complete. Current count: 13 of 14 branches audited at the documented scope; `feature/unified-reading-recording-modes` is the active/deferred branch. This remains a source/design audit, not a line-by-line review of every file or a runtime/device validation.
 
 **No application source, branch, PR, workflow or dependency was changed during this branch audit.** This section records findings in the central audit file only.
+
+## 28. Response-image and UI duplication check — 2026-12-16
+
+- The 14 images embedded in the referenced ChatGPT response are external image-search examples, not files in the repository. Their titles/subjects indicate third-party teleprompter/communication screens and generic camera/phone references. They are inspiration only; exclude them from the approved app reference set.
+- The approved set remains 9 repository images in `docs/ui-references/`; the two previously deleted files were old repository overview boards, not these external web images.
+- Integration branch asset inventory: `voice_reader_camera/assets/images/` contains only `script_reader_logo.webp`. No response image is present there to delete.
+- Home source and widget tests confirm 4 cards: Simple Reading, Camera Reading, Audio Only, Final Library; tabs: Home, Script Book, Info. Script Book is for saved scripts; Final Library is saved media. These are not duplicate functions.
+- One navigation redundancy exists: Simple Reading opens `ReadingModesScreen`, which also offers Create Video although Home has a direct Camera Reading card. Classify as **duplicate navigation route / UX simplification candidate**, not duplicate service or feature code. Do not remove a screen or service until route ownership and tests are reviewed.
+- Documentation drift: older UI Blueprint text says three Home cards; live source/tests show four. Treat the source/test inventory above as current for this branch and reconcile stale docs before implementation.
+- Scope: documentation-only audit. No application source, assets, branches, APK or merge changed; no runtime/device validation claimed.
