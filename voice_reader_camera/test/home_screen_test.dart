@@ -26,10 +26,28 @@ Future<void> pumpDialogExit(WidgetTester tester) async {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late Directory temporaryDirectory;
+
+  setUp(() async {
+    temporaryDirectory = await Directory.systemTemp.createTemp(
+      'ak_home_script_book_test_',
+    );
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+  });
+
+  tearDown(() async {
+    if (await temporaryDirectory.exists()) {
+      await temporaryDirectory.delete(recursive: true);
+    }
+  });
+
   testWidgets('Script Book Play loads its saved text and opens the mode chooser',
       (tester) async {
     const scriptText =
-        'This saved script must remain available in both reading modes.\\n'
+        'This saved script must remain available in both reading modes.\n'
         'The second line is part of the same script.';
     final library = ScriptLibraryService(
       documentsDirectoryProvider: () async => temporaryDirectory,
@@ -61,25 +79,6 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
-
-  TestWidgetsFlutterBinding.ensureInitialized();
-
-  late Directory temporaryDirectory;
-
-  setUp(() async {
-    temporaryDirectory = await Directory.systemTemp.createTemp(
-      'ak_home_script_book_test_',
-    );
-    SharedPreferencesAsyncPlatform.instance =
-        InMemorySharedPreferencesAsync.empty();
-  });
-
-  tearDown(() async {
-    if (await temporaryDirectory.exists()) {
-      await temporaryDirectory.delete(recursive: true);
-    }
-  });
-
   testWidgets('home renders the PDF page-one content and navigation',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
