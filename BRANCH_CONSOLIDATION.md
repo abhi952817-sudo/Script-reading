@@ -22,10 +22,16 @@ The active Integration branch contains the new Home / Script Book UI. `integrati
 | `feat/professional-tabler-icons` | 28 ahead | Defer visual/icon extraction until functional behavior is stable |
 | `task/SR-2026-12-13-FH-01-active-line-anchor` | 76 ahead / 11 behind | Broad mixed UI branch; no wholesale merge |
 | `fix/android-phase-3-startup-core` | 50 ahead / 11 behind | Review startup/bootstrap/tests by file; do not merge entire branch |
-| `feature/universal-speech-recognition-compat` | 16 ahead | Capability code appears represented in current architecture; verify blob/method parity before any port |
+| `feature/universal-speech-recognition-compat` | 16 ahead / 555 behind | Older controller/capability snapshot; current Integration has the shared recognizer coordinator, recovery handling and newer capability/resource policy. No whole-branch port |
 | `fix/flutter-analyzer-camera-speech` | 96 ahead | Historical broad branch; no whole-file replacement |
 
 All counts are branch-compare evidence at task start, not approval to merge. Keep the Google camera-specific branch isolated until its actual branch identity, source and license/dependency provenance are separately reviewed. No merge, branch deletion or `main` update is authorized by this inventory.
+
+### Speech branch compatibility notes
+
+- The old `feature/universal-speech-recognition-compat` controller is not the preferred source: current Integration's `speech_controller_service.dart` has the shared process-wide owner, serialized operations, and current screens use recovery behavior.
+- Current Integration's capability service already has Android on-device/offline-locale checks plus runtime low-memory policy. The older feature branch is not an upgrade. Keep the current native/bootstrap implementation and test it on device.
+- Recognizer timeout recovery is not the same as continuous speech capture; the Android provider may close short recognition windows. Physical pause/restart behavior remains open.
 
 ### Focus renderer compatibility notes
 
