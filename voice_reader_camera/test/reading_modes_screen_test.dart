@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:voice_reader_camera/controllers/reader_session_controller.dart';
 import 'package:voice_reader_camera/ui/screens/reading_modes_screen.dart';
 import 'package:voice_reader_camera/ui/screens/simple_reading_screen.dart';
 import 'package:voice_reader_camera/ui/screens/teleprompter_camera_screen.dart';
