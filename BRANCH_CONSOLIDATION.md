@@ -27,6 +27,13 @@ The active Integration branch contains the new Home / Script Book UI. `integrati
 
 All counts are branch-compare evidence at task start, not approval to merge. Keep the Google camera-specific branch isolated until its actual branch identity, source and license/dependency provenance are separately reviewed. No merge, branch deletion or `main` update is authorized by this inventory.
 
+### Focus renderer compatibility notes
+
+- `fix/fixed-highlight-scroll-ux` is not a safe whole-branch port: its renderer diff removes the active `ScrollingHighlightStyle` options and forces exactly one focus line, while the current Integration renderer retains the existing style and multi-line behavior. Review timing changes independently; do not replace the renderer wholesale.
+- `task/SR-2026-12-13-DUAL-HIGHLIGHT-VOICE-CAMERA` has a smaller active-line anchor change in `scrolling_script_view.dart` and associated tests. It is a candidate for focused review because it changes reveal/scroll anchoring without replacing the broader renderer.
+- `feature/poco-camera-settings` contains a separate collapsible ScriptLoader widget, but its upload label says "Gallery / Upload" while the current supported input path is TXT. Reuse only after aligning it with current file-picker support, persistence and the approved new layout.
+
+
 ---
 
 ## Historical branch consolidation — 2026-12-06
