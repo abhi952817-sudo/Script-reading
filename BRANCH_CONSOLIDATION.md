@@ -37,7 +37,9 @@ All counts are branch-compare evidence at task start, not approval to merge. Kee
 
 - `fix/fixed-highlight-scroll-ux` is not a safe whole-branch port: its renderer diff removes the active `ScrollingHighlightStyle` options and forces exactly one focus line, while the current Integration renderer retains the existing style and multi-line behavior. Review timing changes independently; do not replace the renderer wholesale.
 - `task/SR-2026-12-13-DUAL-HIGHLIGHT-VOICE-CAMERA` has a smaller active-line anchor change in `scrolling_script_view.dart` and associated tests. It is a candidate for focused review because it changes reveal/scroll anchoring without replacing the broader renderer.
-- `feature/poco-camera-settings` contains a separate collapsible ScriptLoader widget, but its upload label says "Gallery / Upload" while the current supported input path is TXT. Reuse only after aligning it with current file-picker support, persistence and the approved new layout.
+- `fix/SR-2026-12-12-camera-ui-guards` adds file-picker revalidation and queued filter changes, but its camera screen creates a separate `ReaderSessionController()` while current Integration uses `.shared`. Do not port the whole screen; review only guards that preserve the shared controller.
+- `feature/poco-camera-settings` wires a collapsible ScriptLoader widget, but its camera screen also constructs a separate controller. Reuse the widget only after adapting it to the current shared session, TXT-only picker wording, storage contract and approved layout.
+- `feat/professional-tabler-icons` adds `tabler_icons_plus` and reusable tooltip/48dp icon buttons. This is a visual/accessibility candidate, not a functional merge; port only after dependency/license and design review.
 
 
 ---
