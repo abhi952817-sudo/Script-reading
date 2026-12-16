@@ -440,3 +440,26 @@ UI को complete तभी माना जाए जब:
 ---
 
 **आखिरी नियम:** पहले UI hierarchy और reusable interactions को स्थिर करें। इसके बाद ही अलग-अलग branches के UI changes अपनाएँ। एक ही काम के कई buttons, तीन अलग script loaders या हर feature को main screen पर रखने से बचें।
+
+## 14. Confirmed visual reference set — 2026-12-16
+
+**Source:** `docs/ui-references/` on `docs/ui-reference-gallery-2026-12-10`. All 11 supplied images were opened and reviewed.
+
+**Final references (9; retain in repository):**
+- `1796891449188.png` — primary light-theme overview: Home, Script Book, Settings, App Info.
+- `1796891554474.png` — camera workflow: script input, teleprompter, effects, audio meter, settings drawer.
+- `1796891725225.png` — Style 1 line highlight vs Style 2 word highlight.
+- `IMG-20261209-WA0006.jpg` — Script Book detail.
+- `IMG-20261209-WA0007.jpg` — Settings and remote-control detail.
+- `IMG-20261209-WA1199.jpg` — advanced camera settings drawer concept.
+- `IMG-20261209-WA3583.jpg` — camera photo/video and recording controls.
+- `IMG-20261208-WA0023.jpg` — Style 2 teleprompter close-up.
+- `IMG-20261208-WA0024.jpg` — Style 1 teleprompter close-up.
+
+**Archive only (2; do not delete):**
+- `1796787539795.png` — earlier six-screen overview, superseded by focused references.
+- `1796787678188.png` — earlier seven-screen overview, superseded by focused references.
+
+**Design rules:** use the 9 retained images as visual guidance, not proof of implemented features. Match Android system bars, responsive sizing and real device capabilities. Do not promise or expose unsupported HDR/RAW/Night Vision/manual controls. Sample profile identity and version text are placeholders; use real app data. Keep existing source architecture and shared reader/camera services; no duplicate engines.
+
+**Status:** reference selection complete; no image was moved/deleted and no application source was changed. Runtime/device verification remains separate.
