@@ -456,10 +456,10 @@ UI को complete तभी माना जाए जब:
 - `IMG-20261208-WA0023.jpg` — Style 2 teleprompter close-up.
 - `IMG-20261208-WA0024.jpg` — Style 1 teleprompter close-up.
 
-**Archive only (2; do not delete):**
-- `1796787539795.png` — earlier six-screen overview, superseded by focused references.
-- `1796787678188.png` — earlier seven-screen overview, superseded by focused references.
+**Removed (2):**
+- `1796787539795.png` — earlier six-screen overview; deleted as superseded.
+- `1796787678188.png` — earlier seven-screen overview; deleted as superseded.
 
 **Design rules:** use the 9 retained images as visual guidance, not proof of implemented features. Match Android system bars, responsive sizing and real device capabilities. Do not promise or expose unsupported HDR/RAW/Night Vision/manual controls. Sample profile identity and version text are placeholders; use real app data. Keep existing source architecture and shared reader/camera services; no duplicate engines.
 
-**Status:** reference selection complete; no image was moved/deleted and no application source was changed. Runtime/device verification remains separate.
+**Status:** reference selection complete; 2 superseded overview images deleted, 9 final references retained; no application source was changed. Runtime/device verification remains separate.
