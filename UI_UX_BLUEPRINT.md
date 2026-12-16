@@ -15,6 +15,25 @@
 - New-design-only controls may be added when backed by a real behavior and capability check. Do not expose placeholder actions as working features.
 - Feature-card completion requires functional taps/routes, correct shared script state, persistence and failure states, plus automated tests; visual presence alone is insufficient.
 
+## Approved 11-page PDF reference map — 2026-12-16
+
+Primary visual reference: `AK Teleprompter V3 Glass Concept - Reference UI (1).pdf` (11 pages). The 9-image Gallery branch is a secondary comparison set, not a replacement design.
+
+| PDF page | New-UI responsibility | Implementation rule |
+|---|---|---|
+| 1 | Home: four cards, sponsored panel, 3-item bottom navigation | Keep the new card layout; every card must open its intended flow |
+| 2 | Script Book: Paste, Type, Import TXT; saved scripts Play/Edit/Delete | One saved script must continue into either reading mode |
+| 3 | Settings: local profile, remote controls, reading/camera settings, data actions | Bluetooth HID pairing remains in Android system settings; never imply in-app pairing |
+| 4 | App Info: version, What's New, guide, FAQ, support, privacy/terms | Use the actual build version and real support/privacy destinations; no placeholder links |
+| 5–6 | Teleprompter/reading view, Style 1 line and Style 2 word highlight | Keep the shared renderer; add the missing Camera screen style selector without a second reading engine |
+| 7 | Camera script editor: paste, format, load, import text | TXT-only picker must be labelled accurately; preserve the shared script session |
+| 8 | Camera teleprompter view and capture controls | Preserve photo/video, voice match, auto-scroll, pause/resume and camera switching |
+| 9 | Filter presets and Background Blur control | Existing color filters are supported; Background Blur is not currently supported and must not be faked |
+| 10 | Audio level meter | Reuse the existing input-level path; do not open a second microphone stream |
+| 11 | Advanced camera settings | Self Timer, focus/exposure, aspect ratio, flash, grid, stabilization and quality/FPS exist; HDR, RAW/JPEG, Night Vision, Background Blur, manual white balance and manual mic-source controls are not currently supported |
+
+PDF labels such as app version `2.4.0` are reference content, not proof of the installed package version. The new UI remains the layout baseline; feature behavior may be adapted from verified legacy code.
+
 ## 1. UI का मुख्य लक्ष्य
 
 ऐप खोलने के बाद user को सबसे पहले वही controls दिखें जिनकी जरूरत बार-बार पड़ती है। जो settings कभी-कभार बदलती हैं, वे ऊपर के Settings icon के अंदर रहें। Camera preview और पढ़े जा रहे script पर अनावश्यक cards, labels या buttons की भीड़ नहीं होनी चाहिए।
