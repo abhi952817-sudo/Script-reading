@@ -16,8 +16,15 @@ Protected `main` HEAD at task start: `f04fefc5658334fd9e8fed213a4895e1662b36e7`
 - **Evidence labels:** `SOURCE REVIEWED`, `TEST ADDED`, `TEST PASSED`, `CI PASSED`, `APK BUILT`, `DEVICE VERIFIED`. Never promote one label to another without evidence.
 - **Execution order:** (1) baseline + feature map; (2) Home/Script Book/shared script flow; (3) Simple Reading and Voice Reading; (4) Camera/Teleprompter and capture modes; (5) Saved Library/media actions; (6) Settings, remote, app info, consent/ads; (7) cross-screen regression, compatibility and release APK.
 - **First acceptance gate:** Script Book Play loads the saved text into the shared reader session and presents Simple Reading / Create Video choices. Verify each choice reaches its correct screen without losing the loaded script.
+- **Initial source inventory (not completion):**
+  - Home: four new-design cards are present; routes exist for Simple Reading, Camera Reading, Audio Only and Final Library.
+  - Script Book: local save/edit/delete and TXT import exist; Play loads a saved script into the shared reader session and opens the mode chooser. Route tests are now added.
+  - Simple Reading / Camera Reading: separate screens use the shared reader session; camera screen reuses the existing capture and recording services.
+  - Audio Only: current Home card opens `VoiceReadingScreen`, whose source implements Voice Match with scrolling, not a stand-alone audio-recording screen. Local voice-file recording currently belongs to Simple Reading. Treat this as a behavior gap to resolve against the approved design before marking the card complete.
+  - Final Library: source lists camera video, photos, voice recordings and clean audio, with preview/share/delete paths; each path still needs action-level regression coverage.
+  - Settings: Bluetooth instructions correctly require system-level HID pairing; the app itself does not scan/pair. Logout is informational because this build has no account login.
 - **Test work added:** Home test verifies Script Book Play loads the selected saved text into the shared session and opens the mode chooser; mode tests verify Simple Reading and Create Video destination builders. These tests are added, not yet passed.
-- **CI correction:** workflow now includes the current Integration branch and `task/**` pushes, so exact task-branch tests and ARM64 APK builds are eligible to run.
+- **CI configuration:** task branch updated the workflow filters to include current Integration and `task/**`; however no run is visible yet for task head `573d33aaa6a0b597e8653ca0ba2fc2b35c3c2493`. Do not call tests passed until a run is recorded.
 - **Next action:** inspect the first exact-head CI run; fix any analyzer/test/build failures, then continue auditing the remaining cards.
 - **Build rule:** APK builds are candidate artifacts until tests and manifest/permission checks pass. Do not claim physical-device compatibility from CI.
 
