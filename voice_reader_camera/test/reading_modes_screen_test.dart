@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:voice_reader_camera/controllers/reader_session_controller.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:voice_reader_camera/ui/screens/reading_modes_screen.dart';
 import 'package:voice_reader_camera/ui/screens/simple_reading_screen.dart';
@@ -14,6 +17,13 @@ class _RouteCaptureObserver extends NavigatorObserver {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+  });
+
   testWidgets('reading workspace presents Simple Reading and Video modes', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: ReadingModesScreen()),
@@ -53,8 +63,11 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Create Video choice opens the Camera Teleprompter screen',
+  testWidgets('Create Video choice opens Camera with the shared saved script',
       (tester) async {
+    const scriptText = 'The same saved script must remain in Camera Reading.';
+    await ReaderSessionController.shared.clearScript();
+    await ReaderSessionController.shared.loadScriptFromText(scriptText);
     final observer = _RouteCaptureObserver();
     await tester.pumpWidget(
       MaterialApp(
@@ -65,6 +78,7 @@ void main() {
 
     await tester.tap(find.text('Create Video'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
 
     final route = observer.lastPushed;
     expect(route, isA<MaterialPageRoute<void>>());
@@ -73,6 +87,7 @@ void main() {
       (route! as MaterialPageRoute<void>).builder(context),
       isA<TeleprompterCameraScreen>(),
     );
+    expect(ReaderSessionController.shared.lastScriptText, scriptText);
     expect(tester.takeException(), isNull);
   });
 
