@@ -440,3 +440,11 @@ UI को complete तभी माना जाए जब:
 ---
 
 **आखिरी नियम:** पहले UI hierarchy और reusable interactions को स्थिर करें। इसके बाद ही अलग-अलग branches के UI changes अपनाएँ। एक ही काम के कई buttons, तीन अलग script loaders या हर feature को main screen पर रखने से बचें।
+
+## 15. Response-image comparison and current Home baseline — 2026-12-16
+
+- The images embedded in the 2026-12-16 ChatGPT response are external web examples (third-party teleprompter/communication UI and generic camera/phone references), not uploaded Script Reading assets. Do not copy them into the approved gallery or treat them as the app's target design.
+- Approved app references remain the 9 files listed in Section 14 on `docs/ui-reference-gallery-2026-12-10`. The two deleted overview images were separate superseded repository files; they were not the external images embedded in that response.
+- Current Integration source has 4 Home cards: Simple Reading, Camera Reading, Audio Only, Final Library; bottom tabs are Home, Script Book, Info. Script Book stores scripts; Final Library opens saved media, so these are different responsibilities.
+- `home_screen.dart` routes Simple Reading through `ReadingModesScreen`; that screen offers Simple Reading and Create Video, while Home already has a direct Camera Reading card. This is a duplicate navigation path to Camera, not duplicate camera implementation. Simplify only after confirming the intended user flow; do not delete the screen/service based on visual similarity.
+- `home_screen_test.dart` verifies the four cards and bottom navigation. Older Blueprint text describing three Home cards is stale; this section records the current source baseline. No app source change or image deletion was made.
