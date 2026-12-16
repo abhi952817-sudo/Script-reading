@@ -1152,3 +1152,19 @@ These are candidate destinations in the app, not files changed by this branch:
 - **Branch status:** `feature/poco-camera-settings` is audited and is NOT the active work branch. User correction on 2026-12-02: active work is in `feature/unified-reading-recording-modes`, specifically to resolve the script/reading issue fully. Defer any further audit or edits to that active branch until the user says its current work is complete. Current count: 13 of 14 branches audited at the documented scope; `feature/unified-reading-recording-modes` is the active/deferred branch. This remains a source/design audit, not a line-by-line review of every file or a runtime/device validation.
 
 **No application source, branch, PR, workflow or dependency was changed during this branch audit.** This section records findings in the central audit file only.
+
+---
+
+## 27. UI reference image selection — 2026-12-16
+
+**Reviewed source:** `docs/ui-references/` on `docs/ui-reference-gallery-2026-12-10`. All 11 image files were opened and visually reviewed.
+
+**Retain as final references (9):**
+`1796891449188.png` (app overview), `1796891554474.png` (camera workflow), `1796891725225.png` (Style 1/2 comparison), `IMG-20261209-WA0006.jpg` (Script Book), `IMG-20261209-WA0007.jpg` (Settings), `IMG-20261209-WA1199.jpg` (camera settings drawer), `IMG-20261209-WA3583.jpg` (camera recording controls), `IMG-20261208-WA0023.jpg` (Style 2 close-up), `IMG-20261208-WA0024.jpg` (Style 1 close-up).
+
+**Deleted as superseded (2):**
+`1796787539795.png` and `1796787678188.png` were earlier broad overview boards. Their useful content is covered more clearly by the 9 retained focused references.
+
+**Audit decision:** 9 final visual references retained; 2 superseded overview images deleted from `docs/ui-references/`. The retained images define intended visual direction only; they do not prove feature implementation or device support. Android status/navigation bars, responsive layouts, accessibility/touch targets and actual camera capability must govern implementation. Treat HDR, RAW, Night Vision and other advanced controls as unsupported until source capability and saved output are verified. Sample profile/version data must not be hard-coded.
+
+**Scope boundary:** documentation only. No app source, branch merge, APK build or physical-device test was performed. UI reference selection and cleanup are complete; implementation and runtime validation remain open.

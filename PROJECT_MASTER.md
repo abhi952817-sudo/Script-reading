@@ -1028,3 +1028,20 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - **Branch protection warning:** GitHub branch-list metadata currently reports `main.protected=false`, and repository rulesets query returned an empty list. Reading the classic branch-protection endpoint was denied to this connector (403), so the exact settings could not be inspected. Before release merges, enable PR-only protection, required CI checks and review requirements in GitHub settings. Do not rely only on process instructions.
 - **Next order:** (1) refresh B/C report branches from latest Integration; (2) complete Strict Live/recovery audits; (3) build the branch-to-feature dependency matrix and identify the first main-release vertical slice; (4) complete that feature with only minimal functional UI; (5) test on POCO; (6) release through a narrowly scoped PR to main.
 - **Status:** branch inventory and two-lane workflow documented; no merge or application code change performed.
+
+
+## Task SR-2026-12-10-DOCS-UI-REF-GALLERY — UI Reference Image Upload Gallery
+
+- **Owner:** Implementation Developer session.
+- **Branch:** \`docs/ui-reference-gallery-2026-12-10\`.
+- **Base:** Integration HEAD \`27e3491001da36f8d2794dab9317767bd1d81d81\`.
+- **Priority:** P1 documentation support for accurate screen implementation.
+- **Status:** Folder and upload instructions created; awaiting user image uploads and review.
+- **Files owned:** \`docs/ui-references/README.md\` only, plus this task's tracking entry in \`PROJECT_MASTER.md\` and \`DEVELOPER_WORK_BOARD.md\`.
+- **Purpose:** One canonical folder for user-provided screenshots/mockups of all app screens, including Home, Simple Reading's two scroll/highlight styles, Camera Teleprompter, Script Library, Settings/Remote and future screens.
+- **Upload URL:** \`https://github.com/abhi952817-sudo/Script-reading/tree/docs/ui-reference-gallery-2026-12-10/docs/ui-references\`.
+- **Dependencies:** GitHub web/mobile UI only; no app code or package dependency.
+- **Acceptance:** User can upload original PNG/JPG/WEBP images into this folder on this branch; filenames identify screen and state; no source-code files are changed.
+- **Test plan:** Verify folder and README URL on GitHub; after uploads verify image filenames, resolution and branch; reference exact filenames in implementation task before coding.
+- **Conflict check:** No application source file ownership overlaps PR #18 Home UI or PR #19 Simple Reading UI. This is a documentation-only branch.
+- **Remaining:** User uploads screenshots; review references; update implementation task's source image list. No merge to Integration/main without review and explicit user approval.
