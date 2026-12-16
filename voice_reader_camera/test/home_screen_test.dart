@@ -4,9 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:voice_reader_camera/controllers/reader_session_controller.dart';
 import 'package:voice_reader_camera/services/local_app_storage.dart';
 import 'package:voice_reader_camera/services/script_library_service.dart';
 import 'package:voice_reader_camera/ui/screens/home_screen.dart';
+import 'package:voice_reader_camera/ui/screens/reading_modes_screen.dart';
 
 Future<void> pumpUi(WidgetTester tester) async {
   // Home has decorative animations that intentionally remain active.
@@ -24,6 +26,42 @@ Future<void> pumpDialogExit(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('Script Book Play loads its saved text and opens the mode chooser',
+      (tester) async {
+    const scriptText =
+        'This saved script must remain available in both reading modes.\\n'
+        'The second line is part of the same script.';
+    final library = ScriptLibraryService(
+      documentsDirectoryProvider: () async => temporaryDirectory,
+      timestampProvider: () => 246810,
+    );
+    final saved = await library.saveScript(scriptText, title: 'Shared Script');
+
+    await ReaderSessionController.shared.clearScript();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HomeScreen(scriptLibrary: library, showBannerAd: false),
+      ),
+    );
+    await tester.tap(find.text('Script Book'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    await tester.tap(find.byKey(ValueKey('script-play-${saved.id}')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.byType(ReadingModesScreen), findsOneWidget);
+    expect(find.text('Choose your reading mode'), findsOneWidget);
+    expect(find.text('Simple Reading'), findsOneWidget);
+    expect(find.text('Create Video'), findsOneWidget);
+    expect(
+      ReaderSessionController.shared.lastScriptText,
+      contains('This saved script must remain available in both reading modes.'),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late Directory temporaryDirectory;
