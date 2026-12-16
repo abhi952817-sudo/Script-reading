@@ -1155,7 +1155,7 @@ These are candidate destinations in the app, not files changed by this branch:
 
 ## 28. Response-image and UI duplication check — 2026-12-16
 
-- The 14 images embedded in the referenced ChatGPT response are external image-search examples, not files in the repository. Their titles/subjects indicate third-party teleprompter/communication screens and generic camera/phone references. They are inspiration only; exclude them from the approved app reference set.
+- The 17 images embedded in the referenced ChatGPT response are external image-search examples, not files in the repository: 4 third-party teleprompter/communication UI examples and 13 generic camera/phone/app examples. They are inspiration only; exclude them from the approved app reference set.
 - The approved set remains 9 repository images in `docs/ui-references/`; the two previously deleted files were old repository overview boards, not these external web images.
 - Integration branch asset inventory: `voice_reader_camera/assets/images/` contains only `script_reader_logo.webp`. No response image is present there to delete.
 - Home source and widget tests confirm 4 cards: Simple Reading, Camera Reading, Audio Only, Final Library; tabs: Home, Script Book, Info. Script Book is for saved scripts; Final Library is saved media. These are not duplicate functions.
