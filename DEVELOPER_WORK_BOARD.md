@@ -16,6 +16,11 @@ Protected `main` HEAD at task start: `f04fefc5658334fd9e8fed213a4895e1662b36e7`
 - **Evidence labels:** `SOURCE REVIEWED`, `TEST ADDED`, `TEST PASSED`, `CI PASSED`, `APK BUILT`, `DEVICE VERIFIED`. Never promote one label to another without evidence.
 - **Execution order:** (1) baseline + feature map; (2) Home/Script Book/shared script flow; (3) Simple Reading and Voice Reading; (4) Camera/Teleprompter and capture modes; (5) Saved Library/media actions; (6) Settings, remote, app info, consent/ads; (7) cross-screen regression, compatibility and release APK.
 - **First acceptance gate:** Script Book Play loads the saved text into the shared reader session and presents Simple Reading / Create Video choices. Verify each choice reaches its correct screen without losing the loaded script.
+- **PDF-to-card gap map (source review only):**
+  - Pages 1–4 (Home, Script Book, Settings, Info): primary navigation/screens exist; verify all actions, dynamic version and real support/privacy destinations.
+  - Pages 5–6: shared line/word renderer exists; Camera screen still needs the matching Style 1 / Style 2 selector.
+  - Pages 7–10: camera editor, capture controls, filters and audio-level meter exist; verify every action and ensure no second microphone owner.
+  - Page 11: Self Timer, focus/exposure, aspect ratio, flash, grid, stabilization and quality/FPS have source support. HDR, RAW/JPEG, Night Vision, Background Blur, manual white balance and manual mic-source controls are unsupported in current source; hide/disable them or implement with real device capability checks—never show fake controls.
 - **Initial source inventory (not completion):**
   - Home: four new-design cards are present; routes exist for Simple Reading, Camera Reading, Audio Only and Final Library.
   - Script Book: local save/edit/delete and TXT import exist; Play loads a saved script into the shared reader session and opens the mode chooser. Route tests are now added.
