@@ -1,6 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:voice_reader_camera/controllers/reader_session_controller.dart';
 import 'package:voice_reader_camera/ui/screens/reading_modes_screen.dart';
+import 'package:voice_reader_camera/ui/screens/simple_reading_screen.dart';
+import 'package:voice_reader_camera/ui/screens/teleprompter_camera_screen.dart';
+
+class _RouteCaptureObserver extends NavigatorObserver {
+  Route<dynamic>? lastPushed;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    lastPushed = route;
+  }
+}
 
 void main() {
   testWidgets('reading workspace presents Simple Reading and Video modes', (tester) async {
@@ -19,4 +31,51 @@ void main() {
     expect(find.text('Choose your reading mode'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('Simple Reading choice opens the Simple Reading screen',
+      (tester) async {
+    final observer = _RouteCaptureObserver();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorObservers: [observer],
+        home: const ReadingModesScreen(),
+      ),
+    );
+
+    await tester.tap(find.text('Simple Reading'));
+    await tester.pump();
+
+    final route = observer.lastPushed;
+    expect(route, isA<MaterialPageRoute<void>>());
+    final context = tester.element(find.byType(ReadingModesScreen));
+    expect(
+      (route! as MaterialPageRoute<void>).builder(context),
+      isA<SimpleReadingScreen>(),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Create Video choice opens the Camera Teleprompter screen',
+      (tester) async {
+    final observer = _RouteCaptureObserver();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorObservers: [observer],
+        home: const ReadingModesScreen(),
+      ),
+    );
+
+    await tester.tap(find.text('Create Video'));
+    await tester.pump();
+
+    final route = observer.lastPushed;
+    expect(route, isA<MaterialPageRoute<void>>());
+    final context = tester.element(find.byType(ReadingModesScreen));
+    expect(
+      (route! as MaterialPageRoute<void>).builder(context),
+      isA<TeleprompterCameraScreen>(),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+
 }
