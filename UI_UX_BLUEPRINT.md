@@ -8,6 +8,13 @@
 
 ---
 
+## Current implementation rule — 2026-12-16
+
+- New UI visual baseline is the current Integration Home/Script Book design. The older screens are feature references only, not a replacement layout.
+- Existing shared reading, speech, camera, media and storage engines should be reused where contracts match.
+- New-design-only controls may be added when backed by a real behavior and capability check. Do not expose placeholder actions as working features.
+- Feature-card completion requires functional taps/routes, correct shared script state, persistence and failure states, plus automated tests; visual presence alone is insufficient.
+
 ## 1. UI का मुख्य लक्ष्य
 
 ऐप खोलने के बाद user को सबसे पहले वही controls दिखें जिनकी जरूरत बार-बार पड़ती है। जो settings कभी-कभार बदलती हैं, वे ऊपर के Settings icon के अंदर रहें। Camera preview और पढ़े जा रहे script पर अनावश्यक cards, labels या buttons की भीड़ नहीं होनी चाहिए।
