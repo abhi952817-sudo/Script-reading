@@ -9,13 +9,16 @@ Protected `main` HEAD at task start: `f04fefc5658334fd9e8fed213a4895e1662b36e7`
 ## Current execution — SR-2026-12-16-NEW-UI-01
 
 - **Goal:** finish the approved new UI by restoring verified legacy capabilities into the new screens; do not restore the legacy UI/layout.
+- **Status:** IN PROGRESS — branch triage and completion gate documented; Script Book Play + mode-destination tests added; exact-head CI pending.
 - **Working branch:** `task/SR-2026-12-16-new-ui-feature-completion`; target integration: `integration/unified-app-2026-12-14`.
 - **Boundary:** no direct `main` changes, no blind branch merges, no branch deletion. Review and port only necessary files/methods/tests.
 - **Feature-card completion gate:** design/layout matches the new reference; every visible control has a real action; navigation and shared script/session state work; persistence, permissions, loading/empty/error states are handled; no fake/unsupported controls; targeted unit/widget/integration tests pass; `flutter analyze` and full tests pass; exact-head Android APK builds and is artifact-audited. Physical-device checks remain a separate final gate.
 - **Evidence labels:** `SOURCE REVIEWED`, `TEST ADDED`, `TEST PASSED`, `CI PASSED`, `APK BUILT`, `DEVICE VERIFIED`. Never promote one label to another without evidence.
 - **Execution order:** (1) baseline + feature map; (2) Home/Script Book/shared script flow; (3) Simple Reading and Voice Reading; (4) Camera/Teleprompter and capture modes; (5) Saved Library/media actions; (6) Settings, remote, app info, consent/ads; (7) cross-screen regression, compatibility and release APK.
 - **First acceptance gate:** Script Book Play loads the saved text into the shared reader session and presents Simple Reading / Create Video choices. Verify each choice reaches its correct screen without losing the loaded script.
-- **Next code action:** add missing route-level regression coverage for Script Book Play and the two mode choices before accepting this gate.
+- **Test work added:** Home test verifies Script Book Play loads the selected saved text into the shared session and opens the mode chooser; mode tests verify Simple Reading and Create Video destination builders. These tests are added, not yet passed.
+- **CI correction:** workflow now includes the current Integration branch and `task/**` pushes, so exact task-branch tests and ARM64 APK builds are eligible to run.
+- **Next action:** inspect the first exact-head CI run; fix any analyzer/test/build failures, then continue auditing the remaining cards.
 - **Build rule:** APK builds are candidate artifacts until tests and manifest/permission checks pass. Do not claim physical-device compatibility from CI.
 
 > The branch inventory and tasks dated 2026-12-07 below are historical checkpoints. This 2026-12-16 section is the current execution record.
