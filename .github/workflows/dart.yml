@@ -51,6 +51,10 @@ jobs:
           set -euo pipefail
           dart fix --apply
           git diff > "$RUNNER_TEMP/dart-lint-fixes.patch"
+          if [[ -s "$RUNNER_TEMP/dart-lint-fixes.patch" ]]; then
+            echo "Dart auto-fixes changed source files. Apply and commit this patch before building the release APK."
+            exit 1
+          fi
 
       - name: Upload Dart lint fix patch
         if: always()
