@@ -1,3 +1,34 @@
+# Current branch status — 2026-12-16
+
+**Working Integration:** `integration/unified-app-2026-12-14` @ `18cc95e707d3a8c0f7b08a1c367e889b059e0b17`.
+**Current task:** `task/SR-2026-12-16-new-ui-feature-completion` (created from that exact Integration head).
+**Main:** `f04fefc5658334fd9e8fed213a4895e1662b36e7`; protected and unchanged.
+
+The active Integration branch contains the new Home / Script Book UI. `integration/pdf-home-ui-refresh-2026-12-14` is the preceding source checkpoint at `966dc5616bd323acf9272419a2e5b7c6e017d001`; use it only for comparison. Do not copy legacy UI back into the active branch.
+
+## Current selective branch review
+
+| Branch | Compare with current Integration | Decision |
+|---|---:|---|
+| `feature/SR-2026-12-11-shared-script-workspace` | 0 ahead / 17 behind | Already represented; no second merge |
+| `feat/universal-reading-modes` | 0 ahead / behind | Already represented; no second merge |
+| `feature/matched-audio-video-recording` | 0 ahead / behind | Already represented; no second merge |
+| `task/SR-2026-12-14-PDF-HOME-UI-01` | 24 ahead / 7 behind | Do not merge wholesale; inspect only any remaining required behavior |
+| `feature/SR-2026-12-11-recording-countdown` | 5 ahead | Review countdown model, persistence, UI and tests separately |
+| `fix/SR-2026-12-12-camera-ui-guards` | 5 ahead | Review camera guard changes and regression tests separately |
+| `feature/poco-camera-settings` | 18 ahead | Review Script Loader behavior only; no full-screen replacement |
+| `fix/fixed-highlight-scroll-ux` | 14 ahead | Compare timing/render behavior and tests against current contracts |
+| `task/SR-2026-12-13-DUAL-HIGHLIGHT-VOICE-CAMERA` | 5 ahead | Review shared dual-highlight renderer and tests |
+| `feat/professional-tabler-icons` | 28 ahead | Defer visual/icon extraction until functional behavior is stable |
+| `task/SR-2026-12-13-FH-01-active-line-anchor` | 76 ahead / 11 behind | Broad mixed UI branch; no wholesale merge |
+| `fix/android-phase-3-startup-core` | 50 ahead / 11 behind | Review startup/bootstrap/tests by file; do not merge entire branch |
+| `feature/universal-speech-recognition-compat` | 16 ahead | Capability code appears represented in current architecture; verify blob/method parity before any port |
+| `fix/flutter-analyzer-camera-speech` | 96 ahead | Historical broad branch; no whole-file replacement |
+
+All counts are branch-compare evidence at task start, not approval to merge. Keep the Google camera-specific branch isolated until its actual branch identity, source and license/dependency provenance are separately reviewed. No merge, branch deletion or `main` update is authorized by this inventory.
+
+---
+
 # Branch Consolidation — Script Reading
 
 **Date:** 2026-12-06  
