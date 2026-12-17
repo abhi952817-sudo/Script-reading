@@ -8,7 +8,17 @@ import 'package:voice_reader_camera/controllers/reader_session_controller.dart';
 import 'package:voice_reader_camera/services/local_app_storage.dart';
 import 'package:voice_reader_camera/services/script_library_service.dart';
 import 'package:voice_reader_camera/ui/screens/home_screen.dart';
+import 'package:voice_reader_camera/ui/screens/simple_reading_screen.dart';
 import 'package:voice_reader_camera/ui/screens/reading_modes_screen.dart';
+
+class _HomeRouteObserver extends NavigatorObserver {
+  Route<dynamic>? lastPushed;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    lastPushed = route;
+  }
+}
 
 Future<void> pumpUi(WidgetTester tester) async {
   // Home has decorative animations that intentionally remain active.
@@ -86,6 +96,34 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
+  testWidgets('Home Simple Reading card opens Simple Reading directly',
+      (tester) async {
+    final observer = _HomeRouteObserver();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorObservers: [observer],
+        home: const HomeScreen(showBannerAd: false),
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('home-card-simple')));
+    await tester.pump();
+
+    final route = observer.lastPushed;
+    expect(route, isA<MaterialPageRoute<void>>());
+    final context = tester.element(find.byType(HomeScreen));
+    expect(
+      (route! as MaterialPageRoute<void>).builder(context),
+      isA<SimpleReadingScreen>(),
+    );
+    expect(tester.takeException(), isNull);
+    Navigator.of(context).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
   testWidgets('home renders the PDF page-one content and navigation',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
