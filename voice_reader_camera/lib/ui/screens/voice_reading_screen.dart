@@ -16,11 +16,13 @@ class VoiceReadingScreen extends StatefulWidget {
   const VoiceReadingScreen({
     super.key,
     this.session,
+    this.speech,
   });
 
   /// Optional session injection for tests; production Audio Only uses the
   /// same controller as Simple Reading and Camera Reading.
   final ReaderSessionController? session;
+  final SpeechControllerService? speech;
 
   @override
   State<VoiceReadingScreen> createState() => _VoiceReadingScreenState();
@@ -29,9 +31,11 @@ class VoiceReadingScreen extends StatefulWidget {
 class _VoiceReadingScreenState extends State<VoiceReadingScreen>
     with WidgetsBindingObserver {
   late final ReaderSessionController _session;
-  final SpeechControllerService _speech = SpeechControllerService();
+  late final SpeechControllerService _speech;
   final TextEditingController _editor = TextEditingController();
   bool _restarting = false;
+  bool _isForeground = true;
+  int _speechAttemptGeneration = 0;
   final SpeechSessionRecoveryTracker _speechRecovery =
       SpeechSessionRecoveryTracker();
   Timer? _scriptEditDebounce;
@@ -40,15 +44,25 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
   void initState() {
     super.initState();
     _session = widget.session ?? ReaderSessionController.shared;
+    _speech = widget.speech ?? SpeechControllerService();
     WidgetsBinding.instance.addObserver(this);
     _restore();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _isForeground = true;
+      return;
+    }
     if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
-        state == AppLifecycleState.hidden) {
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _isForeground = false;
+      // Invalidate pending locale/start work even when the recognizer has not
+      // reported itself as listening yet.
+      _speechAttemptGeneration++;
       if (_session.isListening) {
         _session.setListeningState(
           false,
@@ -123,10 +137,16 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
   }
 
   Future<void> _listen() async {
+    final attempt = ++_speechAttemptGeneration;
     final localeId = await _session.ensureSpeechLocaleResolved();
-    // The user may pause while on-device language identification is pending.
-    // A stale start request must never reopen the microphone after that pause.
-    if (!mounted || !_session.isListening) return;
+    // Pause, background or a newer start invalidates this request. A stale
+    // completion must never change the current session's UI state.
+    if (attempt != _speechAttemptGeneration ||
+        !mounted ||
+        !_isForeground ||
+        !_session.isListening) {
+      return;
+    }
     if (localeId == null) {
       _session.setListeningState(
         false,
@@ -140,37 +160,49 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
       localeId: localeId,
       allowNetworkRecognition: _session.settings.allowNetworkRecognition,
       onResult: (text, isFinal) {
+        if (attempt != _speechAttemptGeneration ||
+            !mounted ||
+            !_session.isListening) {
+          return;
+        }
         _speechRecovery.recordResult(text, isFinal: isFinal);
         _session.onSpeechTranscript(text, isFinal: isFinal);
       },
       onStatus: (status) {
+        if (attempt != _speechAttemptGeneration || !mounted) return;
         final decision = _speechRecovery.handleStatus(status);
         if (decision == SpeechRecoveryAction.restart) {
-          if (mounted && _session.isListening) unawaited(_restart());
+          if (_session.isListening && _isForeground) unawaited(_restart());
           return;
         }
         if (decision == SpeechRecoveryAction.pause) {
-          if (mounted && _session.isListening) {
+          if (_session.isListening) {
+            _speechAttemptGeneration++;
             _session.setListeningState(false, status: _speechRecovery.pauseMessage);
             unawaited(_speech.stopListening());
           }
           return;
         }
 
-        if (mounted && status.startsWith('Speech warning:')) {
+        if (status.startsWith('Speech warning:')) {
           _session.setStatusMessage(status);
         }
-        if (mounted &&
-            (status.startsWith('Speech error:') ||
-                status.startsWith('Speech recognition unavailable:') ||
-                status.startsWith('Speech recognition could not start') ||
-                status.startsWith('On-device recognition unavailable'))) {
-          _session.setListeningState(false, status: status);
+        if (status.startsWith('Speech error:') ||
+            status.startsWith('Speech recognition unavailable:') ||
+            status.startsWith('Speech recognition could not start') ||
+            status.startsWith('On-device recognition unavailable')) {
+          if (_session.isListening) {
+            _speechAttemptGeneration++;
+            _session.setListeningState(false, status: status);
+          }
         }
       },
     );
-    if (!started && mounted) {
+
+    if (attempt != _speechAttemptGeneration || !mounted) return;
+    if (!started && _session.isListening) {
       final previous = _session.statusMessage;
+      _speechAttemptGeneration++;
       _session.setListeningState(
         false,
         status: previous.startsWith('Starting')
@@ -181,7 +213,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
   }
 
   Future<void> _restart() async {
-    if (_restarting || !mounted || !_session.isListening) return;
+    if (_restarting || !mounted || !_isForeground || !_session.isListening) return;
     _restarting = true;
     try {
       await Future<void>.delayed(_speechRecovery.retryDelay);
@@ -217,6 +249,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
     await _commitPendingScript();
     if (!mounted) return;
     if (_session.isListening) {
+      _speechAttemptGeneration++;
       _session.setListeningState(false, status: 'Voice matching paused');
       await _speech.stopListening();
       return;
@@ -227,6 +260,12 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
     }
     final permission = await Permission.microphone.request();
     if (!mounted) return;
+    if (!_isForeground) {
+      _session.setStatusMessage(
+        'Voice Matching did not start because the app moved to the background.',
+      );
+      return;
+    }
     if (!permission.isGranted) {
       final permanentlyBlocked =
           permission.isPermanentlyDenied || permission.isRestricted;
@@ -267,6 +306,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
         (previous.localeId != updated.localeId ||
             previous.allowNetworkRecognition != updated.allowNetworkRecognition);
     if (restartSpeech) {
+      _speechAttemptGeneration++;
       _session.setListeningState(
         false,
         status: 'Updating voice recognition settings…',
@@ -275,7 +315,7 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
       if (!mounted) return;
     }
     await _session.updateSettings(updated);
-    if (restartSpeech && mounted) {
+    if (restartSpeech && mounted && _isForeground) {
       _speechRecovery.reset();
       _session.setListeningState(true, status: 'Restarting voice recognition…');
       await _listen();
@@ -297,6 +337,8 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
 
   @override
   void dispose() {
+    _speechAttemptGeneration++;
+    _isForeground = false;
     WidgetsBinding.instance.removeObserver(this);
     _scriptEditDebounce?.cancel();
     final pendingScript = _editor.text;

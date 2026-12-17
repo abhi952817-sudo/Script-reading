@@ -4,6 +4,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:voice_reader_camera/controllers/reader_session_controller.dart';
 import 'package:voice_reader_camera/services/local_app_storage.dart';
+import 'package:voice_reader_camera/services/speech_controller_service.dart';
 import 'package:voice_reader_camera/services/script_language_detection_service.dart';
 import 'package:voice_reader_camera/ui/screens/voice_reading_screen.dart';
 
@@ -14,6 +15,16 @@ class _FakeLanguageIdentifier implements LanguageIdentificationClient {
   @override
   Future<void> close() async {}
 }
+
+class _FakeSpeechControllerService extends SpeechControllerService {
+  int stopCalls = 0;
+
+  @override
+  Future<void> stopListening() async {
+    stopCalls++;
+  }
+}
+
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -55,6 +66,50 @@ void main() {
     expect(find.text('Start voice match'), findsOneWidget);
     expect(find.text('This'), findsOneWidget);
     expect(find.text('Audio Only'), findsOneWidget);
+    expect(session.isListening, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Audio Only stops speech on background and does not auto-resume',
+      (tester) async {
+    final speech = _FakeSpeechControllerService();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: VoiceReadingScreen(session: session, speech: speech),
+      ),
+    );
+    await tester.pump();
+    session.setListeningState(true, status: 'Test listening');
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+
+    expect(session.isListening, isFalse);
+    expect(speech.stopCalls, 1);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+
+    expect(session.isListening, isFalse);
+    expect(speech.stopCalls, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Audio Only releases its speech owner when the route closes',
+      (tester) async {
+    final speech = _FakeSpeechControllerService();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: VoiceReadingScreen(session: session, speech: speech),
+      ),
+    );
+    await tester.pump();
+    session.setListeningState(true, status: 'Test listening');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+
+    expect(speech.stopCalls, 1);
     expect(session.isListening, isFalse);
     expect(tester.takeException(), isNull);
   });
