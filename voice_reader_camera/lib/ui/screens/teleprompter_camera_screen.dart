@@ -2946,7 +2946,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                               ),
                                             ),
                                             onPressed: _pickTxtFile,
-                                            child: const Text('Gallery Text'),
+                                            child: const Text('Import TXT'),
                                           ),
                                         ),
                                       ],
