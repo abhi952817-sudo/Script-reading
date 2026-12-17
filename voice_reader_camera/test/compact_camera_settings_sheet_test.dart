@@ -129,4 +129,41 @@ void main() {
   });
 
 
+
+  testWidgets('Self Timer selection updates the Photo and Video countdown setting',
+      (tester) async {
+    var settings = const ReaderSettings();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.dark(),
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: CompactCameraSettingsSheet(
+              settings: settings,
+              supportedFrameRates: const [24, 30],
+              supportedStabilizationModes: const [
+                CameraStabilizationMode.off,
+                CameraStabilizationMode.level1,
+              ],
+              onChanged: (updated) => setState(() => settings = updated),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('More Settings'));
+    await tester.pumpAndSettle();
+    final timer = find.byKey(const ValueKey('camera-self-timer'));
+    await tester.ensureVisible(timer);
+    await tester.tap(timer);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('5 seconds').last);
+    await tester.pumpAndSettle();
+
+    expect(settings.recordingCountdownSeconds, 5);
+    expect(tester.takeException(), isNull);
+  });
+
+
 }

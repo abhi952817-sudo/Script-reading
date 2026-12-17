@@ -76,7 +76,8 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   List<GlobalKey> _normalChunkKeys = const [];
   List<GlobalKey> _focusChunkKeys = const [];
   List<GlobalKey> _focusBlockKeys = const [];
-  int? _lastRevealedFocusBlock;
+  List<GlobalKey> _focusLineKeys = const [];
+  int? _lastRevealedFocusLine;
 
   List<int> _lineStarts = const [];
   List<int> _lineEnds = const [];
@@ -141,37 +142,31 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     );
   }
 
-  void _revealFocusBlock(int blockIndex) {
-    if (blockIndex < 0 || blockIndex >= _focusBlockKeys.length) return;
+  void _revealFocusLine(int lineIndex) {
+    if (lineIndex < 0 || lineIndex >= _focusLineKeys.length) return;
     if (!_focusScrollController.hasClients) return;
 
-    final targetContext = _focusBlockKeys[blockIndex].currentContext;
+    final targetContext = _focusLineKeys[lineIndex].currentContext;
     if (targetContext == null) return;
 
     final targetObject = targetContext.findRenderObject();
     if (targetObject == null || !targetObject.attached) return;
 
-    // ensureVisible() only scrolls when a child is outside the viewport. That
-    // lets the active block drift vertically while it is still partly visible.
-    // Calculate the reveal offset every time so the active block is anchored
-    // to the same configurable reading lane (center by default).
     final viewport = RenderAbstractViewport.of(targetObject);
     if (viewport is! RenderBox || targetObject is! RenderBox) return;
     final position = _focusScrollController.position;
     final viewportHeight = position.viewportDimension;
     final alignment = _resolveFocusAnchorPosition(viewportHeight);
-    // Align the rendered block center to the selected lane. This corrects
-    // re-anchoring after font/line-height changes, even when already visible.
     final viewportRenderObject =
         position.context.notificationContext?.findRenderObject();
     if (viewportRenderObject is! RenderBox) return;
     final viewportTop =
         viewportRenderObject.localToGlobal(Offset.zero).dy;
-    final blockCenter = targetObject.localToGlobal(
+    final lineCenter = targetObject.localToGlobal(
       Offset(0, targetObject.size.height / 2),
     ).dy;
     final desiredCenter = viewportTop + (viewportHeight * alignment);
-    final targetOffset = (position.pixels + blockCenter - desiredCenter)
+    final targetOffset = (position.pixels + lineCenter - desiredCenter)
         .clamp(position.minScrollExtent, position.maxScrollExtent)
         .toDouble();
 
@@ -194,6 +189,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
       );
     }
   }
+
 
   bool _ensureFocusLines({
     required double maxWidth,
@@ -313,14 +309,14 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     return blocks;
   }
 
-  int _findActiveFocusBlock(int tokenIndex) {
+  int _findActiveFocusLine(int tokenIndex) {
     var low = 0;
-    var high = _focusBlocks.length - 1;
+    var high = _lineStarts.length - 1;
     var result = 0;
 
     while (low <= high) {
       final middle = low + ((high - low) ~/ 2);
-      if (_focusBlocks[middle].start <= tokenIndex) {
+      if (_lineStarts[middle] <= tokenIndex) {
         result = middle;
         low = middle + 1;
       } else {
@@ -338,7 +334,8 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
       _focusChunkKeys = const [];
       _cachedTokens = null;
       _focusBlockKeys = const [];
-      _lastRevealedFocusBlock = null;
+      _focusLineKeys = const [];
+      _lastRevealedFocusLine = null;
     }
 
     if (!widget.settings.focusLineMode &&
@@ -365,7 +362,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
       // The active block index comparison in build() reveals only when the
       // reader crosses into a different block. Re-anchor when geometry changes.
       _focusBlocks = const [];
-      _lastRevealedFocusBlock = null;
+      _lastRevealedFocusLine = null;
     }
   }
 
@@ -636,7 +633,10 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final line in block.lines)
-            _buildFocusLine(line, maxWordWidth, baseSize),
+            KeyedSubtree(
+              key: _focusLineKeys[_lineStarts.indexOf(line.start)],
+              child: _buildFocusLine(line, maxWordWidth, baseSize),
+            ),
         ],
       ),
     );
@@ -653,7 +653,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
       _cachedViewportHeight = constraints.maxHeight;
       _cachedSafeTopInset = safePadding.top;
       _cachedSafeBottomInset = safePadding.bottom;
-      _lastRevealedFocusBlock = null;
+      _lastRevealedFocusLine = null;
     }
 
     final textScaler = MediaQuery.textScalerOf(context);
@@ -680,20 +680,25 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     if (layoutChanged || _focusBlockKeys.length != _focusBlocks.length) {
       _focusBlockKeys =
           List<GlobalKey>.generate(_focusBlocks.length, (_) => GlobalKey());
-      _lastRevealedFocusBlock = null;
+      _lastRevealedFocusLine = null;
+    }
+    if (layoutChanged || _focusLineKeys.length != _lineStarts.length) {
+      _focusLineKeys =
+          List<GlobalKey>.generate(_lineStarts.length, (_) => GlobalKey());
+      _lastRevealedFocusLine = null;
     }
 
     final safeCurrentIndex =
         widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt();
-    final activeBlockIndex = _findActiveFocusBlock(safeCurrentIndex);
+    final activeLineIndex = _findActiveFocusLine(safeCurrentIndex);
     // Reserve enough scrollable space before the first and after the last
     // focus block so either boundary can reach the configured reading lane.
     final anchorPosition = _resolveFocusAnchorPosition(constraints.maxHeight);
 
-    if (_lastRevealedFocusBlock != activeBlockIndex) {
-      _lastRevealedFocusBlock = activeBlockIndex;
+    if (_lastRevealedFocusLine != activeLineIndex) {
+      _lastRevealedFocusLine = activeLineIndex;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _revealFocusBlock(activeBlockIndex);
+        if (mounted) _revealFocusLine(activeLineIndex);
       });
     }
 
