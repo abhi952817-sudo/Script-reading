@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -140,7 +141,7 @@ void main() {
     final scriptsDirectory = Directory('${temporaryDirectory.path}/scripts');
     await scriptsDirectory.create(recursive: true);
     final orphan = File('${scriptsDirectory.path}/script_777_0.txt');
-    await orphan.writeAsString('Recovered title\\nSecond line here', flush: true);
+    await orphan.writeAsString('Recovered title\nSecond line here', flush: true);
     final index = File('${scriptsDirectory.path}/library.json');
     await index.writeAsString('[]', flush: true);
 
@@ -152,7 +153,7 @@ void main() {
     expect(recovered.single.wordCount, 5);
     expect(recovered.single.lineCount, 2);
     expect(await service.loadScript('script_777_0'),
-        'Recovered title\\nSecond line here');
+        'Recovered title\nSecond line here');
     expect(jsonDecode(await index.readAsString()), hasLength(1));
   });
 
