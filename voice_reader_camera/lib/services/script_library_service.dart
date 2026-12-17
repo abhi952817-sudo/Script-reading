@@ -82,6 +82,7 @@ class ScriptLibraryService {
 
   Future<List<SavedScript>> listScripts() async {
     final directory = await getScriptsDirectory();
+    await _recoverDirectoryWrites(directory);
     final index = _indexFile(directory);
     await _recoverInterruptedWrite(index);
     final byId = <String, SavedScript>{};
@@ -391,6 +392,18 @@ class ScriptLibraryService {
     }
   }
 
+  Future<void> _recoverDirectoryWrites(Directory directory) async {
+    final entries = await directory.list(followLinks: false).toList();
+    for (final entry in entries) {
+      if (entry is! File) continue;
+      final path = entry.path;
+      if (!path.endsWith('.bak') && !path.endsWith('.tmp')) continue;
+      await _recoverInterruptedWrite(
+        File(path.substring(0, path.length - 4)),
+      );
+    }
+  }
+
   Future<void> _recoverInterruptedWrite(File destination) async {
     final temporary = File('${destination.path}.tmp');
     final backup = File('${destination.path}.bak');
@@ -398,11 +411,9 @@ class ScriptLibraryService {
     if (await backup.exists()) {
       if (await destination.exists()) {
         // Destination exists only after the replacement was promoted.
-        try {
-          await backup.delete();
-        } on FileSystemException {
-          // Keep the valid destination; a later access can retry cleanup.
-        }
+        // Do not continue writing if stale-backup cleanup fails: it is the
+        // rollback slot for the next replacement.
+        await backup.delete();
       } else {
         await backup.rename(destination.path);
       }
