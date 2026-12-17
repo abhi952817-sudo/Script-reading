@@ -22,6 +22,7 @@ Last updated: 2026-12-17
 - Startup fix: Splash → Privacy Notice → Home no longer blocks on UMP/Ads callbacks; the stalled-initializer regression passes. Native consent/ad timing still needs device verification.
 - Saved Library tooltip and Splash test expectations are fixed. Script Book index recovery is implemented and covered for orphan, missing-index and corrupt-index cases; atomic replacement/duplicate-row cleanup remain open.
 - All 40 branch refs have graph-level dispositions in `BRANCH_CONSOLIDATION.md`; detailed selective ports remain open. No whole branch was merged.
+- CAM-01 post-picker script-mutation guard is committed at `b079c3a478699c90cda8b6f7bf45214a64b5236f`. Run #1926: analyzer/focused 21 and full Flutter 361 passed. Android JVM job attempt 1 hit Maven Central HTTP 429; attempt 2 is running. New-SHA APK remains pending.
 - Physical-device acceptance remains pending. CI is not device verification. `main` and Integration are unchanged; Google Camera-specific work remains isolated.
 
 ## Repository guardrails

@@ -12,8 +12,8 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 ### Atomic tasks — current milestone
 - [x] **CI-01 — Saved Library photo-preview test**: duplicate Share tooltip finder corrected; focused acceptance passed on SHA `75f0bf1` (Run #1925).
 - [x] **CI-02 — Splash/privacy/startup gate**: Splash → notice → Home and stalled-consent regression passed on SHA `75f0bf1`; native UMP/ad timing still needs device validation.
-- [x] **CI-03 — Focused UI acceptance**: 21 focused tests passed on SHA `75f0bf1`, Run #1925.
-- [x] **CI-04 — Full test gates**: 358 Flutter tests and 4 Android JVM tests passed on SHA `75f0bf1`, Run #1925.
+- [x] **CI-03 — Focused UI acceptance**: 21 focused tests passed on SHA `75f0bf1`, Run #1925; the same focused set also passed on CAM-01 SHA `b079c3a`, Run #1926.
+- [x] **CI-04 — Full test gates**: 358 Flutter tests and 4 Android JVM tests passed on baseline SHA `75f0bf1`, Run #1925. CAM-01 SHA `b079c3a` has 361 Flutter tests passed; retrying its transient Maven 429 JVM failure.
 - [x] **SRC-01 — Branch graph inventory** (T01): all 40 branches compared and initially classified; file-level port decisions remain tracked separately under SRC-02.
 - [ ] **SRC-02 — Existing-code consolidation**: port only verified missing behavior/dependencies; resolve duplicates and preserve shared controllers/services.
 - [x] **APK-01 — Baseline APK and audit**: Run #1925 fully passed on code SHA `75f0bf1`; analyzer/focused (21), full Flutter (358), Android JVM (4), ARM64 build, manifest audit and artifact upload all succeeded. Artifact `17133382573`; APK 27,515,420 bytes; SHA-256 `f40b108dfee00aee2d5fcb1141a32034ac28ebf2a6038ee6ba38ba41e0bf8a18`.
@@ -23,7 +23,7 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - [x] **SB-01 — Script Book index recovery**: `listScripts()` recovers orphan bodies and rebuilds missing/corrupt index; preserves corrupt JSON. Three regression tests passed in Run #1925 / SHA `75f0bf1`.
 - [ ] **SB-02 — Script Book index integrity**: verify atomic replacement under interruption and persist duplicate-row cleanup; add focused tests before changing `_writeAtomically`.
 - [ ] **RL-01 — Recording File Store integrity**: review and test post-rename verification rollback, safe file prefixes and copy-length checks.
-- [ ] **CAM-01 — Camera script-mutation guards**: lock paste/TXT load/clear against native recording and re-check after system picker.
+- [ ] **CAM-01 — Camera script-mutation guards**: post-picker revalidation is implemented in commit `b079c3a`; 3 async regression tests pass within 361 full Flutter tests. Analyzer/focused tests pass; Android JVM retry after Maven HTTP 429 and new-SHA APK job remain pending. Keep open until all exact-SHA gates pass.
 - [ ] **CAM-02 — Camera finalization/filter serialization**: review native-state finalization race and rapid filter-switch queue with focused regression tests.
 - [ ] **AUD-01 — Audio Only lifecycle**: prevent stale speech callbacks/restarts/completion ads after pause, background or route exit.
 - [ ] **CAM-03 — Camera countdown**: countdown setting already exists; review and port the timer UI/start/cancel behavior and tests.

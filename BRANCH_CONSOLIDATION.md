@@ -10,7 +10,7 @@ Compared all 40 branch refs against Integration HEAD `18cc95e707d3a8c0f7b08a1c36
 - **PROTECTED / BASE / WORK (3):** `main` (protected), `integration/unified-app-2026-12-14` (Integration target), `task/SR-2026-12-16-new-ui-feature-completion` (active work).
 
 **File-level decisions:**
-- Do not replace current `teleprompter_camera_screen.dart` with the older camera-guard branch: that branch constructs a separate `ReaderSessionController()`; current code uses the shared controller. Port only the post-picker recording/Voice Match re-check with a regression test (CAM-01).
+- Do not replace current `teleprompter_camera_screen.dart` with the older camera-guard branch: that branch constructs a separate `ReaderSessionController()`; current code uses the shared controller. The post-picker recording/Voice Match re-check was ported selectively in `b079c3a` using the existing `ScriptLoaderService`; three delayed-picker/cancel/idle tests pass in the 361-test suite. Native JVM retry and a new-SHA APK remain pending.
 - The current renderer retains multi-line/style behavior; older fixed-highlight branches force a different one-line contract. Do not replace it wholesale.
 - Current speech architecture already owns recognizer state centrally; reject the older speech branch as a whole.
 - Countdown model/timer behavior, logo performance work and shared reading modes are already substantially represented; verify exact files/tests before any port.
