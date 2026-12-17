@@ -93,5 +93,8 @@ void main() {
     expect(find.text('photo_456.png'), findsNothing);
     expect(find.text('recording_789.mp4'), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 }
