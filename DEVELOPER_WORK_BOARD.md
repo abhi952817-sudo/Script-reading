@@ -21,7 +21,7 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 
 ### Selective-port tasks identified from branch review
 - [x] **SB-01 — Script Book index recovery**: `listScripts()` recovers orphan bodies and rebuilds missing/corrupt index; preserves corrupt JSON. Three regression tests passed in Run #1925 / SHA `75f0bf1`.
-- [ ] **SB-02 — Script Book index integrity**: verify atomic replacement under interruption and persist duplicate-row cleanup; add focused tests before changing `_writeAtomically`.
+- [ ] **SB-02 — Script Book index integrity (ACTIVE)**: add RED tests for persisted duplicate-row cleanup and interrupted `.tmp`/`.bak` recovery; then make `_writeAtomically` recoverable and verify full CI.
 - [ ] **RL-01 — Recording File Store integrity**: review and test post-rename verification rollback, safe file prefixes and copy-length checks.
 - [ ] **CAM-01 — Camera script-mutation guards**: post-picker revalidation is implemented in commit `b079c3a`; 3 async regression tests pass within 361 full Flutter tests. Analyzer/focused tests pass; Android JVM retry after Maven HTTP 429 and new-SHA APK job remain pending. Keep open until all exact-SHA gates pass.
 - [ ] **CAM-02 — Camera finalization/filter serialization**: review native-state finalization race and rapid filter-switch queue with focused regression tests.

@@ -192,4 +192,81 @@ void main() {
     expect(jsonDecode(await index.readAsString()), hasLength(1));
   });
 
+
+  test('deduplicates repeated metadata rows and persists the repaired index', () async {
+    final service = createService();
+    final saved = await service.saveScript(
+      'One body with one canonical metadata record.',
+      title: 'Canonical',
+    );
+    final index = File('${temporaryDirectory.path}/scripts/library.json');
+    final originalRows = jsonDecode(await index.readAsString()) as List<dynamic>;
+    await index.writeAsString(
+      jsonEncode([originalRows.single, originalRows.single]),
+      flush: true,
+    );
+
+    final listed = await service.listScripts();
+    final persistedRows = jsonDecode(await index.readAsString()) as List<dynamic>;
+
+    expect(listed, hasLength(1));
+    expect(listed.single.id, saved.id);
+    expect(persistedRows, hasLength(1));
+  });
+
+  test('restores the committed index after an interrupted replacement', () async {
+    final service = createService();
+    final saved = await service.saveScript(
+      'Index recovery must retain the saved script.',
+      title: 'Index Recovery',
+    );
+    final index = File('${temporaryDirectory.path}/scripts/library.json');
+    final backup = File('${index.path}.bak');
+    final temporary = File('${index.path}.tmp');
+    await index.rename(backup.path);
+    await temporary.writeAsString('partial index', flush: true);
+
+    final listed = await service.listScripts();
+
+    expect(listed, hasLength(1));
+    expect(listed.single.id, saved.id);
+    expect(await index.exists(), isTrue);
+    expect(await backup.exists(), isFalse);
+    expect(await temporary.exists(), isFalse);
+  });
+
+  test('restores the committed script body after an interrupted replacement', () async {
+    final service = createService();
+    const original = 'The original script body must survive.';
+    final saved = await service.saveScript(original, title: 'Body Recovery');
+    final directory = Directory('${temporaryDirectory.path}/scripts');
+    final body = File('${directory.path}/${saved.id}.txt');
+    final backup = File('${body.path}.bak');
+    final temporary = File('${body.path}.tmp');
+    await body.rename(backup.path);
+    await temporary.writeAsString('partial replacement body', flush: true);
+
+    final loaded = await service.loadScript(saved.id);
+
+    expect(loaded, original);
+    expect(await body.exists(), isTrue);
+    expect(await backup.exists(), isFalse);
+    expect(await temporary.exists(), isFalse);
+  });
+
+  test('keeps the committed body and removes a stale backup after replacement', () async {
+    final service = createService();
+    final saved = await service.saveScript('First version', title: 'Body Commit');
+    final directory = Directory('${temporaryDirectory.path}/scripts');
+    final body = File('${directory.path}/${saved.id}.txt');
+    final backup = File('${body.path}.bak');
+    await body.writeAsString('Committed replacement', flush: true);
+    await backup.writeAsString('Obsolete prior body', flush: true);
+
+    final loaded = await service.loadScript(saved.id);
+
+    expect(loaded, 'Committed replacement');
+    expect(await backup.exists(), isFalse);
+  });
+
 }
