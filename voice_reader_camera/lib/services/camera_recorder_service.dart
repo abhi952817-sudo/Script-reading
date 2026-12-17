@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' show Offset;
 
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import '../models/reader_settings.dart';
 import 'camera_lens_selection.dart';
@@ -102,6 +103,19 @@ class CameraExposureRange {
 }
 
 class CameraRecorderService {
+  CameraRecorderService() : _recordingFileStore = RecordingFileStore();
+
+  @visibleForTesting
+  CameraRecorderService.forTesting({
+    required CameraController controller,
+    required bool isRecordingVideo,
+    required bool enableAudio,
+    required RecordingFileStore recordingFileStore,
+  })  : _controller = controller,
+        _isRecordingVideo = isRecordingVideo,
+        _enableAudio = enableAudio,
+        _recordingFileStore = recordingFileStore;
+
   CameraController? _controller;
   bool _isRecordingVideo = false;
   bool _enableAudio = false;
@@ -126,7 +140,7 @@ class CameraRecorderService {
 
   final VideoFilterExportService _videoFilterExportService =
       VideoFilterExportService();
-  final RecordingFileStore _recordingFileStore = RecordingFileStore();
+  final RecordingFileStore _recordingFileStore;
 
   CameraController? get controller => _controller;
   bool? get activeLensIsFront => _controller == null
