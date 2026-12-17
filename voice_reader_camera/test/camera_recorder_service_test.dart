@@ -50,8 +50,15 @@ class _FakeCameraController extends Fake implements CameraController {
 
   final String sourcePath;
 
+  static const _description = CameraDescription(
+    name: 'test-camera',
+    lensDirection: CameraLensDirection.back,
+    sensorOrientation: 0,
+    lensType: CameraLensType.ultraWide,
+  );
+
   @override
-  CameraValue get value => CameraValue.uninitialized().copyWith(
+  CameraValue get value => CameraValue.uninitialized(_description).copyWith(
         isInitialized: true,
       );
 
