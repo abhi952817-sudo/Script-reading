@@ -1,15 +1,34 @@
 # Developer Work Board — Script Reading
 
-Last updated: 2026-12-16
+Last updated: 2026-12-17
 Active development branch: `integration/unified-app-2026-12-14`
 Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
+
+## Active 9-task acceptance checklist — SR-2026-12-16-NEW-UI-01
+
+**Single tracker:** this checklist is the status source; update it instead of creating duplicate task documents. Tick a box only after the full acceptance gate and evidence are recorded.
+
+- [x] **T01 — Baseline and controls:** active task branch, new-UI scope, source audit and no-main/no-blind-merge boundaries confirmed.
+- [ ] **T02 — Home and Script Book:** four card routes; paste/type/TXT import; save/edit/delete/play; shared script session and both mode destinations; local persistence and failure states.
+- [ ] **T03 — Simple Reading and Voice Reading:** line/word styles; script load/clear; auto-scroll and voice-match ownership; pause/resume; lifecycle recovery; Hindi/English tests.
+- [ ] **T04 — Camera Reading:** PDF camera layout; loader expand/collapse; real filter/record/voice/remote actions; permissions and camera lifecycle; orientation and unsupported-control audit.
+- [ ] **T05 — Saved Library:** video/photo/audio listing, preview, share and delete; empty/error states; app-private storage and permission boundaries.
+- [ ] **T06 — Settings and Info:** remote/HID behavior, app version, support/privacy wording, consent and test-ad disclosures; no decorative or false actions.
+- [ ] **T07 — Cross-screen regression:** navigation/shared state, narrow widths, large text, portrait/landscape, touch targets, low-memory/Android compatibility and all remaining PDF gaps.
+- [ ] **T08 — Exact-head CI and release artifact:** Flutter analyze, focused tests, full tests, Android JVM tests, ARM64 APK, merged-manifest permission audit and artifact upload all pass on one exact commit.
+- [ ] **T09 — Device acceptance and release handoff:** target-handset checks recorded PASS/FAIL/BLOCKED; final audit and dependency record; focused PR to Integration. `main` remains untouched unless separately approved.
+
+**Completion rule:** source presence or one passing test never closes a task. T02–T07 need their feature checks plus targeted tests; T08 requires all CI gates on the same SHA; T09 requires physical-device evidence and explicit release approval.
+
+**Interruption/resume rule:** work resumes from the latest committed source and this board's last checkpoint; never repeat completed source work blindly. CI concurrency keeps newer runs from cancelling the active run. GitHub Actions cannot resume inside a killed runner step: rerunning starts the failed job again. Split CI stages into separate jobs so a later-stage failure can be retried without repeating earlier successful jobs; code failures must be fixed before rerunning, not blindly retried. A checkbox is updated only after the required proof is visible.
+
 Integration HEAD at task start: `18cc95e707d3a8c0f7b08a1c367e889b059e0b17`
 Protected `main` HEAD at task start: `f04fefc5658334fd9e8fed213a4895e1662b36e7`
 
 ## Current execution — SR-2026-12-16-NEW-UI-01
 
 - **Goal:** finish the approved new UI by restoring verified legacy capabilities into the new screens; do not restore the legacy UI/layout.
-- **Status:** IN PROGRESS — branch triage and completion gate documented; Script Book Play/mode-destination tests and Camera Line/Word selector added; focused CI pending.
+- **Status:** IN PROGRESS — Run 1901 failed in focused UI tests. Logs exposed a deferred Simple Reading start after dispose, an off-screen Audio-card tap in the widget test, and real filesystem I/O inside the Script Book fake-async test. Fixes are committed (`323d6518`, `68f31a69`); exact-head CI verification is pending.
 - **Working branch:** `task/SR-2026-12-16-new-ui-feature-completion`; target integration: `integration/unified-app-2026-12-14`.
 - **Boundary:** no direct `main` changes, no blind branch merges, no branch deletion. Review and port only necessary files/methods/tests.
 - **Feature-card completion gate:** design/layout matches the new reference; every visible control has a real action; navigation and shared script/session state work; persistence, permissions, loading/empty/error states are handled; no fake/unsupported controls; targeted unit/widget/integration tests pass; `flutter analyze` and full tests pass; exact-head Android APK builds and is artifact-audited. Physical-device checks remain a separate final gate.
@@ -38,8 +57,8 @@ Protected `main` HEAD at task start: `f04fefc5658334fd9e8fed213a4895e1662b36e7`
 - **Selective branch risks:** camera-guards and poco-settings branches create independent reader controllers in their camera screens; current Integration correctly uses `ReaderSessionController.shared`. Do not replace the current camera screen with either branch. ScriptLoader UI and Tabler icon components may be evaluated separately.
 - **Test work added:** Home tests verify all four card destinations and Script Book Play loading the selected script into the shared session; mode tests verify both chooser routes and that Create Video retains the same script. Camera selector, compact-width, Simple Reading style, Saved Library and Splash tests are also included. Tests are added, not yet passed.
 - **CI configuration:** current Integration and `task/**` pushes run analyzer, focused UI acceptance tests, full suite, Android JVM tests, ARM64 APK build and manifest audit. CI reports Dart fixes without mutating committed source.
-- **Last completed CI (run 1893, SHA `b96ad1fa`):** analyzer passed; focused acceptance suite timed out at 5 minutes while executing the first Script Book Play test. Full suite, Android JVM tests and APK build were skipped. The test used `Future.timeout` wrappers inside Flutter's fake-async widget test; wrappers have been removed from the test and will be rechecked.
-- **Current CI:** a new run is triggered by the fake-async test correction. Focused acceptance suite covers Home card routes/Script Book, mode chooser routes, Camera style selector (including narrow width), Simple Reading, Saved Library and Splash. Do not mark passed until the exact-head run completes.
+- **Latest completed CI (run 1901, SHA `6b9f4501`):** Dart audit and `flutter analyze` passed; focused tests failed. The log identified a disposal guard gap in `SimpleReadingScreen._start`, a test tapping the Audio card while it was below the viewport, and file-backed Script Book widget-test I/O that stalled under fakeAsync. Full suite, Android JVM tests and APK build were skipped. Do not treat run 1901 as a pass.
+- **Latest fixes after run 1901:** `_start()` now checks `mounted` before `setState`; Home widget tests use an in-memory ScriptLibraryService fake for save/edit/delete/migration flows and scroll cards into view before tapping. Commits: `323d6518dd93ac1d4fc0288a27ebf86c259a0692`, `68f31a690a56827b7f775337987e836533dbcce5`. Await exact-head CI; do not mark tests passed until it finishes.
 - **Camera device gate:** validate photo orientation at 0°/90°/180°/270° on the target handset; source review alone is not enough.
 - **Next action:** inspect the first exact-head CI run; fix any analyzer/test/build failures, then continue auditing the remaining cards.
 - **Build rule:** APK builds are candidate artifacts until tests and manifest/permission checks pass. Do not claim physical-device compatibility from CI.
