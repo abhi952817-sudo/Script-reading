@@ -87,6 +87,8 @@ void main() {
     expect(session.isListening, isFalse);
     expect(speech.stopCalls, 1);
 
+    // Android transitions paused -> hidden -> inactive -> resumed.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
