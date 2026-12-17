@@ -384,6 +384,15 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     FocusScope.of(context).unfocus();
   }
 
+  bool get _isScriptMutationBlocked =>
+      _sessionController.isListening ||
+      _sessionController.isRecording ||
+      _isStartingRecording ||
+      _isFinalizingRecording ||
+      _cameraService.isRecordingVideo ||
+      _liveCamera2Service.isActive ||
+      _dualCameraService.isActive;
+
   Future<void> _pickTxtFile() async {
     if (_sessionController.isListening) {
       _sessionController.setStatusMessage(
@@ -391,15 +400,25 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       );
       return;
     }
-    if (_sessionController.isRecording || _isFinalizingRecording) {
+    if (_isScriptMutationBlocked) {
       _sessionController.setStatusMessage(
-        'Stop recording and finish saving the matched clips before loading another script.',
+        'Stop recording and finish saving the current video before loading another script.',
       );
       return;
     }
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ScriptLoaderService.supportedTextExtensions,
+
+    final result = await ScriptLoaderService.pickWithMutationGuard(
+      pick: () => FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ScriptLoaderService.supportedTextExtensions,
+      ),
+      isMutationBlocked: () => !mounted || _isScriptMutationBlocked,
+      onMutationBlocked: () {
+        if (!mounted) return;
+        _sessionController.setStatusMessage(
+          'The script was not changed because a recording or Voice Matching session started while the file picker was open.',
+        );
+      },
     );
     if (!mounted || result == null || result.files.isEmpty) return;
 
@@ -409,7 +428,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       await _sessionController.loadScriptFromPath(path);
       if (!mounted) return;
       _pasteController.text = _sessionController.lastScriptText;
-    } else if (mounted) {
+    } else {
       _sessionController.setStatusMessage('Could not access the selected text file');
     }
   }
