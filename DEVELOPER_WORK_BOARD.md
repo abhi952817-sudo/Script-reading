@@ -1,9 +1,14 @@
 # Developer Work Board — Script Reading
 
-Last updated: 2026-12-17
+Last updated: 2026-12-18
 Active development branch: `task/SR-2026-12-16-new-ui-feature-completion`
 Integration target: `integration/unified-app-2026-12-14`
 Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
+
+## Resume checkpoint — 2026-12-18
+- Latest completed CI: Run #1930 passed all 4 jobs on SHA `860e560`; ARM64 APK + manifest audit artifact uploaded. This is a CI baseline, not device verification.
+- SB-02 remains ACTIVE. Regression test for a partial promoted index was added (`ab2611a`); recovery fix validates the replacement before discarding its backup (`af2446f`). Exact-head CI for `af2446f` is pending; do not mark SB-02 DONE yet.
+- Next: verify exact-head Analyze/focused tests, full Flutter tests, Android JVM tests, ARM64 APK and manifest audit. If passed, proceed to RL-01.
 
 ## APK-first milestone — approved 2026-12-17
 
