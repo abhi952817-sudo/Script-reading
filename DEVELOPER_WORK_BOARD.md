@@ -16,6 +16,7 @@ Protected `main` HEAD at task start: `f04fefc5658334fd9e8fed213a4895e1662b36e7`
 - **Evidence labels:** `SOURCE REVIEWED`, `TEST ADDED`, `TEST PASSED`, `CI PASSED`, `APK BUILT`, `DEVICE VERIFIED`. Never promote one label to another without evidence.
 - **Execution order:** (1) baseline + feature map; (2) Home/Script Book/shared script flow; (3) Simple Reading and Voice Reading; (4) Camera/Teleprompter and capture modes; (5) Saved Library/media actions; (6) Settings, remote, app info, consent/ads; (7) cross-screen regression, compatibility and release APK.
 - **First acceptance gate:** Script Book Play loads the saved text into the shared reader session and presents Simple Reading / Create Video choices. Verify each choice reaches its correct screen without losing the loaded script.
+- **Home route correction:** Simple Reading card now opens Simple Reading directly; Script Book Play remains the only path to the two-mode chooser. A Home route test now guards that distinction.
 - **PDF-to-card gap map (source review only):**
   - Pages 1–4 (Home, Script Book, Settings, Info): primary navigation/screens exist; verify all actions, dynamic version and real support/privacy destinations.
   - Pages 5–6: shared line/word renderer now serves Simple and Camera Reading. Camera has a Line/Word selector (Word default); selector widget test added, CI pending.
