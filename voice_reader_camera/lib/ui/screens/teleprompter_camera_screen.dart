@@ -2366,6 +2366,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
+  bool get _isSegmentedCameraXRecording =>
+      _sessionController.isRecording &&
+      _cameraService.isRecordingVideo &&
+      !_liveCamera2Service.isActive &&
+      !_dualCameraService.isActive;
+
   Future<void> _applyCameraFilterPreset(ReaderSettings updated) async {
     if (_isFilterSwitching) return;
     _isFilterSwitching = true;
@@ -2373,10 +2379,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     final previous = _sessionController.settings;
     if (previous.filterPreset == updated.filterPreset) return;
 
-    final cameraXRecording = _sessionController.isRecording &&
-        _cameraService.isRecordingVideo &&
-        !_liveCamera2Service.isActive &&
-        !_dualCameraService.isActive;
+    final cameraXRecording = _isSegmentedCameraXRecording;
 
     if (!cameraXRecording) {
       // In matched/dual-camera modes the current capture pipeline applies its
@@ -2470,6 +2473,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
           return CameraFilterQuickSheet(
             settings: _sessionController.settings,
             isRecording: recordingActive,
+            isSegmentedRecording: _isSegmentedCameraXRecording,
             onChanged: (updated) {
               unawaited(_applyCameraFilterPreset(updated));
             },
