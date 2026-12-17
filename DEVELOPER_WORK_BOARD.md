@@ -11,13 +11,14 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - **UI authority:** the 11-page `AK Teleprompter V3 Glass Concept` PDF is the only visual baseline; Gallery images are comparison only. Remove superseded Home/navigation/screen UI after checking references and moving required behavior; retain shared services, controllers and recording engines.
 - **Port rule:** review each source branch by file, dependency and test. Classify it in `BRANCH_CONSOLIDATION.md` as Already present / Selective port / Reject or hold. Never merge an entire divergent branch just to collect a feature.
 - **Safety:** keep `main` and `integration/unified-app-2026-12-14` read-only. Do not delete unreviewed refs. Reduce branch count only after useful commits are accounted for and the consolidated code is verified.
-- **Order:** finish active SB-02 recovery → complete SRC-02 feature-source review and selective ports (including existing storage/recording/camera/reading work) → align all screens to the PDF and remove legacy presentation → run the full exact-SHA acceptance/CI and build the consolidated ARM64 APK → device-check to identify actual gaps → fix confirmed small gaps → defer larger new features to a later backlog.
+- **Order:** SB-02 recovery is complete → SRC-02 feature-source review and selective ports (including storage/recording/camera/reading work) → align all screens to the PDF and remove legacy presentation → full exact-SHA acceptance/CI and consolidated ARM64 APK → device gap audit → confirmed small fixes → larger new features later.
 - **Test rule:** each individual port/fix still gets targeted regression coverage; the full app acceptance pass happens after feature consolidation, not before it.
 
 ## Resume checkpoint — 2026-12-18
-- Latest completed CI: Run #1930 passed all 4 jobs on SHA `860e560`; ARM64 APK + manifest audit artifact uploaded. This is a CI baseline, not device verification.
-- SB-02 remains ACTIVE. Regression test for a partial promoted index was added (`ab2611a`); recovery fix validates the replacement before discarding its backup (`af2446f`). Exact-head CI for `af2446f` is pending; do not mark SB-02 DONE yet.
-- Next: verify exact-head Analyze/focused tests, full Flutter tests, Android JVM tests, ARM64 APK and manifest audit. If passed, proceed to RL-01.
+- Run #1935 passed all 4 jobs on source-equivalent head `2588ab8` (source fix `af2446f`): 21 focused UI tests, 367 Flutter tests, 4 Android JVM tests, ARM64 APK and manifest audit.
+- APK artifact: `voice-reader-camera-arm64-apk`, ID `17163632418`, ZIP SHA-256 `ef72df7d1a0e37f0d1a6a640e09336f13d7ea650c8175b6e6e83beca2af181a2`. CI is not device verification.
+- **SB-02 DONE:** Run #1931 proved the new partial-index test RED; Run #1935 passed it and duplicate-row persistence. Current implementation restores a valid backup when the promoted index is partial.
+- **Next: SRC-02** — complete the file/dependency/test review and selective feature ports into this single branch. Do not start another task branch.
 
 ## Historical APK baseline checkpoint — 2026-12-17
 
@@ -35,7 +36,7 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 
 ### Selective-port tasks identified from branch review
 - [x] **SB-01 — Script Book index recovery**: `listScripts()` recovers orphan bodies and rebuilds missing/corrupt index; preserves corrupt JSON. Three regression tests passed in Run #1925 / SHA `75f0bf1`.
-- [ ] **SB-02 — Script Book index integrity (ACTIVE)**: add RED tests for persisted duplicate-row cleanup and interrupted `.tmp`/`.bak` recovery; then make `_writeAtomically` recoverable and verify full CI.
+- [x] **SB-02 — Script Book index integrity (DONE)**: TDD RED on Run #1931, fix `af2446f`, Run #1935 GREEN (367 Flutter tests + 4 Android JVM; focused 21; ARM64 APK + manifest audit). Preserves valid backup and custom metadata after partial index promotion.
 - [ ] **RL-01 — Recording File Store integrity**: review and test post-rename verification rollback, safe file prefixes and copy-length checks.
 - [ ] **CAM-01 — Camera script-mutation guards**: post-picker revalidation is implemented in commit `b079c3a`; 3 async regression tests pass within 361 full Flutter tests. Analyzer/focused tests pass; Android JVM retry after Maven HTTP 429 and new-SHA APK job remain pending. Keep open until all exact-SHA gates pass.
 - [ ] **CAM-02 — Camera finalization/filter serialization**: review native-state finalization race and rapid filter-switch queue with focused regression tests.
