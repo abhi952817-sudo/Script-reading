@@ -23,6 +23,18 @@ class _HomeRouteObserver extends NavigatorObserver {
   }
 }
 
+Future<T> _withStageTimeout<T>(String stage, Future<T> action) async {
+  print('[ScriptBookPlay] $stage:start');
+  try {
+    final result = await action.timeout(const Duration(seconds: 20));
+    print('[ScriptBookPlay] $stage:done');
+    return result;
+  } catch (error) {
+    print('[ScriptBookPlay] $stage:error=$error');
+    rethrow;
+  }
+}
+
 Future<void> pumpUi(WidgetTester tester) async {
   // Home has decorative animations that intentionally remain active.
   await tester.pump();
@@ -66,21 +78,21 @@ void main() {
       documentsDirectoryProvider: () async => temporaryDirectory,
       timestampProvider: () => 246810,
     );
-    final saved = await library.saveScript(scriptText, title: 'Shared Script');
+    final saved = await _withStageTimeout('save script', library.saveScript(scriptText, title: 'Shared Script'));
 
-    await ReaderSessionController.shared.clearScript();
-    await tester.pumpWidget(
+    await _withStageTimeout('clear shared session', ReaderSessionController.shared.clearScript());
+    await _withStageTimeout('mount Home', tester.pumpWidget(
       MaterialApp(
         home: HomeScreen(scriptLibrary: library, showBannerAd: false),
       ),
-    );
-    await tester.tap(find.text('Script Book'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    ));
+    await _withStageTimeout('tap Script Book', tester.tap(find.text('Script Book')));
+    await _withStageTimeout('pump Script Book route', tester.pump());
+    await _withStageTimeout('settle Script Book frame', tester.pump(const Duration(milliseconds: 350)));
 
-    await tester.tap(find.byKey(ValueKey('script-play-${saved.id}')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    await _withStageTimeout('tap saved script Play', tester.tap(find.byKey(ValueKey('script-play-${saved.id}'))));
+    await _withStageTimeout('pump Play route', tester.pump());
+    await _withStageTimeout('settle mode chooser frame', tester.pump(const Duration(milliseconds: 350)));
 
     expect(find.byType(ReadingModesScreen), findsOneWidget);
     expect(find.text('Choose your reading mode'), findsOneWidget);
@@ -93,11 +105,11 @@ void main() {
     expect(tester.takeException(), isNull);
 
     // Resolve Home's awaited Navigator.push before disposing the test tree.
-    Navigator.of(tester.element(find.byType(ReadingModesScreen))).pop();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
+    await _withStageTimeout('pop chooser', Future.sync(() => Navigator.of(tester.element(find.byType(ReadingModesScreen))).pop()));
+    await _withStageTimeout('pump chooser pop', tester.pump());
+    await _withStageTimeout('settle chooser pop', tester.pump(const Duration(milliseconds: 350)));
+    await _withStageTimeout('dispose Home', tester.pumpWidget(const SizedBox.shrink()));
+    await _withStageTimeout('pump test disposal', tester.pump());
   });
   testWidgets('Home Simple Reading card opens Simple Reading directly',
       (tester) async {
