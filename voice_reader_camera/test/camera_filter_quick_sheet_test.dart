@@ -44,4 +44,23 @@ void main() {
     await tester.tap(find.text('Warm'));
     expect(changed?.filterPreset, CameraFilterPreset.warm);
   });
+
+  testWidgets('segmented CameraX recording explains the next clip segment',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CameraFilterQuickSheet(
+            settings: const ReaderSettings(),
+            isRecording: true,
+            isSegmentedRecording: true,
+            onChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.textContaining('next clip segment'), findsOneWidget);
+    expect(find.textContaining('during final export'), findsNothing);
+  });
 }
