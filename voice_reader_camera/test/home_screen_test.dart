@@ -110,7 +110,7 @@ void main() {
     expect(find.byKey(const ValueKey<String>('home-sponsored-ad')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-sponsored-ad-icon')), findsOneWidget);
     expect(find.text('Sponsored Ad'), findsOneWidget);
-    expect(find.text('Ad text goes here'), findsOneWidget);
+    expect(find.text('Ad text goes here'), findsNothing);
     expect(find.byKey(const ValueKey<String>('home-bottom-navigation')), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Script Book'), findsOneWidget);
