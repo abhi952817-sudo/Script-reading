@@ -85,7 +85,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
 
-    expect(find.text('Gallery Text'), findsOneWidget);
+    expect(find.text('Import TXT'), findsOneWidget);
     expect(find.text('Ag Format'), findsOneWidget);
     expect(find.text('Load to Screen'), findsOneWidget);
     expect(find.text('Style 1 · Line'), findsOneWidget);
@@ -187,7 +187,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('Gallery Text'), findsOneWidget);
+    expect(find.text('Import TXT'), findsOneWidget);
     expect(find.text('Ag Format'), findsOneWidget);
     expect(find.text('Load to Screen'), findsOneWidget);
     expect(find.byKey(const ValueKey('simple-reading-style-selector')),
