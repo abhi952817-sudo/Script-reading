@@ -7,7 +7,7 @@ import 'package:voice_reader_camera/services/recording_library_service.dart';
 import 'package:voice_reader_camera/ui/screens/saved_recordings_screen.dart';
 
 const _onePixelPng =
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC';
 
 Future<void> pumpUi(WidgetTester tester) async {
   await tester.pump();
@@ -59,6 +59,11 @@ void main() {
     expect(find.text('photo_123.png'), findsOneWidget);
     expect(find.byTooltip('Share photo'), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    // Dispose Image.file and its decoder before the temporary directory is
+    // removed by tearDown.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 
   testWidgets('Saved Recordings deletes only the selected photo',
