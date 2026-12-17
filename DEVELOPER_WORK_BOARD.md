@@ -19,6 +19,7 @@ Protected `main` HEAD at task start: `f04fefc5658334fd9e8fed213a4895e1662b36e7`
 - **PDF-to-card gap map (source review only):**
   - Pages 1–4 (Home, Script Book, Settings, Info): primary navigation/screens exist; verify all actions, dynamic version and real support/privacy destinations.
   - Pages 5–6: shared line/word renderer now serves Simple and Camera Reading. Camera has a Line/Word selector (Word default); selector widget test added, CI pending.
+  - TXT import: Simple and Camera Reading buttons now say `Import TXT`, matching the `.txt` picker; no image OCR is claimed.
   - Pages 7–10: camera editor, capture controls, filters and audio-level meter exist; verify every action and ensure no second microphone owner.
   - Page 11: Self Timer, focus/exposure, aspect ratio, flash, grid, stabilization and quality/FPS have source support. HDR, RAW/JPEG, Night Vision, Background Blur, manual white balance and manual mic-source controls are unsupported in current source; hide/disable them or implement with real device capability checks—never show fake controls.
 - **Initial source inventory (not completion):**
