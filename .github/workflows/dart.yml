@@ -10,10 +10,9 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: android-apk-${{ github.ref }}
-  # Keep an active verification run alive when the same branch receives
-  # later audit/documentation commits. Newer pending runs replace older
-  # pending runs, while the running APK build is allowed to finish.
+  # v2 isolates this task's current verification from a stale run queued under
+  # the previous group name. All subsequent runs on a ref still serialize.
+  group: android-apk-v2-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
