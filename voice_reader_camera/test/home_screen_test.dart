@@ -69,11 +69,11 @@ void main() {
     final saved = await library.saveScript(scriptText, title: 'Shared Script');
 
     await ReaderSessionController.shared.clearScript();
-    await _withStageTimeout('mount Home', tester.pumpWidget(
+    await tester.pumpWidget(
       MaterialApp(
         home: HomeScreen(scriptLibrary: library, showBannerAd: false),
       ),
-    ));
+    );
     await tester.tap(find.text('Script Book'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
