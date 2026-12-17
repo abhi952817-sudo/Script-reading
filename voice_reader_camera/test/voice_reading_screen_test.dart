@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:voice_reader_camera/controllers/reader_session_controller.dart';
+import 'package:voice_reader_camera/models/reader_settings.dart';
 import 'package:voice_reader_camera/services/local_app_storage.dart';
 import 'package:voice_reader_camera/services/speech_controller_service.dart';
 import 'package:voice_reader_camera/services/script_language_detection_service.dart';
