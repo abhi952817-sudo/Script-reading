@@ -1599,14 +1599,6 @@ class _SponsoredAdPanel extends StatelessWidget {
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                          SizedBox(height: 3),
-                          Text(
-                            'Ad text goes here',
-                            style: TextStyle(
-                              color: Color(0xFF68727C),
-                              fontSize: 12,
-                            ),
-                          ),
                         ],
                       ),
                     ),
