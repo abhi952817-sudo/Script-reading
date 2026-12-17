@@ -15,12 +15,14 @@ Last updated: 2026-12-17
 
 ## Current task execution — 2026-12-17
 
-- User-approved milestone order: inventory existing branch code, selectively consolidate verified reusable implementations, clear CI, build/audit one exact-SHA ARM64 baseline APK, then add only confirmed missing features.
-- Work branch: task/SR-2026-12-16-new-ui-feature-completion; unified target: integration/unified-app-2026-12-14. The only task ledger is DEVELOPER_WORK_BOARD.md; atomic milestone IDs CI-01–APK-01 and later GAP-01 are recorded there.
-- Latest exact-head CI: run #1917, SHA 12cf83bf181edd7330c4c2045024cdf4a483c904, failed in focused UI acceptance. Full Flutter tests, Android JVM tests and APK/manifest audit were skipped; no baseline APK was produced.
-- Root causes from source + logs: Saved Library keeps its list route under the pushed photo preview, so two Share tooltips are mounted; the preview assertion must scope to its active AppBar. The Splash test invokes Android UMP from a widget-test environment without UMP callback responses; fake time does not reach the 12-second timeout, so Home remains behind the startup spinner.
-- Current work is test-harness correction only; no production behavior is being weakened. The Android UMP flow remains separately subject to Android/integration validation.
-- Do not mark any task complete until its exact test/CI evidence is recorded. Main and Google Camera branches remain untouched; no physical-device result is inferred from CI.
+- User-approved order: consolidate verified existing code first, clear CI, build/audit one exact-SHA ARM64 baseline APK, then add only confirmed missing features.
+- Work branch: `task/SR-2026-12-16-new-ui-feature-completion`; unified target: `integration/unified-app-2026-12-14`. `DEVELOPER_WORK_BOARD.md` remains the sole task ledger.
+- Run #1922, SHA `af7f667dadd4c71e71b8b593cd0b42e449eea3a9`: Analyze/focused UI tests, full Flutter tests and Android JVM tests all passed. ARM64 release APK build is in progress; merged manifest audit and artifact upload are pending. No APK is verified/available yet.
+- Startup fix: Splash → Privacy Notice → Home no longer waits for UMP/Ads callbacks. Regression test proves a stalled initializer does not block the Home child. Native Android consent behavior and ad timing still need Android/device verification.
+- Saved Library duplicate Share tooltip and Splash test label mismatch are fixed; focused tests passed.
+- New Script Book recovery tests are committed at `45840f4`; Run #1923 is queued behind #1922. No recovery production code has been ported yet.
+- 40-branch graph comparison is complete; source/dependency review and selective integration remain open. See the SRC-01 checkpoint and child tasks in the existing board.
+- Physical-device acceptance is still pending. CI success is not device verification. Keep `main` and Google Camera work isolated; no blind merges or release claims.
 
 ## Repository guardrails
 - Repository: `abhi952817-sudo/Script-reading`.

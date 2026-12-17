@@ -9,14 +9,30 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 **Order:** inventory all existing branches → selectively consolidate verified compatible code → clear CI → build and audit one exact-SHA ARM64 baseline APK → only then create tasks for genuinely missing features. This APK is the baseline candidate for full-device acceptance, not a public release. Never blind-merge branches; keep main and Google Camera work isolated.
 
 ### Atomic tasks — current milestone
-- [ ] **CI-01 — Saved Library photo-preview test** (OPEN): assert the list-row Share action before navigation and the active preview AppBar Share action after navigation.
-- [ ] **CI-02 — Splash/privacy navigation test** (OPEN): run the first-launch notice/navigation test with a non-Android test platform so Android UMP plugin callbacks are not left unresolved; keep Android UMP validation separate.
-- [ ] **CI-03 — Focused UI acceptance** (BLOCKED by CI-01/02): all focused acceptance tests pass on one exact SHA.
-- [ ] **SRC-01 — Branch/source inventory** (OPEN, T01): classify every relevant branch KEEP / PORT SELECTIVELY / ALREADY INCLUDED / REJECT / DEVICE-ONLY.
-- [ ] **SRC-02 — Existing-code consolidation** (BLOCKED by SRC-01): port only verified missing behavior and dependencies into the unified Integration line; resolve duplicates and preserve shared controllers/services.
-- [ ] **CI-04 — Full test gates** (BLOCKED by CI-03): full Flutter suite and Android JVM tests pass on the same exact SHA.
-- [ ] **APK-01 — Baseline APK and audit** (BLOCKED by CI-04): ARM64 release APK builds; inspect artifact, merged manifest, permissions and packaged dependencies on that SHA.
+- [x] **CI-01 — Saved Library photo-preview test**: duplicate Share tooltip finder corrected; focused acceptance passed on SHA `af7f667` (Run #1922).
+- [x] **CI-02 — Splash/privacy/startup gate**: Splash → notice → Home and stalled-consent regression tests passed on SHA `af7f667`; Android native UMP behavior still requires device validation.
+- [x] **CI-03 — Focused UI acceptance**: passed on SHA `af7f667`, Run #1922.
+- [x] **CI-04 — Full test gates**: full Flutter suite and Android JVM tests passed on the same SHA, Run #1922.
+- [ ] **SRC-01 — Branch/source inventory** (T01): 40-branch graph comparison done; file/dependency review and KEEP / PORT SELECTIVELY / ALREADY INCLUDED / REJECT / DEVICE-ONLY evidence remain open.
+- [ ] **SRC-02 — Existing-code consolidation**: port only verified missing behavior/dependencies; resolve duplicates and preserve shared controllers/services.
+- [ ] **APK-01 — Baseline APK and audit**: Run #1922 on SHA `af7f667` has passed all test gates; ARM64 release build is running, merged-manifest audit and artifact upload pending. Not DONE yet.
 - [ ] **GAP-01 — Missing-feature backlog** (AFTER APK-01): compare the tested baseline against the approved PDF and device results; create feature tasks only for confirmed gaps.
+
+### Selective-port tasks identified from branch review
+- [ ] **SB-01 — Script Book recovery/atomic index**: tests for orphan files, missing/corrupt index added in commit `45840f4`; Run #1923 queued. Port recovery, deduplication and safe index transactions only after RED is confirmed.
+- [ ] **RL-01 — Recording File Store integrity**: review and test post-rename verification rollback, safe file prefixes and copy-length checks.
+- [ ] **CAM-01 — Camera script-mutation guards**: lock paste/TXT load/clear against native recording and re-check after system picker.
+- [ ] **CAM-02 — Camera finalization/filter serialization**: review native-state finalization race and rapid filter-switch queue with focused regression tests.
+- [ ] **AUD-01 — Audio Only lifecycle**: prevent stale speech callbacks/restarts/completion ads after pause, background or route exit.
+- [ ] **CAM-03 — Camera countdown**: countdown setting already exists; review and port the timer UI/start/cancel behavior and tests.
+- [ ] **UI-01 — Shared icon system**: inspect Tabler icon/button implementation and dependency compatibility before any selective reuse.
+
+### SRC-01 — branch graph checkpoint
+- 40 branches compared against Integration HEAD `18cc95e`; graph-level classification is complete, file/dependency review remains open.
+- Already represented in Integration (do not re-merge): universal-reading-modes, shared-script-workspace, matched-audio-video-recording, phase-1/2 voice and rendering, Flutter CI analysis, merge-readiness fixes, PDF Home refresh, unified-final-APK, and older style/audit branches.
+- Reference-only: `docs/ui-reference-gallery-2026-12-10` and the PDF Home task branch. Keep the approved PDF/new UI; do not restore old layouts.
+- Selective sources: `fix/android-phase-3-startup-core` (non-blocking consent startup, already adapted); `task/SR-2026-12-12-ADS-PLACEMENT-FREQUENCY-01` (Script Book/storage/voice/camera hardening; do not port its Home or ads-policy changes wholesale); `fix/SR-2026-12-12-camera-ui-guards`; recording-countdown; professional-icons; logo-particle-performance. Review each touched file, dependency and test before porting.
+- No branch was wholesale merged; main and Google Camera branches remain isolated.
 
 ## Repository-wide feature task tracker — SR-2026-12-16-NEW-UI-01
 
