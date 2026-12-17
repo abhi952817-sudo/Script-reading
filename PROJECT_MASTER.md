@@ -1,6 +1,6 @@
 # PROJECT MASTER — Script Reading
 
-Last updated: 2026-12-16
+Last updated: 2026-12-17
 
 ## Current direction — 2026-12-16
 
@@ -13,6 +13,15 @@ Last updated: 2026-12-16
 - Work toward one release-candidate APK from the task/integration branch. Keep `main` protected; merge only after the release gates and explicit approval.
 - Maintain these existing Markdown records as the project handoff; keep entries short and update status rather than creating duplicate reports.
 
+## Current task execution — 2026-12-17
+
+- Work branch: `task/SR-2026-12-16-new-ui-feature-completion`; task status and nine acceptance boxes live only in `DEVELOPER_WORK_BOARD.md`.
+- T01 baseline is complete; T02–T09 remain open until their specific evidence is recorded. `main` and the isolated Google Camera branch remain untouched.
+- Run 1901 (`6b9f4501`) passed Dart audit and Flutter Analyze but failed focused UI tests; full tests, JVM tests and APK build were skipped. No release APK was produced.
+- Fixes after that run: mounted guard in Simple Reading and deterministic in-memory Home/Script Book widget fixtures with visible-card taps (`323d6518`, `68f31a69`).
+- CI is now staged: source/analyze/focused tests → full Flutter and Android JVM tests → ARM64 APK, merged-manifest audit and artifact. Active runs are not cancelled by newer pushes.
+- Resume limit: GitHub Actions cannot continue inside a terminated step. Re-running starts the failed job from its beginning; separate jobs keep already-passed stages independently visible. Never retry code failures without fixing them first.
+- Next: verify the newest exact-head run, fix all failures, complete feature gates T02–T07, then require exact-SHA CI and physical-device acceptance before any release PR. No main merge without explicit approval.
 ## Repository guardrails
 - Repository: `abhi952817-sudo/Script-reading`.
 - Active development branch: `integration/unified-app-2026-12-14` (current task branch: `task/SR-2026-12-16-new-ui-feature-completion`).
