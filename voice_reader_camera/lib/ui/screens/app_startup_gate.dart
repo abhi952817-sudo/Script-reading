@@ -76,26 +76,34 @@ class _AppStartupGateState extends State<AppStartupGate> {
 
   Future<void> _startAppServices() async {
     if (!_starting && mounted) setState(() => _starting = true);
+
+    // UMP/Ads can wait for native or network callbacks. Start them only after
+    // the notice is acknowledged, but never hold the user at a spinner.
     try {
-      await (widget.initializeServices ??
-          AppAdsService.instance.initializeForAppLaunch)();
+      final initialize =
+          widget.initializeServices ?? AppAdsService.instance.initializeForAppLaunch;
+      unawaited(
+        initialize().then((_) {
+          // Keep launch accounting and the existing App Open policy tied to
+          // successful consent-service initialization, off the Home path.
+          unawaited(
+            AppAdsService.instance.markAppLaunchSuccessful().catchError((Object error) {
+              debugPrint('Could not persist successful launch count: $error');
+            }),
+          );
+          unawaited(
+            AppAdsService.instance.showAppOpenOnStartup().catchError((Object error) {
+              debugPrint('Startup ad was skipped safely: $error');
+              return false;
+            }),
+          );
+        }).catchError((Object error) {
+          debugPrint('Ad services stayed disabled after startup error: $error');
+        }),
+      );
     } catch (error) {
       debugPrint('Ad services stayed disabled after startup error: $error');
     }
-
-    // Count and show an eligible app-open ad only after the first-run
-    // information notice has been acknowledged and ad services initialized.
-    unawaited(
-      AppAdsService.instance.markAppLaunchSuccessful().catchError((Object error) {
-        debugPrint('Could not persist successful launch count: $error');
-      }),
-    );
-    unawaited(
-      AppAdsService.instance.showAppOpenOnStartup().catchError((Object error) {
-        debugPrint('Startup ad was skipped safely: $error');
-        return false;
-      }),
-    );
 
     if (!mounted) return;
     setState(() {
