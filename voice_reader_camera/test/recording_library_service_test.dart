@@ -37,6 +37,19 @@ void main() {
   });
 
 
+  test('ignores zero-byte video placeholders in the visible library', () async {
+    final directory = await service.getRecordingsDirectory();
+    final empty = File('${directory.path}/unfinished.mp4');
+    final valid = File('${directory.path}/saved.mp4');
+    await empty.writeAsBytes([]);
+    await valid.writeAsBytes([1, 2, 3]);
+
+    final recordings = await service.listRecordings();
+
+    expect(recordings.map((file) => file.uri.pathSegments.last), ['saved.mp4']);
+    expect(await empty.exists(), isTrue);
+  });
+
   test('lists clean audio exports separately and ignores non-audio files', () async {
     final directory = await service.getRecordingsDirectory();
     final audio = File('${directory.path}/clean_audio.m4a');
