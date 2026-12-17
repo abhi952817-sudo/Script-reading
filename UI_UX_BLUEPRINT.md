@@ -12,6 +12,7 @@
 
 - New UI visual baseline is the current Integration Home/Script Book design. The older screens are feature references only, not a replacement layout.
 - Existing shared reading, speech, camera, media and storage engines should be reused where contracts match.
+- Camera Reading now has a Line/Word highlight selector backed by the existing `ScrollingScriptView`; default remains Word to preserve the current camera gold-highlight presentation.
 - New-design-only controls may be added when backed by a real behavior and capability check. Do not expose placeholder actions as working features.
 - Feature-card completion requires functional taps/routes, correct shared script state, persistence and failure states, plus automated tests; visual presence alone is insufficient.
 
@@ -25,7 +26,7 @@ Primary visual reference: `AK Teleprompter V3 Glass Concept - Reference UI (1).p
 | 2 | Script Book: Paste, Type, Import TXT; saved scripts Play/Edit/Delete | One saved script must continue into either reading mode |
 | 3 | Settings: local profile, remote controls, reading/camera settings, data actions | Bluetooth HID pairing remains in Android system settings; never imply in-app pairing |
 | 4 | App Info: version, What's New, guide, FAQ, support, privacy/terms | Use the actual build version and real support/privacy destinations; no placeholder links |
-| 5–6 | Teleprompter/reading view, Style 1 line and Style 2 word highlight | Keep the shared renderer; add the missing Camera screen style selector without a second reading engine |
+| 5–6 | Teleprompter/reading view, Style 1 line and Style 2 word highlight | Shared renderer now powers both Simple and Camera Reading; Camera defaults to Style 2 and exposes the two-style selector |
 | 7 | Camera script editor: paste, format, load, import text | TXT-only picker must be labelled accurately; preserve the shared script session |
 | 8 | Camera teleprompter view and capture controls | Preserve photo/video, voice match, auto-scroll, pause/resume and camera switching |
 | 9 | Filter presets and Background Blur control | Existing color filters are supported; Background Blur is not currently supported and must not be faked |
