@@ -214,6 +214,26 @@ void main() {
     expect(persistedRows, hasLength(1));
   });
 
+  test('restores valid index backup when promoted index is partial', () async {
+    final service = createService();
+    final saved = await service.saveScript(
+      'The original body is available for index recovery.',
+      title: 'Custom Original Title',
+    );
+    final index = File('${temporaryDirectory.path}/scripts/library.json');
+    final backup = File('${index.path}.bak');
+    await index.rename(backup.path);
+    await index.writeAsString('{"partial":', flush: true);
+
+    final listed = await service.listScripts();
+
+    expect(listed, hasLength(1));
+    expect(listed.single.id, saved.id);
+    expect(listed.single.title, 'Custom Original Title');
+    expect(await index.exists(), isTrue);
+    expect(await backup.exists(), isFalse);
+  });
+
   test('restores the committed index after an interrupted replacement', () async {
     final service = createService();
     final saved = await service.saveScript(
