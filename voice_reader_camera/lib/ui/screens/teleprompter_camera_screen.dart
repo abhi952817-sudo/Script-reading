@@ -3075,7 +3075,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                       cameraWordHighlightStyle:
                           _cameraHighlightStyle ==
                               ScrollingHighlightStyle.wordHighlight,
-                      highlightStyle: _cameraHighlightStyle,
+                      // Keep the established camera renderer for Word
+                      // mode; Line mode opts into the shared focus-line renderer.
+                      highlightStyle:
+                          _cameraHighlightStyle == ScrollingHighlightStyle.fadeLine
+                              ? ScrollingHighlightStyle.fadeLine
+                              : ScrollingHighlightStyle.standard,
                     ),
                   ),
                   AudioLevelMeter(
