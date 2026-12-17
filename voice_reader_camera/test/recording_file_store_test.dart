@@ -36,6 +36,28 @@ void main() {
   });
 
 
+  test('rejects a path-traversal recording filename prefix', () async {
+    final source = File('${cache.path}/camera_segment.mp4');
+    await source.writeAsBytes([1, 2, 3]);
+    final segmentDirectory = Directory(
+      '${root.path}/recordings/.processing/camera_switch_session',
+    );
+
+    await expectLater(
+      store.persistRecordingToDirectory(
+        source,
+        segmentDirectory,
+        filePrefix: '../../escaped',
+      ),
+      throwsArgumentError,
+    );
+
+    expect(await source.exists(), isTrue);
+    expect(await segmentDirectory.exists(), isFalse);
+    expect(await File('${root.path}/recordings/escaped_123456789.mp4').exists(),
+        isFalse);
+  });
+
   test('persists camera switch segments in a private work directory', () async {
     final source = File('${cache.path}/camera_segment.mp4');
     final bytes = List<int>.generate(2048, (index) => (index * 7) % 256);
