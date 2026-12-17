@@ -78,6 +78,13 @@ void main() {
       contains('This saved script must remain available in both reading modes.'),
     );
     expect(tester.takeException(), isNull);
+
+    // Resolve Home's awaited Navigator.push before disposing the test tree.
+    Navigator.of(tester.element(find.byType(ReadingModesScreen))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
   testWidgets('home renders the PDF page-one content and navigation',
       (tester) async {
