@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:voice_reader_camera/ui/screens/splash_screen.dart';
 
 void main() {
   testWidgets('splash animates logo effects then opens home with all cards',
       (tester) async {
+    SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
 
     expect(find.byKey(const ValueKey<String>('splash-brand-logo')), findsOneWidget);
@@ -24,6 +26,14 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump();
+
+    // First launch must pass the real privacy-information gate before Home.
+    expect(find.text('Privacy information'), findsOneWidget);
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.pump();
+    await tester.tap(find.text('Continue'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(
       find.byKey(const ValueKey<String>('home-title')),
