@@ -276,7 +276,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   }
 
   void _start() {
-    if (_session.tokens.isEmpty || _running) return;
+    if (!mounted || _session.tokens.isEmpty || _running) return;
     if (!_usesTimedFocus && !_scroll.hasClients) return;
     setState(() {
       _running = true;
