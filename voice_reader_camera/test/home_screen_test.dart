@@ -23,6 +23,24 @@ class _HomeRouteObserver extends NavigatorObserver {
   }
 }
 
+class _FakeScriptLibrary extends ScriptLibraryService {
+  _FakeScriptLibrary(this.script, this.scriptText);
+
+  final SavedScript script;
+  final String scriptText;
+
+  @override
+  Future<List<SavedScript>> listScripts() async => [script];
+
+  @override
+  Future<String> loadScript(String id) async {
+    if (id != script.id) {
+      throw ArgumentError.value(id, 'id', 'Unknown test script.');
+    }
+    return scriptText;
+  }
+}
+
 Future<void> pumpUi(WidgetTester tester) async {
   // Home has decorative animations that intentionally remain active.
   await tester.pump();
@@ -62,11 +80,15 @@ void main() {
     const scriptText =
         'This saved script must remain available in both reading modes.\n'
         'The second line is part of the same script.';
-    final library = ScriptLibraryService(
-      documentsDirectoryProvider: () async => temporaryDirectory,
-      timestampProvider: () => 246810,
+    final saved = SavedScript(
+      id: 'script_246810_0',
+      title: 'Shared Script',
+      createdAt: DateTime.utc(2026, 12, 17),
+      updatedAt: DateTime.utc(2026, 12, 17),
+      wordCount: 17,
+      lineCount: 2,
     );
-    final saved = await library.saveScript(scriptText, title: 'Shared Script');
+    final library = _FakeScriptLibrary(saved, scriptText);
 
     await ReaderSessionController.shared.clearScript();
     await tester.pumpWidget(
