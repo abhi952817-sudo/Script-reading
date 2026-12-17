@@ -210,14 +210,34 @@ void main() {
     );
 
     Future<Widget> openCard(Finder card) async {
-      await tester.ensureVisible(card);
+      // Home cards are below the header on a vertically scrolling page.
+      // Scroll the actual Home scrollable until the card is on-screen rather
+      // than relying on ensureVisible, which can leave a nested target outside
+      // the test viewport on smaller widget-test surfaces.
+      await tester.scrollUntilVisible(
+        card,
+        240,
+        scrollable: find
+            .descendant(
+              of: find.byType(HomeScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       await tester.pump(const Duration(milliseconds: 350));
+      expect(card.hitTestable(), findsOneWidget);
+
+      // A failed tap must not reuse the previous card's route observation.
+      observer.lastPushed = null;
       await tester.tap(card);
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
       final route = observer.lastPushed;
       expect(route, isA<MaterialPageRoute<void>>());
       final homeContext = tester.element(find.byType(HomeScreen));
-      final destination = (route! as MaterialPageRoute<void>).builder(homeContext);
+      final destination =
+          (route! as MaterialPageRoute<void>).builder(homeContext);
       Navigator.of(homeContext).pop();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
