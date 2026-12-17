@@ -17,6 +17,7 @@ import 'reading_modes_screen.dart';
 import 'saved_recordings_screen.dart';
 import 'voice_reading_screen.dart';
 import 'teleprompter_camera_screen.dart';
+import 'simple_reading_screen.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -321,7 +322,7 @@ class _HomeScreenState extends State<HomeScreen> {
               _HomeFeatureGrid(
                 compact: compact,
                 onSimple: () => unawaited(
-                  _openScreen(const ReadingModesScreen()),
+                  _openScreen(const SimpleReadingScreen()),
                 ),
                 onCamera: () => unawaited(
                   _openScreen(const TeleprompterCameraScreen()),
