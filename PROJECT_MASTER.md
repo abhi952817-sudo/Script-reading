@@ -15,15 +15,15 @@ Last updated: 2026-12-18
 
 ## Resume checkpoint — 2026-12-18
 
-- Historical baseline: Run #1930 passed all four jobs on `860e5604237ee9fc09938a7071d56a9d1bb17c57`; its ARM64 APK is not the final consolidated candidate.
-- SB-02 evidence: test commit `ab2611a` reproduced loss of the custom title when a partial index displaced a valid backup (Run #1931 full suite RED). Fix `af2446f` validates the promoted index before discarding the backup. Run #1932 was cancelled; Run #1935 on docs-only head `2588ab8` was pending at the last check.
-- Current user-approved priority: finish SB-02 verification, then consolidate all compatible branch features and the complete PDF UI in this one task branch. Only after that run the whole-app release gates and device gap audit. Keep `main` and Integration unchanged.
+- Historical baseline: Run #1930 passed all four jobs on `860e5604237ee9fc09938a7071d56a9d1bb17c57`; its APK is not the final consolidated candidate.
+- SB-02 **DONE**: Run #1931 showed the partial-index metadata regression RED; fix `af2446f` validates the promoted index before discarding the backup. Run #1935 passed on source-equivalent head `2588ab8`: focused 21, full Flutter 367, Android JVM 4, ARM64 APK and manifest audit. Artifact ID `17163632418`; ZIP SHA-256 `ef72df7d1a0e37f0d1a6a640e09336f13d7ea650c8175b6e6e83beca2af181a2`. Physical-device verification remains separate.
+- Next: SRC-02 branch-by-branch source review and selective ports into the single task branch; then PDF UI cleanup, consolidated release CI/APK and device gap audit. Keep `main` and Integration unchanged.
 
 ## Current task execution — 2026-12-17
 
 - User-approved order: complete feature-source consolidation into this one branch → make the PDF UI the sole UI and remove superseded presentation → whole-app exact-SHA tests + ARM64 APK/manifest audit → physical-device gap audit → small confirmed fixes → defer large new features.
 - Work branch: `task/SR-2026-12-16-new-ui-feature-completion`; Integration target: `integration/unified-app-2026-12-14`. `DEVELOPER_WORK_BOARD.md` is the sole task ledger.
-- Current code SHA: `75f0bf1c8cb6d04f25c1014ae339d8762a3c072f`; GitHub Actions Run #1925 fully passed (4/4 jobs): analyzer/focused 21, full Flutter 358, Android JVM 4, ARM64 APK, merged-manifest audit and artifact upload.
+- Historical baseline code SHA: `75f0bf1c8cb6d04f25c1014ae339d8762a3c072f`; GitHub Actions Run #1925 passed (4/4 jobs): analyzer/focused 21, full Flutter 358, Android JVM 4, ARM64 APK, merged-manifest audit and artifact upload.
 - Baseline APK artifact ID `17133382573`; package `com.voicereader.voice_reader_camera`; APK size 27,515,420 bytes (27.5 MB); APK SHA-256 `f40b108dfee00aee2d5fcb1141a32034ac28ebf2a6038ee6ba38ba41e0bf8a18`. It contains `arm64-v8a` libraries. Manifest audit found no broad shared-storage permissions and no automatic `MobileAdsInitProvider`; AdMob application ID remains Google's demo/test ID until production IDs are provided.
 - Startup fix: Splash → Privacy Notice → Home no longer blocks on UMP/Ads callbacks; the stalled-initializer regression passes. Native consent/ad timing still needs device verification.
 - Saved Library tooltip and Splash test expectations are fixed. Script Book index recovery is implemented and covered for orphan, missing-index and corrupt-index cases; atomic replacement/duplicate-row cleanup remain open.
