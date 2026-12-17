@@ -832,7 +832,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                               ? null
                               : _pick,
                           icon: const Icon(Icons.file_open),
-                          label: const Text('Gallery Text'),
+                          label: const Text('Import TXT'),
                         ),
                       ),
                       const SizedBox(width: 8),
