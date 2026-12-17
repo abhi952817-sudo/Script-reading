@@ -560,11 +560,12 @@ class CameraRecorderService {
         video = await ctrl.stopVideoRecording();
       } catch (_) {
         _isRecordingVideo = false;
-        _enableAudio = false;
+        // Keep the controller's configured audio mode until it is replaced or disposed.
         rethrow;
       }
       _isRecordingVideo = false;
-      _enableAudio = false;
+      // A segment stop keeps this CameraController alive for the next segment.
+      // _enableAudio describes that controller's configuration, not recording activity.
       final saved = await _recordingFileStore.persistRecordingToDirectory(
         File(video.path),
         Directory(segmentDirectoryPath),

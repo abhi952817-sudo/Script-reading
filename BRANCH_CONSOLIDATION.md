@@ -10,7 +10,7 @@ Compared all 40 branch refs against Integration HEAD `18cc95e707d3a8c0f7b08a1c36
 - **PROTECTED / BASE / WORK (3):** `main` (protected), `integration/unified-app-2026-12-14` (Integration target), `task/SR-2026-12-16-new-ui-feature-completion` (active work).
 
 **File-level decisions:**
-- Do not replace current `teleprompter_camera_screen.dart` with the older camera-guard branch: that branch constructs a separate `ReaderSessionController()`; current code uses the shared controller. The post-picker recording/Voice Match re-check was ported selectively in `b079c3a` using the existing `ScriptLoaderService`; three delayed-picker/cancel/idle tests pass in the 361-test suite. Native JVM retry and a new-SHA APK remain pending.
+- `fix/SR-2026-12-12-camera-ui-guards`: selectively ported the post-picker revalidation helper and shared-session guard (`b079c3a`) plus the three delayed-picker/idle/cancel tests. Do not port its screen/controller wholesale: it constructs a separate `ReaderSessionController()`, unlike the active shared session. Run #1943 passed all 4 jobs on descendant SHA `d41cf2c` (focused 21, full Flutter 367, JVM 4, ARM64 APK + manifest audit).
 - The current renderer retains multi-line/style behavior; older fixed-highlight branches force a different one-line contract. Do not replace it wholesale.
 - Current speech architecture already owns recognizer state centrally; reject the older speech branch as a whole.
 - Countdown model/timer behavior, logo performance work and shared reading modes are already substantially represented; verify exact files/tests before any port.
@@ -40,7 +40,7 @@ The active Integration branch contains the new Home / Script Book UI. `integrati
 | `feature/matched-audio-video-recording` | 0 ahead / behind | Already represented; no second merge |
 | `task/SR-2026-12-14-PDF-HOME-UI-01` | 24 ahead / 7 behind | Do not merge wholesale; inspect only any remaining required behavior |
 | `feature/SR-2026-12-11-recording-countdown` | 5 ahead | Review countdown model, persistence, UI and tests separately |
-| `fix/SR-2026-12-12-camera-ui-guards` | 5 ahead | Review camera guard changes and regression tests separately |
+| `fix/SR-2026-12-12-camera-ui-guards` | 5 ahead | Picker mutation guard selectively ported (`b079c3a`); rapid filter queue selected separately; no whole-screen merge |
 | `feature/poco-camera-settings` | 18 ahead | Review Script Loader behavior only; no full-screen replacement |
 | `fix/fixed-highlight-scroll-ux` | 14 ahead | Compare timing/render behavior and tests against current contracts |
 | `task/SR-2026-12-13-DUAL-HIGHLIGHT-VOICE-CAMERA` | 5 ahead | Review shared dual-highlight renderer and tests |
@@ -62,7 +62,7 @@ All counts are branch-compare evidence at task start, not approval to merge. Kee
 
 - `fix/fixed-highlight-scroll-ux` is not a safe whole-branch port: its renderer diff removes the active `ScrollingHighlightStyle` options and forces exactly one focus line, while the current Integration renderer retains the existing style and multi-line behavior. Review timing changes independently; do not replace the renderer wholesale.
 - `task/SR-2026-12-13-DUAL-HIGHLIGHT-VOICE-CAMERA` has a smaller active-line anchor change in `scrolling_script_view.dart` and associated tests. It is a candidate for focused review because it changes reveal/scroll anchoring without replacing the broader renderer.
-- `fix/SR-2026-12-12-camera-ui-guards` adds file-picker revalidation and queued filter changes, but its camera screen creates a separate `ReaderSessionController()` while current Integration uses `.shared`. Do not port the whole screen; review only guards that preserve the shared controller.
+- `fix/SR-2026-12-12-camera-ui-guards` was reviewed by file. Port only the post-picker mutation guard; reject its separate-controller screen. Its serialized rapid-filter queue was missing from the active screen and is being adapted through a small tested FIFO queue on the active branch. Its earlier filter-sheet segmented-state behavior is already represented by the current quick sheet.
 - `feature/poco-camera-settings` wires a collapsible ScriptLoader widget, but its camera screen also constructs a separate controller. Reuse the widget only after adapting it to the current shared session, TXT-only picker wording, storage contract and approved layout.
 - `feat/professional-tabler-icons` adds `tabler_icons_plus` and reusable tooltip/48dp icon buttons. This is a visual/accessibility candidate, not a functional merge; port only after dependency/license and design review.
 - The same icon branch rewrites `SessionControlBar` and `CameraBackgroundView`: the new bar drops Photo mode, pause/resume, camera switching and quick controls, while the preview rewrite drops tap-to-focus/focus indicator behavior. Do not replace these current widgets. Any icon adoption must preserve the current actions and preview interactions.

@@ -11,6 +11,7 @@ import '../../utils/permission_access_state.dart';
 import '../../controllers/reader_session_controller.dart';
 import '../../models/reader_settings.dart';
 import '../../services/camera_recorder_service.dart';
+import '../../services/camera_filter_preset_queue.dart';
 import '../../services/matched_recording_processor_service.dart';
 import '../../services/live_matched_recording_service.dart';
 import '../../services/live_camera2_recording_service.dart';
@@ -71,6 +72,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   bool _cameraXHasSwitched = false;
   bool _isCameraSwitching = false;
   bool _isFilterSwitching = false;
+  final CameraFilterPresetQueue _filterPresetQueue = CameraFilterPresetQueue();
   Completer<void>? _cameraSwitchCompletion;
   int? _lastPinnedPendingId;
   int _lastPinnedPendingEndMs = 0;
@@ -2372,6 +2374,18 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       !_liveCamera2Service.isActive &&
       !_dualCameraService.isActive;
 
+  void _queueCameraFilterPreset(CameraFilterPreset preset) {
+    unawaited(_filterPresetQueue.enqueue(() async {
+      if (!mounted) return;
+      final updated = _sessionController.settings.copyWith(filterPreset: preset);
+      await _applyCameraFilterPreset(updated);
+    }).catchError((Object error) {
+      if (mounted) {
+        _sessionController.setStatusMessage('Filter change failed: $error');
+      }
+    }));
+  }
+
   Future<void> _applyCameraFilterPreset(ReaderSettings updated) async {
     if (_isFilterSwitching) return;
     _isFilterSwitching = true;
@@ -2475,7 +2489,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
             isRecording: recordingActive,
             isSegmentedRecording: _isSegmentedCameraXRecording,
             onChanged: (updated) {
-              unawaited(_applyCameraFilterPreset(updated));
+              _queueCameraFilterPreset(updated.filterPreset);
             },
           );
         },
