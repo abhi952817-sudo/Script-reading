@@ -143,7 +143,7 @@ SimpleReadingScreen / VoiceReadingScreen / TeleprompterCameraScreen
 
 - Camera permission is requested when Camera Recording opens. Microphone permission is requested only when the user starts voice matching or starts a recording with audio.
 - Microphone access is requested for Voice Reading only after the user explicitly starts voice matching. Camera preview initializes without audio capture; Camera Recording reinitializes the camera with audio only after the user grants microphone permission and starts recording.
-- Simple Reading is designed to work without camera or microphone access.
+- Simple Reading never initializes the camera; it can be used with microphone permission denied. Microphone access is requested only when the user starts Voice Match or local voice recording.
 - On-device speech recognition is the default. If the user enables network recognition for live Voice Reading, the Android speech provider may process audio using network services; provider behavior and privacy terms are outside this app's control.
 - Strict Live Matched Clips captures microphone audio once through Android `AudioRecord` while Camera2 records silent video. A bounded PCM stream is injected into Android's on-device SpeechRecognizer for live segmented word timing; the recognizer does not receive an uploaded or post-recording audio file. Strict Live does not honor the live network-recognition opt-in and never falls back to an online provider.
 - Color filters are limited to natural color changes (Original, Vivid, Warm, Cool, Mono); no face/body reshaping feature is included.
@@ -189,12 +189,12 @@ These are unit tests. They do not replace integration tests or hands-on Android 
 
 ## Known gaps / next verification
 
-1. Verify all three home-screen routes and text layout on a physical Android device.
+1. Verify all four Home cards, bottom navigation, Script Book Play chooser and text layout on a physical Android device.
 2. Verify Simple Reading with camera and microphone permissions denied.
 3. Test Focus Line with long Hindi and English text, narrow screens, punctuation, and end-of-script behavior on the physical handset.
 4. Test speech recognition with the actual installed Android speech provider, both on-device and after explicit network opt-in.
 5. Test camera switching, permissions, preview aspect ratio, zoom range, tap-to-focus/exposure, torch behavior, recording start/stop, saved-file playback, sharing, deletion, and app background/resume. Specifically verify that the app-private `Documents/recordings` path is the same path scanned by the recording library after backgrounding and relaunching, and that no `.partial` file is shown as a completed recording.
-6. Consider instrumented/widget tests for the three reading modes and permission boundaries.
+6. Keep widget/integration tests for the four Home card destinations, Script Book Play destinations, highlight selectors and permission boundaries.
 7. Verify that camera preview initializes when microphone permission is denied, and that audio capture starts only after explicit permission and recording action.
 8. Test filtered MP4 export on the target handset for all four non-Original presets, including audio preservation, orientation, playback, export failure fallback, output size, processing time, and thermal impact.
 9. Test Strict Live on Android 14+ with Hindi and English on-device language packs. Verify external PCM input, finalized segment callbacks, real word timestamps, live line acceptance/rejection, retry after a wrong line, and fail-closed behavior when the speech provider does not support the required extras.
