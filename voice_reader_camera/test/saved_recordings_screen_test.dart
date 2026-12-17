@@ -59,7 +59,13 @@ void main() {
     expect(find.text('photo_123.png'), findsOneWidget);
     expect(find.byTooltip('Share photo'), findsOneWidget);
     expect(tester.takeException(), isNull);
-  });
+
+    // Use the visible AppBar Back action rather than a platform back request;
+    // widget tests do not need an Android system-back channel to close a route.
+    await tester.tap(find.byTooltip('Back'));
+    await pumpUi(tester);
+    expect(find.byType(InteractiveViewer), findsNothing);
+  }, timeout: const Timeout(Duration(seconds: 60)));
 
   testWidgets('Saved Recordings deletes only the selected photo',
       (tester) async {

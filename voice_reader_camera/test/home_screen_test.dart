@@ -47,13 +47,13 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
 
     expect(find.text('Script Book'), findsOneWidget);
-    expect(find.text('AK TELEPROMP RECORDER'), findsOneWidget);
+    expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-settings-control')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-settings-gear')), findsOneWidget);
-    expect(find.text('Settings'), findsNothing);
+    expect(find.text('Settings'), findsOneWidget);
     expect(
       tester.getSize(find.byKey(const ValueKey<String>('home-settings-gear'))),
-      const Size(64, 64),
+      const Size(48, 48),
     );
     expect(find.byKey(const ValueKey<String>('home-artwork-simple')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-artwork-camera')), findsOneWidget);
@@ -63,6 +63,10 @@ void main() {
     expect(find.byKey(const ValueKey<String>('home-card-camera')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-card-audio')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-card-library')), findsOneWidget);
+    expect(find.text('Script + Voice Match'), findsOneWidget);
+    expect(find.text('Script on Camera'), findsOneWidget);
+    expect(find.text('Voice + Scrolling'), findsOneWidget);
+    expect(find.text('Saved Videos'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-sponsored-ad')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-sponsored-ad-icon')), findsOneWidget);
     expect(find.text('Sponsored Ad'), findsOneWidget);
@@ -71,6 +75,21 @@ void main() {
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Script Book'), findsOneWidget);
     expect(find.text('Info'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Home Settings control opens the functional Settings screen',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: HomeScreen(showBannerAd: false)),
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('home-settings-control')),
+    );
+    await pumpUi(tester);
+
+    expect(find.text('Remote Control'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -103,7 +122,7 @@ void main() {
 
     await tester.tap(find.text('Home'));
     await pumpUi(tester);
-    expect(find.text('AK TELEPROMP RECORDER'), findsOneWidget);
+    expect(find.text('AK Teleprompt Recorder'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets('Script Book saves, edits and deletes local scripts', (tester) async {

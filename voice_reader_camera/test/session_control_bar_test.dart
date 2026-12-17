@@ -63,6 +63,31 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Filters action invokes its supplied filter-sheet handler',
+      (tester) async {
+    var filtersOpened = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SessionControlBar(
+            isListening: false,
+            isRecording: false,
+            onPickFile: () {},
+            onToggleListen: () {},
+            onToggleRecord: () {},
+            onOpenSettings: () => filtersOpened = true,
+            onOpenRecordings: () {},
+            onOpenQuickControls: () {},
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Filters'));
+    expect(filtersOpened, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('D-pad is centered directly above the record button',
       (tester) async {
     addTearDown(tester.view.resetPhysicalSize);
