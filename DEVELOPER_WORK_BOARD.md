@@ -9,7 +9,7 @@ Protected `main` HEAD at task start: `f04fefc5658334fd9e8fed213a4895e1662b36e7`
 ## Current execution — SR-2026-12-16-NEW-UI-01
 
 - **Goal:** finish the approved new UI by restoring verified legacy capabilities into the new screens; do not restore the legacy UI/layout.
-- **Status:** IN PROGRESS — branch triage and completion gate documented; Script Book Play + mode-destination tests added; exact-head CI pending.
+- **Status:** IN PROGRESS — branch triage and completion gate documented; Script Book Play/mode-destination tests and Camera Line/Word selector added; focused CI pending.
 - **Working branch:** `task/SR-2026-12-16-new-ui-feature-completion`; target integration: `integration/unified-app-2026-12-14`.
 - **Boundary:** no direct `main` changes, no blind branch merges, no branch deletion. Review and port only necessary files/methods/tests.
 - **Feature-card completion gate:** design/layout matches the new reference; every visible control has a real action; navigation and shared script/session state work; persistence, permissions, loading/empty/error states are handled; no fake/unsupported controls; targeted unit/widget/integration tests pass; `flutter analyze` and full tests pass; exact-head Android APK builds and is artifact-audited. Physical-device checks remain a separate final gate.
@@ -18,7 +18,7 @@ Protected `main` HEAD at task start: `f04fefc5658334fd9e8fed213a4895e1662b36e7`
 - **First acceptance gate:** Script Book Play loads the saved text into the shared reader session and presents Simple Reading / Create Video choices. Verify each choice reaches its correct screen without losing the loaded script.
 - **PDF-to-card gap map (source review only):**
   - Pages 1–4 (Home, Script Book, Settings, Info): primary navigation/screens exist; verify all actions, dynamic version and real support/privacy destinations.
-  - Pages 5–6: shared line/word renderer exists; Camera screen still needs the matching Style 1 / Style 2 selector.
+  - Pages 5–6: shared line/word renderer now serves Simple and Camera Reading. Camera has a Line/Word selector (Word default); selector widget test added, CI pending.
   - Pages 7–10: camera editor, capture controls, filters and audio-level meter exist; verify every action and ensure no second microphone owner.
   - Page 11: Self Timer, focus/exposure, aspect ratio, flash, grid, stabilization and quality/FPS have source support. HDR, RAW/JPEG, Night Vision, Background Blur, manual white balance and manual mic-source controls are unsupported in current source; hide/disable them or implement with real device capability checks—never show fake controls.
 - **Initial source inventory (not completion):**
