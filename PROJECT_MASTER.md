@@ -16,17 +16,16 @@ Last updated: 2026-12-17
 ## Current task execution — 2026-12-17
 
 - User-approved order: consolidate verified existing code first, clear CI, build/audit one exact-SHA ARM64 baseline APK, then add only confirmed missing features.
-- Work branch: `task/SR-2026-12-16-new-ui-feature-completion`; unified target: `integration/unified-app-2026-12-14`. `DEVELOPER_WORK_BOARD.md` remains the sole task ledger.
-- Run #1922, SHA `af7f667dadd4c71e71b8b593cd0b42e449eea3a9`: Analyze/focused UI tests, full Flutter tests and Android JVM tests all passed. ARM64 release APK build is in progress; merged manifest audit and artifact upload are pending. No APK is verified/available yet.
-- Startup fix: Splash → Privacy Notice → Home no longer waits for UMP/Ads callbacks. Regression test proves a stalled initializer does not block the Home child. Native Android consent behavior and ad timing still need Android/device verification.
-- Saved Library duplicate Share tooltip and Splash test label mismatch are fixed; focused tests passed.
-- New Script Book recovery tests are committed at `45840f4`; Run #1923 is queued behind #1922. No recovery production code has been ported yet.
-- 40-branch graph comparison is complete; source/dependency review and selective integration remain open. See the SRC-01 checkpoint and child tasks in the existing board.
-- Physical-device acceptance is still pending. CI success is not device verification. Keep `main` and Google Camera work isolated; no blind merges or release claims.
+- Work branch: `task/SR-2026-12-16-new-ui-feature-completion`; Integration target: `integration/unified-app-2026-12-14`. `DEVELOPER_WORK_BOARD.md` is the sole task ledger.
+- Current code SHA: `75f0bf1c8cb6d04f25c1014ae339d8762a3c072f`; Run #1925: analyzer/focused 21 tests, full Flutter 358 tests and Android JVM 4 tests passed. ARM64 APK compilation is active; manifest audit/artifact upload are pending. Do not claim the baseline APK until those steps succeed.
+- Startup fix: Splash → Privacy Notice → Home no longer blocks on UMP/Ads callbacks; the stalled-initializer regression passes. Native consent/ad timing still needs device verification.
+- Saved Library tooltip and Splash test expectations are fixed. Script Book index recovery is implemented and covered for orphan, missing-index and corrupt-index cases; atomic replacement/duplicate-row cleanup remain open.
+- All 40 branch refs have graph-level dispositions in `BRANCH_CONSOLIDATION.md`; detailed selective ports remain open. No whole branch was merged.
+- Physical-device acceptance remains pending. CI is not device verification. `main` and Integration are unchanged; Google Camera-specific work remains isolated.
 
 ## Repository guardrails
 - Repository: `abhi952817-sudo/Script-reading`.
-- Active development branch: `integration/unified-app-2026-12-14` (current task branch: `task/SR-2026-12-16-new-ui-feature-completion`).
+- Active development branch: `task/SR-2026-12-16-new-ui-feature-completion`; Integration target: `integration/unified-app-2026-12-14`.
 - Do not modify or merge into `main` unless the user explicitly approves.
 - Keep work on the active feature branch; do not mix files from other branches without a file-level comparison.
 - Treat CI success, automated tests, and physical-device verification as separate evidence.

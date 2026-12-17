@@ -2,17 +2,17 @@
 
 > **Purpose:** This is the persistent project memory and operating prompt for ChatGPT or any AI coding agent working in this repository. Read this file before inspecting, planning, editing, testing, committing, or merging code. Treat the current repository state as authoritative when it differs from this document, and update this file when durable decisions or verified milestones change.
 
-**Last updated:** 2026-12-03  
+**Last updated:** 2026-12-17  
 **Repository:** https://github.com/abhi952817-sudo/Script-reading  
 **Default branch:** `main`  
-**Active development branch:** `integration/merge-readiness-fixes`
+**Active development branch:** `task/SR-2026-12-16-new-ui-feature-completion`
 
 ---
 
 ## 1. Mandatory instructions for every AI agent
 
 1. Read this file first, then inspect the repository's current branch, HEAD commit, working tree, recent commits, workflow status, and relevant source/tests. Do not assume that a prior chat's state is still current.
-2. For the current consolidation, work on `integration/merge-readiness-fixes`. Keep `main` untouched. Do not modify UI source files until the user explicitly asks for the separate UI pass.
+2. Current work branch is `task/SR-2026-12-16-new-ui-feature-completion`; Integration target is `integration/unified-app-2026-12-14`. The new UI pass is approved: preserve its visual baseline and port only verified compatible behavior. Keep `main` untouched.
 3. Do not merge feature work into `main` until the user-approved completion criteria are met and the user explicitly authorizes the merge.
 4. Preserve the user's chosen **single Fixed-Center Highlight reading system**. Do not introduce a second/alternative scrolling engine, duplicate modes, competing implementations, or features that the user has rejected.
 5. Do not compare the app with other apps or copy another app's feature set. Follow the features and behavior already decided by the user.
@@ -140,16 +140,14 @@ GitHub Actions API was checked during preparation of this file.
 
 **Important current interpretation:** As of the latest API check, the previously reported failing highlight assertion has a test-only fix and feature-branch CI run #484 completed successfully. Do not continue debugging the old failure as if it were still open. First inspect run #484's jobs and current branch HEAD to identify exactly which stages passed, including whether the ARM64 APK was produced.
 
-## 8. Current next steps — resume from here
+## 8. Current next steps — 2026-12-17
 
-1. Re-read this file and inspect current GitHub state. The branch may have advanced since the timestamp above.
-2. Confirm run #484 job-by-job, especially Source Analysis, Unit Tests, ARM64 Release APK, and artifact upload. Download/inspect the artifact only if needed.
-3. Check whether there are newer commits or CI runs before editing.
-4. If run #484 is fully green and an APK artifact exists, report that precisely and proceed to the next planned compatibility task; do not re-fix the already corrected test.
-5. Continue targeted review of Fixed-Center Highlight behavior and settings on narrow screens, large font/text scale, Hindi/English, long words, safe areas, keyboard, and orientation.
-6. Build/install and test on the Poco M6 5G when a real device/test path is available. Clearly distinguish emulator/CI verification from physical-device verification.
-7. Continue the user's agreed feature plan in small, testable steps: reading UX first, then optional voice matching and matched-segment recording integration, while preserving existing architecture and camera implementation.
-8. Before each change, identify the exact files and reason; after each change, run the focused tests and relevant full CI. Keep a short record of commits, tests, and remaining work in this file when the state materially changes.
+1. Resume from task branch HEAD `75f0bf1c8cb6d04f25c1014ae339d8762a3c072f`; check its exact GitHub Actions run #1925 (ID `50088217975`).
+2. Analyzer/focused 21 tests, full Flutter 358 tests and Android JVM 4 tests passed. ARM64 APK compile is running; merged-manifest audit and artifact upload are not yet verified.
+3. After the exact-SHA APK is uploaded, inspect its ABI, package, SHA-256 and manifest; then update the existing board/master/consolidation/memory records.
+4. Continue selective source tasks only after APK-01: camera file-picker revalidation, recording-store integrity, safe index replacement/deduplication, audio lifecycle, filter serialization, countdown and icon compatibility.
+5. Install and verify on the target Android device. Separate CI evidence from real camera, microphone, orientation, recording, storage and ad-consent behavior.
+6. Keep `main` and Google-camera-specific branches isolated; do not merge without explicit user approval.
 
 ## 9. Definition of done / release gate
 
@@ -169,9 +167,7 @@ Do not call the work complete merely because CI is green. Completion requires:
 
 ## 10. Copy-ready master instruction for a new ChatGPT session
 
-You are continuing development of the user's Script-reading repository. First read `CHATGPT_MEMORY.md` completely, then inspect the current GitHub repository state and the relevant sections of `REPOSITORY_AUDIT.md`. Work only on the existing branch `feature/unified-reading-recording-modes` unless the user explicitly directs otherwise. Preserve the single Fixed-Center Highlight system: the active word/group stays stationary in the focus zone while surrounding text moves upward smoothly; highlight only the word/group itself, with no full-width highlight strip. Do not create a second scrolling engine, duplicate features, compare with other apps, or perform repeated full audits. Prioritize compatibility, Hindi/English, low RAM, offline/local operation, and the Poco M6 5G target. Inspect before editing, make the smallest correct change, run focused tests, and verify CI/build results before claiming success. Do not wait idle for CI when independent safe work can continue. Keep Android first and iOS compatibility documented for later. Do not merge into main without the user's explicit authorization and the agreed release gate. Update this memory file whenever durable decisions, verified commits, CI outcomes, or next steps change. Clearly distinguish verified facts from assumptions and historical reports.
-
----
+Continue Script Reading on `task/SR-2026-12-16-new-ui-feature-completion`; use `integration/unified-app-2026-12-14` as the target baseline and keep `main` unchanged. Read this memory, `DEVELOPER_WORK_BOARD.md`, `PROJECT_MASTER.md` and `BRANCH_CONSOLIDATION.md` before work. Use the approved new UI and one shared `ReaderSessionController`; do not merge old screens/controllers wholesale or create duplicate services. Inspect exact source/tests, make a small TDD change, run focused tests and exact-head CI, and distinguish CI from device evidence. Keep Android/low-RAM/local behavior as the immediate target. Update existing Markdown records concisely; do not create duplicate reports. No merge to `main` without explicit approval.
 
 ## 11. Continuation checkpoint — UI icons, typography, focus re-anchoring (2026-12-03)
 
@@ -218,3 +214,12 @@ You are continuing development of the user's Script-reading repository. First re
 - Keep one implementation per responsibility, but do not collapse distinct capture modes: CameraX Normal Video, Camera2 Strict Live Matched Clips, Dual Camera and audio-only voice recording have different capture contracts.
 - The old post-recording batch recognition route was removed as unreachable; live strict matching remains.
 - Never mark the branch ready for `main` until exact-head CI is green and POCO device checks are completed. Do not merge to `main` without the user's explicit approval.
+
+## 12. Current handoff — 2026-12-17
+
+- Branch: `task/SR-2026-12-16-new-ui-feature-completion`; code SHA `75f0bf1c8cb6d04f25c1014ae339d8762a3c072f`; Integration target `18cc95e707d3a8c0f7b08a1c367e889b059e0b17`; main `f04fefc5658334fd9e8fed213a4895e1662b36e7` remains unchanged.
+- Run #1925: 21 focused tests, 358 full Flutter tests and 4 Android JVM tests passed. ARM64 APK build/manifest audit/artifact upload were still in progress at this checkpoint; verify current API state before claiming.
+- Script Book now rebuilds metadata from valid body files when the index is missing/corrupt; corrupt JSON is preserved. Three recovery tests passed. Safe atomic replacement and duplicate-row persistence are still open.
+- 40 refs received graph-level dispositions; no wholesale branch merges. See `BRANCH_CONSOLIDATION.md`; board remains the only task ledger.
+- Device acceptance, camera/file-picker race guard, recording-store integrity, audio lifecycle and advanced feature checks remain pending. Never label CI as physical-device verification.
+

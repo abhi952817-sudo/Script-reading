@@ -1,3 +1,28 @@
+# 40-branch inventory — 2026-12-17
+
+Compared all 40 branch refs against Integration HEAD `18cc95e707d3a8c0f7b08a1c367e889b059e0b17`. Graph-level disposition only; source ports still require file/dependency/test checks. No merges or branch deletions were made.
+
+**Disposition (40 refs):**
+- **ALREADY REPRESENTED (15):** `audit/processing-recovery-test-plan-2026-12-07`, `audit/strict-live-native-test-plan-2026-12-07`, `docs/audit-report-2026-11-30`, `docs/icon-audit`, `feat/universal-reading-modes`, `feature/SR-2026-12-11-shared-script-workspace`, `feature/matched-audio-video-recording`, `fix/flutter-ci-analysis`, `fix/phase-1-voice-speech`, `fix/phase-2-script-rendering`, `integration/merge-readiness-fixes`, `integration/pdf-home-ui-refresh-2026-12-14`, `integration/unified-final-apk-2026-12-12`, `task/SR-2026-12-09-TELEPROMPTER-UI-01-style1-style2`, `test-base/particle-5b4eab9`.
+- **REFERENCE / NO WHOLE MERGE (4):** `docs/ui-reference-gallery-2026-12-10` (visual comparison only), `feature/unified-reading-recording-modes` (documentation-only delta), `task/SR-2026-12-07-F-icon-branch-audit` (documentation-only delta), `task/SR-2026-12-14-PDF-HOME-UI-01` (PDF/new-UI reference; old screen files are not a replacement).
+- **SELECTIVE SOURCE REVIEW (17):** `feat/complete-app-icons-launcher`, `feat/professional-tabler-icons`, `feature/SR-2026-12-11-recording-countdown`, `feature/poco-camera-settings`, `feature/universal-speech-recognition-compat`, `fix/SR-2026-12-12-camera-ui-guards`, `fix/android-phase-3-startup-core`, `fix/fixed-highlight-scroll-ux`, `fix/flutter-analyzer-camera-speech`, `fix/logo-particle-animation-performance`, `task/SR-2026-12-09-HOME-NAV-01-home-script-updates`, `task/SR-2026-12-09-SIMPLE-READING-UI-01-dual-highlight-scroll`, `task/SR-2026-12-11-ANDROID-STARTUP-DIAG-01`, `task/SR-2026-12-11-LEGACY-APK-STARTUP-DIAG-01`, `task/SR-2026-12-12-ADS-PLACEMENT-FREQUENCY-01`, `task/SR-2026-12-13-DUAL-HIGHLIGHT-VOICE-CAMERA`, `task/SR-2026-12-13-FH-01-active-line-anchor`.
+- **DEVICE-ONLY (1):** `fix/poco-hyperos2-speech-controls`; validate on its intended handset before adapting.
+- **PROTECTED / BASE / WORK (3):** `main` (protected), `integration/unified-app-2026-12-14` (Integration target), `task/SR-2026-12-16-new-ui-feature-completion` (active work).
+
+**File-level decisions:**
+- Do not replace current `teleprompter_camera_screen.dart` with the older camera-guard branch: that branch constructs a separate `ReaderSessionController()`; current code uses the shared controller. Port only the post-picker recording/Voice Match re-check with a regression test (CAM-01).
+- The current renderer retains multi-line/style behavior; older fixed-highlight branches force a different one-line contract. Do not replace it wholesale.
+- Current speech architecture already owns recognizer state centrally; reject the older speech branch as a whole.
+- Countdown model/timer behavior, logo performance work and shared reading modes are already substantially represented; verify exact files/tests before any port.
+- Tabler icons and Script Loader are UI candidates only; preserve current camera controls, actions, tap-to-focus and shared session. Do not import screen/controller replacements.
+- ADS-PLACEMENT branch contains mixed storage/voice/camera changes; review file-by-file, never copy Home or ad policy wholesale.
+- Startup non-blocking consent behavior was adapted selectively; keep failure-closed ad requests and device-check UMP timing.
+- Google-camera/device-specific work stays isolated. `main` and Integration were not modified.
+
+**Current exact-SHA validation:** task SHA `75f0bf1c8cb6d04f25c1014ae339d8762a3c072f`, Run #1925: 21 focused, 358 full Flutter and 4 Android JVM tests passed. ARM64 build/manifest/artifact status must be rechecked; physical-device testing remains open.
+
+---
+
 # Current branch status — 2026-12-16
 
 **Working Integration:** `integration/unified-app-2026-12-14` @ `18cc95e707d3a8c0f7b08a1c367e889b059e0b17`.

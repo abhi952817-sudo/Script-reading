@@ -1,7 +1,8 @@
 # Developer Work Board — Script Reading
 
 Last updated: 2026-12-17
-Active development branch: `integration/unified-app-2026-12-14`
+Active development branch: `task/SR-2026-12-16-new-ui-feature-completion`
+Integration target: `integration/unified-app-2026-12-14`
 Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 
 ## APK-first milestone — approved 2026-12-17
@@ -9,17 +10,18 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 **Order:** inventory all existing branches → selectively consolidate verified compatible code → clear CI → build and audit one exact-SHA ARM64 baseline APK → only then create tasks for genuinely missing features. This APK is the baseline candidate for full-device acceptance, not a public release. Never blind-merge branches; keep main and Google Camera work isolated.
 
 ### Atomic tasks — current milestone
-- [x] **CI-01 — Saved Library photo-preview test**: duplicate Share tooltip finder corrected; focused acceptance passed on SHA `af7f667` (Run #1922).
-- [x] **CI-02 — Splash/privacy/startup gate**: Splash → notice → Home and stalled-consent regression tests passed on SHA `af7f667`; Android native UMP behavior still requires device validation.
-- [x] **CI-03 — Focused UI acceptance**: passed on SHA `af7f667`, Run #1922.
-- [x] **CI-04 — Full test gates**: full Flutter suite and Android JVM tests passed on the same SHA, Run #1922.
-- [ ] **SRC-01 — Branch/source inventory** (T01): 40-branch graph comparison done; file/dependency review and KEEP / PORT SELECTIVELY / ALREADY INCLUDED / REJECT / DEVICE-ONLY evidence remain open.
+- [x] **CI-01 — Saved Library photo-preview test**: duplicate Share tooltip finder corrected; focused acceptance passed on SHA `75f0bf1` (Run #1925).
+- [x] **CI-02 — Splash/privacy/startup gate**: Splash → notice → Home and stalled-consent regression passed on SHA `75f0bf1`; native UMP/ad timing still needs device validation.
+- [x] **CI-03 — Focused UI acceptance**: 21 focused tests passed on SHA `75f0bf1`, Run #1925.
+- [x] **CI-04 — Full test gates**: 358 Flutter tests and 4 Android JVM tests passed on SHA `75f0bf1`, Run #1925.
+- [x] **SRC-01 — Branch graph inventory** (T01): all 40 branches compared and initially classified; file-level port decisions remain tracked separately under SRC-02.
 - [ ] **SRC-02 — Existing-code consolidation**: port only verified missing behavior/dependencies; resolve duplicates and preserve shared controllers/services.
-- [ ] **APK-01 — Baseline APK and audit**: Run #1922 on SHA `af7f667` has passed all test gates; ARM64 release build is running, merged-manifest audit and artifact upload pending. Not DONE yet.
+- [ ] **APK-01 — Baseline APK and audit**: Run #1925 on SHA `75f0bf1` has passed analyzer/focused (21), full Flutter (358) and Android JVM (4); ARM64 release build, merged-manifest audit and artifact upload are still pending.
 - [ ] **GAP-01 — Missing-feature backlog** (AFTER APK-01): compare the tested baseline against the approved PDF and device results; create feature tasks only for confirmed gaps.
 
 ### Selective-port tasks identified from branch review
-- [ ] **SB-01 — Script Book recovery/atomic index**: tests for orphan files, missing/corrupt index added in commit `45840f4`; Run #1923 queued. Port recovery, deduplication and safe index transactions only after RED is confirmed.
+- [x] **SB-01 — Script Book index recovery**: `listScripts()` recovers orphan bodies and rebuilds missing/corrupt index; preserves corrupt JSON. Three regression tests passed in Run #1925 / SHA `75f0bf1`.
+- [ ] **SB-02 — Script Book index integrity**: verify atomic replacement under interruption and persist duplicate-row cleanup; add focused tests before changing `_writeAtomically`.
 - [ ] **RL-01 — Recording File Store integrity**: review and test post-rename verification rollback, safe file prefixes and copy-length checks.
 - [ ] **CAM-01 — Camera script-mutation guards**: lock paste/TXT load/clear against native recording and re-check after system picker.
 - [ ] **CAM-02 — Camera finalization/filter serialization**: review native-state finalization race and rapid filter-switch queue with focused regression tests.
@@ -28,7 +30,7 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - [ ] **UI-01 — Shared icon system**: inspect Tabler icon/button implementation and dependency compatibility before any selective reuse.
 
 ### SRC-01 — branch graph checkpoint
-- 40 branches compared against Integration HEAD `18cc95e`; graph-level classification is complete, file/dependency review remains open.
+- 40 branches compared against Integration HEAD `18cc95e`; graph-level classification is complete: 15 already represented, 4 reference/doc-only, 17 selective-source candidates, 1 device-only, and 3 protected/base/work refs. Exact dispositions are in `BRANCH_CONSOLIDATION.md`.
 - Already represented in Integration (do not re-merge): universal-reading-modes, shared-script-workspace, matched-audio-video-recording, phase-1/2 voice and rendering, Flutter CI analysis, merge-readiness fixes, PDF Home refresh, unified-final-APK, and older style/audit branches.
 - Reference-only: `docs/ui-reference-gallery-2026-12-10` and the PDF Home task branch. Keep the approved PDF/new UI; do not restore old layouts.
 - Selective sources: `fix/android-phase-3-startup-core` (non-blocking consent startup, already adapted); `task/SR-2026-12-12-ADS-PLACEMENT-FREQUENCY-01` (Script Book/storage/voice/camera hardening; do not port its Home or ads-policy changes wholesale); `fix/SR-2026-12-12-camera-ui-guards`; recording-countdown; professional-icons; logo-particle-performance. Review each touched file, dependency and test before porting.
@@ -42,7 +44,7 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - [x] Confirm active task branch, PDF as primary UI reference, main protection and Google Camera branch isolation.
 - [x] Inventory known integration and feature branches; record selective-port policy.
 - [x] Define evidence labels and resume rules.
-- [ ] Complete branch-by-branch feature/source/dependency inventory and mark each branch KEEP / PORT SELECTIVELY / ALREADY INCLUDED / REJECT / DEVICE-ONLY.
+- [x] Compare all 40 branch refs and record an initial disposition; detailed file/dependency compatibility remains under SRC-02.
 
 ### T02 — Home, navigation and Script Book
 - [ ] Home: all four cards route to the correct screens.
@@ -125,7 +127,7 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - [ ] Close all defects, update existing project Markdown records and prepare focused PR to Integration.
 - [ ] Obtain explicit release approval before any merge; keep main untouched until approved.
 
-**Status rule:** T01 is partially complete; its remaining branch inventory check is open. T02–T09 are open. A child checkbox is checked only after its behavior is source-reviewed and the relevant automated test/device evidence passes. Parent tasks are derived from their children, not checked early.
+**Status rule:** T01 branch graph inventory/classification is complete; detailed file/dependency review is tracked under SRC-02. T02–T09 remain open. A child checkbox is checked only after its behavior is source-reviewed and the relevant automated test/device evidence passes. Parent tasks are derived from their children, not checked early.
 
 **Parallel-work rule:** review and test independent feature areas in parallel; serialize edits when they touch shared controllers, session state, camera ownership, storage or navigation. Before editing, search for the existing implementation and its owning service. Reuse it rather than adding a duplicate.
 
