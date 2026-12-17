@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-18
 
-## Current direction — 2026-12-16
+## Current direction — updated 2026-12-18
 
 - The new UI is the only visual baseline. Do not restore old Home/cards/screens or old layout just to recover a feature.
 - Bring forward only verified feature behavior, services, data contracts and tests; adapt their presentation to the new UI. Build genuinely new interactions only where the new design requires them.
@@ -10,18 +10,18 @@ Last updated: 2026-12-18
 - A card/feature is complete only after UI actions, navigation, shared state, persistence, permissions, loading/empty/error states and targeted tests pass. Source presence alone is not completion.
 - Track source review, automated test, CI, APK and physical-device evidence separately.
 - First gate: Script Book Play → shared script session → Simple Reading or Create Video. Script Book must keep one saved script usable by both modes.
-- Work toward one release-candidate APK from the task/integration branch. Keep `main` protected; merge only after the release gates and explicit approval.
-- Maintain these existing Markdown records as the project handoff; keep entries short and update status rather than creating duplicate reports.
+- Consolidate all required, compatible feature work into the existing task branch `task/SR-2026-12-16-new-ui-feature-completion`; do not spread implementation across new branches. Keep `main` and Integration read-only.
+- Use only the existing Markdown records (`DEVELOPER_WORK_BOARD.md`, `PROJECT_MASTER.md`, `BRANCH_CONSOLIDATION.md`) as the handoff; keep them concise and update in place.
 
 ## Resume checkpoint — 2026-12-18
 
-- Latest completed CI: Run #1930 passed all four jobs on SHA `860e5604237ee9fc09938a7071d56a9d1bb17c57`; ARM64 APK and manifest audit artifact uploaded. Physical-device verification is still separate.
-- Latest source commit: `af2446f9384b6fdd0f8cfd4915f84f09b53446de` (documentation checkpoints follow it). SB-02 remains active: regression test `ab2611a` covers partial promoted-index recovery; fix `af2446f` checks index validity before removing the backup. Exact-head CI is pending.
-- Resume from SB-02; do not close it until exact-head CI passes. Then continue RL-01. Keep the board as the sole task ledger.
+- Historical baseline: Run #1930 passed all four jobs on `860e5604237ee9fc09938a7071d56a9d1bb17c57`; its ARM64 APK is not the final consolidated candidate.
+- SB-02 evidence: test commit `ab2611a` reproduced loss of the custom title when a partial index displaced a valid backup (Run #1931 full suite RED). Fix `af2446f` validates the promoted index before discarding the backup. Run #1932 was cancelled; Run #1935 on docs-only head `2588ab8` was pending at the last check.
+- Current user-approved priority: finish SB-02 verification, then consolidate all compatible branch features and the complete PDF UI in this one task branch. Only after that run the whole-app release gates and device gap audit. Keep `main` and Integration unchanged.
 
 ## Current task execution — 2026-12-17
 
-- User-approved order: consolidate verified existing code first, clear CI, build/audit one exact-SHA ARM64 baseline APK, then add only confirmed missing features.
+- User-approved order: complete feature-source consolidation into this one branch → make the PDF UI the sole UI and remove superseded presentation → whole-app exact-SHA tests + ARM64 APK/manifest audit → physical-device gap audit → small confirmed fixes → defer large new features.
 - Work branch: `task/SR-2026-12-16-new-ui-feature-completion`; Integration target: `integration/unified-app-2026-12-14`. `DEVELOPER_WORK_BOARD.md` is the sole task ledger.
 - Current code SHA: `75f0bf1c8cb6d04f25c1014ae339d8762a3c072f`; GitHub Actions Run #1925 fully passed (4/4 jobs): analyzer/focused 21, full Flutter 358, Android JVM 4, ARM64 APK, merged-manifest audit and artifact upload.
 - Baseline APK artifact ID `17133382573`; package `com.voicereader.voice_reader_camera`; APK size 27,515,420 bytes (27.5 MB); APK SHA-256 `f40b108dfee00aee2d5fcb1141a32034ac28ebf2a6038ee6ba38ba41e0bf8a18`. It contains `arm64-v8a` libraries. Manifest audit found no broad shared-storage permissions and no automatic `MobileAdsInitProvider`; AdMob application ID remains Google's demo/test ID until production IDs are provided.
