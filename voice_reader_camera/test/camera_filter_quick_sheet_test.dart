@@ -39,7 +39,8 @@ void main() {
       ),
     );
 
-    expect(find.textContaining('Change the look while recording'), findsOneWidget);
+    expect(find.textContaining('during final export'), findsOneWidget);
+    expect(find.textContaining('next clip segment'), findsNothing);
     await tester.tap(find.text('Warm'));
     expect(changed?.filterPreset, CameraFilterPreset.warm);
   });
