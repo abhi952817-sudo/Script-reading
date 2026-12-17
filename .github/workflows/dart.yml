@@ -73,6 +73,7 @@ jobs:
           flutter test --reporter expanded --concurrency=1 \
             test/home_screen_test.dart \
             test/reading_modes_screen_test.dart \
+            test/reading_highlight_style_selector_test.dart \
             test/simple_reading_screen_test.dart \
             test/saved_recordings_screen_test.dart \
             test/splash_screen_test.dart
