@@ -15,6 +15,7 @@
 - Camera Reading now has a Line/Word highlight selector backed by the existing `ScrollingScriptView`; default remains Word to preserve the current camera gold-highlight presentation.
 - Both reading screens label their `.txt` file-picker action `Import TXT`; they do not imply image-gallery OCR.
 - The Home sponsored panel no longer displays placeholder ad copy; the real consent-gated banner remains subject to test-ID replacement before release.
+- Home Simple Reading and Camera Reading cards open their named screens directly; only Script Book Play opens the Simple Reading / Create Video chooser.
 - New-design-only controls may be added when backed by a real behavior and capability check. Do not expose placeholder actions as working features.
 - Feature-card completion requires functional taps/routes, correct shared script state, persistence and failure states, plus automated tests; visual presence alone is insufficient.
 
