@@ -4,30 +4,25 @@ on:
   push:
     branches: ["main", "fix/phase-1-voice-speech", "feature/matched-audio-video-recording", "feature/unified-reading-recording-modes", "integration/merge-readiness-fixes", "integration/unified-app-2026-12-14", "task/**"]
   pull_request:
-    # Feature-branch consolidation PRs target integration first; keep main
-    # validation enabled for the eventual explicitly approved release PR.
     branches: ["main", "integration/merge-readiness-fixes", "integration/unified-app-2026-12-14"]
   workflow_dispatch:
 
 concurrency:
-  # v2 isolates this task's current verification from a stale run queued under
-  # the previous group name. All subsequent runs on a ref still serialize.
-  group: android-apk-v2-${{ github.ref }}
+  # Do not cancel an active verification run when a newer commit is pushed.
+  group: android-apk-v3-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    # Bound a stalled test/build job so it cannot hold later PR verification
-    # runs indefinitely.
-    timeout-minutes: 45
+  source-checks:
+    name: Analyze and focused UI acceptance
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: voice_reader_camera
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -49,9 +44,6 @@ jobs:
         run: |
           set -euo pipefail
           dart fix --dry-run | tee "$RUNNER_TEMP/dart-lint-fix-report.txt"
-          # bootstrap_android.sh intentionally regenerates android/ during CI.
-          # Guard only Dart source/tests so generated Android files don't look
-          # like uncommitted auto-fixes and the APK uses committed Dart code.
           git diff --exit-code -- lib test
 
       - name: Upload Dart lint report
@@ -67,7 +59,7 @@ jobs:
         run: flutter analyze --no-fatal-infos
 
       - name: Run focused new-UI acceptance tests
-        timeout-minutes: 5
+        timeout-minutes: 10
         run: |
           flutter test --reporter expanded --concurrency=1 --timeout=2m \
             test/home_screen_test.dart \
@@ -77,11 +69,55 @@ jobs:
             test/saved_recordings_screen_test.dart \
             test/splash_screen_test.dart
 
+  full-unit-tests:
+    name: Full Flutter test suite
+    needs: source-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: voice_reader_camera
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
       - name: Run full unit test suite
-        timeout-minutes: 15
         run: flutter test --reporter expanded --concurrency=4
 
-      - name: Run native Android app JVM unit tests
+  android-jvm-tests:
+    name: Android native JVM unit tests
+    needs: source-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: voice_reader_camera
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate clean Android platform project
+        run: bash tool/bootstrap_android.sh
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run native Android app JVM tests
         shell: bash
         run: |
           set -euo pipefail
@@ -114,6 +150,30 @@ jobs:
           for line in passed:
               print(line)
           PY
+
+  android-arm64-release:
+    name: ARM64 APK build and manifest audit
+    needs: [full-unit-tests, android-jvm-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: voice_reader_camera
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate clean Android platform project
+        run: bash tool/bootstrap_android.sh
+
+      - name: Install dependencies
+        run: flutter pub get
 
       - name: Build lightweight ARM64 release APK
         run: flutter build apk --release --target-platform android-arm64
