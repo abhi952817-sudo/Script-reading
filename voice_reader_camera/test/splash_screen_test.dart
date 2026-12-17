@@ -43,7 +43,7 @@ void main() {
       find.byKey(const ValueKey<String>('home-title')),
       findsOneWidget,
     );
-    expect(find.text('AK TELEPROMPT RECORDER'), findsOneWidget);
+    expect(find.text('AK TELEPROMP RECORDER'), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-card-simple')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-card-camera')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('home-card-audio')), findsOneWidget);
