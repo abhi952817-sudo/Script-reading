@@ -8,9 +8,15 @@ import '../../services/app_ads_service.dart';
 /// Shows a one-time notice, then runs UMP on every Android app launch.
 /// The checkbox records that the notice was read; it is not ad consent.
 class AppStartupGate extends StatefulWidget {
-  const AppStartupGate({super.key, required this.child});
+  const AppStartupGate({
+    super.key,
+    required this.child,
+    this.initializeServices,
+  });
 
   final Widget child;
+  @visibleForTesting
+  final Future<void> Function()? initializeServices;
 
   @override
   State<AppStartupGate> createState() => _AppStartupGateState();
@@ -71,7 +77,8 @@ class _AppStartupGateState extends State<AppStartupGate> {
   Future<void> _startAppServices() async {
     if (!_starting && mounted) setState(() => _starting = true);
     try {
-      await AppAdsService.instance.initializeForAppLaunch();
+      await (widget.initializeServices ??
+          AppAdsService.instance.initializeForAppLaunch)();
     } catch (error) {
       debugPrint('Ad services stayed disabled after startup error: $error');
     }
