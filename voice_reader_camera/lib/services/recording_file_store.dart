@@ -8,12 +8,18 @@ class RecordingFileStore {
   RecordingFileStore({
     Future<Directory> Function()? documentsDirectoryProvider,
     int Function()? timestampProvider,
+    Future<File> Function(File source, String destinationPath)? copyFile,
+    Future<File> Function(File source, String destinationPath)? renameFile,
   })  : _documentsDirectoryProvider =
             documentsDirectoryProvider ?? getApplicationDocumentsDirectory,
-        _timestampProvider = timestampProvider ?? _defaultTimestamp;
+        _timestampProvider = timestampProvider ?? _defaultTimestamp,
+        _copyFile = copyFile ?? ((source, path) => source.copy(path)),
+        _renameFile = renameFile ?? ((source, path) => source.rename(path));
 
   final Future<Directory> Function() _documentsDirectoryProvider;
   final int Function() _timestampProvider;
+  final Future<File> Function(File source, String destinationPath) _copyFile;
+  final Future<File> Function(File source, String destinationPath) _renameFile;
   int _allocationSequence = 0;
 
   static int _defaultTimestamp() => DateTime.now().microsecondsSinceEpoch;
@@ -154,6 +160,7 @@ class RecordingFileStore {
     Directory directory, {
     String filePrefix = 'camera_segment',
   }) async {
+    _validatePart(filePrefix, 'filePrefix', 40);
     if (!await source.exists()) {
       throw FileSystemException('Camera temporary recording does not exist', source.path);
     }
@@ -177,12 +184,14 @@ class RecordingFileStore {
       attempt++;
     } while (await destination.exists() || await partial.exists());
 
+    var destinationWasRenamed = false;
     try {
-      await source.copy(partial.path);
+      await _copyFile(source, partial.path);
       if (!await partial.exists() || await partial.length() != sourceLength) {
         throw FileSystemException('Recording segment copy verification failed', partial.path);
       }
-      final saved = await partial.rename(destination.path);
+      final saved = await _renameFile(partial, destination.path);
+      destinationWasRenamed = true;
       if (await saved.length() != sourceLength) {
         throw FileSystemException('Saved recording segment verification failed', saved.path);
       }
@@ -198,6 +207,13 @@ class RecordingFileStore {
           await partial.delete();
         } on FileSystemException {
           // Preserve the original source if cleanup is unavailable.
+        }
+      }
+      if (destinationWasRenamed && await destination.exists()) {
+        try {
+          await destination.delete();
+        } on FileSystemException {
+          // Keep the original source if an invalid published copy cannot be removed.
         }
       }
       rethrow;

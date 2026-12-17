@@ -15,9 +15,11 @@ Last updated: 2026-12-18
 
 ## Resume checkpoint — 2026-12-18
 
-- Historical baseline: Run #1930 passed all four jobs on `860e5604237ee9fc09938a7071d56a9d1bb17c57`; its APK is not the final consolidated candidate.
-- SB-02 **DONE**: Run #1931 showed the partial-index metadata regression RED; fix `af2446f` validates the promoted index before discarding the backup. Run #1935 passed on source-equivalent head `2588ab8`: focused 21, full Flutter 367, Android JVM 4, ARM64 APK and manifest audit. Artifact ID `17163632418`; ZIP SHA-256 `ef72df7d1a0e37f0d1a6a640e09336f13d7ea650c8175b6e6e83beca2af181a2`. Physical-device verification remains separate.
-- Next: SRC-02 branch-by-branch source review and selective ports into the single task branch; then PDF UI cleanup, consolidated release CI/APK and device gap audit. Keep `main` and Integration unchanged.
+- Historical baseline: Run #1930 / #1935 APKs are checkpoints only, not the final consolidated candidate. SB-02 is DONE.
+- Run #1943: analysis/focused UI, full Flutter and Android JVM jobs passed on `d41cf2c`; ARM64 build was still in progress, with manifest audit/artifact pending at last check.
+- Run #1945: queued on test-only head `d826967`. RL-01 is active: safe `filePrefix` validation, zero-byte video filtering, copy-length failure cleanup and post-rename rollback now have implementation/tests in this checkpoint.
+- Exact-head CI for the combined RL-01 changes is pending. Physical-device verification remains separate.
+- Next: close RL-01 on exact-SHA evidence, then resume SRC-02 branch-by-branch dependency/test review and selective ports; proceed to PDF UI cleanup, consolidated APK and device gap audit. Keep `main` and Integration unchanged.
 
 ## Current task execution — 2026-12-17
 

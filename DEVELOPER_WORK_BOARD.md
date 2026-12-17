@@ -15,10 +15,11 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - **Test rule:** each individual port/fix still gets targeted regression coverage; the full app acceptance pass happens after feature consolidation, not before it.
 
 ## Resume checkpoint — 2026-12-18
-- Run #1935 passed all 4 jobs on source-equivalent head `2588ab8` (source fix `af2446f`): 21 focused UI tests, 367 Flutter tests, 4 Android JVM tests, ARM64 APK and manifest audit.
-- APK artifact: `voice-reader-camera-arm64-apk`, ID `17163632418`, ZIP SHA-256 `ef72df7d1a0e37f0d1a6a640e09336f13d7ea650c8175b6e6e83beca2af181a2`. CI is not device verification.
-- **SB-02 DONE:** Run #1931 proved the new partial-index test RED; Run #1935 passed it and duplicate-row persistence. Current implementation restores a valid backup when the promoted index is partial.
-- **Next: SRC-02** — complete the file/dependency/test review and selective feature ports into this single branch. Do not start another task branch.
+- **SB-02 DONE:** Run #1935 passed focused 21, Flutter 367, Android JVM 4, ARM64 APK and manifest audit; artifact `17163632418`.
+- **Run #1943:** focused/analyze, full Flutter and Android JVM jobs passed on `d41cf2c`; ARM64 APK build was still running, manifest audit/upload pending at last check.
+- **Run #1945:** queued on the earlier test-only head `d826967` (safe-prefix and zero-byte-list regressions).
+- **RL-01 ACTIVE:** validate file prefixes before filesystem writes; hide zero-byte videos without deleting them; verify copied length; remove a bad renamed output while retaining the source. This checkpoint adds deterministic copy/rename failure tests. Exact-head CI is pending.
+- **Next:** finish RL-01 with exact-SHA CI, then continue SRC-02 file/dependency/test review and selective ports. Keep `main` and Integration read-only.
 
 ## Historical APK baseline checkpoint — 2026-12-17
 

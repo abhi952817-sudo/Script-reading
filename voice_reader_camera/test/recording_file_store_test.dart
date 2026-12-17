@@ -186,4 +186,55 @@ void main() {
   });
 
 
+
+  test('removes a short partial copy and preserves the source on length mismatch', () async {
+    final source = File('${cache.path}/short_copy.mp4');
+    await source.writeAsBytes([1, 2, 3, 4]);
+    final failingStore = RecordingFileStore(
+      documentsDirectoryProvider: () async => root,
+      timestampProvider: () => 987654,
+      copyFile: (input, destinationPath) async {
+        final partial = await input.copy(destinationPath);
+        await partial.writeAsBytes([1, 2], flush: true);
+        return partial;
+      },
+    );
+    final directory = Directory(
+      '${root.path}/recordings/.processing/copy_guard',
+    );
+
+    await expectLater(
+      failingStore.persistRecordingToDirectory(source, directory),
+      throwsA(isA<FileSystemException>()),
+    );
+
+    expect(await source.exists(), isTrue);
+    expect(await directory.list().toList(), isEmpty);
+  });
+
+  test('rolls back a renamed output when final length verification fails', () async {
+    final source = File('${cache.path}/bad_rename.mp4');
+    await source.writeAsBytes([1, 2, 3, 4]);
+    final failingStore = RecordingFileStore(
+      documentsDirectoryProvider: () async => root,
+      timestampProvider: () => 987655,
+      renameFile: (partial, destinationPath) async {
+        final saved = await partial.rename(destinationPath);
+        await saved.writeAsBytes([1, 2], flush: true);
+        return saved;
+      },
+    );
+    final directory = Directory(
+      '${root.path}/recordings/.processing/rename_guard',
+    );
+
+    await expectLater(
+      failingStore.persistRecordingToDirectory(source, directory),
+      throwsA(isA<FileSystemException>()),
+    );
+
+    expect(await source.exists(), isTrue);
+    expect(await directory.list().toList(), isEmpty);
+  });
+
 }
