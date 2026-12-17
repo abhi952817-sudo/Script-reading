@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -6,6 +7,9 @@ import 'package:voice_reader_camera/ui/screens/splash_screen.dart';
 void main() {
   testWidgets('splash animates logo effects then opens home with all cards',
       (tester) async {
+    // Keep this UI-flow test independent of Android UMP platform callbacks.
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
 

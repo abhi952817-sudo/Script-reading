@@ -15,13 +15,13 @@ Last updated: 2026-12-17
 
 ## Current task execution — 2026-12-17
 
-- Work branch: `task/SR-2026-12-16-new-ui-feature-completion`; the complete repository-wide feature checklist (T01–T09 with child acceptance checks) lives only in `DEVELOPER_WORK_BOARD.md`. Update this board rather than creating duplicate task lists.
-- T01 baseline is partially complete; its remaining branch-by-branch inventory is open. T02–T09 contain the feature-level acceptance checks for every app area and remain open until evidence is recorded. `main` and the isolated Google Camera branch remain untouched.
-- Run 1901 (`6b9f4501`) passed Dart audit and Flutter Analyze but failed focused UI tests; full tests, JVM tests and APK build were skipped. No release APK was produced.
-- Fixes after that run: mounted guard in Simple Reading and deterministic in-memory Home/Script Book widget fixtures with visible-card taps (`323d6518`, `68f31a69`).
-- CI is now staged: source/analyze/focused tests → full Flutter and Android JVM tests → ARM64 APK, merged-manifest audit and artifact. Active runs are not cancelled by newer pushes.
-- Resume limit: GitHub Actions cannot continue inside a terminated step. Re-running starts the failed job from its beginning; separate jobs keep already-passed stages independently visible. Never retry code failures without fixing them first.
-- Next: verify the newest exact-head run, fix all failures, complete feature gates T02–T07, then require exact-SHA CI and physical-device acceptance before any release PR. No main merge without explicit approval.
+- User-approved milestone order: inventory existing branch code, selectively consolidate verified reusable implementations, clear CI, build/audit one exact-SHA ARM64 baseline APK, then add only confirmed missing features.
+- Work branch: task/SR-2026-12-16-new-ui-feature-completion; unified target: integration/unified-app-2026-12-14. The only task ledger is DEVELOPER_WORK_BOARD.md; atomic milestone IDs CI-01–APK-01 and later GAP-01 are recorded there.
+- Latest exact-head CI: run #1917, SHA 12cf83bf181edd7330c4c2045024cdf4a483c904, failed in focused UI acceptance. Full Flutter tests, Android JVM tests and APK/manifest audit were skipped; no baseline APK was produced.
+- Root causes from source + logs: Saved Library keeps its list route under the pushed photo preview, so two Share tooltips are mounted; the preview assertion must scope to its active AppBar. The Splash test invokes Android UMP from a widget-test environment without UMP callback responses; fake time does not reach the 12-second timeout, so Home remains behind the startup spinner.
+- Current work is test-harness correction only; no production behavior is being weakened. The Android UMP flow remains separately subject to Android/integration validation.
+- Do not mark any task complete until its exact test/CI evidence is recorded. Main and Google Camera branches remain untouched; no physical-device result is inferred from CI.
+
 ## Repository guardrails
 - Repository: `abhi952817-sudo/Script-reading`.
 - Active development branch: `integration/unified-app-2026-12-14` (current task branch: `task/SR-2026-12-16-new-ui-feature-completion`).

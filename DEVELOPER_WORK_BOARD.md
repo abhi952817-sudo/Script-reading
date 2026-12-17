@@ -4,6 +4,20 @@ Last updated: 2026-12-17
 Active development branch: `integration/unified-app-2026-12-14`
 Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 
+## APK-first milestone — approved 2026-12-17
+
+**Order:** inventory all existing branches → selectively consolidate verified compatible code → clear CI → build and audit one exact-SHA ARM64 baseline APK → only then create tasks for genuinely missing features. This APK is the baseline candidate for full-device acceptance, not a public release. Never blind-merge branches; keep main and Google Camera work isolated.
+
+### Atomic tasks — current milestone
+- [ ] **CI-01 — Saved Library photo-preview test** (OPEN): assert the list-row Share action before navigation and the active preview AppBar Share action after navigation.
+- [ ] **CI-02 — Splash/privacy navigation test** (OPEN): run the first-launch notice/navigation test with a non-Android test platform so Android UMP plugin callbacks are not left unresolved; keep Android UMP validation separate.
+- [ ] **CI-03 — Focused UI acceptance** (BLOCKED by CI-01/02): all focused acceptance tests pass on one exact SHA.
+- [ ] **SRC-01 — Branch/source inventory** (OPEN, T01): classify every relevant branch KEEP / PORT SELECTIVELY / ALREADY INCLUDED / REJECT / DEVICE-ONLY.
+- [ ] **SRC-02 — Existing-code consolidation** (BLOCKED by SRC-01): port only verified missing behavior and dependencies into the unified Integration line; resolve duplicates and preserve shared controllers/services.
+- [ ] **CI-04 — Full test gates** (BLOCKED by CI-03): full Flutter suite and Android JVM tests pass on the same exact SHA.
+- [ ] **APK-01 — Baseline APK and audit** (BLOCKED by CI-04): ARM64 release APK builds; inspect artifact, merged manifest, permissions and packaged dependencies on that SHA.
+- [ ] **GAP-01 — Missing-feature backlog** (AFTER APK-01): compare the tested baseline against the approved PDF and device results; create feature tasks only for confirmed gaps.
+
 ## Repository-wide feature task tracker — SR-2026-12-16-NEW-UI-01
 
 **One board for every feature.** Parent tasks T01–T09 contain the feature-level checks. Keep completed items checked; do not create a second tracker. A parent task is DONE only when every child item and its evidence are complete.

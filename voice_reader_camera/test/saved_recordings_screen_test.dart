@@ -99,7 +99,13 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.byTooltip('Share photo'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byTooltip('Share photo'),
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
 
     // Dispose Image.file and its decoder before the temporary directory is
