@@ -208,15 +208,12 @@ class MatchedRecordingProcessor(private val context: Context) {
             result.error("INVALID_AUDIO_OFFSET", "Audio must start at or after the camera timeline origin.", null)
             return
         }
-        val segments = rawSegments.mapNotNull { raw ->
-            val path = raw["path"] as? String ?: return@mapNotNull null
-            val start = (raw["startMs"] as? Number)?.toLong() ?: return@mapNotNull null
-            val end = (raw["endMs"] as? Number)?.toLong() ?: return@mapNotNull null
-            if (path.isBlank() || start < 0L || end <= start) null
-            else VideoSegmentSource(File(path), start * 1000L, end * 1000L)
-        }.sortedBy { it.startUs }
-        if (segments.isEmpty()) {
-            result.error("NO_VIDEO_SEGMENTS", "The rolling buffer contains no finalized video segments.", null)
+        val segments = try {
+            MediaExportMetadataPolicy.parseSegments(rawSegments).map { segment ->
+                VideoSegmentSource(File(segment.path), segment.startUs, segment.endUs)
+            }
+        } catch (failure: IllegalArgumentException) {
+            result.error("INVALID_VIDEO_SEGMENTS", failure.message, null)
             return
         }
         for (index in segments.indices) {
@@ -907,20 +904,13 @@ class MatchedRecordingProcessor(private val context: Context) {
             result.error("INVALID_CROP_MODE", "Matched-clip crop mode must be fit or fill.", null)
             return
         }
-        val windows = rawWindows.mapNotNull { raw ->
-            val start = (raw["startMs"] as? Number)?.toLong() ?: return@mapNotNull null
-            val end = (raw["endMs"] as? Number)?.toLong() ?: return@mapNotNull null
-            if (start < 0L || end <= start) null else ClipWindow(start, end)
-        }.sortedBy { it.startMs }
-        if (windows.isEmpty()) {
-            result.error("NO_ACCEPTED_WINDOWS", "No accepted-line clip windows were provided. The original was kept.", null)
-            return
-        }
-        for (index in 1 until windows.size) {
-            if (windows[index].startMs < windows[index - 1].endMs) {
-                result.error("OVERLAPPING_WINDOWS", "Clip windows must be merged before export. The original was kept.", null)
-                return
+        val windows = try {
+            MediaExportMetadataPolicy.parseWindows(rawWindows).map { window ->
+                ClipWindow(window.startMs, window.endMs)
             }
+        } catch (failure: IllegalArgumentException) {
+            result.error("INVALID_CLIP_WINDOWS", failure.message, null)
+            return
         }
 
         val parent = source.parentFile ?: context.filesDir

@@ -414,8 +414,10 @@ cp "tool/android/LiveCamera2SegmentEngine.kt" "$native_dir/LiveCamera2SegmentEng
 native_test_dir="android/app/src/test/kotlin/com/voicereader/voice_reader_camera"
 mkdir -p "$native_test_dir"
 cp "tool/android/StrictLiveSpeechErrorPolicyTest.kt" "$native_test_dir/StrictLiveSpeechErrorPolicyTest.kt"
+cp "tool/android/MediaSafetyPoliciesTest.kt" "$native_test_dir/MediaSafetyPoliciesTest.kt"
 cp "tool/android/ConcurrentCameraCapabilityProbe.kt" "$native_dir/ConcurrentCameraCapabilityProbe.kt"
 cp "tool/android/ConcurrentDualCameraRecordingEngine.kt" "$native_dir/ConcurrentDualCameraRecordingEngine.kt"
+cp "tool/android/MediaSafetyPolicies.kt" "$native_dir/MediaSafetyPolicies.kt"
 
 python3 - <<'PY'
 from pathlib import Path

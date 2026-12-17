@@ -123,32 +123,45 @@ jobs:
         run: |
           set -euo pipefail
           cd android
-          test_source="app/src/test/kotlin/com/voicereader/voice_reader_camera/StrictLiveSpeechErrorPolicyTest.kt"
-          test -s "$test_source"
+          test_dir="app/src/test/kotlin/com/voicereader/voice_reader_camera"
+          for test_source in StrictLiveSpeechErrorPolicyTest.kt MediaSafetyPoliciesTest.kt; do
+            test -s "$test_dir/$test_source"
+          done
           ./gradlew :app:testDebugUnitTest \
             --tests com.voicereader.voice_reader_camera.StrictLiveSpeechErrorPolicyTest \
+            --tests com.voicereader.voice_reader_camera.MediaSafetyPoliciesTest \
             --console=plain 2>&1 | tee native-jvm-tests.log
           python3 - <<'PY'
           from pathlib import Path
 
-          log_path = Path("native-jvm-tests.log")
-          lines = log_path.read_text(errors="replace").splitlines()
-          class_marker = "StrictLiveSpeechErrorPolicyTest >"
-          test_lines = [line.strip() for line in lines if class_marker in line]
-          passed = [line for line in test_lines if line.endswith("PASSED")]
-          failed = [
-              line for line in test_lines
-              if line.endswith("FAILED") or line.endswith("SKIPPED")
-          ]
+          lines = Path("native-jvm-tests.log").read_text(errors="replace").splitlines()
+          expected = {
+              "StrictLiveSpeechErrorPolicyTest": 4,
+              "MediaSafetyPoliciesTest": 20,
+          }
+          passed_total = 0
+          failures = []
+          passed_lines = []
+          for class_name, count in expected.items():
+              marker = class_name + " >"
+              class_lines = [line.strip() for line in lines if marker in line]
+              passed = [line for line in class_lines if line.endswith("PASSED")]
+              failed = [
+                  line for line in class_lines
+                  if line.endswith("FAILED") or line.endswith("SKIPPED")
+              ]
+              if len(passed) != count or failed:
+                  failures.append(
+                      f"{class_name}: expected {count}, got {len(passed)} PASSED "
+                      f"and {len(failed)} FAILED/SKIPPED"
+                  )
+              passed_total += len(passed)
+              passed_lines.extend(passed)
 
-          if len(passed) != 4 or failed:
-              raise SystemExit(
-                  "Expected exactly four executed Strict Live JVM policy tests; "
-                  f"observed {len(passed)} PASSED and {len(failed)} FAILED/SKIPPED. "
-                  "Test output:\\n" + "\\n".join(test_lines)
-              )
-          print("Strict Live Android JVM policy tests: 4 passed.")
-          for line in passed:
+          if failures:
+              raise SystemExit("Android JVM policy gate failed: " + "; ".join(failures))
+          print(f"Android native JVM policy tests: {passed_total} passed.")
+          for line in passed_lines:
               print(line)
           PY
 

@@ -498,35 +498,28 @@ class ConcurrentDualCameraRecordingEngine(
     }
 
     private fun findConcurrentFrontRearPair(): Pair<String, String>? {
-        val ids = cameraManager.cameraIdList
         val frontIds = mutableSetOf<String>()
         val backIds = mutableSetOf<String>()
-        ids.forEach { id ->
-            val facing = cameraManager.getCameraCharacteristics(id).get(
-                CameraCharacteristics.LENS_FACING,
-            )
-            when (facing) {
+        val realtimeTimestampIds = mutableSetOf<String>()
+        cameraManager.cameraIdList.forEach { id ->
+            val characteristics = cameraManager.getCameraCharacteristics(id)
+            when (characteristics.get(CameraCharacteristics.LENS_FACING)) {
                 CameraCharacteristics.LENS_FACING_FRONT -> frontIds.add(id)
                 CameraCharacteristics.LENS_FACING_BACK -> backIds.add(id)
             }
-        }
-        return cameraManager.concurrentCameraIds.firstNotNullOfOrNull { group ->
-            val front = group.firstOrNull { it in frontIds }
-            val back = group.firstOrNull { it in backIds }
-            if (front == null || back == null) {
-                null
-            } else {
-                val frontClock = cameraManager.getCameraCharacteristics(front).get(
-                    CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE,
-                )
-                val backClock = cameraManager.getCameraCharacteristics(back).get(
-                    CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE,
-                )
-                if (frontClock == CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME &&
-                    backClock == CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
-                ) front to back else null
+            if (
+                characteristics.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE) ==
+                CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
+            ) {
+                realtimeTimestampIds.add(id)
             }
         }
+        return ConcurrentCameraPairPolicy.selectRealtimePair(
+            concurrentGroups = cameraManager.concurrentCameraIds,
+            frontCameraIds = frontIds,
+            backCameraIds = backIds,
+            realtimeTimestampCameraIds = realtimeTimestampIds,
+        )
     }
 
     private fun chooseCameraStreamSize(cameraId: String): Size {
@@ -537,6 +530,12 @@ class ConcurrentDualCameraRecordingEngine(
         val choices = map.getOutputSizes(SurfaceTexture::class.java)?.toList().orEmpty()
         if (choices.isEmpty()) {
             throw IllegalStateException("Camera $cameraId cannot output to a GPU SurfaceTexture.")
+        }
+        val compatibleSizes = choices.map { CameraVideoSize(it.width, it.height) }
+        if (!ConcurrentCameraPairPolicy.has720pCompatibleInput(compatibleSizes)) {
+            throw IllegalStateException(
+                "Camera $cameraId has no SurfaceTexture input stream within the 720p dual-camera safety limit.",
+            )
         }
         val bounded = choices.filter {
             it.width <= MAX_INPUT_WIDTH && it.height <= MAX_INPUT_HEIGHT &&
@@ -549,8 +548,7 @@ class ConcurrentDualCameraRecordingEngine(
             ?: bounded.maxByOrNull { it.width.toLong() * it.height }
             ?: choices.filter { it.width <= MAX_INPUT_WIDTH && it.height <= MAX_INPUT_HEIGHT }
                 .maxByOrNull { it.width.toLong() * it.height }
-            ?: choices.minByOrNull { it.width.toLong() * it.height }
-            ?: throw IllegalStateException("Camera $cameraId has no usable output size.")
+            ?: throw IllegalStateException("Camera $cameraId has no usable output size within 720p.")
     }
 
     private fun openConcurrentPair() {

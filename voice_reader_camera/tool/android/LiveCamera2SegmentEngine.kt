@@ -555,12 +555,14 @@ class LiveCamera2SegmentEngine(
                     "The requested camera does not support the active encoder resolution ${outputWidth}x${outputHeight}.",
                 )
         } else {
-            val preferred = videoSizes.firstOrNull {
-                (it.width == 1920 && it.height == 1080) ||
-                    (it.width == 1080 && it.height == 1920)
-            }
-            preferred ?: videoSizes.maxByOrNull { it.width.toLong() * it.height }
-                ?: throw IllegalStateException("No supported video resolution is available.")
+            val selectedSize = StrictLiveVideoSizePolicy.select(
+                videoSizes.map { CameraVideoSize(it.width, it.height) },
+            ) ?: throw IllegalStateException(
+                "Strict Live requires a camera video stream at or below 1080p. This device can still use the regular camera recorder.",
+            )
+            videoSizes.firstOrNull {
+                it.width == selectedSize.width && it.height == selectedSize.height
+            } ?: throw IllegalStateException("The selected 1080p-compatible camera stream is unavailable.")
         }
         outputWidth = selectedVideo.width
         outputHeight = selectedVideo.height
