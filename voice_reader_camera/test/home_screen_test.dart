@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -24,20 +22,84 @@ class _HomeRouteObserver extends NavigatorObserver {
 }
 
 class _FakeScriptLibrary extends ScriptLibraryService {
-  _FakeScriptLibrary(this.script, this.scriptText);
+  _FakeScriptLibrary([
+    List<SavedScript> initialScripts = const [],
+    Map<String, String> initialTexts = const {},
+  ])  : _scripts = [...initialScripts],
+        _texts = {...initialTexts};
 
-  final SavedScript script;
-  final String scriptText;
+  final List<SavedScript> _scripts;
+  final Map<String, String> _texts;
+  int _nextId = 0;
 
   @override
-  Future<List<SavedScript>> listScripts() async => [script];
+  Future<List<SavedScript>> listScripts() async {
+    final scripts = [..._scripts]
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return List.unmodifiable(scripts);
+  }
 
   @override
   Future<String> loadScript(String id) async {
-    if (id != script.id) {
+    final text = _texts[id];
+    if (text == null) {
       throw ArgumentError.value(id, 'id', 'Unknown test script.');
     }
-    return scriptText;
+    return text;
+  }
+
+  @override
+  Future<SavedScript> saveScript(
+    String text, {
+    String? title,
+    String? id,
+  }) async {
+    if (text.trim().isEmpty) {
+      throw ArgumentError.value(text, 'text', 'Script text cannot be empty.');
+    }
+    final existingIndex = id == null
+        ? -1
+        : _scripts.indexWhere((script) => script.id == id);
+    if (id != null && existingIndex < 0) {
+      throw ArgumentError.value(id, 'id', 'Saved script does not exist.');
+    }
+    final existing = existingIndex < 0 ? null : _scripts[existingIndex];
+    final firstLine = text
+        .split(RegExp(r'\r?\n'))
+        .map((line) => line.trim())
+        .firstWhere((line) => line.isNotEmpty, orElse: () => 'Untitled Script');
+    final requestedTitle = title?.trim();
+    final effectiveTitle = requestedTitle == null || requestedTitle.isEmpty
+        ? (existing?.title ?? firstLine)
+        : requestedTitle;
+    final now = DateTime.utc(2026, 12, 17).add(Duration(seconds: _nextId));
+    final savedId = id ?? ('script_test_' + _nextId.toString());
+    _nextId++;
+    final saved = SavedScript(
+      id: savedId,
+      title: effectiveTitle.length <= 48
+          ? effectiveTitle
+          : effectiveTitle.substring(0, 45).trimRight() + '…',
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+      wordCount: RegExp(r'\S+').allMatches(text).length,
+      lineCount: text
+          .split(RegExp(r'\r?\n'))
+          .where((line) => line.trim().isNotEmpty)
+          .length,
+    );
+    if (existingIndex >= 0) _scripts.removeAt(existingIndex);
+    _scripts.insert(0, saved);
+    _texts[saved.id] = text;
+    return saved;
+  }
+
+  @override
+  Future<bool> deleteScript(String id) async {
+    final removed = _scripts.where((script) => script.id == id).length;
+    _scripts.removeWhere((script) => script.id == id);
+    _texts.remove(id);
+    return removed > 0;
   }
 }
 
@@ -59,20 +121,9 @@ Future<void> pumpDialogExit(WidgetTester tester) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late Directory temporaryDirectory;
-
-  setUp(() async {
-    temporaryDirectory = await Directory.systemTemp.createTemp(
-      'ak_home_script_book_test_',
-    );
+  setUp(() {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
-  });
-
-  tearDown(() async {
-    if (await temporaryDirectory.exists()) {
-      await temporaryDirectory.delete(recursive: true);
-    }
   });
 
   testWidgets('Script Book Play loads its saved text and opens the mode chooser',
@@ -88,7 +139,7 @@ void main() {
       wordCount: 19,
       lineCount: 2,
     );
-    final library = _FakeScriptLibrary(saved, scriptText);
+    final library = _FakeScriptLibrary([saved], {saved.id: scriptText});
 
     await tester.pumpWidget(
       MaterialApp(
@@ -159,6 +210,8 @@ void main() {
     );
 
     Future<Widget> openCard(Finder card) async {
+      await tester.ensureVisible(card);
+      await tester.pump(const Duration(milliseconds: 350));
       await tester.tap(card);
       await tester.pump();
       final route = observer.lastPushed;
@@ -253,10 +306,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   testWidgets('Script Book saves, edits and deletes local scripts', (tester) async {
-    final library = ScriptLibraryService(
-      documentsDirectoryProvider: () async => temporaryDirectory,
-      timestampProvider: () => 123456,
-    );
+    final library = _FakeScriptLibrary();
     await tester.pumpWidget(
       MaterialApp(home: HomeScreen(scriptLibrary: library, showBannerAd: false)),
     );
@@ -358,10 +408,7 @@ void main() {
     await storage.saveLastScript(
       'Legacy one-time script migration text.',
     );
-    final library = ScriptLibraryService(
-      documentsDirectoryProvider: () async => temporaryDirectory,
-      timestampProvider: () => 654321,
-    );
+    final library = _FakeScriptLibrary();
 
     await tester.pumpWidget(
       MaterialApp(home: HomeScreen(scriptLibrary: library, showBannerAd: false)),
