@@ -4,23 +4,103 @@ Last updated: 2026-12-17
 Active development branch: `integration/unified-app-2026-12-14`
 Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 
-## Active 9-task acceptance checklist — SR-2026-12-16-NEW-UI-01
+## Repository-wide feature task tracker — SR-2026-12-16-NEW-UI-01
 
-**Single tracker:** this checklist is the status source; update it instead of creating duplicate task documents. Tick a box only after the full acceptance gate and evidence are recorded.
+**One board for every feature.** Parent tasks T01–T09 contain the feature-level checks. Keep completed items checked; do not create a second tracker. A parent task is DONE only when every child item and its evidence are complete.
 
-- [x] **T01 — Baseline and controls:** active task branch, new-UI scope, source audit and no-main/no-blind-merge boundaries confirmed.
-- [ ] **T02 — Home and Script Book:** four card routes; paste/type/TXT import; save/edit/delete/play; shared script session and both mode destinations; local persistence and failure states.
-- [ ] **T03 — Simple Reading and Voice Reading:** line/word styles; script load/clear; auto-scroll and voice-match ownership; pause/resume; lifecycle recovery; Hindi/English tests.
-- [ ] **T04 — Camera Reading:** PDF camera layout; loader expand/collapse; real filter/record/voice/remote actions; permissions and camera lifecycle; orientation and unsupported-control audit.
-- [ ] **T05 — Saved Library:** video/photo/audio listing, preview, share and delete; empty/error states; app-private storage and permission boundaries.
-- [ ] **T06 — Settings and Info:** remote/HID behavior, app version, support/privacy wording, consent and test-ad disclosures; no decorative or false actions.
-- [ ] **T07 — Cross-screen regression:** navigation/shared state, narrow widths, large text, portrait/landscape, touch targets, low-memory/Android compatibility and all remaining PDF gaps.
-- [ ] **T08 — Exact-head CI and release artifact:** Flutter analyze, focused tests, full tests, Android JVM tests, ARM64 APK, merged-manifest permission audit and artifact upload all pass on one exact commit.
-- [ ] **T09 — Device acceptance and release handoff:** target-handset checks recorded PASS/FAIL/BLOCKED; final audit and dependency record; focused PR to Integration. `main` remains untouched unless separately approved.
+### T01 — Baseline, inventory and safety
+- [x] Confirm active task branch, PDF as primary UI reference, main protection and Google Camera branch isolation.
+- [x] Inventory known integration and feature branches; record selective-port policy.
+- [x] Define evidence labels and resume rules.
+- [ ] Complete branch-by-branch feature/source/dependency inventory and mark each branch KEEP / PORT SELECTIVELY / ALREADY INCLUDED / REJECT / DEVICE-ONLY.
 
-**Completion rule:** source presence or one passing test never closes a task. T02–T07 need their feature checks plus targeted tests; T08 requires all CI gates on the same SHA; T09 requires physical-device evidence and explicit release approval.
+### T02 — Home, navigation and Script Book
+- [ ] Home: all four cards route to the correct screens.
+- [ ] Bottom navigation: each tab/action works; no overlap or dead tap target.
+- [ ] Sponsored panel: consent-gated test ad behavior, correct placement and no placeholder text.
+- [ ] Script Book: paste, type, TXT import, validation and empty/error states.
+- [ ] Script Book: save, edit, delete, list ordering and local persistence.
+- [ ] Script Book Play: selected text enters shared session and opens the mode chooser.
+- [ ] Mode chooser: Simple Reading and Create Video preserve the same selected script.
+- [ ] Back navigation, repeated opens and app restart preserve expected state.
 
-**Interruption/resume rule:** work resumes from the latest committed source and this board's last checkpoint; never repeat completed source work blindly. CI concurrency keeps newer runs from cancelling the active run. GitHub Actions cannot resume inside a killed runner step: rerunning starts the failed job again. Split CI stages into separate jobs so a later-stage failure can be retried without repeating earlier successful jobs; code failures must be fixed before rerunning, not blindly retried. A checkbox is updated only after the required proof is visible.
+### T03 — Simple Reading, Voice Reading and speech
+- [ ] Simple Reading: load/edit/clear script and empty-state behavior.
+- [ ] Highlight styles: line/word selection, focus line count and scroll anchor.
+- [ ] Auto-scroll: start, pause, resume, speed, manual scroll and end-of-script.
+- [ ] Local voice recording: permission, start/stop, saved file and failure recovery.
+- [ ] Voice Reading: Voice Match start/stop, recognized text and script-follow behavior.
+- [ ] Microphone ownership: no competing audio streams; permission denial and interruption recovery.
+- [ ] Speech languages/offline capability, unsupported locale and network opt-in behavior.
+- [ ] Lifecycle: background/foreground, screen dispose, recognizer restart and low-memory recovery.
+
+### T04 — Camera Reading and capture
+- [ ] Camera permission, initialization, preview, front/rear switch and disposal.
+- [ ] Script loader: paste/type/TXT import, formatting, load and collapse/expand.
+- [ ] Camera overlay: line/word highlight, position, font and scrolling controls.
+- [ ] Photo capture: save path, gallery/library visibility and orientation metadata.
+- [ ] Normal video: start/stop, audio presence, save, playback and failure recovery.
+- [ ] Voice Match / matched clip flow: mic ownership, synchronization and accepted clip output.
+- [ ] Camera switching during recording and segment continuity.
+- [ ] Filters: preview selection and exported-video effect consistency.
+- [ ] Audio level meter uses the existing microphone stream; no duplicate listener.
+- [ ] All visible buttons/icons have real actions; no decorative controls or dead taps.
+
+### T05 — Camera quick and advanced settings
+- [ ] Self timer and countdown.
+- [ ] Focus/exposure controls and reset behavior.
+- [ ] Aspect ratio and actual output dimensions.
+- [ ] Flash and grid.
+- [ ] Stabilization and quality/FPS choices.
+- [ ] Unsupported HDR, RAW/JPEG, Night Vision, Background Blur, manual white balance and manual mic source are hidden/disabled with clear capability handling; never fake support.
+- [ ] Portrait/landscape and 0°/90°/180°/270° orientation behavior, including photos and exported video.
+
+### T06 — Saved Library and media management
+- [ ] Videos, photos, voice recordings and clean audio appear in the correct categories.
+- [ ] Empty/loading/error states and refresh after new capture.
+- [ ] Image/video/audio preview and playback.
+- [ ] Share/export opens the correct system target and handles cancellation/errors.
+- [ ] Delete confirmation removes only the selected item and refreshes the list.
+- [ ] Private storage paths, migration, missing files and permission boundaries.
+- [ ] Library survives app restart and handles corrupt/unsupported media safely.
+
+### T07 — Settings, remote, Info, privacy and ads
+- [ ] Settings controls persist and affect the intended feature.
+- [ ] Bluetooth HID remote: system pairing guidance, key mapping, connect/disconnect and supported key actions.
+- [ ] App Info: dynamic installed version/build number; What's New, guide and FAQ destinations.
+- [ ] Support/feedback: accurate action and honest copy/clipboard behavior.
+- [ ] Privacy/Terms: accurate permission/data summary and real policy destinations if claimed.
+- [ ] Logout/account wording matches the app's actual no-login architecture.
+- [ ] Consent flow, test ad IDs and production monetization disclosure; no release claim using demo IDs.
+
+### T08 — Whole-app regression, compatibility and release CI
+- [ ] All navigation and shared-session paths pass together.
+- [ ] Narrow screens, large text, touch targets, overlays and scrolling.
+- [ ] Hindi/English long scripts, punctuation, Unicode and empty/large files.
+- [ ] Android lifecycle, low-memory, permission denial and interruption recovery.
+- [ ] Flutter analyze and all focused acceptance tests pass on one exact SHA.
+- [ ] Full Flutter unit/widget test suite passes on that SHA.
+- [ ] Android native JVM tests pass on that SHA.
+- [ ] ARM64 release APK builds on that SHA.
+- [ ] Merged manifest/permissions and packaged dependency audit passes.
+- [ ] APK and audit artifacts are uploaded and linked to that exact SHA.
+
+### T09 — Physical-device acceptance and release handoff
+- [ ] Install exact candidate APK on the target handset; record model/Android build.
+- [ ] Verify all four Home cards and Script Book flow on device.
+- [ ] Verify reading, voice match, mic ownership and recovery on device.
+- [ ] Verify camera photo/video, orientation, front/rear switching and playback on device.
+- [ ] Verify library preview/share/delete and remote controls on device.
+- [ ] Record each device result as PASS / FAIL / BLOCKED with evidence; no CI-only device claims.
+- [ ] Close all defects, update existing project Markdown records and prepare focused PR to Integration.
+- [ ] Obtain explicit release approval before any merge; keep main untouched until approved.
+
+**Status rule:** T01 is partially complete; its remaining branch inventory check is open. T02–T09 are open. A child checkbox is checked only after its behavior is source-reviewed and the relevant automated test/device evidence passes. Parent tasks are derived from their children, not checked early.
+
+**Parallel-work rule:** review and test independent feature areas in parallel; serialize edits when they touch shared controllers, session state, camera ownership, storage or navigation. Before editing, search for the existing implementation and its owning service. Reuse it rather than adding a duplicate.
+
+**Resume rule:** every commit updates this board's checkpoint and touched-file evidence. After interruption, read this board, the current branch HEAD and latest CI run first; continue from the first unchecked child. GitHub Actions can retry a failed job, not resume inside a terminated step. Separate CI jobs preserve successful earlier stages.
+
 
 Integration HEAD at task start: `18cc95e707d3a8c0f7b08a1c367e889b059e0b17`
 Protected `main` HEAD at task start: `f04fefc5658334fd9e8fed213a4895e1662b36e7`
