@@ -126,12 +126,45 @@ void main() {
         ),
       );
 
-      await controller.loadScriptFromPath(file.path);
+      final loaded = await controller.loadScriptFromPath(file.path);
 
+      expect(loaded, isTrue);
       expect(await controller.ensureSpeechLocaleResolved(), 'fr_FR');
       expect(controller.lastScriptText, contains('bonjour'));
       controller.dispose();
     } finally {
+      await directory.delete(recursive: true);
+    }
+  });
+
+
+  test('does not import a file if the session becomes blocked after the file read', () async {
+    final storage = FakeLocalAppStorage();
+    final controller = ReaderSessionController(localStorage: storage);
+    await controller.loadScriptFromText('Existing script');
+
+    final directory = await Directory.systemTemp.createTemp('voice_reader_blocked_import_');
+    try {
+      final file = File('${directory.path}/replacement.txt');
+      await file.writeAsString('Replacement script');
+      var guardChecks = 0;
+
+      final loaded = await controller.loadScriptFromPath(
+        file.path,
+        canMutate: () {
+          guardChecks++;
+          return false;
+        },
+        mutationBlockedMessage: 'Import cancelled because recording started.',
+      );
+
+      expect(loaded, isFalse);
+      expect(guardChecks, 1);
+      expect(controller.lastScriptText, 'Existing script');
+      expect(storage.script, 'Existing script');
+      expect(controller.statusMessage, 'Import cancelled because recording started.');
+    } finally {
+      controller.dispose();
       await directory.delete(recursive: true);
     }
   });

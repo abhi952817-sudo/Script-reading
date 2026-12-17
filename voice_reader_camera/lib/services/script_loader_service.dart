@@ -12,6 +12,24 @@ class ScriptLoaderService {
     'js', 'ts', 'jsx', 'tsx', 'css', 'scss', 'sql', 'c', 'cc',
     'cpp', 'h', 'hpp', 'sh', 'go', 'rs', 'rb',
   ];
+  /// Re-checks session state after an asynchronous system file picker returns.
+  ///
+  /// The session can start recording or Voice Matching while the picker is
+  /// foregrounded. In that case the selected file must not mutate the script.
+  static Future<T?> pickWithMutationGuard<T>({
+    required Future<T?> Function() pick,
+    required bool Function() isMutationBlocked,
+    required void Function() onMutationBlocked,
+  }) async {
+    final selection = await pick();
+    if (selection == null) return null;
+    if (isMutationBlocked()) {
+      onMutationBlocked();
+      return null;
+    }
+    return selection;
+  }
+
   /// Normalizes pasted text. In fixed highlight timing mode, hard-wrapped
   /// single newlines are reflowed into natural line wrapping. By default,
   /// explicit line breaks remain intact for line-based voice matching.

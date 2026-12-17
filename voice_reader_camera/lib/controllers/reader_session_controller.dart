@@ -295,17 +295,22 @@ class ReaderSessionController extends ChangeNotifier {
     }
   }
 
-  Future<void> loadScriptFromPath(String filePath) async {
-    if (_disposed) return;
+  Future<bool> loadScriptFromPath(
+    String filePath, {
+    bool Function()? canMutate,
+    String mutationBlockedMessage =
+        'Selected script was not loaded because the reading session is active.',
+  }) async {
+    if (_disposed) return false;
     late final String content;
     try {
       final file = File(filePath);
       if (!await file.exists()) {
         _statusMessage = 'Selected file is no longer available';
         _notifyIfAlive();
-        return;
+        return false;
       }
-      if (_disposed) return;
+      if (_disposed) return false;
       final bytes = await file.readAsBytes();
       // Prefer UTF-8; replace malformed bytes rather than failing the import.
       // Latin-1 remains a fallback for older plain-text exports.
@@ -315,12 +320,18 @@ class ReaderSessionController extends ChangeNotifier {
         content = latin1.decode(bytes);
       }
     } catch (error) {
-      if (_disposed) return;
+      if (_disposed) return false;
       _statusMessage = 'Could not read selected file: $error';
       _notifyIfAlive();
-      return;
+      return false;
     }
-    if (_disposed) return;
+    if (_disposed) return false;
+    if (canMutate != null && !canMutate()) {
+      _statusMessage = mutationBlockedMessage;
+      _notifyIfAlive();
+      return false;
+    }
+
     _scriptRevision++;
     final decodedContent =
         content.startsWith(String.fromCharCode(0xFEFF))
@@ -341,10 +352,11 @@ class ReaderSessionController extends ChangeNotifier {
     try {
       await _localStorage.saveLastScript(_sourceScriptText);
     } catch (error) {
-      if (_disposed) return;
+      if (_disposed) return false;
       _statusMessage = 'File loaded but could not be saved locally: $error';
       _notifyIfAlive();
     }
+    return true;
   }
 
   /// Advances exactly one focus word only when speed-based progression is active.
