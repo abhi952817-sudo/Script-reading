@@ -15,8 +15,8 @@ Last updated: 2026-12-17
 
 ## Current task execution — 2026-12-17
 
-- Work branch: `task/SR-2026-12-16-new-ui-feature-completion`; task status and nine acceptance boxes live only in `DEVELOPER_WORK_BOARD.md`.
-- T01 baseline is complete; T02–T09 remain open until their specific evidence is recorded. `main` and the isolated Google Camera branch remain untouched.
+- Work branch: `task/SR-2026-12-16-new-ui-feature-completion`; the complete repository-wide feature checklist (T01–T09 with child acceptance checks) lives only in `DEVELOPER_WORK_BOARD.md`. Update this board rather than creating duplicate task lists.
+- T01 baseline is partially complete; its remaining branch-by-branch inventory is open. T02–T09 contain the feature-level acceptance checks for every app area and remain open until evidence is recorded. `main` and the isolated Google Camera branch remain untouched.
 - Run 1901 (`6b9f4501`) passed Dart audit and Flutter Analyze but failed focused UI tests; full tests, JVM tests and APK build were skipped. No release APK was produced.
 - Fixes after that run: mounted guard in Simple Reading and deterministic in-memory Home/Script Book widget fixtures with visible-card taps (`323d6518`, `68f31a69`).
 - CI is now staged: source/analyze/focused tests → full Flutter and Android JVM tests → ARM64 APK, merged-manifest audit and artifact. Active runs are not cancelled by newer pushes.
