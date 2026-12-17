@@ -19,7 +19,11 @@ void main() {
     );
 
     await tester.pump(const Duration(milliseconds: 1600));
-    await tester.pumpAndSettle();
+    // Splash transitions to Home, whose decorative artwork keeps animating.
+    // Pump the route hand-off explicitly instead of waiting for idle forever.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump();
 
     expect(
       find.byKey(const ValueKey<String>('home-title')),
