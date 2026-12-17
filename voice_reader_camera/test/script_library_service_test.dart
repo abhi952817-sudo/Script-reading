@@ -134,4 +134,61 @@ void main() {
       'A second script must not replace the first file.',
     );
   });
+
+  test('recovers orphan body files when the metadata index is valid', () async {
+    final service = createService();
+    final scriptsDirectory = Directory('${temporaryDirectory.path}/scripts');
+    await scriptsDirectory.create(recursive: true);
+    final orphan = File('${scriptsDirectory.path}/script_777_0.txt');
+    await orphan.writeAsString('Recovered title\\nSecond line here', flush: true);
+    final index = File('${scriptsDirectory.path}/library.json');
+    await index.writeAsString('[]', flush: true);
+
+    final recovered = await service.listScripts();
+
+    expect(recovered, hasLength(1));
+    expect(recovered.single.id, 'script_777_0');
+    expect(recovered.single.title, 'Recovered title');
+    expect(recovered.single.wordCount, 5);
+    expect(recovered.single.lineCount, 2);
+    expect(await service.loadScript('script_777_0'),
+        'Recovered title\\nSecond line here');
+    expect(jsonDecode(await index.readAsString()), hasLength(1));
+  });
+
+  test('recovers orphan body files when the metadata index is missing', () async {
+    final service = createService();
+    final scriptsDirectory = Directory('${temporaryDirectory.path}/scripts');
+    await scriptsDirectory.create(recursive: true);
+    final orphan = File('${scriptsDirectory.path}/script_778_0.txt');
+    await orphan.writeAsString('Missing index recovery', flush: true);
+
+    final recovered = await service.listScripts();
+
+    expect(recovered, hasLength(1));
+    expect(recovered.single.id, 'script_778_0');
+    expect(await service.loadScript('script_778_0'), 'Missing index recovery');
+    expect(await File('${scriptsDirectory.path}/library.json').exists(), isTrue);
+  });
+
+  test('preserves and rebuilds a corrupt metadata index from saved bodies', () async {
+    final service = createService();
+    final saved = await service.saveScript(
+      'Recover this body after index corruption.',
+      title: 'Recoverable',
+    );
+    final index = File('${temporaryDirectory.path}/scripts/library.json');
+    await index.writeAsString('{truncated json', flush: true);
+
+    final recovered = await service.listScripts();
+
+    expect(recovered, hasLength(1));
+    expect(recovered.single.id, saved.id);
+    expect(await service.loadScript(saved.id),
+        'Recover this body after index corruption.');
+    expect(await File('${index.path}.corrupt').readAsString(),
+        '{truncated json');
+    expect(jsonDecode(await index.readAsString()), hasLength(1));
+  });
+
 }
