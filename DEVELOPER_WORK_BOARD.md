@@ -5,14 +5,23 @@ Active development branch: `task/SR-2026-12-16-new-ui-feature-completion`
 Integration target: `integration/unified-app-2026-12-14`
 Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 
+## Consolidation-first milestone — confirmed 2026-12-18
+
+- **Goal:** consolidate every required, compatible existing feature into this one active branch: `task/SR-2026-12-16-new-ui-feature-completion`. Do not create more feature/task branches for this pass.
+- **UI authority:** the 11-page `AK Teleprompter V3 Glass Concept` PDF is the only visual baseline; Gallery images are comparison only. Remove superseded Home/navigation/screen UI after checking references and moving required behavior; retain shared services, controllers and recording engines.
+- **Port rule:** review each source branch by file, dependency and test. Classify it in `BRANCH_CONSOLIDATION.md` as Already present / Selective port / Reject or hold. Never merge an entire divergent branch just to collect a feature.
+- **Safety:** keep `main` and `integration/unified-app-2026-12-14` read-only. Do not delete unreviewed refs. Reduce branch count only after useful commits are accounted for and the consolidated code is verified.
+- **Order:** finish active SB-02 recovery → complete SRC-02 feature-source review and selective ports (including existing storage/recording/camera/reading work) → align all screens to the PDF and remove legacy presentation → run the full exact-SHA acceptance/CI and build the consolidated ARM64 APK → device-check to identify actual gaps → fix confirmed small gaps → defer larger new features to a later backlog.
+- **Test rule:** each individual port/fix still gets targeted regression coverage; the full app acceptance pass happens after feature consolidation, not before it.
+
 ## Resume checkpoint — 2026-12-18
 - Latest completed CI: Run #1930 passed all 4 jobs on SHA `860e560`; ARM64 APK + manifest audit artifact uploaded. This is a CI baseline, not device verification.
 - SB-02 remains ACTIVE. Regression test for a partial promoted index was added (`ab2611a`); recovery fix validates the replacement before discarding its backup (`af2446f`). Exact-head CI for `af2446f` is pending; do not mark SB-02 DONE yet.
 - Next: verify exact-head Analyze/focused tests, full Flutter tests, Android JVM tests, ARM64 APK and manifest audit. If passed, proceed to RL-01.
 
-## APK-first milestone — approved 2026-12-17
+## Historical APK baseline checkpoint — 2026-12-17
 
-**Order:** inventory all existing branches → selectively consolidate verified compatible code → clear CI → build and audit one exact-SHA ARM64 baseline APK → only then create tasks for genuinely missing features. This APK is the baseline candidate for full-device acceptance, not a public release. Never blind-merge branches; keep main and Google Camera work isolated.
+**Historical result:** this baseline APK predates full feature-branch consolidation and is not the final consolidated release candidate. Keep its CI evidence as a comparison point; do not treat APK-01 as proof that the newly requested consolidation is complete.
 
 ### Atomic tasks — current milestone
 - [x] **CI-01 — Saved Library photo-preview test**: duplicate Share tooltip finder corrected; focused acceptance passed on SHA `75f0bf1` (Run #1925).
@@ -20,9 +29,9 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - [x] **CI-03 — Focused UI acceptance**: 21 focused tests passed on SHA `75f0bf1`, Run #1925; the same focused set also passed on CAM-01 SHA `b079c3a`, Run #1926.
 - [x] **CI-04 — Full test gates**: 358 Flutter tests and 4 Android JVM tests passed on baseline SHA `75f0bf1`, Run #1925. CAM-01 SHA `b079c3a` has 361 Flutter tests passed; retrying its transient Maven 429 JVM failure.
 - [x] **SRC-01 — Branch graph inventory** (T01): all 40 branches compared and initially classified; file-level port decisions remain tracked separately under SRC-02.
-- [ ] **SRC-02 — Existing-code consolidation**: port only verified missing behavior/dependencies; resolve duplicates and preserve shared controllers/services.
+- [ ] **SRC-02 — Existing-code consolidation (PRIMARY)**: review all 17 selective-source candidates at file/dependency/test level; port every required compatible behavior into this branch; record Already present / Port / Reject or hold; preserve shared controllers/services and exclude superseded UI.
 - [x] **APK-01 — Baseline APK and audit**: Run #1925 fully passed on code SHA `75f0bf1`; analyzer/focused (21), full Flutter (358), Android JVM (4), ARM64 build, manifest audit and artifact upload all succeeded. Artifact `17133382573`; APK 27,515,420 bytes; SHA-256 `f40b108dfee00aee2d5fcb1141a32034ac28ebf2a6038ee6ba38ba41e0bf8a18`.
-- [ ] **GAP-01 — Missing-feature backlog** (AFTER APK-01): compare the tested baseline against the approved PDF and device results; create feature tasks only for confirmed gaps.
+- [ ] **GAP-01 — Missing-feature backlog** (AFTER feature consolidation + consolidated APK/device pass): create tasks only for confirmed gaps; separate small corrections from larger future features.
 
 ### Selective-port tasks identified from branch review
 - [x] **SB-01 — Script Book index recovery**: `listScripts()` recovers orphan bodies and rebuilds missing/corrupt index; preserves corrupt JSON. Three regression tests passed in Run #1925 / SHA `75f0bf1`.
@@ -52,7 +61,8 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - [x] Compare all 40 branch refs and record an initial disposition; detailed file/dependency compatibility remains under SRC-02.
 
 ### T02 — Home, navigation and Script Book
-- [ ] Home: all four cards route to the correct screens.
+- [ ] Home: match PDF page 1; four cards route directly to Simple Reading, Camera Reading, Audio Only and Final Library.
+- [ ] Remove superseded Home/card/navigation UI and duplicate route widgets after all required actions are covered by the PDF UI and regression tests.
 - [ ] Bottom navigation: each tab/action works; no overlap or dead tap target.
 - [ ] Sponsored panel: consent-gated test ad behavior, correct placement and no placeholder text.
 - [ ] Script Book: paste, type, TXT import, validation and empty/error states.
@@ -186,13 +196,12 @@ Protected `main` HEAD at task start: `f04fefc5658334fd9e8fed213a4895e1662b36e7`
 
 > The branch inventory and tasks dated 2026-12-07 below are historical checkpoints. This 2026-12-16 section is the current execution record.
 
-## Permanent branch policy
+## Permanent branch policy — consolidation mode
 
-Keep exactly two long-lived branches:
-- `main`: stable/release branch. No direct development commits.
-- `integration/unified-app-2026-12-14`: current unified development target for the approved new UI and integrated features. The older `integration/merge-readiness-fixes` history is a comparison source, not the active target for this task.
-
-Use short-lived `task/<Task-ID>-<slug>` branches for independent tasks or parallel developers. They are temporary PR branches, not permanent branches. A task branch must be created from the latest Integration HEAD; if its base goes stale before work starts, refresh/recreate it before editing.
+- **Only writable development branch:** `task/SR-2026-12-16-new-ui-feature-completion`. Bring all reviewed feature work here; do not create additional task/feature branches during this consolidation.
+- **Protected/read-only:** `main` and `integration/unified-app-2026-12-14`. No merge, reset or deletion without a later explicit release decision.
+- Source branches remain read-only inputs. Keep their names, head SHAs, file dispositions and port evidence in `BRANCH_CONSOLIDATION.md`.
+- After every unique feature is either ported or explicitly rejected/held, and consolidated CI/device gates are recorded, prune only redundant source refs. Never delete an unreviewed or device-only source branch.
 
 ## Coordination rules
 
