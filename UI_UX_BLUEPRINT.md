@@ -13,6 +13,7 @@
 - New UI visual baseline is the current Integration Home/Script Book design. The older screens are feature references only, not a replacement layout.
 - Existing shared reading, speech, camera, media and storage engines should be reused where contracts match.
 - Camera Reading now has a Line/Word highlight selector backed by the existing `ScrollingScriptView`; default remains Word to preserve the current camera gold-highlight presentation.
+- Both reading screens label their `.txt` file-picker action `Import TXT`; they do not imply image-gallery OCR.
 - New-design-only controls may be added when backed by a real behavior and capability check. Do not expose placeholder actions as working features.
 - Feature-card completion requires functional taps/routes, correct shared script state, persistence and failure states, plus automated tests; visual presence alone is insufficient.
 
