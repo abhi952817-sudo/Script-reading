@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:voice_reader_camera/models/reader_settings.dart';
 import 'package:voice_reader_camera/ui/widgets/reading_highlight_style_selector.dart';
 import 'package:voice_reader_camera/ui/widgets/scrolling_script_view.dart';
 
