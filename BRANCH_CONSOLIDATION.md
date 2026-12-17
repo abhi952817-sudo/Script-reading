@@ -19,7 +19,7 @@ Compared all 40 branch refs against Integration HEAD `18cc95e707d3a8c0f7b08a1c36
 - Startup non-blocking consent behavior was adapted selectively; keep failure-closed ad requests and device-check UMP timing.
 - Google-camera/device-specific work stays isolated. `main` and Integration were not modified.
 
-**Current exact-SHA validation:** task SHA `75f0bf1c8cb6d04f25c1014ae339d8762a3c072f`, Run #1925: 21 focused, 358 full Flutter and 4 Android JVM tests passed. ARM64 build/manifest/artifact status must be rechecked; physical-device testing remains open.
+**Current exact-SHA validation:** code SHA `75f0bf1c8cb6d04f25c1014ae339d8762a3c072f`, Run #1925 passed all 4 jobs: 21 focused, 358 full Flutter and 4 Android JVM tests; ARM64 build, merged-manifest audit and artifact upload. Artifact ID `17133382573`; APK 27,515,420 bytes; SHA-256 `f40b108dfee00aee2d5fcb1141a32034ac28ebf2a6038ee6ba38ba41e0bf8a18`. Device acceptance remains open.
 
 ---
 

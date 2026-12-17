@@ -17,7 +17,8 @@ Last updated: 2026-12-17
 
 - User-approved order: consolidate verified existing code first, clear CI, build/audit one exact-SHA ARM64 baseline APK, then add only confirmed missing features.
 - Work branch: `task/SR-2026-12-16-new-ui-feature-completion`; Integration target: `integration/unified-app-2026-12-14`. `DEVELOPER_WORK_BOARD.md` is the sole task ledger.
-- Current code SHA: `75f0bf1c8cb6d04f25c1014ae339d8762a3c072f`; Run #1925: analyzer/focused 21 tests, full Flutter 358 tests and Android JVM 4 tests passed. ARM64 APK compilation is active; manifest audit/artifact upload are pending. Do not claim the baseline APK until those steps succeed.
+- Current code SHA: `75f0bf1c8cb6d04f25c1014ae339d8762a3c072f`; GitHub Actions Run #1925 fully passed (4/4 jobs): analyzer/focused 21, full Flutter 358, Android JVM 4, ARM64 APK, merged-manifest audit and artifact upload.
+- Baseline APK artifact ID `17133382573`; package `com.voicereader.voice_reader_camera`; APK size 27,515,420 bytes (27.5 MB); APK SHA-256 `f40b108dfee00aee2d5fcb1141a32034ac28ebf2a6038ee6ba38ba41e0bf8a18`. It contains `arm64-v8a` libraries. Manifest audit found no broad shared-storage permissions and no automatic `MobileAdsInitProvider`; AdMob application ID remains Google's demo/test ID until production IDs are provided.
 - Startup fix: Splash → Privacy Notice → Home no longer blocks on UMP/Ads callbacks; the stalled-initializer regression passes. Native consent/ad timing still needs device verification.
 - Saved Library tooltip and Splash test expectations are fixed. Script Book index recovery is implemented and covered for orphan, missing-index and corrupt-index cases; atomic replacement/duplicate-row cleanup remain open.
 - All 40 branch refs have graph-level dispositions in `BRANCH_CONSOLIDATION.md`; detailed selective ports remain open. No whole branch was merged.

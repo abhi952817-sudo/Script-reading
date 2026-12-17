@@ -143,7 +143,7 @@ GitHub Actions API was checked during preparation of this file.
 ## 8. Current next steps — 2026-12-17
 
 1. Resume from task branch HEAD `75f0bf1c8cb6d04f25c1014ae339d8762a3c072f`; check its exact GitHub Actions run #1925 (ID `50088217975`).
-2. Analyzer/focused 21 tests, full Flutter 358 tests and Android JVM 4 tests passed. ARM64 APK compile is running; merged-manifest audit and artifact upload are not yet verified.
+2. Run #1925 fully passed on SHA `75f0bf1c8cb6d04f25c1014ae339d8762a3c072f`: analyzer/focused 21, full Flutter 358, Android JVM 4, ARM64 APK, merged-manifest audit and artifact upload. Artifact ID `17133382573`; APK SHA-256 `f40b108dfee00aee2d5fcb1141a32034ac28ebf2a6038ee6ba38ba41e0bf8a18`.
 3. After the exact-SHA APK is uploaded, inspect its ABI, package, SHA-256 and manifest; then update the existing board/master/consolidation/memory records.
 4. Continue selective source tasks only after APK-01: camera file-picker revalidation, recording-store integrity, safe index replacement/deduplication, audio lifecycle, filter serialization, countdown and icon compatibility.
 5. Install and verify on the target Android device. Separate CI evidence from real camera, microphone, orientation, recording, storage and ad-consent behavior.
@@ -218,7 +218,7 @@ Continue Script Reading on `task/SR-2026-12-16-new-ui-feature-completion`; use `
 ## 12. Current handoff — 2026-12-17
 
 - Branch: `task/SR-2026-12-16-new-ui-feature-completion`; code SHA `75f0bf1c8cb6d04f25c1014ae339d8762a3c072f`; Integration target `18cc95e707d3a8c0f7b08a1c367e889b059e0b17`; main `f04fefc5658334fd9e8fed213a4895e1662b36e7` remains unchanged.
-- Run #1925: 21 focused tests, 358 full Flutter tests and 4 Android JVM tests passed. ARM64 APK build/manifest audit/artifact upload were still in progress at this checkpoint; verify current API state before claiming.
+- Run #1925 fully passed on code SHA `75f0bf1c8cb6d04f25c1014ae339d8762a3c072f`: 21 focused, 358 full Flutter and 4 JVM tests; ARM64 APK build, manifest audit and artifact upload also passed. Artifact ID `17133382573`; APK SHA-256 `f40b108dfee00aee2d5fcb1141a32034ac28ebf2a6038ee6ba38ba41e0bf8a18`.
 - Script Book now rebuilds metadata from valid body files when the index is missing/corrupt; corrupt JSON is preserved. Three recovery tests passed. Safe atomic replacement and duplicate-row persistence are still open.
 - 40 refs received graph-level dispositions; no wholesale branch merges. See `BRANCH_CONSOLIDATION.md`; board remains the only task ledger.
 - Device acceptance, camera/file-picker race guard, recording-store integrity, audio lifecycle and advanced feature checks remain pending. Never label CI as physical-device verification.

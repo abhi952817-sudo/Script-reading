@@ -16,7 +16,7 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - [x] **CI-04 — Full test gates**: 358 Flutter tests and 4 Android JVM tests passed on SHA `75f0bf1`, Run #1925.
 - [x] **SRC-01 — Branch graph inventory** (T01): all 40 branches compared and initially classified; file-level port decisions remain tracked separately under SRC-02.
 - [ ] **SRC-02 — Existing-code consolidation**: port only verified missing behavior/dependencies; resolve duplicates and preserve shared controllers/services.
-- [ ] **APK-01 — Baseline APK and audit**: Run #1925 on SHA `75f0bf1` has passed analyzer/focused (21), full Flutter (358) and Android JVM (4); ARM64 release build, merged-manifest audit and artifact upload are still pending.
+- [x] **APK-01 — Baseline APK and audit**: Run #1925 fully passed on code SHA `75f0bf1`; analyzer/focused (21), full Flutter (358), Android JVM (4), ARM64 build, manifest audit and artifact upload all succeeded. Artifact `17133382573`; APK 27,515,420 bytes; SHA-256 `f40b108dfee00aee2d5fcb1141a32034ac28ebf2a6038ee6ba38ba41e0bf8a18`.
 - [ ] **GAP-01 — Missing-feature backlog** (AFTER APK-01): compare the tested baseline against the approved PDF and device results; create feature tasks only for confirmed gaps.
 
 ### Selective-port tasks identified from branch review
