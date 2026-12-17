@@ -26,6 +26,7 @@ import '../widgets/camera_background_view.dart';
 import '../widgets/camera_filter_quick_sheet.dart';
 import '../widgets/audio_level_meter.dart';
 import '../widgets/scrolling_script_view.dart';
+import '../widgets/reading_highlight_style_selector.dart';
 import '../widgets/session_control_bar.dart';
 import '../widgets/compact_camera_settings_sheet.dart';
 import '../widgets/quick_reader_controls_sheet.dart';
@@ -79,6 +80,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   bool _cameraInitializing = false;
   bool _torchEnabled = false;
   bool _photoModeSelected = false;
+  ScrollingHighlightStyle _cameraHighlightStyle =
+      ScrollingHighlightStyle.wordHighlight;
   bool _isTakingPhoto = false;
   double _zoomLevel = 1.0;
   double _exposureOffset = 0;
@@ -3047,13 +3050,32 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         ],
                       ),
                     ),
+                  if (_sessionController.tokens.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                      child: Align(
+                        alignment: Alignment.center,
+                        child: ReadingHighlightStyleSelector(
+                          selectedStyle: _cameraHighlightStyle,
+                          onChanged: (style) {
+                            if (!mounted || style == _cameraHighlightStyle) {
+                              return;
+                            }
+                            setState(() => _cameraHighlightStyle = style);
+                          },
+                        ),
+                      ),
+                    ),
                   Expanded(
                     child: ScrollingScriptView(
                       tokens: _sessionController.tokens,
                       currentIndex: _sessionController.currentIndex,
                       settings: _sessionController.settings,
                       onTapWord: _jumpToTimingWord,
-                      cameraWordHighlightStyle: true,
+                      cameraWordHighlightStyle:
+                          _cameraHighlightStyle ==
+                              ScrollingHighlightStyle.wordHighlight,
+                      highlightStyle: _cameraHighlightStyle,
                     ),
                   ),
                   AudioLevelMeter(
