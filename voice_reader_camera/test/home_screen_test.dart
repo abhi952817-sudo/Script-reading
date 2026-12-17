@@ -9,6 +9,9 @@ import 'package:voice_reader_camera/services/local_app_storage.dart';
 import 'package:voice_reader_camera/services/script_library_service.dart';
 import 'package:voice_reader_camera/ui/screens/home_screen.dart';
 import 'package:voice_reader_camera/ui/screens/simple_reading_screen.dart';
+import 'package:voice_reader_camera/ui/screens/saved_recordings_screen.dart';
+import 'package:voice_reader_camera/ui/screens/teleprompter_camera_screen.dart';
+import 'package:voice_reader_camera/ui/screens/voice_reading_screen.dart';
 import 'package:voice_reader_camera/ui/screens/reading_modes_screen.dart';
 
 class _HomeRouteObserver extends NavigatorObserver {
@@ -120,6 +123,46 @@ void main() {
     Navigator.of(context).pop();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+  testWidgets('Home Camera, Audio and Library cards open their named screens',
+      (tester) async {
+    final observer = _HomeRouteObserver();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorObservers: [observer],
+        home: const HomeScreen(showBannerAd: false),
+      ),
+    );
+
+    Future<Widget> openCard(Finder card) async {
+      await tester.tap(card);
+      await tester.pump();
+      final route = observer.lastPushed;
+      expect(route, isA<MaterialPageRoute<void>>());
+      final homeContext = tester.element(find.byType(HomeScreen));
+      final destination = (route! as MaterialPageRoute<void>).builder(homeContext);
+      Navigator.of(homeContext).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      return destination;
+    }
+
+    expect(
+      await openCard(find.byKey(const ValueKey('home-card-camera'))),
+      isA<TeleprompterCameraScreen>(),
+    );
+    expect(
+      await openCard(find.byKey(const ValueKey('home-card-audio'))),
+      isA<VoiceReadingScreen>(),
+    );
+    expect(
+      await openCard(find.byKey(const ValueKey('home-card-library'))),
+      isA<SavedRecordingsScreen>(),
+    );
+    expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
