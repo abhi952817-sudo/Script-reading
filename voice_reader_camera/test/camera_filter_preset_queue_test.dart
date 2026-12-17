@@ -19,6 +19,7 @@ void main() {
         events.add('second');
       });
 
+      await Future<void>.delayed(Duration.zero);
       expect(events, ['first-start']);
       firstGate.complete();
       await Future.wait([first, second]);
