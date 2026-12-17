@@ -67,9 +67,19 @@ jobs:
       - name: Analyze project source
         run: flutter analyze --no-fatal-infos
 
-      - name: Run unit tests
+      - name: Run focused new-UI acceptance tests
+        timeout-minutes: 5
+        run: |
+          flutter test --reporter expanded --concurrency=1 \
+            test/home_screen_test.dart \
+            test/reading_modes_screen_test.dart \
+            test/simple_reading_screen_test.dart \
+            test/saved_recordings_screen_test.dart \
+            test/splash_screen_test.dart
+
+      - name: Run full unit test suite
         timeout-minutes: 15
-        run: flutter test --reporter expanded
+        run: flutter test --reporter expanded --concurrency=4
 
       - name: Run native Android app JVM unit tests
         shell: bash
