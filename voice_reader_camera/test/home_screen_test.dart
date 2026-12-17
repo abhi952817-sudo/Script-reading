@@ -85,12 +85,11 @@ void main() {
       title: 'Shared Script',
       createdAt: DateTime.utc(2026, 12, 17),
       updatedAt: DateTime.utc(2026, 12, 17),
-      wordCount: 17,
+      wordCount: 19,
       lineCount: 2,
     );
     final library = _FakeScriptLibrary(saved, scriptText);
 
-    await ReaderSessionController.shared.clearScript();
     await tester.pumpWidget(
       MaterialApp(
         home: HomeScreen(scriptLibrary: library, showBannerAd: false),
