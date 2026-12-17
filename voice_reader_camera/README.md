@@ -1,12 +1,15 @@
 # Voice Reader
 
-A local-first Flutter Android teleprompter and reading app. The app is organized around three reading experiences that share one script/session/settings layer:
+A local-first Flutter Android teleprompter app. One shared script/session/settings layer supports four Home cards:
 
-1. **Simple Reading** — read pasted text or TXT files with manual scrolling or auto-scroll; no camera or microphone is started by this mode.
-2. **Voice Reading** — optional speech matching highlights the spoken position and follows the script; microphone access is requested only when the user starts voice matching.
-3. **Camera Recording** — teleprompter script over a camera preview, optional voice matching, audio/video recording, and saved-recording management.
+- **Simple Reading** — direct text/TXT reading with line or word highlight, auto-scroll, optional Voice Match and local voice recording.
+- **Camera Reading** — the same script over the camera preview, with Photo/Video capture, Voice Match and recording controls.
+- **Audio Only** — camera-free Voice Reading with spoken-word matching and scrolling.
+- **Final Library** — saved photos, videos, voice recordings and clean-audio files.
 
-The app is Android-focused and currently has no application server/backend. Scripts, preferences, and recordings are stored locally on the device.
+**Script Book** stores scripts locally. Its Play action loads one script into the shared session and opens a chooser for Simple Reading or Create Video. The Home Simple Reading and Camera Reading cards open their named screens directly.
+
+The app has no application server/backend. Scripts, preferences and recordings remain on this device.
 
 ## Repository layout
 
@@ -40,8 +43,8 @@ Script-reading/
     │   │   └── recording_library_service.dart # Saved recording files
     │   ├── ui/
     │   │   ├── screens/
-    │   │   │   ├── home_screen.dart             # Three-mode home screen
-    │   │   │   ├── simple_reading_screen.dart   # Camera-free reading
+    │   │   │   ├── home_screen.dart             # Four Home cards, Script Book and Info
+    │   │   │   ├── simple_reading_screen.dart   # Shared-session reading and local voice recording
     │   │   │   ├── voice_reading_screen.dart    # Camera-free voice matching
     │   │   │   ├── teleprompter_camera_screen.dart
     │   │   │   └── saved_recordings_screen.dart
@@ -74,36 +77,34 @@ Script-reading/
 ## Main app flow
 
 ```text
-main.dart
-  └── HomeScreen
-      ├── SimpleReadingScreen
-      │   └── ReaderSessionController
-      │       ├── ScriptLoaderService
-      │       └── LocalAppStorage
-      ├── VoiceReadingScreen
-      │   ├── ReaderSessionController
-      │   ├── SpeechControllerService
-      │   └── VoiceMatcherService
-      └── TeleprompterCameraScreen
-          ├── ReaderSessionController
-          ├── SpeechControllerService / VoiceMatcherService (optional)
-          ├── CameraRecorderService
-          ├── CameraBackgroundView
-          └── SavedRecordingsScreen
-              └── RecordingLibraryService
+HomeScreen
+  ├── Simple Reading card ──> SimpleReadingScreen
+  ├── Camera Reading card ──> TeleprompterCameraScreen
+  ├── Audio Only card ──────> VoiceReadingScreen
+  ├── Final Library card ───> SavedRecordingsScreen
+  └── Script Book
+       └── Play ──> shared ReaderSessionController
+                    └── ReadingModesScreen
+                         ├── SimpleReadingScreen
+                         └── TeleprompterCameraScreen
+
+SimpleReadingScreen / VoiceReadingScreen / TeleprompterCameraScreen
+  ├── shared ReaderSessionController + LocalAppStorage
+  ├── shared ScrollingScriptView
+  └── speech matching only when explicitly started
 ```
 
 ## Feature behavior
 
 ### Simple Reading
-- Paste text or import a plain-text `.txt` file.
-- Adjust font size and line spacing.
-- Auto-scroll is enabled by default and can be paused/resumed; speed is adjustable.
-- **Focus Line mode** uses a stationary reading lane: the active word group grows and highlights while nearby upcoming and already-read text stays smaller and softer. The script glides linearly through the lane instead of jumping the viewport in short eased steps. The lane position is adjustable (15–80% from the top), and the chosen position is saved locally. Font size, line spacing, focus-group word count and reading speed remain independently adjustable. Tapping a word jumps the reading cursor; the full script remains available. Lines are measured against the available width; long individual words are scaled down rather than silently cut off.
-- This mode does not request microphone permission or initialize the camera.
+- Open a saved script from Script Book or paste/import a plain-text `.txt` file.
+- Switch between **Style 1 · Line** and **Style 2 · Word**; both use the shared renderer.
+- Auto-scroll, focus position, typography and reading speed are adjustable and saved locally.
+- Voice Match and local voice recording are optional; microphone access starts only when the user starts one of those actions. No camera is initialized.
 
 ### Voice Reading
-- Camera-free script reading with optional speech-to-text matching.
+- This is the Home **Audio Only** flow: camera-free script reading with optional spoken-word matching and scrolling.
+- Microphone access is requested only when Voice Match is started. This screen is not a separate general-purpose audio recorder; local voice-file recording is in Simple Reading.
 - Voice Matching language is detected from the loaded script and resolved against the installed Android speech provider; Settings has no manual language picker, and network recognition is an explicit opt-in.
 - Matching uses normalized Unicode words and a configurable look-ahead window. Interim speech results preview the current match and move the reading highlight in real time; the confirmed cursor and match logs advance only when the recognizer finalizes the phrase, so cumulative/corrected interim results do not double-count words.
 - The Voice Reading screen displays the recognized transcript and whether the current highlighted word is a live preview or a confirmed match. Language is detected from loaded script text by on-device ML Kit and resolved to a compatible Android speech-recognition locale in the background; no language picker is required. ML Kit can identify Romanized Hindi as Hindi, but language identification does not transliterate script words. If an Android speech provider returns Devanagari while the loaded Hindi script is written in Latin characters, exact word matching may not align; fuzzy matching is not used to force an unsafe match. Mixed-language code-switching within one utterance is also not guaranteed by the underlying Android speech provider.
@@ -112,6 +113,8 @@ main.dart
 - Script-language identification is separate from audio recognition: it analyzes a bounded sample of loaded text locally and does not record or upload microphone audio. ML Kit returns one dominant language for a string; it does not separate multiple languages within the same sentence. Highly mixed Hindi-English code-switching therefore still depends on the single selected speech locale and is not guaranteed to match perfectly.
 
 ### Camera Recording
+- The camera teleprompter shares the loaded script and reader cursor with Simple Reading.
+- Camera Reading provides **Style 1 · Line** and **Style 2 · Word** using the shared `ScrollingScriptView`; Word remains the default camera presentation.
 - Front/back camera selection, camera preview, rear-camera torch where available, camera-reported zoom slider, exposure compensation slider where supported, tap-to-focus and tap-to-expose, teleprompter text, and microphone/audio video recording. Unsupported controls are hidden or fail closed rather than assuming hardware support.
 - **Normal Video** stays on the existing CameraX path. Without lens changes it records one continuous camera+microphone file. If the user switches lenses while recording, the app captures short AV segments and joins them into one final MP4 after Stop; the brief camera handoff can create a short audio/video transition gap. Normal Video does not run matched-line processing.
 - **Strict Live Matched Clips** uses a separate in-app native Camera2 preview/capture path. The phone's external/original camera app is not modified. Camera2 sends frames to one MediaCodec AVC encoder; the encoder writes keyframe-aligned MP4 segments of about two seconds each into the app-private `.processing` directory. Video frames and the full recording are never accumulated in Dart memory. Strict Live requires at least 512 MB free storage at start and stops at segment boundaries before consuming that reserve; it warns below 2 GB. Encoder, camera-disconnect and low-storage failures attempt bounded EOS finalization and preserve valid segments/audio files for recovery.
@@ -178,14 +181,11 @@ These are unit tests. They do not replace integration tests or hands-on Android 
 
 ## Current branch / release status
 
-This continuation is being developed on `feature/unified-reading-recording-modes`. It inherits the existing three-mode reading app and adds the matched-recording workflow. These changes are **not merged into `main`**.
-
-- `main`: remains unchanged by this matched-recording work.
-- `feature/matched-audio-video-recording`: prior feature branch containing the original camera, speech, strict matcher, and recording-library foundations.
-- `feature/unified-reading-recording-modes`: continuation branch for unified reading/recording settings, native Camera2 keyframe segment buffer, AudioRecord/on-device live matching, rejected-range exclusion, calibrated A/V muxing, and separate matched video/clean audio exports.
-- `docs/audit-report-2026-11-30`: master audit notes and branch/file findings; documentation only.
-
-No merge or branch deletion is implied by this documentation.
+- **Working branch:** `task/SR-2026-12-16-new-ui-feature-completion`, based on `integration/unified-app-2026-12-14`.
+- The new UI is the visual baseline. Legacy branches are reference sources for verified feature behavior only; do not restore the old screens/layout.
+- Script Book Play intentionally opens the Simple Reading / Create Video chooser. The Home Simple Reading card opens Simple Reading directly.
+- `main` remains unchanged. No merge is authorized until acceptance tests, full CI, APK artifact audit and physical-device checks pass.
+- CI runs analyzer, focused UI tests, the full test suite, Android JVM tests and an ARM64 APK build. A successful CI run is automated evidence, not physical-device verification.
 
 ## Known gaps / next verification
 
