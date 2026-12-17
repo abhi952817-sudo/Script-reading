@@ -148,11 +148,12 @@ void main() {
     await tester.ensureVisible(styleSelector);
     // Start on the swipe hint instead of either button; this exercises the
     // parent horizontal-drag recognizer without competing with button taps.
-    await tester.drag(
+    await tester.fling(
       find.text('← Swipe to Switch →'),
-      const Offset(180, 0),
+      const Offset(240, 0),
+      1000,
     );
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
     expect(styleOf(fadeFinder).backgroundColor?.resolve({}), selectedColor);
     expect(styleOf(wordFinder).backgroundColor?.resolve({}), isNull);
     expect(tester.takeException(), isNull);
