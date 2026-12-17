@@ -83,6 +83,7 @@ class ScriptLibraryService {
   Future<List<SavedScript>> listScripts() async {
     final directory = await getScriptsDirectory();
     final index = _indexFile(directory);
+    await _recoverInterruptedWrite(index);
     final byId = <String, SavedScript>{};
     var rebuildIndex = !await index.exists();
 
@@ -103,8 +104,18 @@ class ScriptLibraryService {
                 Map<String, dynamic>.from(entry),
               );
               _validateId(script.id);
-              if (await _scriptFile(directory, script.id).exists()) {
-                byId[script.id] = script;
+              final body = _scriptFile(directory, script.id);
+              await _recoverInterruptedWrite(body);
+              if (await body.exists()) {
+                final previous = byId[script.id];
+                if (previous == null) {
+                  byId[script.id] = script;
+                } else {
+                  rebuildIndex = true;
+                  if (script.updatedAt.isAfter(previous.updatedAt)) {
+                    byId[script.id] = script;
+                  }
+                }
               } else {
                 rebuildIndex = true;
               }
@@ -123,7 +134,7 @@ class ScriptLibraryService {
       }
     }
 
-    // Body files hold the script text; recover any valid file omitted by the index.
+    // Body files hold the script text; recover valid files omitted by the index.
     await for (final entity in directory.list(followLinks: false)) {
       if (entity is! File) continue;
       final filename = entity.uri.pathSegments.isEmpty
@@ -137,7 +148,10 @@ class ScriptLibraryService {
       if (byId.containsKey(id)) continue;
 
       try {
-        final contents = await entity.readAsString();
+        final body = _scriptFile(directory, id);
+        await _recoverInterruptedWrite(body);
+        if (!await body.exists()) continue;
+        final contents = await body.readAsString();
         if (contents.trim().isEmpty) continue;
         byId[id] = _metadataForRecoveredScript(id, contents);
         rebuildIndex = true;
@@ -161,7 +175,6 @@ class ScriptLibraryService {
     }
     return List.unmodifiable(scripts);
   }
-
   SavedScript _metadataForRecoveredScript(String id, String contents) {
     final timestamp = int.parse(id.split('_')[1]);
     final recoveredAt = DateTime.fromMicrosecondsSinceEpoch(
@@ -199,6 +212,7 @@ class ScriptLibraryService {
   Future<String> loadScript(String id) async {
     final directory = await getScriptsDirectory();
     final file = _scriptFile(directory, id);
+    await _recoverInterruptedWrite(file);
     if (!await file.exists()) {
       throw FileSystemException('Saved script was not found.', file.path);
     }
@@ -321,10 +335,85 @@ class ScriptLibraryService {
   }
 
   Future<void> _writeAtomically(File destination, String contents) async {
+    await _recoverInterruptedWrite(destination);
     final temporary = File('${destination.path}.tmp');
-    if (await temporary.exists()) await temporary.delete();
-    await temporary.writeAsString(contents, flush: true);
-    if (await destination.exists()) await destination.delete();
-    await temporary.rename(destination.path);
+    final backup = File('${destination.path}.bak');
+
+    try {
+      await temporary.writeAsString(contents, flush: true);
+      if (await temporary.readAsString() != contents) {
+        throw FileSystemException(
+          'Temporary file verification failed.',
+          temporary.path,
+        );
+      }
+    } catch (_) {
+      if (await temporary.exists()) await temporary.delete();
+      rethrow;
+    }
+
+    try {
+      // Keep the previous file recoverable until the replacement is verified.
+      if (await destination.exists()) {
+        await destination.rename(backup.path);
+      }
+      await temporary.rename(destination.path);
+      if (await destination.readAsString() != contents) {
+        throw FileSystemException(
+          'Committed file verification failed.',
+          destination.path,
+        );
+      }
+    } catch (_) {
+      // Restore the previous version if promotion failed. If recovery itself
+      // cannot complete, leave .bak intact for the next read to recover.
+      try {
+        if (await backup.exists()) {
+          if (await destination.exists()) await destination.delete();
+          await backup.rename(destination.path);
+        }
+      } catch (_) {
+        // Preserve the original error and the backup recovery source.
+      }
+      rethrow;
+    } finally {
+      if (await temporary.exists()) {
+        await temporary.delete();
+      }
+    }
+
+    if (await backup.exists()) {
+      try {
+        await backup.delete();
+      } on FileSystemException {
+        // The committed file is valid; stale backup cleanup can retry on read.
+      }
+    }
+  }
+
+  Future<void> _recoverInterruptedWrite(File destination) async {
+    final temporary = File('${destination.path}.tmp');
+    final backup = File('${destination.path}.bak');
+
+    if (await backup.exists()) {
+      if (await destination.exists()) {
+        // Destination exists only after the replacement was promoted.
+        try {
+          await backup.delete();
+        } on FileSystemException {
+          // Keep the valid destination; a later access can retry cleanup.
+        }
+      } else {
+        await backup.rename(destination.path);
+      }
+    }
+
+    if (await temporary.exists()) {
+      try {
+        await temporary.delete();
+      } on FileSystemException {
+        // A stale partial file is never promoted; leave it for the next pass.
+      }
+    }
   }
 }
