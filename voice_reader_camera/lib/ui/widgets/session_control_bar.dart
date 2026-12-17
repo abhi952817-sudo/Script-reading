@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'app_icon.dart';
+
 class SessionControlBar extends StatelessWidget {
   final bool isListening;
   final bool isRecording;
@@ -50,7 +52,7 @@ class SessionControlBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final pauseAction = canPause ? onTogglePause : null;
     final pauseIcon =
-        isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded;
+        isPaused ? AppIcons.play : AppIcons.pause;
     final pauseLabel = canPause
         ? (isPaused ? 'Resume recording' : 'Pause recording')
         : 'Pause unavailable';
@@ -58,8 +60,8 @@ class SessionControlBar extends StatelessWidget {
     final savedRecordingsAction = _RoundAction(
       tooltip: 'Final Library',
       onPressed: onOpenRecordings,
-      child: const Icon(
-        Icons.photo_library_outlined,
+      child: const AppIcon(
+        AppIcons.book,
         color: Colors.white,
         size: 25,
       ),
@@ -67,7 +69,7 @@ class SessionControlBar extends StatelessWidget {
     final recordingPauseAction = _RoundAction(
       tooltip: pauseLabel,
       onPressed: pauseAction,
-      child: Icon(pauseIcon, color: Colors.white, size: 25),
+      child: AppIcon(pauseIcon, color: Colors.white, size: 25),
     );
     final captureAction = isPhotoMode ? onTakePhoto : onToggleRecord;
     final captureLabel = isPhotoMode
@@ -104,8 +106,8 @@ class SessionControlBar extends StatelessWidget {
             ),
             child: Center(
               child: isPhotoMode
-                  ? const Icon(
-                      Icons.camera_alt_rounded,
+                  ? const AppIcon(
+                      AppIcons.camera,
                       color: Color(0xFF202226),
                       size: 30,
                     )
@@ -127,8 +129,8 @@ class SessionControlBar extends StatelessWidget {
     final switchCameraAction = _RoundAction(
       tooltip: 'Switch camera',
       onPressed: onSwitchCamera,
-      child: const Icon(
-        Icons.cameraswitch_rounded,
+      child: const AppIcon(
+        AppIcons.cameraRotate,
         color: Colors.white,
         size: 24,
       ),
@@ -164,7 +166,7 @@ class SessionControlBar extends StatelessWidget {
                 color: Colors.white,
                 visualDensity: VisualDensity.compact,
                 icon: const Icon(
-                  Icons.keyboard_double_arrow_left_rounded,
+                  AppIcons.filter,
                   size: 22,
                 ),
               ),
@@ -179,7 +181,7 @@ class SessionControlBar extends StatelessWidget {
                 onPressed: onOpenQuickControls,
                 color: Colors.white,
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.more_vert_rounded, size: 22),
+                icon: const AppIcon(AppIcons.dotsVertical, size: 22),
               ),
             ],
           ),
@@ -192,12 +194,12 @@ class SessionControlBar extends StatelessWidget {
                 segments: [
                   const ButtonSegment<bool>(
                     value: true,
-                    icon: Icon(Icons.photo_camera_outlined, size: 17),
+                    icon: AppIcon(AppIcons.camera, size: 17),
                     label: const Text('Photo'),
                   ),
                   const ButtonSegment<bool>(
                     value: false,
-                    icon: Icon(Icons.videocam_outlined, size: 17),
+                    icon: AppIcon(AppIcons.video, size: 17),
                     label: Text('Video'),
                   ),
                 ],
@@ -289,7 +291,7 @@ class _AutoScrollDPad extends StatelessWidget {
             borderRadius: BorderRadius.circular(7),
             onTap: onPressed,
             child: Center(
-              child: Icon(icon, color: iconColor, size: 15),
+              child: AppIcon(icon, color: iconColor, size: 15),
             ),
           ),
         ),
@@ -305,7 +307,7 @@ class _AutoScrollDPad extends StatelessWidget {
           children: [
             _direction(
               tooltip: 'Increase reading speed',
-              icon: Icons.keyboard_arrow_up_rounded,
+              icon: AppIcons.arrowUp,
               onPressed: onSpeedChanged == null
                   ? null
                   : () => onSpeedChanged!(2),
@@ -317,7 +319,7 @@ class _AutoScrollDPad extends StatelessWidget {
               children: [
                 _direction(
                   tooltip: 'Decrease script text size',
-                  icon: Icons.keyboard_arrow_left_rounded,
+                  icon: AppIcons.arrowLeft,
                   onPressed: onFontSizeChanged == null
                       ? null
                       : () => onFontSizeChanged!(-1),
@@ -338,8 +340,8 @@ class _AutoScrollDPad extends StatelessWidget {
                         onTap: onToggle,
                         child: Icon(
                           isRunning
-                              ? Icons.pause_rounded
-                              : Icons.play_arrow_rounded,
+                              ? AppIcons.pause
+                              : AppIcons.play,
                           color: isRunning
                               ? const Color(0xFF17181B)
                               : Colors.white,
@@ -352,7 +354,7 @@ class _AutoScrollDPad extends StatelessWidget {
                 const SizedBox(width: 2),
                 _direction(
                   tooltip: 'Increase script text size',
-                  icon: Icons.keyboard_arrow_right_rounded,
+                  icon: AppIcons.arrowRight,
                   onPressed: onFontSizeChanged == null
                       ? null
                       : () => onFontSizeChanged!(1),
@@ -362,7 +364,7 @@ class _AutoScrollDPad extends StatelessWidget {
             const SizedBox(height: 2),
             _direction(
               tooltip: 'Decrease reading speed',
-              icon: Icons.keyboard_arrow_down_rounded,
+              icon: AppIcons.arrowDown,
               onPressed: onSpeedChanged == null
                   ? null
                   : () => onSpeedChanged!(-2),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:voice_reader_camera/ui/widgets/app_icon.dart';
 import 'package:voice_reader_camera/ui/widgets/session_control_bar.dart';
 
 void main() {
@@ -58,8 +59,8 @@ void main() {
     expect(find.byTooltip('Decrease reading speed'), findsOneWidget);
     expect(find.byTooltip('Decrease script text size'), findsOneWidget);
     expect(find.byTooltip('Increase script text size'), findsOneWidget);
-    expect(find.byIcon(Icons.photo_library_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.cameraswitch_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.book), findsOneWidget);
+    expect(find.byIcon(AppIcons.cameraRotate), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
