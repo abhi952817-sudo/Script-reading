@@ -7,6 +7,13 @@ import '../../utils/focus_lane_layout.dart';
 
 enum ScrollingHighlightStyle { standard, fadeLine, wordHighlight }
 
+extension ReaderHighlightStyleRendering on ReaderHighlightStyle {
+  ScrollingHighlightStyle get scrollingStyle => switch (this) {
+        ReaderHighlightStyle.line => ScrollingHighlightStyle.fadeLine,
+        ReaderHighlightStyle.word => ScrollingHighlightStyle.wordHighlight,
+      };
+}
+
 class ScrollingScriptView extends StatefulWidget {
   final List<ScriptToken> tokens;
   final int currentIndex;

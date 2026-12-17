@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'scrolling_script_view.dart';
+import '../../models/reader_settings.dart';
 
 /// Compact shared selector for the two approved teleprompter highlight styles.
 class ReadingHighlightStyleSelector extends StatelessWidget {
@@ -10,21 +10,21 @@ class ReadingHighlightStyleSelector extends StatelessWidget {
     required this.onChanged,
   });
 
-  final ScrollingHighlightStyle selectedStyle;
-  final ValueChanged<ScrollingHighlightStyle> onChanged;
+  final ReaderHighlightStyle selectedStyle;
+  final ValueChanged<ReaderHighlightStyle> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return SegmentedButton<ScrollingHighlightStyle>(
+    return SegmentedButton<ReaderHighlightStyle>(
       key: const ValueKey('camera-highlight-style-selector'),
       showSelectedIcon: false,
       segments: const [
-        ButtonSegment<ScrollingHighlightStyle>(
-          value: ScrollingHighlightStyle.fadeLine,
+        ButtonSegment<ReaderHighlightStyle>(
+          value: ReaderHighlightStyle.line,
           label: Text('Style 1 · Line'),
         ),
-        ButtonSegment<ScrollingHighlightStyle>(
-          value: ScrollingHighlightStyle.wordHighlight,
+        ButtonSegment<ReaderHighlightStyle>(
+          value: ReaderHighlightStyle.word,
           label: Text('Style 2 · Word'),
         ),
       ],

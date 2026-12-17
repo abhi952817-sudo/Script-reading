@@ -33,6 +33,37 @@ void main() {
     expect((await storage.loadSettings()).focusLineCount, 1);
   });
 
+  test('shared Line/Word highlight choice survives local persistence', () async {
+    final storage = LocalAppStorage();
+    await storage.saveSettings(
+      const ReaderSettings(highlightStyle: ReaderHighlightStyle.word),
+    );
+    expect(
+      (await storage.loadSettings()).highlightStyle,
+      ReaderHighlightStyle.word,
+    );
+
+    await storage.saveSettings(
+      const ReaderSettings(highlightStyle: ReaderHighlightStyle.line),
+    );
+    expect(
+      (await storage.loadSettings()).highlightStyle,
+      ReaderHighlightStyle.line,
+    );
+  });
+
+  test('invalid saved highlight style defaults safely to Line', () async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.withData({
+      'reader_highlight_style': 999,
+    });
+
+    expect(
+      (await LocalAppStorage().loadSettings()).highlightStyle,
+      ReaderHighlightStyle.line,
+    );
+  });
+
   test('legacy default position migrates to automatic positioning', () async {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.withData({

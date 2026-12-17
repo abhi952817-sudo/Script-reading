@@ -63,17 +63,22 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   Duration _voiceElapsed = Duration.zero;
   Completer<void>? _voiceStartCompleter;
   Future<bool>? _voiceStopFuture;
-  ScrollingHighlightStyle _highlightStyle = ScrollingHighlightStyle.fadeLine;
+  ReaderHighlightStyle get _highlightStyle => _session.settings.highlightStyle;
+  ScrollingHighlightStyle get _scrollingHighlightStyle =>
+      _highlightStyle.scrollingStyle;
 
   bool get _usesTimedFocus =>
       _session.settings.focusLineMode ||
-      _highlightStyle != ScrollingHighlightStyle.standard;
+      _scrollingHighlightStyle != ScrollingHighlightStyle.standard;
 
-  void _selectHighlightStyle(ScrollingHighlightStyle style) {
+  Future<void> _selectHighlightStyle(ReaderHighlightStyle style) async {
     if (_highlightStyle == style || !mounted) return;
     final shouldResume = _running;
     if (shouldResume) _pause();
-    setState(() => _highlightStyle = style);
+    await _session.updateSettings(
+      _session.settings.copyWith(highlightStyle: style),
+    );
+    if (!mounted) return;
     if (shouldResume) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _session.settings.autoScrollEnabled) _start();
@@ -884,13 +889,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   onHorizontalDragEnd: (details) {
                     final velocity = details.primaryVelocity ?? 0;
                     if (velocity < -80) {
-                      _selectHighlightStyle(
-                        ScrollingHighlightStyle.wordHighlight,
-                      );
+                      unawaited(_selectHighlightStyle(ReaderHighlightStyle.word));
                     } else if (velocity > 80) {
-                      _selectHighlightStyle(
-                        ScrollingHighlightStyle.fadeLine,
-                      );
+                      unawaited(_selectHighlightStyle(ReaderHighlightStyle.line));
                     }
                   },
                   child: Column(
@@ -905,19 +906,17 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                         children: [
                           Expanded(
                             child: OutlinedButton(
-                              onPressed: () => _selectHighlightStyle(
-                                ScrollingHighlightStyle.fadeLine,
-                              ),
+                              onPressed: () => unawaited(_selectHighlightStyle(ReaderHighlightStyle.line)),
                               style: ButtonStyle(
                                 backgroundColor: WidgetStatePropertyAll<Color?>(
-                                  _highlightStyle == ScrollingHighlightStyle.fadeLine
+                                  _highlightStyle == ReaderHighlightStyle.line
                                       ? const Color(0x334A3B22)
                                       : null,
                                 ),
                                 side: WidgetStatePropertyAll<BorderSide>(
                                   BorderSide(
                                   color: _highlightStyle ==
-                                          ScrollingHighlightStyle.fadeLine
+                                          ReaderHighlightStyle.line
                                       ? const Color(0xFFE8C36E)
                                       : Theme.of(context).colorScheme.outline,
                                   ),
@@ -930,19 +929,17 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           const SizedBox(width: 8),
                           Expanded(
                             child: OutlinedButton(
-                              onPressed: () => _selectHighlightStyle(
-                                ScrollingHighlightStyle.wordHighlight,
-                              ),
+                              onPressed: () => unawaited(_selectHighlightStyle(ReaderHighlightStyle.word)),
                               style: ButtonStyle(
                                 backgroundColor: WidgetStatePropertyAll<Color?>(
-                                  _highlightStyle == ScrollingHighlightStyle.wordHighlight
+                                  _highlightStyle == ReaderHighlightStyle.word
                                       ? const Color(0x334A3B22)
                                       : null,
                                 ),
                                 side: WidgetStatePropertyAll<BorderSide>(
                                   BorderSide(
                                   color: _highlightStyle ==
-                                          ScrollingHighlightStyle.wordHighlight
+                                          ReaderHighlightStyle.word
                                       ? const Color(0xFFE8C36E)
                                       : Theme.of(context).colorScheme.outline,
                                   ),
@@ -970,7 +967,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           tokens: _session.tokens,
                           currentIndex: _session.currentIndex,
                           settings: _session.settings.copyWith(focusLineMode: true),
-                          highlightStyle: _highlightStyle,
+                          highlightStyle: _scrollingHighlightStyle,
                           onTapWord: _jumpToWord,
                         )
                       : SingleChildScrollView(

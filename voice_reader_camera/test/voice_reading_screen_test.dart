@@ -70,6 +70,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Audio Only uses and updates the shared persisted highlight style',
+      (tester) async {
+    final speech = _FakeSpeechControllerService();
+    await tester.pumpWidget(
+      MaterialApp(home: VoiceReadingScreen(session: session, speech: speech)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    expect(session.settings.highlightStyle, ReaderHighlightStyle.line);
+    expect(find.text('Style 1 · Line'), findsOneWidget);
+    expect(find.text('Style 2 · Word'), findsOneWidget);
+
+    await tester.tap(find.text('Style 2 · Word'));
+    await tester.pumpAndSettle();
+
+    expect(session.settings.highlightStyle, ReaderHighlightStyle.word);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Audio Only stops speech on background and does not auto-resume',
       (tester) async {
     final speech = _FakeSpeechControllerService();

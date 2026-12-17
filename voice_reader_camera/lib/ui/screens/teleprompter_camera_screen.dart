@@ -82,8 +82,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   bool _cameraInitializing = false;
   bool _torchEnabled = false;
   bool _photoModeSelected = false;
-  ScrollingHighlightStyle _cameraHighlightStyle =
-      ScrollingHighlightStyle.wordHighlight;
   bool _isTakingPhoto = false;
   double _zoomLevel = 1.0;
   double _exposureOffset = 0;
@@ -2374,6 +2372,14 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       !_liveCamera2Service.isActive &&
       !_dualCameraService.isActive;
 
+  Future<void> _selectCameraHighlightStyle(ReaderHighlightStyle style) async {
+    if (!mounted || style == _sessionController.settings.highlightStyle) return;
+    await _sessionController.updateSettings(
+      _sessionController.settings.copyWith(highlightStyle: style),
+    );
+    if (mounted) setState(() {});
+  }
+
   void _queueCameraFilterPreset(CameraFilterPreset preset) {
     unawaited(_filterPresetQueue.enqueue(() async {
       if (!mounted) return;
@@ -3101,13 +3107,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                       child: Align(
                         alignment: Alignment.center,
                         child: ReadingHighlightStyleSelector(
-                          selectedStyle: _cameraHighlightStyle,
-                          onChanged: (style) {
-                            if (!mounted || style == _cameraHighlightStyle) {
-                              return;
-                            }
-                            setState(() => _cameraHighlightStyle = style);
-                          },
+                          selectedStyle: _sessionController.settings.highlightStyle,
+                          onChanged: (style) =>
+                              unawaited(_selectCameraHighlightStyle(style)),
                         ),
                       ),
                     ),
@@ -3118,12 +3120,13 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                       settings: _sessionController.settings,
                       onTapWord: _jumpToTimingWord,
                       cameraWordHighlightStyle:
-                          _cameraHighlightStyle ==
-                              ScrollingHighlightStyle.wordHighlight,
+                          _sessionController.settings.highlightStyle ==
+                              ReaderHighlightStyle.word,
                       // Keep the established camera renderer for Word
                       // mode; Line mode opts into the shared focus-line renderer.
                       highlightStyle:
-                          _cameraHighlightStyle == ScrollingHighlightStyle.fadeLine
+                          _sessionController.settings.highlightStyle ==
+                                  ReaderHighlightStyle.line
                               ? ScrollingHighlightStyle.fadeLine
                               : ScrollingHighlightStyle.standard,
                     ),

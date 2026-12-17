@@ -40,6 +40,7 @@ class LocalAppStorage {
   static const _maximumRecordingDurationKey = 'maximum_recording_duration_minutes';
   static const _recordingCountdownKey = 'recording_countdown_seconds';
   static const _cameraGridEnabledKey = 'camera_grid_enabled';
+  static const _readerHighlightStyleKey = 'reader_highlight_style';
 
   final SharedPreferencesAsync _preferences = SharedPreferencesAsync();
 
@@ -47,6 +48,12 @@ class LocalAppStorage {
   Future<void> saveLastScript(String script) => _preferences.setString(_scriptKey, script);
 
   Future<ReaderSettings> loadSettings() async {
+    final highlightStyleIndex = await _preferences.getInt(_readerHighlightStyleKey);
+    final safeHighlightStyleIndex = highlightStyleIndex != null &&
+            highlightStyleIndex >= 0 &&
+            highlightStyleIndex < ReaderHighlightStyle.values.length
+        ? highlightStyleIndex
+        : ReaderHighlightStyle.line.index;
     final filterIndex = await _preferences.getInt(_filterKey) ?? 0;
     final safeFilterIndex =
         filterIndex.clamp(0, CameraFilterPreset.values.length - 1).toInt();
@@ -143,6 +150,7 @@ class LocalAppStorage {
       maximumRecordingDurationMinutes: await _preferences.getInt(_maximumRecordingDurationKey) ?? 0,
       recordingCountdownSeconds: await _preferences.getInt(_recordingCountdownKey) ?? 0,
       cameraGridEnabled: await _preferences.getBool(_cameraGridEnabledKey) ?? false,
+      highlightStyle: ReaderHighlightStyle.values[safeHighlightStyleIndex],
     ).sanitized();
   }
 
@@ -189,6 +197,7 @@ class LocalAppStorage {
     await _preferences.setInt(_maximumRecordingDurationKey, settings.maximumRecordingDurationMinutes);
     await _preferences.setInt(_recordingCountdownKey, settings.recordingCountdownSeconds);
     await _preferences.setBool(_cameraGridEnabledKey, settings.cameraGridEnabled);
+    await _preferences.setInt(_readerHighlightStyleKey, settings.highlightStyle.index);
   }
 }
 

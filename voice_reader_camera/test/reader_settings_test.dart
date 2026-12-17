@@ -25,6 +25,17 @@ void main() {
     expect(safe.focusAnchorAuto, isTrue);
   });
 
+  test('Line is the default shared highlight style and Word copies independently', () {
+    const defaults = ReaderSettings();
+    expect(defaults.highlightStyle, ReaderHighlightStyle.line);
+
+    final word = defaults.copyWith(highlightStyle: ReaderHighlightStyle.word);
+    expect(word.highlightStyle, ReaderHighlightStyle.word);
+    expect(word.fontSize, defaults.fontSize);
+    expect(word.autoScrollSpeed, defaults.autoScrollSpeed);
+    expect(word.sanitized().highlightStyle, ReaderHighlightStyle.word);
+  });
+
   test('uses automatic script language selection by default', () {
     expect(const ReaderSettings().localeId, 'auto');
     expect(

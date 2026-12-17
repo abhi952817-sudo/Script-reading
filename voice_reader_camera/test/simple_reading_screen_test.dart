@@ -138,8 +138,9 @@ void main() {
 
     await tester.ensureVisible(wordFinder);
     await tester.tap(wordFinder);
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(styleOf(wordFinder).backgroundColor?.resolve({}), selectedColor);
+    expect(session.settings.highlightStyle, ReaderHighlightStyle.word);
     expect(styleOf(fadeFinder).backgroundColor?.resolve({}), isNull);
 
     final styleSelector = find.byKey(
@@ -153,9 +154,10 @@ void main() {
       const Offset(240, 0),
       1000,
     );
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
     expect(styleOf(fadeFinder).backgroundColor?.resolve({}), selectedColor);
     expect(styleOf(wordFinder).backgroundColor?.resolve({}), isNull);
+    expect(session.settings.highlightStyle, ReaderHighlightStyle.line);
     expect(tester.takeException(), isNull);
   });
   testWidgets('Simple Reading remains usable at 240px with large text and long Hindi/English tokens',

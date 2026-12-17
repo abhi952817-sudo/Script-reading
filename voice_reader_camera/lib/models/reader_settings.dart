@@ -60,6 +60,8 @@ enum MatchedRecordingMode { normalVideo, strictMatchedClips }
 /// Determines which input is allowed to advance the reading position.
 enum ReaderProgressionMode { voiceMatching, speedAutoScroll }
 
+enum ReaderHighlightStyle { line, word }
+
 /// Teleprompter pace/layout profile for common creator formats. These profiles
 /// do not change the actual encoded camera aspect ratio or video resolution.
 enum PresenterProfile { standard, youtubeLong, instagramReels, vlog, videoPodcast }
@@ -124,6 +126,7 @@ class ReaderSettings {
   final int maximumRecordingDurationMinutes;
   final int recordingCountdownSeconds;
   final bool cameraGridEnabled;
+  final ReaderHighlightStyle highlightStyle;
 
   const ReaderSettings({
     this.fontSize = 24.0,
@@ -162,6 +165,7 @@ class ReaderSettings {
     this.maximumRecordingDurationMinutes = 0,
     this.recordingCountdownSeconds = 0,
     this.cameraGridEnabled = false,
+    this.highlightStyle = ReaderHighlightStyle.line,
   });
 
   /// Apply a creator profile while preserving language, camera, recording and
@@ -248,6 +252,7 @@ class ReaderSettings {
       maximumRecordingDurationMinutes: maximumRecordingDurationMinutes.clamp(0, 180),
       recordingCountdownSeconds: const {0, 3, 4, 5, 6, 7, 8, 9, 10}.contains(recordingCountdownSeconds) ? recordingCountdownSeconds : 0,
       cameraGridEnabled: cameraGridEnabled,
+      highlightStyle: highlightStyle,
     );
   }
 
@@ -288,6 +293,7 @@ class ReaderSettings {
     int? maximumRecordingDurationMinutes,
     int? recordingCountdownSeconds,
     bool? cameraGridEnabled,
+    ReaderHighlightStyle? highlightStyle,
   }) => ReaderSettings(
     fontSize: fontSize ?? this.fontSize,
     lineHeight: lineHeight ?? this.lineHeight,
@@ -325,5 +331,6 @@ class ReaderSettings {
     maximumRecordingDurationMinutes: maximumRecordingDurationMinutes ?? this.maximumRecordingDurationMinutes,
     recordingCountdownSeconds: recordingCountdownSeconds ?? this.recordingCountdownSeconds,
     cameraGridEnabled: cameraGridEnabled ?? this.cameraGridEnabled,
+    highlightStyle: highlightStyle ?? this.highlightStyle,
   );
 }

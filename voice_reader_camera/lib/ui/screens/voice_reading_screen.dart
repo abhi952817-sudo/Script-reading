@@ -9,6 +9,7 @@ import '../../models/reader_settings.dart';
 import '../../services/script_loader_service.dart';
 import '../../services/speech_controller_service.dart';
 import '../widgets/script_format_dialog.dart';
+import '../widgets/reading_highlight_style_selector.dart';
 import '../widgets/scrolling_script_view.dart';
 import '../widgets/settings_filter_sheet.dart';
 
@@ -486,11 +487,27 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
                       ],
                     ),
                   ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  child: Align(
+                    alignment: Alignment.center,
+                    child: ReadingHighlightStyleSelector(
+                      selectedStyle: _session.settings.highlightStyle,
+                      onChanged: (style) => unawaited(
+                        _session.updateSettings(
+                          _session.settings.copyWith(highlightStyle: style),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
                 Expanded(
                   child: ScrollingScriptView(
                     tokens: _session.tokens,
                     currentIndex: _session.currentIndex,
                     settings: _session.settings,
+                    highlightStyle:
+                        _session.settings.highlightStyle.scrollingStyle,
                     onTapWord: _session.jumpToIndex,
                   ),
                 ),
