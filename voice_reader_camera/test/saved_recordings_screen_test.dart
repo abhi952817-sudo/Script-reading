@@ -15,17 +15,55 @@ Future<void> pumpUi(WidgetTester tester) async {
   await tester.pump();
 }
 
+
+class _FakeRecordingLibrary extends RecordingLibraryService {
+  final List<File> recordings = [];
+  final List<File> photos = [];
+  final List<File> voiceRecordings = [];
+  final List<File> audioRecordings = [];
+
+  @override
+  Future<List<File>> listRecordings() async => List.unmodifiable(recordings);
+
+  @override
+  Future<List<File>> listPhotos() async => List.unmodifiable(photos);
+
+  @override
+  Future<List<File>> listVoiceRecordings() async =>
+      List.unmodifiable(voiceRecordings);
+
+  @override
+  Future<List<File>> listAudioRecordings() async =>
+      List.unmodifiable(audioRecordings);
+
+  @override
+  Future<void> deleteRecording(File file) async {
+    recordings.removeWhere((item) => item.path == file.path);
+    photos.removeWhere((item) => item.path == file.path);
+    voiceRecordings.removeWhere((item) => item.path == file.path);
+    audioRecordings.removeWhere((item) => item.path == file.path);
+  }
+}
+
 void main() {
   late Directory temporaryDirectory;
-  late RecordingLibraryService library;
+  late File previewPhoto;
+  late File deletePhoto;
+  late File unrelatedVideo;
+  late _FakeRecordingLibrary library;
 
   setUp(() async {
     temporaryDirectory = await Directory.systemTemp.createTemp(
       'ak_saved_recordings_test_',
     );
-    library = RecordingLibraryService(
-      documentsDirectoryProvider: () async => temporaryDirectory,
-    );
+    previewPhoto = File(temporaryDirectory.path + '/photo_123.png');
+    deletePhoto = File(temporaryDirectory.path + '/photo_456.png');
+    unrelatedVideo = File(temporaryDirectory.path + '/recording_789.mp4');
+    // Prepare real media fixtures outside the widget-test fake-async zone.
+    await previewPhoto.writeAsBytes(base64Decode(_onePixelPng));
+    await deletePhoto.writeAsBytes(base64Decode(_onePixelPng));
+    await unrelatedVideo.writeAsBytes([1, 2, 3, 4]);
+    library = _FakeRecordingLibrary();
   });
 
   tearDown(() async {
@@ -36,9 +74,7 @@ void main() {
 
   testWidgets('Saved Recordings lists a photo and opens its viewer',
       (tester) async {
-    final recordings = await library.getRecordingsDirectory();
-    final photo = File('${recordings.path}/photo_123.png');
-    await photo.writeAsBytes(base64Decode(_onePixelPng));
+    library.photos.add(previewPhoto);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -68,11 +104,8 @@ void main() {
 
   testWidgets('Saved Recordings deletes only the selected photo',
       (tester) async {
-    final recordings = await library.getRecordingsDirectory();
-    final photo = File('${recordings.path}/photo_456.png');
-    final video = File('${recordings.path}/recording_789.mp4');
-    await photo.writeAsBytes(base64Decode(_onePixelPng));
-    await video.writeAsBytes([1, 2, 3, 4]);
+    library.photos.add(deletePhoto);
+    library.recordings.add(unrelatedVideo);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -88,8 +121,8 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'Delete'));
     await pumpUi(tester);
 
-    expect(await photo.exists(), isFalse);
-    expect(await video.exists(), isTrue);
+    expect(library.photos, isEmpty);
+    expect(library.recordings, [unrelatedVideo]);
     expect(find.text('photo_456.png'), findsNothing);
     expect(find.text('recording_789.mp4'), findsOneWidget);
     expect(tester.takeException(), isNull);
