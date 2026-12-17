@@ -87,6 +87,7 @@ void main() {
     expect(session.isListening, isFalse);
     expect(speech.stopCalls, 1);
 
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
 
