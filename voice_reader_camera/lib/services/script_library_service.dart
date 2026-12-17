@@ -404,16 +404,49 @@ class ScriptLibraryService {
     }
   }
 
+  Future<bool> _isValidRecoveryDestination(File destination) async {
+    try {
+      final contents = await destination.readAsString();
+      if (destination.path.endsWith('.json')) {
+        final decoded = jsonDecode(contents);
+        if (decoded is! List) return false;
+        for (final entry in decoded) {
+          if (entry is! Map) return false;
+          final script = SavedScript.fromJson(
+            Map<String, dynamic>.from(entry),
+          );
+          _validateId(script.id);
+        }
+        return true;
+      }
+      return contents.trim().isNotEmpty;
+    } on FileSystemException {
+      return false;
+    } on FormatException {
+      return false;
+    } on TypeError {
+      return false;
+    } on ArgumentError {
+      return false;
+    }
+  }
+
   Future<void> _recoverInterruptedWrite(File destination) async {
     final temporary = File('${destination.path}.tmp');
     final backup = File('${destination.path}.bak');
 
     if (await backup.exists()) {
       if (await destination.exists()) {
-        // Destination exists only after the replacement was promoted.
-        // Do not continue writing if stale-backup cleanup fails: it is the
-        // rollback slot for the next replacement.
-        await backup.delete();
+        final destinationIsValid =
+            await _isValidRecoveryDestination(destination);
+        if (destinationIsValid) {
+          // A verified replacement is committed; remove its stale rollback.
+          await backup.delete();
+        } else {
+          // An invalid promoted file must not displace the last known-good copy.
+          await destination.delete();
+          await backup.rename(destination.path);
+        }
       } else {
         await backup.rename(destination.path);
       }
