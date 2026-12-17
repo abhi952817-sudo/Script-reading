@@ -1,6 +1,6 @@
 # PROJECT MASTER — Script Reading
 
-Last updated: 2026-12-17
+Last updated: 2026-12-18
 
 ## Current direction — 2026-12-16
 
@@ -12,6 +12,12 @@ Last updated: 2026-12-17
 - First gate: Script Book Play → shared script session → Simple Reading or Create Video. Script Book must keep one saved script usable by both modes.
 - Work toward one release-candidate APK from the task/integration branch. Keep `main` protected; merge only after the release gates and explicit approval.
 - Maintain these existing Markdown records as the project handoff; keep entries short and update status rather than creating duplicate reports.
+
+## Resume checkpoint — 2026-12-18
+
+- Latest completed CI: Run #1930 passed all four jobs on SHA `860e5604237ee9fc09938a7071d56a9d1bb17c57`; ARM64 APK and manifest audit artifact uploaded. Physical-device verification is still separate.
+- Current branch head: `af2446f9384b6fdd0f8cfd4915f84f09b53446de`. SB-02 remains active: regression test `ab2611a` covers partial promoted-index recovery; fix `af2446f` checks index validity before removing the backup. Exact-head CI is pending.
+- Resume from SB-02; do not close it until exact-head CI passes. Then continue RL-01. Keep the board as the sole task ledger.
 
 ## Current task execution — 2026-12-17
 
