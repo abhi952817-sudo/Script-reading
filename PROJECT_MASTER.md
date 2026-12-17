@@ -15,11 +15,11 @@ Last updated: 2026-12-18
 
 ## Resume checkpoint — 2026-12-18
 
-- Historical baseline: Run #1930 / #1935 APKs are checkpoints only, not the final consolidated candidate. SB-02 is DONE.
-- Run #1943: analysis/focused UI, full Flutter and Android JVM jobs passed on `d41cf2c`; ARM64 build was still in progress, with manifest audit/artifact pending at last check.
-- Run #1945: queued on test-only head `d826967`. RL-01 is active: safe `filePrefix` validation, zero-byte video filtering, copy-length failure cleanup and post-rename rollback now have implementation/tests in this checkpoint.
-- Exact-head CI for the combined RL-01 changes is pending. Physical-device verification remains separate.
-- Next: close RL-01 on exact-SHA evidence, then resume SRC-02 branch-by-branch dependency/test review and selective ports; proceed to PDF UI cleanup, consolidated APK and device gap audit. Keep `main` and Integration unchanged.
+- Historical Run #1930 / #1935 APKs are comparison checkpoints, not the final consolidated candidate. SB-02 is DONE.
+- Run #1943 **PASS (4/4)** on `d41cf2c`: 21 focused, 367 Flutter, 4 Android JVM, ARM64 APK, manifest audit and artifact upload. APK ZIP artifact `17165789856`, 14,958,134 bytes; SHA-256 `849521e6ecebdc757f7b68e1d5322597fa9b9b07f6d969b975405dd4b825634a`.
+- Run #1945: test-only head `d826967`; analyze/focused job passed; full Flutter and JVM jobs were queued at checkpoint.
+- RL-01 implementation and failure-path tests committed at `63ed891`: safe output prefix, zero-byte video filtering, copy-length verification and post-rename rollback. Run #1946 for this exact head is pending. Do not mark RL-01 complete before exact-SHA CI passes.
+- Physical-device verification remains separate. Next: close RL-01, resume SRC-02 selective source review, then PDF UI cleanup, consolidated APK and device gap audit. Keep `main` and Integration unchanged.
 
 ## Current task execution — 2026-12-17
 

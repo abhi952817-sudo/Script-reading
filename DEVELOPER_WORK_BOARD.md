@@ -15,11 +15,12 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - **Test rule:** each individual port/fix still gets targeted regression coverage; the full app acceptance pass happens after feature consolidation, not before it.
 
 ## Resume checkpoint — 2026-12-18
-- **SB-02 DONE:** Run #1935 passed focused 21, Flutter 367, Android JVM 4, ARM64 APK and manifest audit; artifact `17163632418`.
-- **Run #1943:** focused/analyze, full Flutter and Android JVM jobs passed on `d41cf2c`; ARM64 APK build was still running, manifest audit/upload pending at last check.
-- **Run #1945:** queued on the earlier test-only head `d826967` (safe-prefix and zero-byte-list regressions).
-- **RL-01 ACTIVE:** validate file prefixes before filesystem writes; hide zero-byte videos without deleting them; verify copied length; remove a bad renamed output while retaining the source. This checkpoint adds deterministic copy/rename failure tests. Exact-head CI is pending.
-- **Next:** finish RL-01 with exact-SHA CI, then continue SRC-02 file/dependency/test review and selective ports. Keep `main` and Integration read-only.
+- **SB-02 DONE:** Run #1935 passed 21 focused, 367 Flutter, 4 JVM tests and ARM64 APK/manifest audit; artifact `17163632418`.
+- **Run #1943 PASS (4/4):** SHA `d41cf2c`; 21 focused, 367 Flutter, 4 JVM, ARM64 APK, manifest audit. APK artifact `17165789856`, 14,958,134-byte ZIP, digest `849521e6ecebdc757f7b68e1d5322597fa9b9b07f6d969b975405dd4b825634a`. Device verification remains separate.
+- **Run #1945:** test-only SHA `d826967`; focused/analyze job passed, remaining jobs queued at checkpoint.
+- **RL-01 ACTIVE:** implementation + deterministic regression tests committed as `63ed891`: validate `filePrefix`, hide zero-byte videos without deleting them, clean failed copies and roll back bad renamed output while retaining source.
+- **Run #1946:** exact RL-01 head `63ed891`; pending behind earlier CI. Do not mark RL-01 DONE until all four exact-SHA jobs pass.
+- **Next:** close RL-01 on exact-SHA evidence, then continue SRC-02 file/dependency/test review and selective ports. Keep `main` and Integration read-only.
 
 ## Historical APK baseline checkpoint — 2026-12-17
 
