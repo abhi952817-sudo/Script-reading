@@ -36,4 +36,38 @@ void main() {
     expect(selectedStyle, ScrollingHighlightStyle.wordHighlight);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('reading highlight selector fits a narrow phone viewport',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(240, 640);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(240, 640),
+            textScaler: TextScaler.linear(1.8),
+          ),
+          child: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Center(
+                child: ReadingHighlightStyleSelector(
+                  selectedStyle: ScrollingHighlightStyle.wordHighlight,
+                  onChanged: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Style 1 · Line'), findsOneWidget);
+    expect(find.text('Style 2 · Word'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
