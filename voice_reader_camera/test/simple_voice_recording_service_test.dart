@@ -155,7 +155,8 @@ void main() {
 
     expect(recorder.cancelCalls, 1);
     expect(await File(processingPath).exists(), isFalse);
-    expect(await fileStore.getRecordingsDirectory().then((d) => d.list().isEmpty), isFalse);
+    final libraryEntries = await fileStore.getRecordingsDirectory().then((d) => d.list().toList());
+    expect(libraryEntries.whereType<File>(), isEmpty);
   });
 
   test('dispose finalizes an active take before releasing the recorder', () async {
