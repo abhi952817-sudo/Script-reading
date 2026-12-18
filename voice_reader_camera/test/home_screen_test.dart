@@ -109,6 +109,13 @@ class _FakeScriptLibrary extends ScriptLibraryService {
   }
 }
 
+class _FailingScriptLibrary extends _FakeScriptLibrary {
+  @override
+  Future<List<SavedScript>> listScripts() async {
+    throw StateError('Simulated local library read failure.');
+  }
+}
+
 Future<void> pumpUi(WidgetTester tester) async {
   // Home has decorative animations that intentionally remain active.
   await tester.pump();
@@ -451,6 +458,85 @@ void main() {
     );
     expect(tester.takeException(), isNull);
 
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+  testWidgets('Script Book shows its empty state and input actions',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HomeScreen(
+          scriptLibrary: _FakeScriptLibrary(),
+          showBannerAd: false,
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Script Book'));
+    await pumpUi(tester);
+
+    expect(find.text('No saved scripts yet'), findsOneWidget);
+    expect(find.byKey(const ValueKey('script-book-paste')), findsOneWidget);
+    expect(find.byKey(const ValueKey('script-book-type')), findsOneWidget);
+    expect(find.byKey(const ValueKey('script-book-import')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+  testWidgets('Script Book reports a saved-list load error without crashing',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HomeScreen(
+          scriptLibrary: _FailingScriptLibrary(),
+          showBannerAd: false,
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Script Book'));
+    await pumpUi(tester);
+
+    expect(
+      find.text('Saved scripts could not be loaded from this device.'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('script-book-paste')), findsOneWidget);
+    expect(find.byKey(const ValueKey('script-book-type')), findsOneWidget);
+    expect(find.byKey(const ValueKey('script-book-import')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+  testWidgets('Script Book rejects an empty TXT file', (tester) async {
+    final library = _FakeScriptLibrary();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HomeScreen(
+          scriptLibrary: library,
+          showBannerAd: false,
+          pickTextFile: () async => FilePickerResult([
+            PlatformFile(
+              name: 'empty.txt',
+              size: 0,
+              bytes: Uint8List(0),
+            ),
+          ]),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Script Book'));
+    await pumpUi(tester);
+    await tester.tap(find.byKey(const ValueKey('script-book-import')));
+    await pumpUi(tester);
+
+    expect(await library.listScripts(), isEmpty);
+    expect(find.text('The selected text file is empty.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
