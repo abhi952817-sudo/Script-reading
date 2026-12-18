@@ -14,7 +14,6 @@ import '../../services/local_app_storage.dart';
 import '../../services/script_library_service.dart';
 import '../widgets/privacy_options_button.dart';
 import '../widgets/consented_banner_ad.dart';
-import 'reading_modes_screen.dart';
 import 'saved_recordings_screen.dart';
 import 'voice_reading_screen.dart';
 import 'teleprompter_camera_screen.dart';
@@ -233,7 +232,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final text = await _scriptLibrary.loadScript(script.id);
       await ReaderSessionController.shared.loadScriptFromText(text);
       if (!mounted) return;
-      await _openScreen(const ReadingModesScreen());
+      await _openScreen(const SimpleReadingScreen());
     } catch (_) {
       _showScriptMessage('The selected script could not be loaded.');
     }
