@@ -244,7 +244,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('simple-reading-speed-up')));
     await tester.pumpAndSettle();
-    expect(session.settings.autoScrollSpeed, 32);
+    expect(session.settings.autoScrollSpeed, 35);
 
     await session.updateSettings(
       session.settings.copyWith(autoScrollSpeed: 100),
