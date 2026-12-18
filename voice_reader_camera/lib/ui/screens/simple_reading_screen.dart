@@ -764,7 +764,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
           );
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!_scroll.hasClients) return;
-            final target = (caret.dy - constraints.maxHeight * 0.42)
+            final target = (caret.dy + 120 - constraints.maxHeight * 0.42)
                 .clamp(0, _scroll.position.maxScrollExtent)
                 .toDouble();
             if ((target - _scroll.offset).abs() < 2) return;
