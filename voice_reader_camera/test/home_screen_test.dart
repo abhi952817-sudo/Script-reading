@@ -418,7 +418,11 @@ void main() {
       find.byType(TextField).at(1),
       'This was typed into Script Book.',
     );
-    await tester.tap(find.byKey(const ValueKey('script-editor-save')));
+    await tester.pump();
+    final saveButton = find.byKey(const ValueKey('script-editor-save'));
+    expect(tester.widget<FilledButton>(saveButton).onPressed, isNotNull);
+    await tester.ensureVisible(saveButton);
+    await tester.tap(saveButton);
     await pumpUi(tester);
 
     final saved = (await library.listScripts()).single;

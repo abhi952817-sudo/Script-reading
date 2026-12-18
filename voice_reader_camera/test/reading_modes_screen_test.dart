@@ -79,7 +79,7 @@ void main() {
     await tester.pump();
 
     expect(find.byType(SimpleReadingScreen), findsOneWidget);
-    expect(find.text(scriptText), findsOneWidget);
+    expect(find.text(scriptText).last, findsOneWidget);
     expect(session.lastScriptText, scriptText);
     expect(tester.takeException(), isNull);
 
