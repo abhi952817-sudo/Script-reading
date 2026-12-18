@@ -44,30 +44,12 @@ class _FakeSpeechControllerService extends SpeechControllerService {
   }
 }
 
-class _FakeSimpleVoiceRecorder extends SimpleVoiceRecordingService {
-  bool started = false;
-  bool saved = false;
-
-  @override
-  Future<void> start() async {
-    started = true;
-  }
-
-  @override
-  Future<File> stopAndSave() async {
-    saved = true;
-    return File('/tmp/simple-reading-test.m4a');
-  }
-
-  @override
-  Future<void> dispose() async {}
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late ReaderSessionController session;
-  late _FakeSimpleVoiceRecorder recorder;
+  late bool recorderStarted;
+  late bool recorderSaved;
   late _FakeSpeechControllerService speechService;
 
   setUp(() async {
@@ -79,7 +61,8 @@ void main() {
         clientFactory: _FakeLanguageIdentifier.new,
       ),
     );
-    recorder = _FakeSimpleVoiceRecorder();
+    recorderStarted = false;
+    recorderSaved = false;
     speechService = _FakeSpeechControllerService();
     await session.initialize();
     await session.updateSettings(
@@ -110,7 +93,13 @@ void main() {
         ),
         child: SimpleReadingScreen(
           session: session,
-          voiceRecorder: recorder,
+          startVoiceRecording: () async {
+            recorderStarted = true;
+          },
+          stopAndSaveVoiceRecording: () async {
+            recorderSaved = true;
+            return File('/tmp/simple-reading-test.m4a');
+          },
           speechService: speechService,
           showBannerAd: false,
           microphonePermissionRequest: () async => true,
@@ -334,7 +323,7 @@ void main() {
     );
     await tester.tap(record);
     await tester.pump();
-    expect(recorder.started, isTrue);
+    expect(recorderStarted, isTrue);
 
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('00:01'), findsOneWidget);
@@ -342,7 +331,7 @@ void main() {
     await tester.tap(record);
     await tester.pump();
     await tester.pump();
-    expect(recorder.saved, isTrue);
+    expect(recorderSaved, isTrue);
     expect(tester.takeException(), isNull);
   });
 
