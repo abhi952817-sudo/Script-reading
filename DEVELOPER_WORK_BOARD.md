@@ -133,7 +133,7 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 
 - **Status:** IMPLEMENTATION CHECKPOINT — Flutter Analyze PASS; two widget-test assertion issues corrected and rerun queued; native tests/APK and physical-device acceptance pending.
 - **Branch:** `task/SR-2026-12-18-SIMPLE-READING-CONTROLS-01`, created from `integration/merge-readiness-fixes`.
-- **User-approved target (PDF page 6):** no D-pad. Header with back/settings; centered elapsed recording timer; loader chevron directly beneath; collapsible Script Editor with `Gallery Text` / `Ag Format` / `Load to Screen`; `Style 1 (Line)` and `Style 2 (Word Highlight)`; script surface; footer order: vertical Speed up/down arrows, circular Recording, circular Voice Match, Auto Play pill.
+- **User-approved target:** Voice Match mic in the top bar beside Settings; timer and collapsible loader/editor; `Style 1 (Line)` / `Style 2 (Word Highlight)`; bottom contains only circular Recorder + circular D-pad. D-pad: Up/Down speed +/- 5 (5–100), Left/Right font size +/- 1 (16–42), center Auto Play/Pause. Icon-only controls with separate touch zones.
 - **Verified baseline:** active Integration's `simple_reading_screen.dart` currently has an expanded editor/actions, separate speed +/- row, text Auto-scroll/Voice Record buttons and timer; its recording service supports start + stop/save, not pause/resume. Its Simple Reading widget test path was not present on the active Integration branch.
 - **Reusable reference (not yet merged):** `integration/unified-app-2026-12-14` contains a richer Simple Reading screen, injected session/recorder test seams, Style 1/Style 2 swipe selector and an existing `simple_reading_screen_test.dart`. Its Camera D-pad is implemented in `session_control_bar.dart` with direction callback tests. Compare before reuse; do not copy camera-only dependencies or assume this branch is already part of Integration.
 - **Test-first gates:** Auto Play progression and pause; speed bounds; Voice Match start/stop and speech callbacks; voice-record start/stop/save and timer; loader expand/collapse/auto-collapse; style switching without cursor loss; responsive geometry at 240/320/360/393 dp and large text.
@@ -146,10 +146,4 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Test correction:** first post-fix run passed Flutter Analyze and all but two Simple Reading widget assertions; one expected transparent style color incorrectly as null, and one timer test relied on fake-time pumping while using a real Stopwatch. Both test assertions were corrected; rerun is pending.
 
 
-## 2026-12-18 — Simple Reading compact D-pad implementation update
-- **Task:** `SR-2026-12-18-SIMPLE-READING-CONTROLS-01` — IN PROGRESS; PR #32 remains draft.
-- **Approved layout now implemented on task branch:** top Voice Match mic + Settings icon; bottom has only circular Recorder + circular D-pad; no separate footer Voice Match, Speed arrows or Auto Play pill.
-- **D-pad:** Up/Down speed +/- 5 (bounded 5–100); Left/Right font size +/- 1 (bounded 16–42); center Play/Pause. Icons only; independent touch targets.
-- **Files changed:** `simple_reading_screen.dart`, `simple_reading_screen_test.dart`, and these existing tracking files only. No new app/service files.
-- **Tests added/updated:** D-pad structure, speed/font-size bounds, Auto Play progression/pause, Voice Match wiring, recorder start/save and responsive bounds.
-- **Validation:** previous CI rerun `50306581293` was CANCELLED. New exact-head CI must be checked; Flutter Analyze, full Flutter tests, native tests, ARM64 APK and device behavior remain unverified. No APK-ready/completion claim.
+- **Latest implementation checkpoint:** top Voice Match + Settings and bottom Recorder + circular D-pad are implemented in the task branch; focused widget tests cover directional actions and bounds. Previous rerun `50306581293` was cancelled; no workflow run is currently returned for the newest task-branch commit. Analyze, full tests, native tests, APK and device acceptance remain pending.
