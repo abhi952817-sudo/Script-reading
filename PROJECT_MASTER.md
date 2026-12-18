@@ -1037,3 +1037,11 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Baseline source review: active Integration Simple Reading still has the older expanded editor/action rows and separate speed +/- controls. Its Simple Voice Recording service exposes start and stop/save only; pause/resume is not currently implemented. Do not claim it exists or add it without a safe service-level design.
 - A richer Simple Reading implementation, injected widget-test seams, style selector tests and Camera D-pad reference exist on `integration/unified-app-2026-12-14`; this is a separate branch and must be compared before selective reuse.
 - Scope locked to `simple_reading_screen.dart`, `simple_reading_screen_test.dart`, `PROJECT_MASTER.md` and `DEVELOPER_WORK_BOARD.md`. Word Highlight reuses the existing shared scrolling widget; no new screen, recorder service or unrelated file.
+
+
+## 2026-12-18 — Simple Reading controls verification
+- Task branch: `task/SR-2026-12-18-SIMPLE-READING-CONTROLS-01`; PR #32 remains draft and unmerged.
+- Latest code checkpoint at verification: `fdce6dc3fda766c656b0552d5712da0a7c07d2c4` (subsequent board-only commit may advance branch HEAD).
+- Fixed analyzer errors in `simple_reading_screen.dart`; exact-head Flutter Analyze passed in CI run `50306156056`.
+- Full Flutter tests were still running at this checkpoint; native JVM tests, ARM64 APK, permission audit and artifact upload were not yet confirmed.
+- Widget tests use injected fake speech/recording callbacks. They do not prove real Android microphone capture, speech recognition, saved-file playback or physical layout/touch behavior. Keep these acceptance items pending until device testing.
