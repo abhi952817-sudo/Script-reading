@@ -16,14 +16,16 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 
 ## Resume checkpoint — 2026-12-18
 
-- **Active branch HEAD:** `bcd64801935ccb65c7a552b1f3ba4eeccd19ee04`; Integration `18cc95e707d3a8c0f7b08a1c367e889b059e0b17` — **185 ahead / 0 behind**; 40 branches. `main` and Integration unchanged.
-- **Run #2010 / `f78ab720`:** Analyze + focused UI, full Flutter suite and Android native JVM **PASS**. ARM64 APK build/merged-manifest audit is still in progress; no artifact from this run yet.
-- **Run #2011 / `bcd6480`:** cancelled before jobs started; no test result. `queue: max` and `cancel-in-progress: false` are configured, but queue reliability is not yet proven.
-- **Run #2008 / `4e45cde8`:** earlier 4/4 PASS including ARM64 APK, merged-manifest audit and artifact upload (artifact `17188999747`). This is a prior candidate, not the latest verification.
-- **T02 OPEN:** Home/PDF routes, one Home implementation, bottom-tab navigation, Script Book CRUD/persistence and selected-script chooser flow now have passing automated acceptance. Remaining: ad/banner consent and rendering on device, physical layout/tap checks, true app-process restart, and final legacy/reference review.
-- Home source inventory: one `HomeScreen` implementation; four direct cards in a 2×2 grid; bottom tabs Home / Script Book / Info. UMP is separate from the first-run notice checkbox; current AdMob unit IDs are Google demo/test IDs.
+- **Live branch HEAD at checkpoint:** `808d85896f7922c4bdb1e05f29d2050acaf6e7c3`; Integration `18cc95e707d3a8c0f7b08a1c367e889b059e0b17` — **185 ahead / 0 behind**; 40 branches. `main` and Integration remain unchanged.
+- **Run #2010 / `f78ab720`:** Analyze/focused UI, full Flutter suite and Android JVM **PASS**; ARM64 APK build is still running, then manifest audit and artifact upload remain.
+- **Run #2011 / `bcd6480`:** cancelled before jobs started; no test result.
+- **Queue evidence:** #2012 (`a2bc1e0`, docs checkpoint), #2013 (`bd7b678`, consent-gated banner test), and #2014 (`808d858`, compact-layout test) are queued behind #2010. This demonstrates multiple pending runs are retained; execution order/results are not yet verified.
+- **New acceptance tests:** `consented_banner_ad_test.dart` checks the banner remains absent until consent + SDK initialization; `home_screen_test.dart` checks four card bounds and bottom navigation at 320/360/393dp. Both await their exact-head CI runs.
+- **T02 OPEN:** PDF Home routes, bottom navigation, Script Book CRUD, selected-script chooser, back/reopen and same-script mode flow have automated acceptance. A fresh ScriptLibrary service instance reopens the local library in tests. Remaining: physical app force-stop/relaunch, real UMP consent/banner rendering and withdrawal, final touch/layout checks on device, and legacy/reference audit.
+- **Ad placement:** Home-only sponsored panel; no placeholder copy. UMP gates actual ad requests separately from the notice checkbox. Google demo/test IDs remain; production IDs are not configured.
 - Every new chat: read this file, `PROJECT_MASTER.md` and `BRANCH_CONSOLIDATION.md`; independently verify live branch HEAD, Integration comparison and exact-SHA CI before edits. Continue the first unchecked T02 item.
 - Keep `main`/Integration read-only; no final-APK claim without exact-head build/permission checks and physical-device evidence.
+
 ## Historical APK baseline checkpoint — 2026-12-17
 
 **Historical result:** this baseline APK predates full feature-branch consolidation and is not the final consolidated release candidate. Keep its CI evidence as a comparison point; do not treat APK-01 as proof that the newly requested consolidation is complete.
