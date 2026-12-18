@@ -1190,8 +1190,8 @@ class ConcurrentDualCameraRecordingEngine(
     }
 
     private fun releaseCameraInputSurfaces() {
-        try { frontInputSurface?.release() } catch (_: Exception) {}
-        try { backInputSurface?.release() } catch (_: Exception) {}
+        // DualCameraGlCompositor owns and releases these Surface instances.
+        // Clear the engine references only after its GL thread has terminated.
         frontInputSurface = null
         backInputSurface = null
     }
@@ -1657,8 +1657,9 @@ private class DualCameraGlCompositor(
             latch = requestedLatch
         }
 
+        val activeLatch = latch ?: return false
         val stopped = try {
-            latch.await(timeoutMs.coerceAtLeast(1L), TimeUnit.MILLISECONDS)
+            activeLatch.await(timeoutMs.coerceAtLeast(1L), TimeUnit.MILLISECONDS)
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
             false
