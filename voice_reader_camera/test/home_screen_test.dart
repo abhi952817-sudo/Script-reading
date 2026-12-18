@@ -184,6 +184,73 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
+  testWidgets(
+      'Script Book modes keep the shared script through back and reopen',
+      (tester) async {
+    const scriptText =
+        'The same saved script must survive the chooser and both mode routes.';
+    final saved = SavedScript(
+      id: 'script_back_reopen_01',
+      title: 'Back and Reopen Script',
+      createdAt: DateTime.utc(2026, 12, 17),
+      updatedAt: DateTime.utc(2026, 12, 18),
+      wordCount: 13,
+      lineCount: 1,
+    );
+    final library = _FakeScriptLibrary([saved], {saved.id: scriptText});
+    final observer = _HomeRouteObserver();
+
+    await ReaderSessionController.shared.clearScript();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorObservers: [observer],
+        home: HomeScreen(scriptLibrary: library, showBannerAd: false),
+      ),
+    );
+    await tester.tap(find.text('Script Book'));
+    await pumpUi(tester);
+    await tester.tap(find.byKey(ValueKey('script-play-${saved.id}')));
+    await pumpUi(tester);
+
+    expect(find.byType(ReadingModesScreen), findsOneWidget);
+    expect(ReaderSessionController.shared.lastScriptText, scriptText);
+
+    await tester.tap(find.text('Simple Reading'));
+    await pumpUi(tester);
+    expect(find.byType(SimpleReadingScreen), findsOneWidget);
+    expect(find.text(scriptText).last, findsOneWidget);
+    expect(ReaderSessionController.shared.lastScriptText, scriptText);
+
+    Navigator.of(tester.element(find.byType(SimpleReadingScreen))).pop();
+    await pumpUi(tester);
+    expect(find.byType(ReadingModesScreen), findsOneWidget);
+    expect(ReaderSessionController.shared.lastScriptText, scriptText);
+
+    await tester.tap(find.text('Create Video'));
+    await pumpUi(tester);
+    final cameraRoute = observer.lastPushed;
+    expect(cameraRoute, isA<MaterialPageRoute<void>>());
+    final chooserContext = tester.element(find.byType(ReadingModesScreen));
+    expect(
+      (cameraRoute! as MaterialPageRoute<void>).builder(chooserContext),
+      isA<TeleprompterCameraScreen>(),
+    );
+    expect(ReaderSessionController.shared.lastScriptText, scriptText);
+
+    Navigator.of(tester.element(find.byType(TeleprompterCameraScreen))).pop();
+    await pumpUi(tester);
+    expect(find.byType(ReadingModesScreen), findsOneWidget);
+    Navigator.of(tester.element(find.byType(ReadingModesScreen))).pop();
+    await pumpUi(tester);
+    expect(find.text('My Scripts'), findsOneWidget);
+    expect(find.text('Back and Reopen Script'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await ReaderSessionController.shared.clearScript();
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
   testWidgets('Home Simple Reading card opens Simple Reading directly',
       (tester) async {
     final observer = _HomeRouteObserver();
