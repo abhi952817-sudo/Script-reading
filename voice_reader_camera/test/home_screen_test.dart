@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:voice_reader_camera/controllers/reader_session_controller.dart';
@@ -122,6 +123,13 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
+    PackageInfo.setMockInitialValues(
+      appName: 'AK TELEPROMP RECORDER',
+      packageName: 'com.voicereader.voice_reader_camera',
+      version: '9.8.7',
+      buildNumber: '42',
+      buildSignature: 'test-signature',
+    );
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
   });
@@ -381,6 +389,18 @@ void main() {
 
     expect(await library.listScripts(), isEmpty);
     expect(find.text('Updated News'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Info tab displays installed app version and build number',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: HomeScreen(showBannerAd: false)),
+    );
+    await tester.tap(find.text('Info'));
+    await pumpUi(tester);
+
+    expect(find.text('Version 9.8.7 • Build 42'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

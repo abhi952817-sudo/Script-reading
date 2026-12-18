@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../controllers/reader_session_controller.dart';
 import '../../services/local_app_storage.dart';
@@ -51,6 +52,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   int _selectedTab = 0;
   late final ScriptLibraryService _scriptLibrary;
+  late final Future<PackageInfo> _packageInfoFuture;
   List<SavedScript> _savedScripts = const [];
   bool _remoteControlEnabled = false;
   bool _scriptLoading = false;
@@ -60,6 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _scriptLibrary = widget.scriptLibrary ?? ScriptLibraryService();
+    _packageInfoFuture = PackageInfo.fromPlatform();
     HardwareKeyboard.instance.addHandler(_handleRemoteKeyEvent);
   }
 
@@ -588,16 +591,27 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        const Card(
+        Card(
           child: Column(
             children: [
-              ListTile(
-                leading: Icon(Icons.apps_outlined),
-                title: Text('AK TELEPROMP RECORDER'),
-                subtitle: Text('Version 1.0.0'),
+              FutureBuilder<PackageInfo>(
+                future: _packageInfoFuture,
+                builder: (context, snapshot) {
+                  final info = snapshot.data;
+                  final versionLabel = info == null
+                      ? snapshot.hasError
+                          ? 'Version details unavailable'
+                          : 'Loading version details…'
+                      : 'Version ${info.version}${info.buildNumber.isEmpty ? '' : ' • Build ${info.buildNumber}'}';
+                  return ListTile(
+                    leading: const Icon(Icons.apps_outlined),
+                    title: const Text('AK TELEPROMP RECORDER'),
+                    subtitle: Text(versionLabel),
+                  );
+                },
               ),
-              Divider(height: 1),
-              ListTile(
+              const Divider(height: 1),
+              const ListTile(
                 leading: Icon(Icons.storage_outlined),
                 title: Text('Local storage'),
                 subtitle: Text('Scripts and recordings are stored on this device.'),
