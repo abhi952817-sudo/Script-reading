@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -549,6 +553,67 @@ void main() {
 
     await tester.tap(find.text('Close'));
     await pumpDialogExit(tester);
+  });
+
+
+  testWidgets('Script Book imports UTF-8 TXT and calculates its counts',
+      (tester) async {
+    final library = _FakeScriptLibrary();
+    final picked = FilePickerResult([
+      PlatformFile(
+        name: 'Morning News.txt',
+        size: 19,
+        bytes: Uint8List.fromList(utf8.encode('Morning news is ready.')),
+      ),
+    ]);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HomeScreen(
+          scriptLibrary: library,
+          showBannerAd: false,
+          pickTextFile: () async => picked,
+        ),
+      ),
+    );
+    await tester.tap(find.text('Script Book'));
+    await pumpUi(tester);
+    await tester.tap(find.byKey(const ValueKey('script-book-import')));
+    await pumpUi(tester);
+
+    final scripts = await library.listScripts();
+    expect(scripts.single.title, 'Morning News');
+    expect(scripts.single.wordCount, 4);
+    expect(scripts.single.lineCount, 1);
+    expect(await library.loadScript(scripts.single.id), 'Morning news is ready.');
+    expect(find.text('4 words · 1 line'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Script Book rejects a picked non-TXT file', (tester) async {
+    final library = _FakeScriptLibrary();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HomeScreen(
+          scriptLibrary: library,
+          showBannerAd: false,
+          pickTextFile: () async => FilePickerResult([
+            PlatformFile(
+              name: 'Brief.pdf',
+              size: 4,
+              bytes: Uint8List.fromList([1, 2, 3, 4]),
+            ),
+          ]),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Script Book'));
+    await pumpUi(tester);
+    await tester.tap(find.byKey(const ValueKey('script-book-import')));
+    await pumpUi(tester);
+
+    expect(await library.listScripts(), isEmpty);
+    expect(find.text('Only .txt files can be imported.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
 
