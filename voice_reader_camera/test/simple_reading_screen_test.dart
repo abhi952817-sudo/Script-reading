@@ -214,12 +214,12 @@ void main() {
         tester.widget<OutlinedButton>(finder).style!;
     final selectedColor = const Color(0x553B321C);
     expect(styleOf(wordStyle).backgroundColor?.resolve({}), selectedColor);
-    expect(styleOf(lineStyle).backgroundColor?.resolve({}), isNull);
+    expect(styleOf(lineStyle).backgroundColor?.resolve({}), Colors.transparent);
 
     await tester.tap(lineStyle);
     await tester.pump();
     expect(styleOf(lineStyle).backgroundColor?.resolve({}), selectedColor);
-    expect(styleOf(wordStyle).backgroundColor?.resolve({}), isNull);
+    expect(styleOf(wordStyle).backgroundColor?.resolve({}), Colors.transparent);
     expect(session.lastScriptText, contains('आज हम इस ऐप'));
 
     await tester.tap(wordStyle);
@@ -340,7 +340,8 @@ void main() {
     await tester.pump();
     expect(recorderStarted, isTrue);
 
-    await tester.pump(const Duration(seconds: 1));
+    await Future<void>.delayed(const Duration(seconds: 1));
+    await tester.pump();
     expect(find.text('00:01'), findsOneWidget);
 
     await tester.tap(record);
