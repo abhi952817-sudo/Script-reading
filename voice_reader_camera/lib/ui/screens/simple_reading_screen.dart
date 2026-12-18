@@ -1016,6 +1016,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           .toDouble(),
                     ),
                   ),
+                  constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+                  padding: EdgeInsets.zero,
                   icon: const Icon(Icons.keyboard_arrow_up_rounded, color: Colors.white),
                 ),
               ),
@@ -1032,6 +1034,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           .toDouble(),
                     ),
                   ),
+                  constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+                  padding: EdgeInsets.zero,
                   icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white),
                 ),
               ),
@@ -1043,9 +1047,11 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   tooltip: 'Decrease font size',
                   onPressed: () => _onSettingsChanged(
                     _session.settings.copyWith(
-                      fontSize: (_session.settings.fontSize - 1).clamp(16, 42),
+                      fontSize: (_session.settings.fontSize - 1).clamp(16.0, 42.0).toDouble(),
                     ),
                   ),
+                  constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+                  padding: EdgeInsets.zero,
                   icon: const Icon(Icons.keyboard_arrow_left_rounded, color: Colors.white),
                 ),
               ),
@@ -1057,19 +1063,21 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   tooltip: 'Increase font size',
                   onPressed: () => _onSettingsChanged(
                     _session.settings.copyWith(
-                      fontSize: (_session.settings.fontSize + 1).clamp(16, 42),
+                      fontSize: (_session.settings.fontSize + 1).clamp(16.0, 42.0).toDouble(),
                     ),
                   ),
+                  constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+                  padding: EdgeInsets.zero,
                   icon: const Icon(Icons.keyboard_arrow_right_rounded, color: Colors.white),
                 ),
               ),
               Positioned(
-                left: 43,
-                top: 43,
+                left: 45,
+                top: 45,
                 child: SizedBox(
                   key: const ValueKey('simple-reading-auto-play'),
-                  width: 46,
-                  height: 46,
+                  width: 42,
+                  height: 42,
                   child: Material(
                     color: const Color(0xFF3B321C),
                     shape: const CircleBorder(),
