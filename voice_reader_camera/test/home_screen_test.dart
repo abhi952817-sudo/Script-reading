@@ -520,4 +520,36 @@ void main() {
   });
 
 
+  testWidgets('Info feedback enables copy after text entry', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: HomeScreen(showBannerAd: false)),
+    );
+    await tester.tap(find.text('Info'));
+    await pumpUi(tester);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('info-contact-support')));
+    await tester.tap(find.byKey(const ValueKey('info-contact-support')));
+    await pumpUi(tester);
+
+    final copyButton =
+        find.widgetWithText(FilledButton, 'Copy Feedback');
+    expect(tester.widget<FilledButton>(copyButton).onPressed, isNull);
+
+    await tester.enterText(
+      find.byType(TextField),
+      'The camera screen needs a clearer recording status.',
+    );
+    await tester.pump();
+
+    expect(tester.widget<FilledButton>(copyButton).onPressed, isNotNull);
+    await tester.tap(copyButton);
+    await pumpUi(tester);
+    expect(find.text('Feedback copied to clipboard.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Close'));
+    await pumpDialogExit(tester);
+  });
+
+
 }
