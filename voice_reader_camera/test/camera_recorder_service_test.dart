@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:camera/camera.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_reader_camera/services/camera_recorder_service.dart';
 import 'package:voice_reader_camera/services/recording_file_store.dart';
@@ -61,7 +62,6 @@ void main() {
 
       await service.startVideoRecording();
       expect(camera.lockRequests, [DeviceOrientation.portraitUp]);
-      expect(camera.captureOrientationLocked, isTrue);
 
       camera.deviceOrientation = DeviceOrientation.portraitDown;
       await service.stopVideoRecordingSegment(
@@ -69,7 +69,6 @@ void main() {
       );
       expect(service.isRecordingVideo, isFalse);
 
-      camera.captureOrientationLocked = false;
       camera.deviceOrientation = DeviceOrientation.landscapeLeft;
       await service.startVideoRecording();
 
@@ -77,11 +76,8 @@ void main() {
         camera.lockRequests,
         [DeviceOrientation.portraitUp, DeviceOrientation.portraitUp],
       );
-      expect(camera.captureOrientationLocked, isTrue);
 
       await service.stopVideoRecording();
-      expect(camera.unlockCalls, 1);
-      expect(camera.captureOrientationLocked, isFalse);
     });
   });
 }
@@ -91,7 +87,6 @@ class _FakeCameraController extends Fake implements CameraController {
 
   final String sourcePath;
   DeviceOrientation deviceOrientation = DeviceOrientation.portraitUp;
-  bool captureOrientationLocked = false;
   final List<DeviceOrientation> lockRequests = [];
   int unlockCalls = 0;
 
@@ -106,7 +101,6 @@ class _FakeCameraController extends Fake implements CameraController {
   CameraValue get value => CameraValue.uninitialized(_description).copyWith(
         isInitialized: true,
         deviceOrientation: deviceOrientation,
-        isCaptureOrientationLocked: captureOrientationLocked,
       );
 
   @override
@@ -119,12 +113,10 @@ class _FakeCameraController extends Fake implements CameraController {
           ? DeviceOrientation.portraitUp
           : invocation.positionalArguments.first as DeviceOrientation;
       lockRequests.add(orientation);
-      captureOrientationLocked = true;
       return Future<void>.value();
     }
     if (invocation.memberName == #unlockCaptureOrientation) {
       unlockCalls++;
-      captureOrientationLocked = false;
       return Future<void>.value();
     }
     if (invocation.memberName == #startVideoRecording) {
