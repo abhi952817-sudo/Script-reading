@@ -23,6 +23,7 @@ class _FakeSpeechControllerService extends SpeechControllerService {
   bool listening = false;
   int starts = 0;
   int stops = 0;
+  bool? networkRecognitionAllowed;
 
   @override
   Future<bool> startListening({
@@ -32,6 +33,7 @@ class _FakeSpeechControllerService extends SpeechControllerService {
     void Function(String status)? onStatus,
   }) async {
     starts++;
+    networkRecognitionAllowed = allowNetworkRecognition;
     listening = true;
     return true;
   }
@@ -310,6 +312,7 @@ void main() {
     await tester.tap(voiceMatch);
     await tester.pumpAndSettle();
     expect(speechService.starts, 1);
+    expect(speechService.networkRecognitionAllowed, isFalse);
     expect(session.isListening, isTrue);
 
     await tester.tap(voiceMatch);
