@@ -1268,3 +1268,6 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 ### Cleanup decision
 - Removed only `voice_reader_camera/lib/ui/screens/reading_modes_screen.dart` and its dedicated test. Script Book Play now routes directly to Simple Reading, matching the Script Book workflow; Camera Reading remains a separate Home card.
 - No service/controller/recording/camera helper was deleted. No other old UI file has yet met the evidence threshold for safe removal.
+
+- Additional reference cleanup: removed the secondary bottom banner placements from Simple Reading and Final Library; keep the consent-gated Sponsored Ad Panel on Home only. The shared banner/ad service and Home placement remain.
+- Remaining UI widget review: Script Format Dialog is used by all reading screens; privacy controls are used by Home/Settings; camera background, countdown, session bar, filters, audio meter, highlight selector and settings sheets are used by the reference workflows. No further UI-only deletion was justified in this pass.
