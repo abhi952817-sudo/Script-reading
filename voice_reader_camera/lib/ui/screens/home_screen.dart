@@ -1821,17 +1821,21 @@ class _ScriptEditorDialogState extends State<_ScriptEditorDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        FilledButton.icon(
-          key: const ValueKey('script-editor-save'),
-          onPressed: () {
-            if (_scriptController.text.trim().isEmpty) return;
-            Navigator.of(context).pop((
-              _titleController.text,
-              _scriptController.text,
-            ));
-          },
-          icon: const Icon(Icons.save_outlined),
-          label: const Text('Save Script'),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _scriptController,
+          builder: (context, value, _) => FilledButton.icon(
+            key: const ValueKey('script-editor-save'),
+            onPressed: value.text.trim().isEmpty
+                ? null
+                : () {
+                    Navigator.of(context).pop((
+                      _titleController.text,
+                      _scriptController.text,
+                    ));
+                  },
+            icon: const Icon(Icons.save_outlined),
+            label: const Text('Save Script'),
+          ),
         ),
       ],
     );

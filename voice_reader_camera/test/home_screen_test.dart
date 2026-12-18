@@ -359,12 +359,16 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('script-book-paste')));
     await pumpUi(tester);
+    final saveButton = find.byKey(const ValueKey('script-editor-save'));
+    expect(tester.widget<FilledButton>(saveButton).onPressed, isNull);
     await tester.enterText(find.byType(TextField).at(0), 'Morning News');
     await tester.enterText(
       find.byType(TextField).at(1),
       'Good morning team.\nToday we discuss progress.',
     );
-    await tester.tap(find.byKey(const ValueKey('script-editor-save')));
+    await tester.pump();
+    expect(tester.widget<FilledButton>(saveButton).onPressed, isNotNull);
+    await tester.tap(saveButton);
     await pumpUi(tester);
 
     final saved = (await library.listScripts()).single;
@@ -395,6 +399,37 @@ void main() {
     expect(await library.listScripts(), isEmpty);
     expect(find.text('Updated News'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+
+  testWidgets('Script Book Type Script saves typed text', (tester) async {
+    final library = _FakeScriptLibrary();
+    await tester.pumpWidget(
+      MaterialApp(home: HomeScreen(scriptLibrary: library, showBannerAd: false)),
+    );
+
+    await tester.tap(find.text('Script Book'));
+    await pumpUi(tester);
+    await tester.tap(find.byKey(const ValueKey('script-book-type')));
+    await pumpUi(tester);
+
+    await tester.enterText(find.byType(TextField).at(0), 'Typed Draft');
+    await tester.enterText(
+      find.byType(TextField).at(1),
+      'This was typed into Script Book.',
+    );
+    await tester.tap(find.byKey(const ValueKey('script-editor-save')));
+    await pumpUi(tester);
+
+    final saved = (await library.listScripts()).single;
+    expect(saved.title, 'Typed Draft');
+    expect(
+      await library.loadScript(saved.id),
+      'This was typed into Script Book.',
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 
   testWidgets('Info tab displays installed app version and build number',

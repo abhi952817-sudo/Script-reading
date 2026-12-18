@@ -63,6 +63,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Simple Reading displays the same selected shared script',
+      (tester) async {
+    const scriptText = 'SelectedScriptVisible';
+    final session = ReaderSessionController.shared;
+    await session.clearScript();
+    await session.loadScriptFromText(scriptText);
+
+    await tester.pumpWidget(
+      const MaterialApp(home: ReadingModesScreen()),
+    );
+    await tester.tap(find.text('Simple Reading'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump();
+
+    expect(find.byType(SimpleReadingScreen), findsOneWidget);
+    expect(find.text(scriptText), findsOneWidget);
+    expect(session.lastScriptText, scriptText);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
   testWidgets('Create Video choice opens Camera with the shared saved script',
       (tester) async {
     const scriptText = 'The same saved script must remain in Camera Reading.';
