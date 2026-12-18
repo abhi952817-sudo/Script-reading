@@ -16,7 +16,6 @@ import 'package:voice_reader_camera/ui/screens/simple_reading_screen.dart';
 import 'package:voice_reader_camera/ui/screens/saved_recordings_screen.dart';
 import 'package:voice_reader_camera/ui/screens/teleprompter_camera_screen.dart';
 import 'package:voice_reader_camera/ui/screens/voice_reading_screen.dart';
-import 'package:voice_reader_camera/ui/screens/reading_modes_screen.dart';
 
 class _HomeRouteObserver extends NavigatorObserver {
   Route<dynamic>? lastPushed;
@@ -146,10 +145,10 @@ void main() {
         InMemorySharedPreferencesAsync.empty();
   });
 
-  testWidgets('Script Book Play loads its saved text and opens the mode chooser',
+  testWidgets('Script Book Play loads its saved text into Simple Reading directly',
       (tester) async {
     const scriptText =
-        'This saved script must remain available in both reading modes.\n'
+        'This saved script must remain available in Simple Reading.\\n'
         'The second line is part of the same script.';
     final saved = SavedScript(
       id: 'script_246810_0',
@@ -167,50 +166,38 @@ void main() {
       ),
     );
     await tester.tap(find.text('Script Book'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
-
+    await pumpUi(tester);
     await tester.tap(find.byKey(ValueKey('script-play-${saved.id}')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    await pumpUi(tester);
 
-    expect(find.byType(ReadingModesScreen), findsOneWidget);
-    expect(find.text('Choose your reading mode'), findsOneWidget);
-    expect(find.text('Simple Reading'), findsOneWidget);
-    expect(find.text('Create Video'), findsOneWidget);
-    expect(
-      ReaderSessionController.shared.lastScriptText,
-      contains('This saved script must remain available in both reading modes.'),
-    );
+    expect(find.byType(SimpleReadingScreen), findsOneWidget);
+    expect(find.text(scriptText).last, findsOneWidget);
+    expect(ReaderSessionController.shared.lastScriptText, scriptText);
     expect(tester.takeException(), isNull);
 
-    // Resolve Home's awaited Navigator.push before disposing the test tree.
-    await Future<void>.sync(() => Navigator.of(tester.element(find.byType(ReadingModesScreen))).pop());
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    Navigator.of(tester.element(find.byType(SimpleReadingScreen))).pop();
+    await pumpUi(tester);
+    expect(find.text('My Scripts'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
-  testWidgets(
-      'Script Book modes keep the shared script through back and reopen',
+
+  testWidgets('Script Book Play can reopen the saved script after returning',
       (tester) async {
-    const scriptText =
-        'The same saved script must survive the chooser and both mode routes.';
+    const scriptText = 'The same saved script must remain in Script Book.';
     final saved = SavedScript(
       id: 'script_back_reopen_01',
       title: 'Back and Reopen Script',
       createdAt: DateTime.utc(2026, 12, 17),
       updatedAt: DateTime.utc(2026, 12, 18),
-      wordCount: 13,
+      wordCount: 10,
       lineCount: 1,
     );
     final library = _FakeScriptLibrary([saved], {saved.id: scriptText});
-    final observer = _HomeRouteObserver();
-
     await ReaderSessionController.shared.clearScript();
+
     await tester.pumpWidget(
       MaterialApp(
-        navigatorObservers: [observer],
         home: HomeScreen(scriptLibrary: library, showBannerAd: false),
       ),
     );
@@ -219,45 +206,21 @@ void main() {
     await tester.tap(find.byKey(ValueKey('script-play-${saved.id}')));
     await pumpUi(tester);
 
-    expect(find.byType(ReadingModesScreen), findsOneWidget);
-    expect(ReaderSessionController.shared.lastScriptText, scriptText);
-
-    await tester.tap(find.text('Simple Reading'));
-    await pumpUi(tester);
     expect(find.byType(SimpleReadingScreen), findsOneWidget);
-    expect(find.text(scriptText).last, findsOneWidget);
     expect(ReaderSessionController.shared.lastScriptText, scriptText);
-
     Navigator.of(tester.element(find.byType(SimpleReadingScreen))).pop();
-    await tester.pumpAndSettle();
-    expect(find.byType(ReadingModesScreen), findsOneWidget);
-    expect(ReaderSessionController.shared.lastScriptText, scriptText);
+    await pumpUi(tester);
 
-    final createVideo = find.text('Create Video');
-    await tester.ensureVisible(createVideo);
-    await tester.pumpAndSettle();
-    expect(createVideo.hitTestable(), findsOneWidget);
-    observer.lastPushed = null;
-    await tester.tap(createVideo);
-    await pumpUi(tester);
-    final cameraRoute = observer.lastPushed;
-    expect(cameraRoute, isA<MaterialPageRoute<void>>());
-    final chooserContext = tester.element(find.byType(ReadingModesScreen));
-    expect(
-      (cameraRoute! as MaterialPageRoute<void>).builder(chooserContext),
-      isA<TeleprompterCameraScreen>(),
-    );
-    expect(ReaderSessionController.shared.lastScriptText, scriptText);
-
-    Navigator.of(tester.element(find.byType(TeleprompterCameraScreen))).pop();
-    await pumpUi(tester);
-    expect(find.byType(ReadingModesScreen), findsOneWidget);
-    Navigator.of(tester.element(find.byType(ReadingModesScreen))).pop();
-    await pumpUi(tester);
     expect(find.text('My Scripts'), findsOneWidget);
     expect(find.text('Back and Reopen Script'), findsOneWidget);
+    await tester.tap(find.byKey(ValueKey('script-play-${saved.id}')));
+    await pumpUi(tester);
+    expect(find.byType(SimpleReadingScreen), findsOneWidget);
+    expect(ReaderSessionController.shared.lastScriptText, scriptText);
     expect(tester.takeException(), isNull);
 
+    Navigator.of(tester.element(find.byType(SimpleReadingScreen))).pop();
+    await pumpUi(tester);
     await ReaderSessionController.shared.clearScript();
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
