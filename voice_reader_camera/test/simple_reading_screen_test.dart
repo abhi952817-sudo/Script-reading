@@ -99,7 +99,6 @@ void main() {
       MaterialApp(
         home: SimpleReadingScreen(
           session: session,
-          showBannerAd: false,
           voiceRecorder: _FakeSimpleVoiceRecorder(),
         ),
       ),
@@ -140,7 +139,6 @@ void main() {
       MaterialApp(
         home: SimpleReadingScreen(
           session: session,
-          showBannerAd: false,
           voiceRecorder: _FakeSimpleVoiceRecorder(),
         ),
       ),
@@ -204,8 +202,7 @@ void main() {
           ),
           child: SimpleReadingScreen(
             session: session,
-            showBannerAd: false,
-          ),
+            ),
         ),
       ),
     );
@@ -230,7 +227,6 @@ void main() {
       MaterialApp(
         home: SimpleReadingScreen(
           session: session,
-          showBannerAd: false,
           voiceRecorder: recorder,
           requestMicrophonePermission: () async => PermissionStatus.denied,
         ),
@@ -263,7 +259,6 @@ void main() {
       MaterialApp(
         home: SimpleReadingScreen(
           session: session,
-          showBannerAd: false,
           voiceRecorder: recorder,
           requestMicrophonePermission: () async => PermissionStatus.granted,
         ),
