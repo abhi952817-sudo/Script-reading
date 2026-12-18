@@ -867,4 +867,40 @@ void main() {
   });
 
 
+
+  testWidgets('Home cards and navigation fit compact phone widths', (tester) async {
+    const sizes = <Size>[
+      Size(320, 720),
+      Size(360, 800),
+      Size(393, 852),
+    ];
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    for (final size in sizes) {
+      tester.view.physicalSize = size;
+      await tester.pumpWidget(
+        const MaterialApp(home: HomeScreen(showBannerAd: false)),
+      );
+      await tester.pump();
+
+      for (final key in const [
+        ValueKey('home-card-simple'),
+        ValueKey('home-card-camera'),
+        ValueKey('home-card-audio'),
+        ValueKey('home-card-library'),
+        ValueKey('home-bottom-navigation'),
+      ]) {
+        final rect = tester.getRect(find.byKey(key));
+        expect(rect.left, greaterThanOrEqualTo(0), reason: '$key at $size');
+        expect(rect.right, lessThanOrEqualTo(size.width), reason: '$key at $size');
+      }
+      expect(tester.takeException(), isNull, reason: 'layout at $size');
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    }
+  });
+
 }
