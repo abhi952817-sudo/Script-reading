@@ -16,12 +16,13 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 
 ## Resume checkpoint — 2026-12-18
 
-- **Active branch:** `task/SR-2026-12-16-new-ui-feature-completion` @ `de39d361bdb899acb3add060d8bb6176454d31e4`; Integration compare **175 ahead / 0 behind**; 40 refs. `main` and Integration unchanged.
-- **Run #2000:** exact SHA `be414196`, **4/4 PASS**; analyzer/focused, 406 Flutter tests, Android JVM, ARM64 APK, merged-manifest audit and upload. Candidate artifact `17188890921` (15,106,576 bytes); device acceptance still pending.
-- **Run #2001:** exact SHA `de39d361`, pending at checkpoint. Adds empty-script Save disablement, Type Script widget coverage and Simple Reading selected-script visibility coverage.
-- **T02:** paste/type/TXT and Script Book CRUD/persistence have source + regression coverage; selected script → chooser and shared Simple Reading/Create Video route coverage is in place. Do not close T02 yet: visual PDF comparison, removal of superseded UI, consent/ad real-device behavior, route/back/reopen checks and handset acceptance remain open.
-- **SRC-02:** all 17 selective source refs are dispositioned in `BRANCH_CONSOLIDATION.md`; ads-frequency and POCO device branches remain HOLD.
-- **Resume across chats:** re-fetch live branch HEAD, compare, latest exact-SHA CI and current refs; read `PROJECT_MASTER.md`, this board and `BRANCH_CONSOLIDATION.md`; resume the first unchecked child only. Do not rely on old chat context.
+- **Active branch:** `task/SR-2026-12-16-new-ui-feature-completion` @ `e0f45598249306cfd66d12e2cafd8f866711bf34`; Integration **178 ahead / 0 behind**; 40 refs. `main` and Integration unchanged.
+- **Run #2001:** failed on `de39d361` — Type Script test tapped before Save re-enabled; Simple Reading finder matched both editor and reader text. These are addressed in later test commits; do not count #2001 as a pass.
+- **Run #2003:** exact SHA `d807fd56`; Analyze/focused UI, full Flutter suite and Android native JVM **PASS**. ARM64 APK + merged-manifest audit still running at checkpoint.
+- **Run #2004:** exact SHA `e0f45598`; queued. Adds a bottom-tab revisit regression test proving the saved Script Book item remains listed after Home/Info navigation. Pending exact-head verification.
+- **T02:** four Home card routes, Script Book paste/type/TXT, CRUD and persistence, shared Play→mode chooser, and chooser destinations have source/tests. New repeated-tab test added. Keep T02 OPEN: verify #2004; still need Back/reopen/restart, physical PDF visual/interaction check, consent/ad on-device behavior, and final duplicate/legacy-presentation reference audit.
+- **Sponsored Ad:** source uses UMP consent + `canRequestAds` gate; Google demo/test IDs are still configured. Production monetization is not complete.
+- **Resume rule:** in every new chat re-fetch active HEAD, Integration compare, latest exact-SHA CI and read `PROJECT_MASTER.md`, this board and `BRANCH_CONSOLIDATION.md`; resume the first unchecked child only. Do not rely on old chat context.
 - **Safety:** no main/Integration update, branch deletion or APK-final claim without physical-device evidence and release approval.
 
 ## Historical APK baseline checkpoint — 2026-12-17

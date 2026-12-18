@@ -15,13 +15,14 @@ Last updated: 2026-12-18
 
 ## Resume checkpoint — 2026-12-18
 
-- Active branch HEAD: `de39d361bdb899acb3add060d8bb6176454d31e4`; Integration compare **175 ahead / 0 behind**; 40 refs. `main` and Integration unchanged.
-- Run #2000: exact SHA `be414196`, **4/4 PASS** (focused/analyze, 406 Flutter tests, native JVM, ARM64 APK + manifest audit). APK artifact `17188890921` (15,106,576 bytes); candidate only, not device-verified.
-- Run #2001: exact SHA `de39d361`, pending at checkpoint. It tests disabled empty-script Save, Type Script save and the selected-script display in Simple Reading.
-- T02 remains OPEN: route and Script Book tests are expanding; PDF layout polish, legacy-presentation removal, consent/ad device behavior, repeated/back navigation and physical-device checks remain unclosed.
-- SRC-02: all 17 selective refs dispositioned in `BRANCH_CONSOLIDATION.md`; ads frequency policy and POCO-specific code remain HOLD.
-- Every new chat: fetch live branch HEAD + latest exact-SHA Actions results; read this file, `DEVELOPER_WORK_BOARD.md` and `BRANCH_CONSOLIDATION.md`; continue at the first unchecked acceptance item. Never trust a prior-chat checkpoint without revalidation.
-- Keep `main` and Integration read-only. APK is not final until full release gates, physical-device acceptance and explicit release approval.
+- Active branch: `task/SR-2026-12-16-new-ui-feature-completion` @ `e0f45598249306cfd66d12e2cafd8f866711bf34`; Integration **178 ahead / 0 behind**; 40 refs. `main` and Integration unchanged.
+- Run #2003 (`d807fd56`): Analyze/focused UI, full Flutter suite and Android JVM **PASS**; ARM64 APK build + merged-manifest audit still running at checkpoint. No APK artifact claimed yet.
+- Run #2004 (`e0f45598`): queued; adds Home → Script Book → Home → Info → Script Book list-retention regression test. Exact-head result pending.
+- T02 remains OPEN: page 1–2 structure/source review and card/Script Book flows are present; still verify latest tab test, Back/reopen/restart, exact visual/device acceptance, old-presentation removal by reference audit, and consent/ad behavior on device.
+- Ads are consent-gated in source; current Ad Unit IDs are Google demo/test IDs, not production monetization.
+- Each new chat must re-fetch live HEAD, Integration compare, exact-SHA CI, and read this file, `DEVELOPER_WORK_BOARD.md`, and `BRANCH_CONSOLIDATION.md`. Continue from the first unchecked child; never trust a stale checkpoint.
+- Keep `main` and Integration read-only. APK is not final until all release gates, physical-device acceptance, and explicit release approval pass.
+
 ## Current task execution — 2026-12-17
 
 - User-approved order: complete feature-source consolidation into this one branch → make the PDF UI the sole UI and remove superseded presentation → whole-app exact-SHA tests + ARM64 APK/manifest audit → physical-device gap audit → small confirmed fixes → defer large new features.
