@@ -50,6 +50,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       SpeechSessionRecoveryTracker();
   final TextEditingController _editor = TextEditingController();
   final ScrollController _scroll = ScrollController();
+  int? _lastLineStyleLine;
   bool _loaderExpanded = true;
   bool _voiceMatchStarting = false;
   bool _speechRestarting = false;
@@ -105,6 +106,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     if (_highlightStyle == style || !mounted) return;
     final resume = _running;
     if (resume) _pause();
+    if (style == _SimpleReadingHighlightStyle.line) _lastLineStyleLine = null;
     setState(() => _highlightStyle = style);
     if (resume) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -701,7 +703,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       final isActiveLine = line == activeLine;
       spans.add(
         TextSpan(
-          text: '${token.rawText} ',
+          text: ${token.rawText} ',
           style: TextStyle(
             color: isActiveLine
                 ? const Color(0xFFFFD779)
@@ -725,27 +727,30 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     return LayoutBuilder(
       builder: (context, constraints) {
         final textScaler = MediaQuery.textScalerOf(context);
-        final painter = TextPainter(
-          text: text,
-          textDirection: Directionality.of(context),
-          textScaler: textScaler,
-        )..layout(maxWidth: constraints.maxWidth - 28);
-        final caret = painter.getOffsetForCaret(
-          TextPosition(offset: activeWordOffset),
-          Rect.zero,
-        );
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!_scroll.hasClients) return;
-          final target = (caret.dy - constraints.maxHeight * 0.42)
-              .clamp(0, _scroll.position.maxScrollExtent)
-              .toDouble();
-          if ((target - _scroll.offset).abs() < 2) return;
-          _scroll.animateTo(
-            target,
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeInOutCubic,
+        if (_lastLineStyleLine != activeLine) {
+          _lastLineStyleLine = activeLine;
+          final painter = TextPainter(
+            text: text,
+            textDirection: Directionality.of(context),
+            textScaler: textScaler,
+          )..layout(maxWidth: constraints.maxWidth - 28);
+          final caret = painter.getOffsetForCaret(
+            TextPosition(offset: activeWordOffset),
+            Rect.zero,
           );
-        });
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!_scroll.hasClients) return;
+            final target = (caret.dy - constraints.maxHeight * 0.42)
+                .clamp(0, _scroll.position.maxScrollExtent)
+                .toDouble();
+            if ((target - _scroll.offset).abs() < 2) return;
+            _scroll.animateTo(
+              target,
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeInOutCubic,
+            );
+          });
+        }
         return SingleChildScrollView(
           controller: _scroll,
           padding: const EdgeInsets.fromLTRB(14, 120, 14, 120),
