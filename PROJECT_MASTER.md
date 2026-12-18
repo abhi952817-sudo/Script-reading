@@ -1272,3 +1272,9 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 
 - Additional reference cleanup: removed the secondary bottom banner placements from Simple Reading and Final Library; keep the consent-gated Sponsored Ad Panel on Home only. The shared banner/ad service and Home placement remain.
 - Remaining UI widget review: Script Format Dialog is used by all reading screens; privacy controls are used by Home/Settings; camera background, countdown, session bar, filters, audio meter, highlight selector and settings sheets are used by the reference workflows. No further UI-only deletion was justified in this pass.
+
+
+### Highlight style interaction — shared swipe behavior (2026-12-18)
+- Simple Reading and Camera Reading must use the same two-way horizontal swipe selector: swipe right = Style 1 / Line; swipe left = Style 2 / Word Highlight. Show the active style; changing style must preserve script and reading position.
+- Source check: Simple Reading already has a horizontal-drag handler plus two visible style buttons (simple_reading_screen.dart, around lines 890–953). Camera Reading currently uses the shared ReadingHighlightStyleSelector, which is tap-only (reading_highlight_style_selector.dart); camera screen wires it around line 3080.
+- Next implementation: upgrade the shared selector to support both horizontal swipes and tap selection, then use it in both screens and remove duplicated selector UI/gesture code where safe. Add tests for both swipe directions, taps, active state, and reading-position preservation. No source implementation or tests changed in this update.
