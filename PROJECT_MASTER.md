@@ -15,14 +15,14 @@ Last updated: 2026-12-18
 
 ## Resume checkpoint — 2026-12-18
 
-- Prepared candidate source `862c08c` adds APPINFO-01. The active ref remains at `aee14c8` until the in-flight Run #1966 is complete; main `f04fefc` and Integration `18cc95e` are unchanged.
-- Run #1960 PASS (4/4) on `54ce174`: 24 JVM tests; APK artifact `17180658836`, SHA-256 `ec705220474d1cda8af2025cc67a40bc08e4d8ecc460dce166ae730034c946c5`.
-- Run #1962 PASS (4/4) on `1e2531a`: 391 Flutter + 24 JVM; ARM64 APK/manifest pass; artifact `17182935867`, SHA-256 `d4c63e3cca7cd2fcbfd66b2b4d20d64c1fd54331f713d91430c82c5b20270fa6`.
-- Run #1966 on `aee14c8`: Analyze/focused PASS, 392 Flutter PASS, 29 JVM PASS including five NativeThreadShutdownGuard cases; ARM64 build/manifest/artifact still pending.
-- Automated gates closed: SB-02, RL-01, CAM-01, CAM-02, AUD-01, UI-01 icon foundation, FH-01 and HL-01. CAM-03/NATIVE-01 have tests passing on #1966 but await its APK gate.
-- APPINFO-01 prepared at `862c08c`: dynamic installed version/build via package_info_plus and widget test; exact CI pending.
-- NATIVE-02 is source-confirmed in ConcurrentDualCameraRecordingEngine: timeout joins are ignored before codec/muxer release; audio encoder is released before worker join in failure cleanup; GL compositor stop timeout is ignored. Needs deferred cleanup and worker-lifecycle JVM tests.
-- Next: finish #1966, verify APPINFO-01 exact-head CI, then implement NATIVE-02; continue PDF-wide UI/action audit and device verification. Do not merge to Integration/main.
+- Candidate source `862c08c` adds APPINFO-01; documentation now records completed Run #1966. Main `f04fefc` and Integration `18cc95e` remain unchanged.
+- Run #1960 PASS (4/4) on `54ce174`: 24 JVM; APK artifact `17180658836`, SHA-256 `ec705220474d1cda8af2025cc67a40bc08e4d8ecc460dce166ae730034c946c5`.
+- Run #1962 PASS (4/4) on `1e2531a`: 391 Flutter + 24 JVM; APK artifact `17182935867`, SHA-256 `d4c63e3cca7cd2fcbfd66b2b4d20d64c1fd54331f713d91430c82c5b20270fa6`.
+- Run #1966 **PASS (4/4)** on `aee14c8`: focused/analyze, 392 Flutter, 29 native JVM (five NativeThreadShutdownGuard), ARM64 APK, manifest audit and upload. APK artifact `17184025549`; SHA-256 `eb35a3fce71e7c8e4bcf3637c20087da618580f374b4807d5e1213ef4120ec51`.
+- Automated gates closed: SB-02, RL-01, CAM-01/02/03, AUD-01, UI-01 icon foundation, FH-01, HL-01 and NATIVE-01. Device acceptance remains separate.
+- APPINFO-01 at `862c08c`: dynamic installed package version/build via package_info_plus with mocked widget test; exact-head CI pending.
+- NATIVE-02 source review found ConcurrentDualCameraRecordingEngine ignores bounded audio/video worker join timeouts before codec/muxer release; failure cleanup releases the audio encoder before worker joins; GL compositor stop timeout is ignored. Keep this open for a deferred-cleanup refactor and deterministic blocked-worker tests.
+- Next: verify APPINFO-01 exact-head CI, implement NATIVE-02 safely, finish SRC-02 and PDF-wide UI/action/device audit. Do not merge to Integration/main.
 
 ## Current task execution — 2026-12-17
 
