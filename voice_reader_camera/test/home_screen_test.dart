@@ -226,7 +226,12 @@ void main() {
     expect(find.byType(ReadingModesScreen), findsOneWidget);
     expect(ReaderSessionController.shared.lastScriptText, scriptText);
 
-    await tester.tap(find.text('Create Video'));
+    final createVideo = find.text('Create Video');
+    await tester.ensureVisible(createVideo);
+    await tester.pump();
+    expect(createVideo.hitTestable(), findsOneWidget);
+    observer.lastPushed = null;
+    await tester.tap(createVideo);
     await pumpUi(tester);
     final cameraRoute = observer.lastPushed;
     expect(cameraRoute, isA<MaterialPageRoute<void>>());
