@@ -16,14 +16,17 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 
 ## Resume checkpoint — 2026-12-18
 
-- **Active branch:** `task/SR-2026-12-16-new-ui-feature-completion` @ `e0f45598249306cfd66d12e2cafd8f866711bf34`; Integration **178 ahead / 0 behind**; 40 refs. `main` and Integration unchanged.
-- **Run #2001:** failed on `de39d361` — Type Script test tapped before Save re-enabled; Simple Reading finder matched both editor and reader text. These are addressed in later test commits; do not count #2001 as a pass.
-- **Run #2003:** exact SHA `d807fd56`; Analyze/focused UI, full Flutter suite and Android native JVM **PASS**. ARM64 APK + merged-manifest audit still running at checkpoint.
-- **Run #2004:** exact SHA `e0f45598`; queued. Adds a bottom-tab revisit regression test proving the saved Script Book item remains listed after Home/Info navigation. Pending exact-head verification.
-- **T02:** four Home card routes, Script Book paste/type/TXT, CRUD and persistence, shared Play→mode chooser, and chooser destinations have source/tests. New repeated-tab test added. Keep T02 OPEN: verify #2004; still need Back/reopen/restart, physical PDF visual/interaction check, consent/ad on-device behavior, and final duplicate/legacy-presentation reference audit.
-- **Sponsored Ad:** source uses UMP consent + `canRequestAds` gate; Google demo/test IDs are still configured. Production monetization is not complete.
-- **Resume rule:** in every new chat re-fetch active HEAD, Integration compare, latest exact-SHA CI and read `PROJECT_MASTER.md`, this board and `BRANCH_CONSOLIDATION.md`; resume the first unchecked child only. Do not rely on old chat context.
-- **Safety:** no main/Integration update, branch deletion or APK-final claim without physical-device evidence and release approval.
+- **Branch:** `task/SR-2026-12-16-new-ui-feature-completion` @ `7d20ada1fea9c68e0a1e35477e1e9bceb627122f`; Integration **183 ahead / 0 behind**; 40 branches.
+- **#2003 / `d807fd56`:** 4/4 PASS; ARM64 APK + manifest audit passed; candidate artifact exists, not device-approved.
+- **#2006 / `5b42c4bb`:** failed new back/reopen test; Create Video target was below viewport and tap missed.
+- **#2007 / `f557c6cc`:** failed because the chooser had not settled after Simple Reading popped.
+- **#2008 / `4e45cde8`:** focused UI, full Flutter suite and Android JVM **PASS**; ARM64 build/manifest still running at checkpoint.
+- **#2009 / `7d20ada1`:** pending; adds empty Script Book state, saved-list load-error and empty TXT import tests.
+- Fix: route pop now uses `pumpAndSettle`; Create Video is brought into view and hit-testability is asserted before tap.
+- **T02 remains OPEN.** Verify #2009 exact SHA first. Then finish PDF/device visual acceptance, consent/ad device behavior and the old UI/reference audit. Do not mark DONE from code inspection alone.
+- Current sponsored ads use UMP consent gating and Google demo/test IDs; production IDs remain a release task.
+- On every new chat, read `PROJECT_MASTER.md`, this board and `BRANCH_CONSOLIDATION.md`; independently fetch live HEAD, Integration comparison and exact-head CI before changing files. Resume first unchecked child only.
+- Keep `main`/Integration read-only; no APK-final claim without physical-device checks and explicit release approval.
 
 ## Historical APK baseline checkpoint — 2026-12-17
 
