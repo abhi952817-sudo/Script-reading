@@ -454,7 +454,12 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   }
 
   Future<void> _startVoiceRecording() async {
-    if (_voiceRecording || _voiceStarting || _session.tokens.isEmpty) return;
+    if (_voiceRecording ||
+        _voiceStarting ||
+        _voiceStopping ||
+        _session.isListening ||
+        _voiceMatchStarting ||
+        _session.tokens.isEmpty) return;
     setState(() => _voiceStarting = true);
     final startCompleter = Completer<void>();
     _voiceStartCompleter = startCompleter;
@@ -1354,8 +1359,9 @@ class _SimpleReadingScriptViewState extends State<_SimpleReadingScriptView> {
         lines.add(
           _SimpleReadingLine(
             tokens: [],
-            blankRowsBefore:
-                lines.isEmpty ? 0 : (token.lineBreaksBefore - 1).clamp(0, 8),
+            blankRowsBefore: lines.isEmpty
+                ? 0
+                : (token.lineBreaksBefore - 1).clamp(0, 8).toInt(),
           ),
         );
       }
@@ -1512,7 +1518,7 @@ class _SimpleReadingScriptViewState extends State<_SimpleReadingScriptView> {
         opacity: isLineStyle
             ? (isActive ? 1 : 0.32)
             : read
-                ? widget.settings.readFadeOpacity.clamp(0.25, 0.9)
+                ? widget.settings.readFadeOpacity.clamp(0.25, 0.9).toDouble()
                 : 1,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: maxWidth),
