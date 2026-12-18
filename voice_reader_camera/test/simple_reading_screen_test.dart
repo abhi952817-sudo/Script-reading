@@ -8,6 +8,7 @@ import 'package:voice_reader_camera/controllers/reader_session_controller.dart';
 import 'package:voice_reader_camera/models/reader_settings.dart';
 import 'package:voice_reader_camera/services/local_app_storage.dart';
 import 'package:voice_reader_camera/services/script_language_detection_service.dart';
+import 'package:voice_reader_camera/services/speech_controller_service.dart';
 import 'package:voice_reader_camera/services/simple_voice_recording_service.dart';
 import 'package:voice_reader_camera/ui/screens/simple_reading_screen.dart';
 
@@ -17,6 +18,30 @@ class _FakeLanguageIdentifier implements LanguageIdentificationClient {
 
   @override
   Future<void> close() async {}
+}
+
+class _FakeSpeechControllerService extends SpeechControllerService {
+  bool listening = false;
+  int starts = 0;
+  int stops = 0;
+
+  @override
+  Future<bool> startListening({
+    required String localeId,
+    required bool allowNetworkRecognition,
+    required void Function(String text, bool isFinal) onResult,
+    void Function(String status)? onStatus,
+  }) async {
+    starts++;
+    listening = true;
+    return true;
+  }
+
+  @override
+  Future<void> stopListening() async {
+    stops++;
+    listening = false;
+  }
 }
 
 class _FakeSimpleVoiceRecorder extends SimpleVoiceRecordingService {
@@ -43,6 +68,7 @@ void main() {
 
   late ReaderSessionController session;
   late _FakeSimpleVoiceRecorder recorder;
+  late _FakeSpeechControllerService speechService;
 
   setUp(() async {
     SharedPreferencesAsyncPlatform.instance =
@@ -54,6 +80,7 @@ void main() {
       ),
     );
     recorder = _FakeSimpleVoiceRecorder();
+    speechService = _FakeSpeechControllerService();
     await session.initialize();
     await session.updateSettings(
       session.settings.copyWith(
@@ -74,16 +101,17 @@ void main() {
   });
 
   Widget buildScreen({double width = 360, double height = 720, double scale = 1}) {
-    return MediaQuery(
-      data: MediaQueryData(
-        size: Size(width, height),
-        textScaler: TextScaler.linear(scale),
-      ),
-      child: MaterialApp(
-        theme: ThemeData.dark(),
-        home: SimpleReadingScreen(
+    return MaterialApp(
+      theme: ThemeData.dark(),
+      home: MediaQuery(
+        data: MediaQueryData(
+          size: Size(width, height),
+          textScaler: TextScaler.linear(scale),
+        ),
+        child: SimpleReadingScreen(
           session: session,
           voiceRecorder: recorder,
+          speechService: speechService,
           showBannerAd: false,
           microphonePermissionRequest: () async => true,
         ),
@@ -101,7 +129,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
 
-    expect(find.text('Teleprompter Recorder'), findsOneWidget);
+    expect(find.text('Teleprompter\nRecorder'), findsOneWidget);
     expect(find.byKey(const ValueKey('simple-reading-recording-timer')),
         findsOneWidget);
     expect(find.byKey(const ValueKey('simple-reading-loader-toggle')),
@@ -159,7 +187,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
 
     expect(find.text('Gallery Text'), findsNothing);
-    expect(find.text('नया परीक्षण पाठ स्क्रीन पर पढ़ा जाएगा।'), findsOneWidget);
+    expect(session.lastScriptText, 'नया परीक्षण पाठ स्क्रीन पर पढ़ा जाएगा।');
+    expect(find.text('नया'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -183,13 +212,22 @@ void main() {
     expect(lineStyle, findsOneWidget);
     expect(wordStyle, findsOneWidget);
 
-    await tester.tap(wordStyle);
-    await tester.pump();
-    expect(find.text('आज हम इस ऐप के बारे में बात करेंगे।'), findsOneWidget);
+    ButtonStyle styleOf(Finder finder) =>
+        tester.widget<OutlinedButton>(finder).style!;
+    final selectedColor = const Color(0x553B321C);
+    expect(styleOf(wordStyle).backgroundColor?.resolve({}), selectedColor);
+    expect(styleOf(lineStyle).backgroundColor?.resolve({}), isNull);
 
     await tester.tap(lineStyle);
     await tester.pump();
-    expect(find.text('आज हम इस ऐप के बारे में बात करेंगे।'), findsOneWidget);
+    expect(styleOf(lineStyle).backgroundColor?.resolve({}), selectedColor);
+    expect(styleOf(wordStyle).backgroundColor?.resolve({}), isNull);
+    expect(session.lastScriptText, contains('आज हम इस ऐप'));
+
+    await tester.tap(wordStyle);
+    await tester.pump();
+    expect(styleOf(wordStyle).backgroundColor?.resolve({}), selectedColor);
+    expect(session.lastScriptText, contains('आज हम इस ऐप'));
     expect(tester.takeException(), isNull);
   });
 
@@ -205,7 +243,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
 
     await tester.tap(find.byKey(const ValueKey('simple-reading-speed-up')));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(session.settings.autoScrollSpeed, 32);
 
     await session.updateSettings(
@@ -213,7 +251,7 @@ void main() {
     );
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('simple-reading-speed-up')));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(session.settings.autoScrollSpeed, 100);
 
     await session.updateSettings(
@@ -221,8 +259,63 @@ void main() {
     );
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('simple-reading-speed-down')));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(session.settings.autoScrollSpeed, 5);
+  });
+
+
+  testWidgets('Auto Play advances words and can be paused', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(buildScreen());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    final autoPlay = find.byKey(
+      const ValueKey('simple-reading-auto-play'),
+    );
+    await tester.tap(autoPlay);
+    await tester.pump();
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 2));
+    expect(session.currentIndex, greaterThan(0));
+
+    await tester.tap(autoPlay);
+    await tester.pump();
+    final pausedIndex = session.currentIndex;
+    await tester.pump(const Duration(seconds: 2));
+    expect(session.currentIndex, pausedIndex);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Voice Match starts and stops through the shared speech service',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(buildScreen());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    final voiceMatch = find.byKey(
+      const ValueKey('simple-reading-voice-match'),
+    );
+    await tester.tap(voiceMatch);
+    await tester.pumpAndSettle();
+    expect(speechService.starts, 1);
+    expect(session.isListening, isTrue);
+
+    await tester.tap(voiceMatch);
+    await tester.pumpAndSettle();
+    expect(speechService.stops, 1);
+    expect(session.isListening, isFalse);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('circular recording action starts, shows timer, then saves',
