@@ -1034,6 +1034,7 @@ class ConcurrentDualCameraRecordingEngine(
 
     private fun cleanupWithoutFinalize() {
         if (deferredCleanupPending) return
+        active = false
         recording = false
         audioInputRunning.set(false)
         audioDrainRunning.set(false)
@@ -1078,6 +1079,7 @@ class ConcurrentDualCameraRecordingEngine(
     private fun deferNativeCleanup(reason: String) {
         if (deferredCleanupPending) return
         deferredCleanupPending = true
+        active = false
         recording = false
         audioInputRunning.set(false)
         audioDrainRunning.set(false)
