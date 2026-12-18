@@ -1050,3 +1050,10 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Flutter Analyze passed on code checkpoint `fdce6dc3fda766c656b0552d5712da0a7c07d2c4`.
 - The first widget-test run found two test-only assertion problems: transparent button background expected as null, and a real Stopwatch checked using fake pump time. Corrected both in `7cae84367528ab6c8d5c11255da6b9a922812547`.
 - CI rerun `50306581293` was queued at this checkpoint. Do not claim full test, native test, APK or device acceptance until those gates complete.
+
+
+## 2026-12-18 — Simple Reading D-pad correction
+- Corrected the task branch UI to the user's approved compact layout: Voice Match microphone in the top bar beside Settings; bottom row contains only the circular Recorder and one compact circular D-pad.
+- D-pad mapping: Up/Down = speed +/- 5 (5–100); Left/Right = font size +/- 1 (16–42); center = Auto Play/Pause. Directional hit targets are kept separate; controls are icon-only.
+- Existing loader, script editor, Style 1/2, shared reading session, recorder and speech services remain in use. No new screen or service added.
+- Focused widget tests were updated for D-pad presence, speed/font-size bounds, Voice Match and Auto Play. CI/device acceptance is still required; do not mark complete until exact-head Flutter tests, analyze, native tests and APK gates pass.
