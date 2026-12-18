@@ -50,6 +50,8 @@ void main() {
   late ReaderSessionController session;
   late bool recorderStarted;
   late bool recorderSaved;
+  late Directory recordingDirectory;
+  late File recordingFile;
   late _FakeSpeechControllerService speechService;
 
   setUp(() async {
@@ -63,6 +65,8 @@ void main() {
     );
     recorderStarted = false;
     recorderSaved = false;
+    recordingDirectory = await Directory.systemTemp.createTemp('simple-reading-test-');
+    recordingFile = File('${recordingDirectory.path}/voice.m4a');
     speechService = _FakeSpeechControllerService();
     await session.initialize();
     await session.updateSettings(
@@ -79,8 +83,11 @@ void main() {
     );
   });
 
-  tearDown(() {
+  tearDown(() async {
     session.dispose();
+    if (await recordingDirectory.exists()) {
+      await recordingDirectory.delete(recursive: true);
+    }
   });
 
   Widget buildScreen({double width = 360, double height = 720, double scale = 1}) {
@@ -98,7 +105,8 @@ void main() {
           },
           stopAndSaveVoiceRecording: () async {
             recorderSaved = true;
-            return File('/tmp/simple-reading-test.m4a');
+            await recordingFile.writeAsBytes([1, 2, 3], flush: true);
+            return recordingFile;
           },
           speechService: speechService,
           showBannerAd: false,
