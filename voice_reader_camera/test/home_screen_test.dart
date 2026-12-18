@@ -222,13 +222,13 @@ void main() {
     expect(ReaderSessionController.shared.lastScriptText, scriptText);
 
     Navigator.of(tester.element(find.byType(SimpleReadingScreen))).pop();
-    await pumpUi(tester);
+    await tester.pumpAndSettle();
     expect(find.byType(ReadingModesScreen), findsOneWidget);
     expect(ReaderSessionController.shared.lastScriptText, scriptText);
 
     final createVideo = find.text('Create Video');
     await tester.ensureVisible(createVideo);
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(createVideo.hitTestable(), findsOneWidget);
     observer.lastPushed = null;
     await tester.tap(createVideo);
