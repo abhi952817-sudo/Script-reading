@@ -20,6 +20,7 @@ This document describes camera behavior retained in the approved 11-page AK Tele
 | Single-camera pause / resume | Camera plugin pause/resume API, Android API 24+ |
 | Video aspect ratio | Media3 post-processing for Normal Video, camera-switch merged output, and Strict Matched Clips |
 | Fit / Fill | Fit preserves the complete frame with padding; Fill crops to the selected frame for single-camera and strict matched exports; dual capture composes directly into the selected frame |
+| Speech-input audio-level meter | Active recognizer level callback feeds the Camera UI meter; it reuses the existing speech input and opens no second microphone. | Matches PDF P10; retained and wired. |
 | Dual-camera Split / PiP | Existing native Camera2 + EGL compositor, now selectable; selected color effect is exported after capture |
 | PiP size / position | Persisted settings passed into the EGL compositor at recording start |
 | Maximum duration | Recording-time stopwatch; paused intervals are excluded |
@@ -74,7 +75,7 @@ These are not part of the retained scope:
 - HDR / 10-bit HDR and Ultra HDR photo capture
 - Low-light boost
 - Screen flash
-- Audio-amplitude visualization
+- Calibrated SPL/dB measurement (the in-app arc is a relative recognizer-input level, not a calibrated sound-pressure meter)
 - Independent zoom/focus controls for each camera in Dual Camera
 - Sensor-based gestures, tilt controls or motion shortcuts
 - Custom freeform crop editor
