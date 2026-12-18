@@ -23,6 +23,7 @@ class SimpleReadingScreen extends StatefulWidget {
     this.session,
     this.showBannerAd = true,
     this.voiceRecorder,
+    this.requestMicrophonePermission,
   });
 
   /// Optional shared session injection for deterministic widget tests.
@@ -30,6 +31,9 @@ class SimpleReadingScreen extends StatefulWidget {
   final ReaderSessionController? session;
   final bool showBannerAd;
   final SimpleVoiceRecordingClient? voiceRecorder;
+
+  /// Keeps microphone permission flow deterministic in widget tests.
+  final Future<PermissionStatus> Function()? requestMicrophonePermission;
 
   @override
   State<SimpleReadingScreen> createState() => _SimpleReadingScreenState();
@@ -561,7 +565,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     final startCompleter = Completer<void>();
     _voiceStartCompleter = startCompleter;
     try {
-      final permission = await Permission.microphone.request();
+      final permission = await (widget.requestMicrophonePermission?.call() ??
+          Permission.microphone.request());
       if (!mounted) return;
       if (!permission.isGranted) {
         final permanentlyBlocked =
