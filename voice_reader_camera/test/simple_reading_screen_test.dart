@@ -139,9 +139,13 @@ void main() {
     expect(find.text('Load to Screen'), findsOneWidget);
     expect(find.text('Style 1 (Line)'), findsOneWidget);
     expect(find.text('Style 2 (Word Highlight)'), findsOneWidget);
-    expect(find.byKey(const ValueKey('simple-reading-speed-up')),
+    expect(find.byKey(const ValueKey('simple-reading-dpad-up')),
         findsOneWidget);
-    expect(find.byKey(const ValueKey('simple-reading-speed-down')),
+    expect(find.byKey(const ValueKey('simple-reading-dpad-down')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('simple-reading-dpad-left')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('simple-reading-dpad-right')),
         findsOneWidget);
     expect(find.byKey(const ValueKey('simple-reading-record-button')),
         findsOneWidget);
@@ -261,6 +265,36 @@ void main() {
     expect(session.settings.autoScrollSpeed, 5);
   });
 
+
+  testWidgets('D-pad left and right change font size within bounds',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(buildScreen());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    final initialSize = session.settings.fontSize;
+    await tester.tap(find.byKey(const ValueKey('simple-reading-dpad-right')));
+    await tester.pumpAndSettle();
+    expect(session.settings.fontSize, initialSize + 1);
+
+    await session.updateSettings(session.settings.copyWith(fontSize: 42));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('simple-reading-dpad-right')));
+    await tester.pumpAndSettle();
+    expect(session.settings.fontSize, 42);
+
+    await session.updateSettings(session.settings.copyWith(fontSize: 16));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('simple-reading-dpad-left')));
+    await tester.pumpAndSettle();
+    expect(session.settings.fontSize, 16);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Auto Play advances words and can be paused', (tester) async {
     tester.view.devicePixelRatio = 1;
