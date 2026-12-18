@@ -1,3 +1,15 @@
+## PDF/Gallery reference map — source audit checkpoint 2026-12-18
+- Authoritative PDF: `AK Teleprompter V3 Glass Concept - Reference UI (1).pdf`, 11 pages; GitHub Gallery reference images include Camera Reading expanded/collapsed loader, line/word highlight, filters and audio-level meter. Do not delete matching behavior.
+- P1 Home: four cards (Simple Reading, Camera Reading, Audio Only, Final Library), Settings, sponsored slot, Home/Script Book/Info tabs. Current Home has all four cards/tabs and consent-gated slot.
+- P2 Script Book: Paste, Type, Import TXT; saved entries with Play/Edit/Delete and word/line counts. Current Home-embedded Script Book and ScriptLibraryService/tests exist.
+- P3 Settings: local profile/info, Remote Control + Play/Pause/Scroll Up/Down, Simple Script Scrolling, Camera Recording & Video, Delete App Data; Logout copy must reflect no-login architecture. Current Settings screen exists; verify each action and avoid fake account UI.
+- P4 Info: version/update, What's New, Guide, FAQ, Contact/Feedback, Privacy/Terms. Current Info content is embedded in Home; destinations/actions still require validation.
+- P5–6 Simple Reading: editor/import/format/load, Line and Word highlight styles, scrolling speed, Auto Play, Voice Match and recording. Shared reader/highlight/session code exists; full acceptance remains open.
+- P7–11 Camera Reading: expandable script loader, Photo/Video, recording controls, exposure, audio meter, filters, camera options (timer/focus/aspect/flash/WB/grid/stabilization/quality/mic). Current camera screen and supporting widgets/services exist; some settings are capability-gated or partial. Never delete these helpers just because a hardware feature is unavailable.
+- Current UI source inventory: splash/startup gate, Home, reading mode chooser, Simple Reading, Voice Reading, Camera, Saved Recordings; shared logo, audio meter, camera background/filter/settings sheets, consent banner, privacy button, quick controls, highlight selector, countdown, script formatter, scrolling view and session controls. These are reference/feature candidates, not automatically obsolete.
+- **Potential old-UI deletion candidates:** none approved yet. The codebase currently has one Home screen; old route/feature widgets cannot be removed merely by age/name. First identify exact duplicate visual implementation and verify no PDF/Gallery actions or dependencies.
+- No app source was changed or deleted during this reference pass.
+
 ## UI reference preservation rule — 2026-12-18
 - User instruction: do not remove any code/UI that matches the uploaded **AK Teleprompter V3 Glass Concept** PDF or GitHub Gallery reference images.
 - Before deleting a candidate, compare its visible UI, route and behavior with the PDF/Gallery, then trace dependencies. If uncertain, retain it and report it.
