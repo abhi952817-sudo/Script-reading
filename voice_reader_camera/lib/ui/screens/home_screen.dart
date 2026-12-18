@@ -500,70 +500,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _showFeedbackDialog() async {
-    final controller = TextEditingController();
-    var copied = false;
-    try {
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => StatefulBuilder(
-          builder: (context, setDialogState) => AlertDialog(
-            title: const Text('Contact Support / Feedback'),
-            content: SizedBox(
-              width: 440,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    'Describe the problem or suggestion. Copy the text and send it through your preferred support channel.',
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: controller,
-                    onChanged: (_) => setDialogState(() => copied = false),
-                    minLines: 4,
-                    maxLines: 8,
-                    maxLength: 1200,
-                    decoration: const InputDecoration(
-                      hintText: 'Write your feedback…',
-                      border: OutlineInputBorder(),
-                      alignLabelWithHint: true,
-                    ),
-                  ),
-                  if (copied)
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'Feedback copied to clipboard.',
-                        style: TextStyle(color: Color(0xFF237A4B)),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('Close'),
-              ),
-              FilledButton.icon(
-                onPressed: controller.text.trim().isEmpty
-                    ? null
-                    : () {
-                        Clipboard.setData(
-                          ClipboardData(text: controller.text.trim()),
-                        );
-                        setDialogState(() => copied = true);
-                      },
-                icon: const Icon(Icons.copy, size: 18),
-                label: const Text('Copy Feedback'),
-              ),
-            ],
-          ),
-        ),
-      );
-    } finally {
-      controller.dispose();
-    }
+    await showDialog<void>(
+      context: context,
+      builder: (_) => const _FeedbackDialog(),
+    );
   }
 
   Widget _infoAction({
@@ -2016,4 +1956,89 @@ class _NavGlyphPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _NavGlyphPainter oldDelegate) =>
       kind != oldDelegate.kind;
+}
+
+
+class _FeedbackDialog extends StatefulWidget {
+  const _FeedbackDialog();
+
+  @override
+  State<_FeedbackDialog> createState() => _FeedbackDialogState();
+}
+
+class _FeedbackDialogState extends State<_FeedbackDialog> {
+  late final TextEditingController _controller;
+  bool _copied = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _copyFeedback() {
+    final message = _controller.text.trim();
+    if (message.isEmpty) return;
+    Clipboard.setData(ClipboardData(text: message));
+    setState(() => _copied = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Contact Support / Feedback'),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Describe the problem or suggestion. Copy the text and send it through your preferred support channel.',
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _controller,
+                onChanged: (_) => setState(() => _copied = false),
+                minLines: 4,
+                maxLines: 8,
+                maxLength: 1200,
+                decoration: const InputDecoration(
+                  hintText: 'Write your feedback…',
+                  border: OutlineInputBorder(),
+                  alignLabelWithHint: true,
+                ),
+              ),
+              if (_copied)
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Feedback copied to clipboard.',
+                    style: TextStyle(color: Color(0xFF237A4B)),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Close'),
+        ),
+        FilledButton.icon(
+          onPressed: _controller.text.trim().isEmpty ? null : _copyFeedback,
+          icon: const Icon(Icons.copy, size: 18),
+          label: const Text('Copy Feedback'),
+        ),
+      ],
+    );
+  }
 }
