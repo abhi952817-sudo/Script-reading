@@ -11,6 +11,7 @@ import 'package:voice_reader_camera/services/local_app_storage.dart';
 import 'package:voice_reader_camera/services/script_language_detection_service.dart';
 import 'package:voice_reader_camera/services/simple_voice_recording_service.dart';
 import 'package:voice_reader_camera/ui/screens/simple_reading_screen.dart';
+import 'package:voice_reader_camera/ui/widgets/consented_banner_ad.dart';
 
 class _FakeLanguageIdentifier implements LanguageIdentificationClient {
   @override
@@ -106,6 +107,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
 
+    expect(find.byType(ConsentedBannerAd), findsNothing);
     expect(find.text('Import TXT'), findsOneWidget);
     expect(find.text('Ag Format'), findsOneWidget);
     expect(find.text('Load to Screen'), findsOneWidget);
