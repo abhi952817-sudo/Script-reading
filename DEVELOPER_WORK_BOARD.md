@@ -6,12 +6,13 @@ Integration target: `integration/unified-app-2026-12-14`
 Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 
 ## SR-CRASH-2026-12-18-01 — Android startup crash
-- **Status:** FIX COMMITTED; exact-head CI/device verification pending.
+- **Status:** CODE + CI + APK VERIFIED; POCO device verification pending.
 - **Evidence:** 2026-12-18 POCO bugreport shows repeated app startup crashes: `InitializationProvider → WorkManagerInitializer → WorkDatabase`. Run #2016 APK manifest confirms WorkManager 2.7.0 auto-init metadata was still merged.
 - **Fix:** bootstrap removes only the WorkManager initializer metadata (keeps AndroidX Startup); MainActivity attempts WorkManager initialization inside a guarded try/catch so a database failure cannot block Flutter startup.
 - **Guard:** release CI fails if `androidx.work.WorkManagerInitializer` remains in the merged APK manifest. App version advanced to `1.0.1+2`.
 - **Recheck:** Baseline `7467499b` and Integration bootstrap had no WorkManager fix. Current generator contains one initializer-metadata removal and one guarded `WorkManager.initialize()` call; no duplicate source block found. Run #2017 artifact retained AndroidX Startup and had **0** `WorkManagerInitializer` entries in the merged manifest (fix path verified; that APK predates version `1.0.1+2`).
 - **CI failure:** Run #2018 stopped at Gradle dependency resolution because Maven Central returned HTTP `429 Too Many Requests` for Kotlin Gradle plugin BOM `2.2.20`. Source analysis, focused/full Flutter tests and Android JVM tests passed; APK audit/upload were skipped because the build could not download dependencies. Run #2019 is the version `1.0.1+2` build; final artifact is still pending.
+- **Build result:** Run #2019 on source SHA `d834b421` **SUCCESS** — focused UI, full Flutter suite, Android JVM tests, ARM64 release APK build and merged-manifest audit all passed. Artifact `voice-reader-camera-arm64-apk` (27,708,541-byte APK) downloaded and inspected. Manifest confirms package `com.voicereader.voice_reader_camera`, version `1.0.1` / versionCode `2`, AndroidX `InitializationProvider` retained, **zero** `WorkManagerInitializer` entries, and no broad shared-storage permissions. APK ZIP integrity check passed. Physical POCO install/cold-launch test remains pending; do not mark device acceptance DONE yet.
 - **Acceptance:** analyze + focused/full Flutter tests + Android JVM tests + ARM64 APK + merged-manifest audit + artifact; then install/update on POCO and verify cold launch, notice checkbox, Home and launcher icon. Do not mark DONE from CI alone.
 
 ## Consolidation-first milestone — confirmed 2026-12-18
