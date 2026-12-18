@@ -1,6 +1,6 @@
 # Camera Features — Implementation Export
 
-This document describes the camera features retained for Voice Reader. The UI in this branch is intentionally functional and minimal; a separate visual redesign can replace it later without changing the capture services or settings model.
+This document describes camera behavior retained in the approved 11-page AK Teleprompter V3 Glass Concept UI. The PDF is the sole visual baseline; Gallery and legacy screens are comparison sources only. Keep the shared capture services, session ownership and settings model independent from presentation. Do not expose unsupported controls as working features.
 
 ## 1. Retained feature set
 
