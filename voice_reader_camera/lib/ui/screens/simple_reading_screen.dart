@@ -1084,33 +1084,48 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         },
       );
 
+  Widget _buildHeader() => SizedBox(
+        height: 52,
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: 'Back',
+              onPressed: () => Navigator.of(context).maybePop(),
+              icon: const Icon(Icons.arrow_back_rounded),
+            ),
+            const Expanded(
+              child: Text(
+                'Teleprompter\nRecorder',
+                maxLines: 2,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  height: 1.05,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Settings',
+              onPressed: _settings,
+              icon: const Icon(Icons.settings_outlined),
+            ),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: _session,
     builder: (context, _) => Scaffold(
       backgroundColor: const Color(0xFF0D0D0F),
-      appBar: AppBar(
-        toolbarHeight: 68,
-        backgroundColor: const Color(0xFF0D0D0F),
-        foregroundColor: Colors.white,
-        title: const Text(
-          'Teleprompter\nRecorder',
-          maxLines: 2,
-          style: TextStyle(fontSize: 17, height: 1.05, fontWeight: FontWeight.w600),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Settings',
-            onPressed: _settings,
-            icon: const Icon(Icons.settings_outlined),
-          ),
-        ],
-      ),
+      appBar: null,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
           child: Column(
             children: [
+              _buildHeader(),
               Padding(
                 padding: const EdgeInsets.only(top: 1, bottom: 0),
                 child: Column(
