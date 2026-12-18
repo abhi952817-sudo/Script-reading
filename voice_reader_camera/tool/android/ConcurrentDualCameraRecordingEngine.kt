@@ -118,6 +118,8 @@ class ConcurrentDualCameraRecordingEngine(
     private var configuredSessionCount = 0
     private var openedCameraCount = 0
     private val resultLock = Any()
+    @Volatile private var finalizationStarted = false
+    @Volatile private var deferredCleanupPending = false
 
     fun startRecording(
         outputPath: String,
@@ -129,7 +131,7 @@ class ConcurrentDualCameraRecordingEngine(
         requestedPipY: Float,
         result: MethodChannel.Result,
     ) {
-        if (active || startResult != null) {
+        if (active || startResult != null || finalizationStarted || deferredCleanupPending) {
             result.error("DUAL_CAMERA_ALREADY_ACTIVE", "A simultaneous dual-camera recording is already active.", null)
             return
         }
@@ -233,6 +235,8 @@ class ConcurrentDualCameraRecordingEngine(
         }
         outputHeight = outputHeight.coerceIn(270, 3840)
         active = true
+        finalizationStarted = false
+        deferredCleanupPending = false
         recording = true
         paused = false
         pauseStartedNanos = 0L
@@ -852,6 +856,8 @@ class ConcurrentDualCameraRecordingEngine(
     }
 
     private fun finalizeRecording(failureMessage: String?) {
+        if (finalizationStarted || deferredCleanupPending) return
+        finalizationStarted = true
         recording = false
         if (paused && pauseStartedNanos > 0L) {
             totalPausedNanos += (SystemClock.elapsedRealtimeNanos() - pauseStartedNanos).coerceAtLeast(0L)
@@ -860,7 +866,18 @@ class ConcurrentDualCameraRecordingEngine(
         paused = false
         audioInputRunning.set(false)
         try { audioRecord?.stop() } catch (_: Exception) {}
-        try { audioInputThread?.join(AUDIO_THREAD_STOP_TIMEOUT_MS) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
+        if (!NativeThreadShutdownGuard.joinUntilStopped(
+                audioInputThread,
+                AUDIO_THREAD_STOP_TIMEOUT_MS,
+                AUDIO_THREAD_STOP_TIMEOUT_MS,
+            )
+        ) {
+            deferNativeCleanup(
+                failureMessage ?: "Microphone capture did not stop safely. Native resources are retained until its worker exits.",
+            )
+            return
+        }
+
         audioEncoder?.let { codec ->
             try {
                 val eosDeadline = SystemClock.elapsedRealtime() + AUDIO_EOS_TIMEOUT_MS
@@ -880,64 +897,55 @@ class ConcurrentDualCameraRecordingEngine(
                 }
             } catch (_: Exception) {}
         }
-        closeCameraInputs()
-        try {
-            compositor?.stop()
+
+        // Stop Camera2 producers first, but retain their surfaces until the GL
+        // worker has released its SurfaceTexture/EGL references.
+        closeCameraInputs(releaseSurfaces = false)
+        val compositorStopped = try {
+            compositor?.stop() ?: true
         } catch (_: Exception) {
+            false
+        }
+        if (!compositorStopped) {
+            deferNativeCleanup(
+                failureMessage ?: "The GPU compositor did not stop safely. Native resources are retained until its worker exits.",
+            )
+            return
         }
         compositor = null
-        try {
-            encoder?.signalEndOfInputStream()
-        } catch (_: Exception) {
-        }
+        releaseCameraInputSurfaces()
+        try { encoder?.signalEndOfInputStream() } catch (_: Exception) {}
 
-        val audioDrain = audioDrainThread
-        if (audioDrain != null && audioDrain !== Thread.currentThread()) {
-            try { audioDrain.join(STOP_DRAIN_TIMEOUT_MS) } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
+        if (!NativeThreadShutdownGuard.joinUntilStopped(
+                audioDrainThread,
+                STOP_DRAIN_TIMEOUT_MS,
+                STOP_DRAIN_TIMEOUT_MS,
+            )
+        ) {
+            deferNativeCleanup(
+                failureMessage ?: "The audio encoder worker did not stop safely. Native resources are retained until it exits.",
+            )
+            return
         }
         audioDrainRunning.set(false)
-        val drain = drainThread
-        if (drain != null && drain !== Thread.currentThread()) {
-            try {
-                drain.join(STOP_DRAIN_TIMEOUT_MS)
-            } catch (_: InterruptedException) {
-                Thread.currentThread().interrupt()
-            }
+
+        if (!NativeThreadShutdownGuard.joinUntilStopped(
+                drainThread,
+                STOP_DRAIN_TIMEOUT_MS,
+                STOP_DRAIN_TIMEOUT_MS,
+            )
+        ) {
+            deferNativeCleanup(
+                failureMessage ?: "The video encoder worker did not stop safely. Native resources are retained until it exits.",
+            )
+            return
         }
         drainRunning.set(false)
 
         val bothTracksMuxed = synchronized(muxerLock) {
             muxerStarted && muxerTrack >= 0 && audioMuxerTrack >= 0
         }
-        try {
-            synchronized(muxerLock) { if (muxerStarted) muxer?.stop(); muxerStarted = false; muxerLock.notifyAll() }
-        } catch (_: Exception) { muxerStarted = false }
-        try {
-            muxer?.release()
-        } catch (_: Exception) {
-        }
-        muxer = null
-        try { audioEncoder?.stop() } catch (_: Exception) {}
-        try { audioEncoder?.release() } catch (_: Exception) {}
-        audioEncoder = null
-        try { audioRecord?.release() } catch (_: Exception) {}
-        audioRecord = null
-        audioInputThread = null
-        audioDrainThread = null
-        try {
-            encoder?.stop()
-        } catch (_: Exception) {
-        }
-        try {
-            encoder?.release()
-        } catch (_: Exception) {
-        }
-        encoder = null
-        try {
-            encoderInputSurface?.release()
-        } catch (_: Exception) {
-        }
-        encoderInputSurface = null
+        releaseNativeMediaResources()
 
         val file = outputFile
         val elapsedMs = if (startedAtNanos > 0L) {
@@ -946,6 +954,7 @@ class ConcurrentDualCameraRecordingEngine(
         val validOutput = bothTracksMuxed && file?.isFile == true &&
             (file.length() > MIN_VALID_OUTPUT_BYTES)
         active = false
+        finalizationStarted = false
         releasePreview()
         workerThread?.quitSafely()
         workerThread = null
@@ -1013,7 +1022,7 @@ class ConcurrentDualCameraRecordingEngine(
     }
 
     private fun failActive(code: String, message: String) {
-        if (!active) return
+        if (!active || deferredCleanupPending || finalizationStarted) return
         fatalError = message
         emit(mapOf("type" to "error", "code" to code, "message" to message))
         if (startResult != null) {
@@ -1024,39 +1033,145 @@ class ConcurrentDualCameraRecordingEngine(
     }
 
     private fun cleanupWithoutFinalize() {
-        active = false
+        if (deferredCleanupPending) return
         recording = false
-        closeCameraInputs()
-        try { compositor?.stop() } catch (_: Exception) {}
-        compositor = null
-        drainRunning.set(false)
         audioInputRunning.set(false)
         audioDrainRunning.set(false)
+        drainRunning.set(false)
         try { audioRecord?.stop() } catch (_: Exception) {}
-        try { audioEncoder?.stop() } catch (_: Exception) {}
-        try { audioEncoder?.release() } catch (_: Exception) {}
-        audioEncoder = null
-        try { audioRecord?.release() } catch (_: Exception) {}
-        audioRecord = null
-        try { encoder?.signalEndOfInputStream() } catch (_: Exception) {}
-        try { drainThread?.join(1_000L) } catch (_: Exception) {}
-        try { if (muxerStarted) muxer?.stop() } catch (_: Exception) {}
-        muxerStarted = false
-        try { muxer?.release() } catch (_: Exception) {}
-        muxer = null
-        try { encoder?.stop() } catch (_: Exception) {}
-        try { encoder?.release() } catch (_: Exception) {}
-        encoder = null
-        try { encoderInputSurface?.release() } catch (_: Exception) {}
-        encoderInputSurface = null
-        outputFile?.let { if (it.exists() && it.length() <= MIN_VALID_OUTPUT_BYTES) it.delete() }
+        closeCameraInputs(releaseSurfaces = false)
+
+        val workersStopped = listOf(audioInputThread, audioDrainThread, drainThread).all { thread ->
+            NativeThreadShutdownGuard.joinUntilStopped(
+                thread,
+                AUDIO_THREAD_STOP_TIMEOUT_MS,
+                AUDIO_THREAD_STOP_TIMEOUT_MS,
+            )
+        }
+        val compositorStopped = try {
+            compositor?.stop() ?: true
+        } catch (_: Exception) {
+            false
+        }
+        if (!workersStopped || !compositorStopped) {
+            deferNativeCleanup("Native startup/failure cleanup is deferred until every media worker has stopped.")
+            return
+        }
+
+        compositor = null
+        releaseCameraInputSurfaces()
+        releaseNativeMediaResources()
+        outputFile?.let { try { if (it.exists()) it.delete() } catch (_: Exception) {} }
         releasePreview()
+        active = false
+        finalizationStarted = false
+        deferredCleanupPending = false
         workerThread?.quitSafely()
         workerThread = null
         worker = null
     }
 
-    private fun closeCameraInputs() {
+    /**
+     * Keep codecs, muxer, camera surfaces and preview resources alive until every
+     * native worker has actually exited. A timeout is not a successful shutdown.
+     */
+    private fun deferNativeCleanup(reason: String) {
+        if (deferredCleanupPending) return
+        deferredCleanupPending = true
+        recording = false
+        audioInputRunning.set(false)
+        audioDrainRunning.set(false)
+        drainRunning.set(false)
+        try { audioRecord?.stop() } catch (_: Exception) {}
+        closeCameraInputs(releaseSurfaces = false)
+
+        val workers = listOf(audioInputThread, audioDrainThread, drainThread)
+        workers.forEach { thread -> thread?.interrupt() }
+
+        val pendingStart = synchronized(resultLock) {
+            val pending = startResult
+            startResult = null
+            pending
+        }
+        pendingStart?.let {
+            mainHandler.post {
+                it.error("DUAL_CAMERA_START_ABORTED", reason, null)
+            }
+        }
+        val pendingStop = stopResult
+        stopResult = null
+        pendingStop?.let {
+            mainHandler.post {
+                it.error("DUAL_CAMERA_SHUTDOWN_DEFERRED", reason, null)
+            }
+        }
+
+        NativeThreadShutdownGuard.deferUntilStopped(workers) {
+            var compositorStopped = false
+            while (!compositorStopped) {
+                compositorStopped = try {
+                    compositor?.stop(GL_STOP_TIMEOUT_MS) ?: true
+                } catch (_: Exception) {
+                    false
+                }
+                if (!compositorStopped) {
+                    try { Thread.sleep(100L) } catch (_: InterruptedException) { }
+                }
+            }
+
+            val finishCleanup = Runnable {
+                closeCameraInputs(releaseSurfaces = true)
+                compositor = null
+                releaseNativeMediaResources()
+                outputFile?.let { try { if (it.exists()) it.delete() } catch (_: Exception) {} }
+                releasePreview()
+                recording = false
+                active = false
+                finalizationStarted = false
+                deferredCleanupPending = false
+                workerThread?.quitSafely()
+                workerThread = null
+                worker = null
+                emit(mapOf(
+                    "type" to "stopped",
+                    "durationMs" to 0L,
+                    "hasAudio" to false,
+                    "outputValid" to false,
+                    "error" to reason,
+                ))
+            }
+            val handler = worker
+            if (handler == null || !handler.post(finishCleanup)) {
+                mainHandler.post(finishCleanup)
+            }
+        }
+    }
+
+    private fun releaseNativeMediaResources() {
+        synchronized(muxerLock) {
+            try { if (muxerStarted) muxer?.stop() } catch (_: Exception) {}
+            muxerStarted = false
+            muxerLock.notifyAll()
+        }
+        try { muxer?.release() } catch (_: Exception) {}
+        muxer = null
+        try { audioEncoder?.stop() } catch (_: Exception) {}
+        try { audioEncoder?.release() } catch (_: Exception) {}
+        audioEncoder = null
+        try { audioRecord?.stop() } catch (_: Exception) {}
+        try { audioRecord?.release() } catch (_: Exception) {}
+        audioRecord = null
+        try { encoder?.stop() } catch (_: Exception) {}
+        try { encoder?.release() } catch (_: Exception) {}
+        encoder = null
+        try { encoderInputSurface?.release() } catch (_: Exception) {}
+        encoderInputSurface = null
+        audioInputThread = null
+        audioDrainThread = null
+        drainThread = null
+    }
+
+    private fun closeCameraInputs(releaseSurfaces: Boolean = true) {
         try { frontSession?.stopRepeating() } catch (_: Exception) {}
         try { backSession?.stopRepeating() } catch (_: Exception) {}
         try { frontSession?.abortCaptures() } catch (_: Exception) {}
@@ -1071,6 +1186,10 @@ class ConcurrentDualCameraRecordingEngine(
         try { backDevice?.close() } catch (_: Exception) {}
         frontDevice = null
         backDevice = null
+        if (releaseSurfaces) releaseCameraInputSurfaces()
+    }
+
+    private fun releaseCameraInputSurfaces() {
         try { frontInputSurface?.release() } catch (_: Exception) {}
         try { backInputSurface?.release() } catch (_: Exception) {}
         frontInputSurface = null
@@ -1152,6 +1271,7 @@ private class DualCameraGlCompositor(
 ) {
     private var thread: HandlerThread? = null
     private var handler: Handler? = null
+    private var stopLatch: CountDownLatch? = null
     private var display = android.opengl.EGL14.EGL_NO_DISPLAY
     private var context = android.opengl.EGL14.EGL_NO_CONTEXT
     private var config: android.opengl.EGLConfig? = null
@@ -1513,25 +1633,52 @@ private class DualCameraGlCompositor(
         android.opengl.GLES20.glDisableVertexAttribArray(texCoordLocation)
     }
 
-    fun stop() {
-        val target = handler
-        if (target == null) {
-            releaseGlResources()
-            return
+    @Synchronized
+    fun stop(timeoutMs: Long = GL_STOP_TIMEOUT_MS): Boolean {
+        val target = handler ?: return thread == null && display == android.opengl.EGL14.EGL_NO_DISPLAY
+        val stoppingThread = thread ?: return display == android.opengl.EGL14.EGL_NO_DISPLAY
+        running.set(false)
+
+        var latch = stopLatch
+        if (latch == null) {
+            val requestedLatch = CountDownLatch(1)
+            stopLatch = requestedLatch
+            val accepted = target.post {
+                try {
+                    releaseGlResources()
+                } finally {
+                    requestedLatch.countDown()
+                }
+            }
+            if (!accepted) {
+                stopLatch = null
+                return false
+            }
+            latch = requestedLatch
         }
-        val latch = CountDownLatch(1)
-        target.post {
-            running.set(false)
+
+        val stopped = try {
+            latch.await(timeoutMs.coerceAtLeast(1L), TimeUnit.MILLISECONDS)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            false
+        }
+        if (!stopped) return false
+
+        stoppingThread.quitSafely()
+        if (stoppingThread !== Thread.currentThread()) {
             try {
-                releaseGlResources()
-            } finally {
-                latch.countDown()
+                stoppingThread.join(timeoutMs.coerceAtLeast(1L))
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                return false
             }
         }
-        latch.await(GL_STOP_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-        thread?.quitSafely()
+        if (stoppingThread.isAlive) return false
+
         thread = null
         handler = null
+        return true
     }
 
     private fun releaseGlResources() {
