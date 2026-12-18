@@ -124,12 +124,13 @@ jobs:
           set -euo pipefail
           cd android
           test_dir="app/src/test/kotlin/com/voicereader/voice_reader_camera"
-          for test_source in StrictLiveSpeechErrorPolicyTest.kt MediaSafetyPoliciesTest.kt; do
+          for test_source in StrictLiveSpeechErrorPolicyTest.kt MediaSafetyPoliciesTest.kt NativeThreadShutdownGuardTest.kt; do
             test -s "$test_dir/$test_source"
           done
           ./gradlew :app:testDebugUnitTest \
             --tests com.voicereader.voice_reader_camera.StrictLiveSpeechErrorPolicyTest \
             --tests com.voicereader.voice_reader_camera.MediaSafetyPoliciesTest \
+            --tests com.voicereader.voice_reader_camera.NativeThreadShutdownGuardTest \
             --console=plain 2>&1 | tee native-jvm-tests.log
           python3 - <<'PY'
           from pathlib import Path
@@ -138,6 +139,7 @@ jobs:
           expected = {
               "StrictLiveSpeechErrorPolicyTest": 4,
               "MediaSafetyPoliciesTest": 20,
+              "NativeThreadShutdownGuardTest": 5,
           }
           passed_total = 0
           failures = []
