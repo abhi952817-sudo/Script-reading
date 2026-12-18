@@ -170,6 +170,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     await _session.loadScriptFromPath(path);
     if (!mounted) return;
     _editor.text = _session.lastScriptText;
+    _lastLineStyleLine = null;
+    if (_scroll.hasClients) _scroll.jumpTo(0);
     setState(() {
       _hasStartedCurrentScript = false;
       _loaderExpanded = false;
