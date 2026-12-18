@@ -8,9 +8,10 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # Do not cancel an active verification run when a newer commit is pushed.
+  # Keep one verification run active and queue newer commits instead of replacing pending checks.
   group: android-apk-v3-${{ github.ref }}
   cancel-in-progress: false
+  queue: max
 
 permissions:
   contents: read

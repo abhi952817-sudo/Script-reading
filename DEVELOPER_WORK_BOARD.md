@@ -16,17 +16,17 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 
 ## Resume checkpoint — 2026-12-18
 
-- **Branch:** `task/SR-2026-12-16-new-ui-feature-completion` @ `7d20ada1fea9c68e0a1e35477e1e9bceb627122f`; Integration **183 ahead / 0 behind**; 40 branches.
-- **#2003 / `d807fd56`:** 4/4 PASS; ARM64 APK + manifest audit passed; candidate artifact exists, not device-approved.
-- **#2006 / `5b42c4bb`:** failed new back/reopen test; Create Video target was below viewport and tap missed.
-- **#2007 / `f557c6cc`:** failed because the chooser had not settled after Simple Reading popped.
-- **#2008 / `4e45cde8`:** focused UI, full Flutter suite and Android JVM **PASS**; ARM64 build/manifest still running at checkpoint.
-- **#2009 / `7d20ada1`:** pending; adds empty Script Book state, saved-list load-error and empty TXT import tests.
-- Fix: route pop now uses `pumpAndSettle`; Create Video is brought into view and hit-testability is asserted before tap.
-- **T02 remains OPEN.** Verify #2009 exact SHA first. Then finish PDF/device visual acceptance, consent/ad device behavior and the old UI/reference audit. Do not mark DONE from code inspection alone.
-- Current sponsored ads use UMP consent gating and Google demo/test IDs; production IDs remain a release task.
-- On every new chat, read `PROJECT_MASTER.md`, this board and `BRANCH_CONSOLIDATION.md`; independently fetch live HEAD, Integration comparison and exact-head CI before changing files. Resume first unchecked child only.
-- Keep `main`/Integration read-only; no APK-final claim without physical-device checks and explicit release approval.
+- **Active branch:** `task/SR-2026-12-16-new-ui-feature-completion`; source-test commit `7d20ada1fea9c68e0a1e35477e1e9bceb627122f`; prior checkpoint `f78ab720cd55b8798967193098a877f5fdd3377a`. Integration **184 ahead / 0 behind**; 40 branches.
+- **#2003 / `d807fd56`:** 4/4 PASS, ARM64 APK + merged-manifest audit passed; not device-approved.
+- **#2006/#2007:** failed only the new back/reopen test due route transition/hit-test timing. Fixed in `4e45cde8`; #2008 focused and full Flutter tests passed.
+- **#2008 / `4e45cde8`:** focused UI, full Flutter and Android JVM **PASS**; ARM64 build/manifest still running at checkpoint.
+- **#2009 / `7d20ada1`:** cancelled before jobs ran when newer pending #2010 replaced it under the old single-pending concurrency behavior; do not count as pass/fail.
+- **#2010 / `f78ab720`:** pending; verifies Script Book empty-list, library-read-error and empty-TXT tests.
+- Workflow concurrency update: set `queue: max`, keep `cancel-in-progress: false`, so multiple pending CI runs can queue in order.
+- **T02 OPEN:** verify #2010 and new queue behavior; then physical PDF/device checks, ads consent behavior on device, and legacy/duplicate-reference audit.
+- Home file audit found one Home implementation. Sponsored ads are UMP-gated but still use Google demo/test IDs.
+- Every new chat: read `PROJECT_MASTER.md`, this board and `BRANCH_CONSOLIDATION.md`; independently re-fetch live HEAD, Integration diff and latest exact-SHA CI before edits. Resume first unchecked item only.
+- Keep `main`/Integration read-only; no APK-final claim without device evidence and explicit approval.
 
 ## Historical APK baseline checkpoint — 2026-12-17
 

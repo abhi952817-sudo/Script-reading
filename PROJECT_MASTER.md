@@ -15,17 +15,17 @@ Last updated: 2026-12-18
 
 ## Resume checkpoint — 2026-12-18
 
-- Active branch: `task/SR-2026-12-16-new-ui-feature-completion` @ `7d20ada1fea9c68e0a1e35477e1e9bceb627122f`; Integration **183 ahead / 0 behind**; 40 branches. `main` and Integration unchanged.
-- Run #2003 on `d807fd56`: **4/4 PASS** including ARM64 APK and merged-manifest audit; candidate artifact exists, but is not final/device-tested.
-- Run #2006 on `5b42c4bb`: focused acceptance failed because Create Video was not hit-testable after returning from Simple Reading.
-- Run #2007 on `f557c6cc`: same test issue persisted; exact failure showed chooser route not settled.
-- Run #2008 on `4e45cde8`: focused UI, full Flutter suite and Android JVM **PASS**; ARM64 APK/manifest job still running at checkpoint.
-- Run #2009 on `7d20ada1`: pending; adds Script Book empty-list, library-read-error and empty-TXT import widget tests.
-- Fix evidence: test now settles the chooser route after pop, scrolls Create Video into view, verifies hit-testability, then taps. Home source remains unchanged.
-- T02 OPEN: all automated paths still need exact-head CI on #2009; then finish visual/device acceptance, ad consent behavior on device and legacy/duplicate-reference audit.
-- Ad source is UMP consent-gated; current Google Mobile Ads IDs are demo/test IDs. No production monetization claim.
-- New chat must re-fetch branch HEAD, compare Integration, refresh latest exact-SHA CI, and read this file, `DEVELOPER_WORK_BOARD.md`, and `BRANCH_CONSOLIDATION.md`. Continue the first unchecked T02 item only.
-- Keep `main` and Integration read-only. No branch deletion, merge or final-APK claim without device evidence and release approval.
+- Active branch: `task/SR-2026-12-16-new-ui-feature-completion`; source-test commit `7d20ada1fea9c68e0a1e35477e1e9bceb627122f`; prior checkpoint `f78ab720cd55b8798967193098a877f5fdd3377a`. Integration **184 ahead / 0 behind**; 40 branches. `main` and Integration unchanged.
+- Run #2003 on `d807fd56`: **4/4 PASS**, including ARM64 APK + merged-manifest audit; candidate artifact is not final/device-approved.
+- Run #2006/#2007 failed only in the newly authored back/reopen test: Create Video was not hit-testable during route transition. Fix is in `4e45cde8`; Run #2008 focused UI and full Flutter suite passed.
+- Run #2008 on `4e45cde8`: focused UI, full Flutter suite and Android JVM **PASS**; ARM64 build/manifest still in progress at checkpoint.
+- Run #2009 on `7d20ada1`: **cancelled before jobs ran** when newer pending run #2010 replaced it under the old single-pending concurrency behavior. No test result.
+- Run #2010 on `f78ab720`: pending; includes Script Book empty-list, library-read-error and empty-TXT import tests.
+- CI workflow is being changed to `queue: max` with `cancel-in-progress: false`, allowing multiple pending verification runs instead of silently replacing one.
+- T02 OPEN: first verify latest exact-SHA tests, then complete physical PDF/device review, ad consent behavior on device and legacy/duplicate-reference audit.
+- Home source tree has one Home implementation. UMP consent gating exists; current Google ad unit IDs remain demo/test IDs.
+- New chats must fetch live branch HEAD, Integration compare and exact-SHA CI; read this file, `DEVELOPER_WORK_BOARD.md`, and `BRANCH_CONSOLIDATION.md`. Resume first unchecked T02 item only.
+- Keep `main`/Integration read-only. No APK-final claim without real-device evidence and release approval.
 
 ## Current task execution — 2026-12-17
 
