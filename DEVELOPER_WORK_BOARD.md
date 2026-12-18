@@ -131,7 +131,7 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 
 ## Task SR-2026-12-18-SIMPLE-READING-CONTROLS-01 — Simple Reading compact controls
 
-- **Status:** IMPLEMENTED; latest exact-head Flutter Analyze PASS; full tests/native tests/APK build still running or pending; physical-device acceptance NOT DONE.
+- **Status:** IMPLEMENTATION CHECKPOINT — Flutter Analyze PASS; two widget-test assertion issues corrected and rerun queued; native tests/APK and physical-device acceptance pending.
 - **Branch:** `task/SR-2026-12-18-SIMPLE-READING-CONTROLS-01`, created from `integration/merge-readiness-fixes`.
 - **User-approved target (PDF page 6):** no D-pad. Header with back/settings; centered elapsed recording timer; loader chevron directly beneath; collapsible Script Editor with `Gallery Text` / `Ag Format` / `Load to Screen`; `Style 1 (Line)` and `Style 2 (Word Highlight)`; script surface; footer order: vertical Speed up/down arrows, circular Recording, circular Voice Match, Auto Play pill.
 - **Verified baseline:** active Integration's `simple_reading_screen.dart` currently has an expanded editor/actions, separate speed +/- row, text Auto-scroll/Voice Record buttons and timer; its recording service supports start + stop/save, not pause/resume. Its Simple Reading widget test path was not present on the active Integration branch.
@@ -143,3 +143,4 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 
 
 - **Latest verification checkpoint (2026-12-18):** task HEAD `fdce6dc3fda766c656b0552d5712da0a7c07d2c4`; fixed missing `dart:io` and malformed line-highlight interpolation, then removed an unused import. CI run `50306156056`: Flutter Analyze PASS; unit tests currently running at checkpoint; native tests/APK build not yet reached. Widget tests inject fake speech/recording callbacks, so they verify screen/controller wiring but do not prove Android microphone/speech plugin behavior. Physical-device acceptance remains pending.
+- **Test correction:** first post-fix run passed Flutter Analyze and all but two Simple Reading widget assertions; one expected transparent style color incorrectly as null, and one timer test relied on fake-time pumping while using a real Stopwatch. Both test assertions were corrected; rerun is pending.
