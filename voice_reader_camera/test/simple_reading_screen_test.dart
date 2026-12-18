@@ -340,8 +340,10 @@ void main() {
     await tester.pump();
     expect(recorderStarted, isTrue);
 
-    await Future<void>.delayed(const Duration(seconds: 1));
-    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 1)),
+    );
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('00:01'), findsOneWidget);
 
     await tester.tap(record);
