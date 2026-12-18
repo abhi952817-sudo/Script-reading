@@ -42,6 +42,47 @@ void main() {
       await service.startVideoRecording();
       expect(service.isRecordingVideo, isTrue);
     });
+
+    test('preserves the first capture orientation across a rotated segment restart',
+        () async {
+      final source = File('${root.path}/camera-orientation-source.mp4');
+      await source.writeAsBytes([1, 2, 3, 4]);
+      final store = RecordingFileStore(
+        documentsDirectoryProvider: () async => root,
+        timestampProvider: () => 654321,
+      );
+      final camera = _FakeCameraController(source.path);
+      final service = CameraRecorderService.forTesting(
+        controller: camera,
+        isRecordingVideo: false,
+        enableAudio: true,
+        recordingFileStore: store,
+      );
+
+      await service.startVideoRecording();
+      expect(camera.lockRequests, [DeviceOrientation.portraitUp]);
+      expect(camera.captureOrientationLocked, isTrue);
+
+      camera.deviceOrientation = DeviceOrientation.portraitDown;
+      await service.stopVideoRecordingSegment(
+        segmentDirectoryPath: '${root.path}/segments',
+      );
+      expect(service.isRecordingVideo, isFalse);
+
+      camera.captureOrientationLocked = false;
+      camera.deviceOrientation = DeviceOrientation.landscapeLeft;
+      await service.startVideoRecording();
+
+      expect(
+        camera.lockRequests,
+        [DeviceOrientation.portraitUp, DeviceOrientation.portraitUp],
+      );
+      expect(camera.captureOrientationLocked, isTrue);
+
+      await service.stopVideoRecording();
+      expect(camera.unlockCalls, 1);
+      expect(camera.captureOrientationLocked, isFalse);
+    });
   });
 }
 
@@ -49,6 +90,10 @@ class _FakeCameraController extends Fake implements CameraController {
   _FakeCameraController(this.sourcePath);
 
   final String sourcePath;
+  DeviceOrientation deviceOrientation = DeviceOrientation.portraitUp;
+  bool captureOrientationLocked = false;
+  final List<DeviceOrientation> lockRequests = [];
+  int unlockCalls = 0;
 
   static const _description = CameraDescription(
     name: 'test-camera',
@@ -60,6 +105,8 @@ class _FakeCameraController extends Fake implements CameraController {
   @override
   CameraValue get value => CameraValue.uninitialized(_description).copyWith(
         isInitialized: true,
+        deviceOrientation: deviceOrientation,
+        isCaptureOrientationLocked: captureOrientationLocked,
       );
 
   @override
@@ -67,9 +114,21 @@ class _FakeCameraController extends Fake implements CameraController {
     if (invocation.memberName == #stopVideoRecording) {
       return Future<XFile>.value(XFile(sourcePath));
     }
-    if (invocation.memberName == #lockCaptureOrientation ||
-        invocation.memberName == #startVideoRecording) {
+    if (invocation.memberName == #lockCaptureOrientation) {
+      final orientation = invocation.positionalArguments.isEmpty
+          ? DeviceOrientation.portraitUp
+          : invocation.positionalArguments.first as DeviceOrientation;
+      lockRequests.add(orientation);
+      captureOrientationLocked = true;
       return Future<void>.value();
+    }
+    if (invocation.memberName == #unlockCaptureOrientation) {
+      unlockCalls++;
+      captureOrientationLocked = false;
+      return Future<void>.value();
+    }
+    if (invocation.memberName == #startVideoRecording) {
+      return File(sourcePath).writeAsBytes([1, 2, 3, 4]).then<void>((_) {});
     }
     return super.noSuchMethod(invocation);
   }
