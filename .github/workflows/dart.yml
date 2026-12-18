@@ -216,7 +216,11 @@ jobs:
             echo "The GMA startup provider remains in the merged manifest; UMP cannot gate process-start initialization."
             exit 1
           fi
-          echo "No broad shared-storage permissions or automatic GMA startup provider found."
+          if grep -Fq 'androidx.work.WorkManagerInitializer' build/android-merged-manifest-tree.txt; then
+            echo "The WorkManager auto-initializer remains in the merged manifest; it can crash before Flutter starts."
+            exit 1
+          fi
+          echo "No broad shared-storage permissions, automatic GMA startup provider, or WorkManager auto-initializer found."
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
