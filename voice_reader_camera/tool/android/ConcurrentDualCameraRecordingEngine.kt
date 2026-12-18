@@ -1124,7 +1124,7 @@ class ConcurrentDualCameraRecordingEngine(
             var compositorStopped = false
             while (!compositorStopped) {
                 compositorStopped = try {
-                    compositor?.stop(GL_STOP_TIMEOUT_MS) ?: true
+                    compositor?.stop() ?: true
                 } catch (_: Exception) {
                     false
                 }
