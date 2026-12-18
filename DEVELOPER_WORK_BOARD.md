@@ -15,14 +15,14 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - **Test rule:** each individual port/fix still gets targeted regression coverage; the full app acceptance pass happens after feature consolidation, not before it.
 
 ## Resume checkpoint — 2026-12-18
-- **Only active branch:** `task/SR-2026-12-16-new-ui-feature-completion`; exact current HEAD `641b2d618a55b6f2b1d5510643b93bb250c025e7`. Integration comparison: **170 ahead / 0 behind**. 40 refs remain; `main` and Integration are unchanged.
-- **PDF UI:** 11-page AK Teleprompter V3 Glass Concept remains the only visual authority. Four direct Home cards, Script Book and Info stay; old duplicate screen/renderer implementations are not brought back.
-- **SRC-02:** all 17 selective candidates now have file/dependency/test dispositions in `BRANCH_CONSOLIDATION.md`. ADS frequency policy is HOLD pending approval; POCO device changes are HOLD pending actual-handset verification.
-- **APPINFO-01:** verified on Run #1967 PASS (4/4), including installed version/build, full Flutter/native tests and ARM64 APK/manifest artifact `17183584330`.
-- **NATIVE-02:** deferred shutdown is implemented in the Dual Camera engine. Run #1991 passed native JVM (**BUILD SUCCESSFUL; 30 policy/shutdown cases**) and Flutter (**406 tests**) plus focused/analyzer (**27 tests**); ARM64 APK/manifest stage is still running on older SHA `9a53a02`.
-- **Latest exact HEAD:** Run #1996 is pending on `641b2d6`. It includes TXT import extension revalidation + valid/invalid import tests and Info feedback-copy test. Do not call those new tests passed until #1996 finishes all four gates.
-- New regressions included before #1991: voice recording permission-denied/save-retry and lifecycle tests, Saved Library category/error-retry tests, HID key routing, and camera segment-orientation preservation. Their #1991 focused/full/JVM results passed. Physical handset behavior is still open.
-- **Next:** finish Run #1991 artifact evidence; then wait for/inspect exact-head Run #1996 (focused/analyze, full Flutter, JVM, ARM64 APK + manifest). Fix any failures, record artifact details here, then continue T02–T09 and physical-device acceptance. Never label the APK final before device checks and release approval.
+
+- **Active branch:** `task/SR-2026-12-16-new-ui-feature-completion` @ `de39d361bdb899acb3add060d8bb6176454d31e4`; Integration compare **175 ahead / 0 behind**; 40 refs. `main` and Integration unchanged.
+- **Run #2000:** exact SHA `be414196`, **4/4 PASS**; analyzer/focused, 406 Flutter tests, Android JVM, ARM64 APK, merged-manifest audit and upload. Candidate artifact `17188890921` (15,106,576 bytes); device acceptance still pending.
+- **Run #2001:** exact SHA `de39d361`, pending at checkpoint. Adds empty-script Save disablement, Type Script widget coverage and Simple Reading selected-script visibility coverage.
+- **T02:** paste/type/TXT and Script Book CRUD/persistence have source + regression coverage; selected script → chooser and shared Simple Reading/Create Video route coverage is in place. Do not close T02 yet: visual PDF comparison, removal of superseded UI, consent/ad real-device behavior, route/back/reopen checks and handset acceptance remain open.
+- **SRC-02:** all 17 selective source refs are dispositioned in `BRANCH_CONSOLIDATION.md`; ads-frequency and POCO device branches remain HOLD.
+- **Resume across chats:** re-fetch live branch HEAD, compare, latest exact-SHA CI and current refs; read `PROJECT_MASTER.md`, this board and `BRANCH_CONSOLIDATION.md`; resume the first unchecked child only. Do not rely on old chat context.
+- **Safety:** no main/Integration update, branch deletion or APK-final claim without physical-device evidence and release approval.
 
 ## Historical APK baseline checkpoint — 2026-12-17
 
@@ -156,7 +156,7 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 
 **Parallel-work rule:** review and test independent feature areas in parallel; serialize edits when they touch shared controllers, session state, camera ownership, storage or navigation. Before editing, search for the existing implementation and its owning service. Reuse it rather than adding a duplicate.
 
-**Resume rule:** every commit updates this board's checkpoint and touched-file evidence. After interruption, read this board, the current branch HEAD and latest CI run first; continue from the first unchecked child. GitHub Actions can retry a failed job, not resume inside a terminated step. Separate CI jobs preserve successful earlier stages.
+**Resume rule:** every commit updates this board's checkpoint and touched-file evidence. In every new chat, re-fetch the live active branch HEAD/Integration compare/latest exact-SHA CI and read `PROJECT_MASTER.md`, this board and `BRANCH_CONSOLIDATION.md`; resume the first unchecked child only. GitHub Actions can retry a failed job, not resume inside a terminated step. Separate CI jobs preserve successful earlier stages.
 
 
 Integration HEAD at task start: `18cc95e707d3a8c0f7b08a1c367e889b059e0b17`

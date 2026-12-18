@@ -15,14 +15,13 @@ Last updated: 2026-12-18
 
 ## Resume checkpoint — 2026-12-18
 
-- Only writable branch: `task/SR-2026-12-16-new-ui-feature-completion`, exact HEAD `641b2d618a55b6f2b1d5510643b93bb250c025e7`; Integration compare 170 ahead / 0 behind. 40 refs; `main` and Integration unchanged.
-- 11-page AK Teleprompter V3 Glass PDF remains the only UI authority. Shared reader/session and capture services stay; no duplicate legacy screens/renderers.
-- SRC-02: all 17 selective refs dispositioned in `BRANCH_CONSOLIDATION.md`; ADS frequency policy and POCO device port remain explicit holds.
-- APPINFO-01 verified in Run #1967 (4/4). NATIVE-02 deferred cleanup is implemented; Run #1991 native JVM passed 30 cases, full Flutter passed 406 tests, focused/analyzer passed 27 tests. Its ARM64 APK/manifest stage was still running at the last check.
-- Current HEAD #1996 is pending on `641b2d6`, containing TXT post-pick validation/tests and Info feedback-copy regression. These new tests are not called passed until exact-head CI finishes.
-- #1991 also covers voice recording permission/save-retry, Saved Library categories/error recovery, HID key routing and camera orientation regression. Device microphone/camera rotation/pairing still need real handset checks.
-- Resume at run #1991 APK/manifest result, then exact-head #1996 four-gate CI. Update this checkpoint and `DEVELOPER_WORK_BOARD.md` in place; no duplicate reports or branches. APK is not final until physical-device acceptance and release approval.
-
+- Active branch HEAD: `de39d361bdb899acb3add060d8bb6176454d31e4`; Integration compare **175 ahead / 0 behind**; 40 refs. `main` and Integration unchanged.
+- Run #2000: exact SHA `be414196`, **4/4 PASS** (focused/analyze, 406 Flutter tests, native JVM, ARM64 APK + manifest audit). APK artifact `17188890921` (15,106,576 bytes); candidate only, not device-verified.
+- Run #2001: exact SHA `de39d361`, pending at checkpoint. It tests disabled empty-script Save, Type Script save and the selected-script display in Simple Reading.
+- T02 remains OPEN: route and Script Book tests are expanding; PDF layout polish, legacy-presentation removal, consent/ad device behavior, repeated/back navigation and physical-device checks remain unclosed.
+- SRC-02: all 17 selective refs dispositioned in `BRANCH_CONSOLIDATION.md`; ads frequency policy and POCO-specific code remain HOLD.
+- Every new chat: fetch live branch HEAD + latest exact-SHA Actions results; read this file, `DEVELOPER_WORK_BOARD.md` and `BRANCH_CONSOLIDATION.md`; continue at the first unchecked acceptance item. Never trust a prior-chat checkpoint without revalidation.
+- Keep `main` and Integration read-only. APK is not final until full release gates, physical-device acceptance and explicit release approval.
 ## Current task execution — 2026-12-17
 
 - User-approved order: complete feature-source consolidation into this one branch → make the PDF UI the sole UI and remove superseded presentation → whole-app exact-SHA tests + ARM64 APK/manifest audit → physical-device gap audit → small confirmed fixes → defer large new features.
