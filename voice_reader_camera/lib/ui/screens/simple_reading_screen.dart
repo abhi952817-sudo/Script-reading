@@ -12,7 +12,6 @@ import '../../services/app_ads_service.dart';
 import '../../services/simple_voice_recording_service.dart';
 import '../../services/speech_controller_service.dart';
 import '../../models/reader_settings.dart';
-import '../../models/script_token.dart';
 import '../widgets/scrolling_script_view.dart';
 import '../../services/script_loader_service.dart';
 import '../../services/speech_timing_profile_service.dart';
