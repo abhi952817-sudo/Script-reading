@@ -1243,3 +1243,28 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Artifact: `voice-reader-camera-arm64-apk`; artifact ID `16490699936`; SHA-256 digest of uploaded artifact ZIP: `a3bd36126daa20ccd8cefb5b741aba129fbaad4b802e105bb94e051448de731c`; expires 2026-12-25.
 - **Still pending:** install and physical interaction test on POCO M6. CI success does not verify touch accuracy, real camera layout, recording start/stop, speed adjustment feel, font resizing, or Auto Scroll behavior on device.
 - PR #22 remains Draft/open/unmerged. No merge performed.
+
+
+## APK / repository feature inventory — 2026-12-18
+- APK baseline: Run #2019 was built from source commit `d834b421`. Before this cleanup, branch `task/SR-2026-12-16-new-ui-feature-completion` differed from that APK source only in Markdown docs. Therefore no newly implemented feature was confirmed as repository-only/not compiled into that APK; the verified gaps were UI reachability, optional advanced controls and unsupported placeholders.
+- Current cleanup changes after that APK: Script Book Play now opens Simple Reading directly; the obsolete Reading Modes chooser and its dedicated test were removed. A new APK is required to include this navigation cleanup.
+
+### Retained repository features and how they work
+| Feature | Code path / behavior | UI status |
+|---|---|---|
+| Presenter profiles | `ReaderSettings.applyPresenterProfile` changes focus/text/pace settings for Standard, YouTube Long, Reels/Shorts, Vlog and Video Podcast. It does not change video aspect ratio. | Already available in Simple Reading Settings and Camera Quick Controls; keep. |
+| Speech timing profiles | `SpeechTimingProfileService.durationForWord` calculates word duration by selected pacing profile and punctuation. | Already selectable when focus-line + speed auto-scroll are active; keep. |
+| Automatic speech-language detection | ML Kit samples the script on-device, applies a confidence threshold, and resolves the recognizer locale before Voice Match. Uncertain text is not guessed. | Internal automatic behavior with status text; no separate control needed. |
+| Camera audio-level meter | Camera screen receives the recognizer's `onSoundLevelChange` callback and feeds `AudioLevelMeter`; it reuses the speech input and does not open a second microphone. | Implemented while Camera Voice Match is active; matches PDF P10. Keep. |
+| Dual Camera | Native concurrent front/rear capture is composed into one MP4 with synchronized microphone audio; Split and PiP layouts, size and placement are configurable. Unsupported devices fall back to Normal Video. | Advanced Camera Settings; capability/device dependent. Keep. |
+| Strict Matched Clips | Camera2 video and matched speech windows are processed into clips for accepted script lines; pre/post-roll and original-retention options are supported. | Advanced Camera Settings recording mode; preserve as an extra feature. |
+| Video output processing | Normal/camera-switch/matched outputs can use Original/16:9/9:16/1:1, Fit/Fill, and post-capture filters; export failure preserves the source recording. | Camera settings/filter sheet; keep. |
+| Capture helpers | Self Timer, recording limit (paused time excluded), grid, zoom, focus/exposure, torch, supported FPS/quality/stabilization. | Existing Camera UI; keep and verify on device. |
+
+### Not implemented by the current repository
+- RAW/DNG capture, manual white-balance temperature, Night Vision/low-light enhancement, live background blur, and manual microphone-source selection are informational `Unavailable` / `JPEG only` capability notes, not working engines. Do not list them as ready-to-wire repository features or show them as active controls.
+- No other reference-matching, working backend-only feature was proven missing from all UI entry points in this pass. Re-check after the next APK/device test if a control is absent on the actual phone.
+
+### Cleanup decision
+- Removed only `voice_reader_camera/lib/ui/screens/reading_modes_screen.dart` and its dedicated test. Script Book Play now routes directly to Simple Reading, matching the Script Book workflow; Camera Reading remains a separate Home card.
+- No service/controller/recording/camera helper was deleted. No other old UI file has yet met the evidence threshold for safe removal.
