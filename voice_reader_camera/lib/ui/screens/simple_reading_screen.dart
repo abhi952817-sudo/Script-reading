@@ -965,7 +965,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   }
 
   ButtonStyle _styleButtonStyle(bool selected) => ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll<Size>(Size(0, 42)),
+        minimumSize: const WidgetStatePropertyAll<Size>(Size(0, 48)),
         padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
           EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         ),
@@ -1268,7 +1268,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                       ),
                     ),
                     SizedBox(
-                      height: 34,
+                      height: 48,
                       child: IconButton(
                         key: const ValueKey('simple-reading-loader-toggle'),
                         tooltip: _loaderExpanded
@@ -1356,7 +1356,7 @@ class _LoaderAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        height: 42,
+        height: 44,
         child: OutlinedButton(
           onPressed: onPressed,
           style: OutlinedButton.styleFrom(
@@ -1403,7 +1403,7 @@ class _SpeedArrow extends StatelessWidget {
         message: tooltip,
         child: SizedBox(
           width: 44,
-          height: 27,
+          height: 36,
           child: Material(
             color: Colors.transparent,
             child: InkWell(
