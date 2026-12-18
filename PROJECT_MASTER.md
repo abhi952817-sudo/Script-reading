@@ -1278,3 +1278,8 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Simple Reading and Camera Reading must use the same two-way horizontal swipe selector: swipe right = Style 1 / Line; swipe left = Style 2 / Word Highlight. Show the active style; changing style must preserve script and reading position.
 - Source check: Simple Reading already has a horizontal-drag handler plus two visible style buttons (simple_reading_screen.dart, around lines 890–953). Camera Reading currently uses the shared ReadingHighlightStyleSelector, which is tap-only (reading_highlight_style_selector.dart); camera screen wires it around line 3080.
 - Next implementation: upgrade the shared selector to support both horizontal swipes and tap selection, then use it in both screens and remove duplicated selector UI/gesture code where safe. Add tests for both swipe directions, taps, active state, and reading-position preservation. No source implementation or tests changed in this update.
+
+### Delivery sequence — Simple Reading before next Home card
+- Complete task SR-2026-12-18-07 in stages 07A–07E: shared swipe selector, Simple Reading integration, Camera Reading integration, tests, then full validation and APK/device check.
+- Mapping: swipe right = Style 1 / Line; swipe left = Style 2 / Word Highlight. Tap selection remains available. Preserve script and current reading position.
+- Do not begin the next Home card until the Simple Reading task passes code/tests/build and the APK has been checked on the target phone. Documentation task breakdown only; implementation remains pending.
