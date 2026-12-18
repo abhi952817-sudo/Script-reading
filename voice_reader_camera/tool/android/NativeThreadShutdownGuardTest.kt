@@ -64,4 +64,39 @@ class NativeThreadShutdownGuardTest {
         }
         assertFalse(thread.isAlive)
     }
+    @Test
+    fun deferredCleanupRunsOnlyAfterEveryWorkerStops() {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val cleanupFinished = CountDownLatch(1)
+        val worker = Thread {
+            entered.countDown()
+            while (release.count > 0L) {
+                try {
+                    release.await()
+                } catch (_: InterruptedException) {
+                    // The cleanup monitor must keep waiting for this worker.
+                }
+            }
+        }
+        worker.start()
+        assertTrue(entered.await(1L, TimeUnit.SECONDS))
+        val cleanup = NativeThreadShutdownGuard.deferUntilStopped(
+            listOf(null, worker, worker),
+        ) {
+            cleanupFinished.countDown()
+        }
+        try {
+            assertFalse(cleanupFinished.await(50L, TimeUnit.MILLISECONDS))
+            assertTrue(cleanup.isAlive)
+        } finally {
+            release.countDown()
+        }
+        assertTrue(cleanupFinished.await(1L, TimeUnit.SECONDS))
+        worker.join(1_000L)
+        cleanup.join(1_000L)
+        assertFalse(worker.isAlive)
+        assertFalse(cleanup.isAlive)
+    }
+
 }
