@@ -298,6 +298,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('Record'), findsOneWidget);
     expect(find.text('Stop & Save'), findsNothing);
+    expect(find.textContaining('Voice recording saved: voice_take_test.m4a'),
+        findsOneWidget);
     expect(find.textContaining('Could not save voice recording'), findsNothing);
     expect(tester.takeException(), isNull);
 
