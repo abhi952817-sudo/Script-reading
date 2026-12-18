@@ -658,7 +658,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
           _voiceStopping = false;
         });
         if (showSavedMessage) {
-          ScaffoldMessenger.of(context).showSnackBar(
+          final messenger = ScaffoldMessenger.of(context);
+          messenger.clearSnackBars();
+          messenger.showSnackBar(
             SnackBar(content: Text('Voice recording saved: ${file.uri.pathSegments.last}')),
           );
         }
