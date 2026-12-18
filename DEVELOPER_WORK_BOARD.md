@@ -16,18 +16,14 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 
 ## Resume checkpoint — 2026-12-18
 
-- **Active branch:** `task/SR-2026-12-16-new-ui-feature-completion`; source-test commit `7d20ada1fea9c68e0a1e35477e1e9bceb627122f`; prior checkpoint `f78ab720cd55b8798967193098a877f5fdd3377a`. Integration **184 ahead / 0 behind**; 40 branches.
-- **#2003 / `d807fd56`:** 4/4 PASS, ARM64 APK + merged-manifest audit passed; not device-approved.
-- **#2006/#2007:** failed only the new back/reopen test due route transition/hit-test timing. Fixed in `4e45cde8`; #2008 focused and full Flutter tests passed.
-- **#2008 / `4e45cde8`:** focused UI, full Flutter and Android JVM **PASS**; ARM64 build/manifest still running at checkpoint.
-- **#2009 / `7d20ada1`:** cancelled before jobs ran when newer pending #2010 replaced it under the old single-pending concurrency behavior; do not count as pass/fail.
-- **#2010 / `f78ab720`:** pending; verifies Script Book empty-list, library-read-error and empty-TXT tests.
-- Workflow concurrency update: set `queue: max`, keep `cancel-in-progress: false`, so multiple pending CI runs can queue in order.
-- **T02 OPEN:** verify #2010 and new queue behavior; then physical PDF/device checks, ads consent behavior on device, and legacy/duplicate-reference audit.
-- Home file audit found one Home implementation. Sponsored ads are UMP-gated but still use Google demo/test IDs.
-- Every new chat: read `PROJECT_MASTER.md`, this board and `BRANCH_CONSOLIDATION.md`; independently re-fetch live HEAD, Integration diff and latest exact-SHA CI before edits. Resume first unchecked item only.
-- Keep `main`/Integration read-only; no APK-final claim without device evidence and explicit approval.
-
+- **Active branch HEAD:** `bcd64801935ccb65c7a552b1f3ba4eeccd19ee04`; Integration `18cc95e707d3a8c0f7b08a1c367e889b059e0b17` — **185 ahead / 0 behind**; 40 branches. `main` and Integration unchanged.
+- **Run #2010 / `f78ab720`:** Analyze + focused UI, full Flutter suite and Android native JVM **PASS**. ARM64 APK build/merged-manifest audit is still in progress; no artifact from this run yet.
+- **Run #2011 / `bcd6480`:** cancelled before jobs started; no test result. `queue: max` and `cancel-in-progress: false` are configured, but queue reliability is not yet proven.
+- **Run #2008 / `4e45cde8`:** earlier 4/4 PASS including ARM64 APK, merged-manifest audit and artifact upload (artifact `17188999747`). This is a prior candidate, not the latest verification.
+- **T02 OPEN:** Home/PDF routes, one Home implementation, bottom-tab navigation, Script Book CRUD/persistence and selected-script chooser flow now have passing automated acceptance. Remaining: ad/banner consent and rendering on device, physical layout/tap checks, true app-process restart, and final legacy/reference review.
+- Home source inventory: one `HomeScreen` implementation; four direct cards in a 2×2 grid; bottom tabs Home / Script Book / Info. UMP is separate from the first-run notice checkbox; current AdMob unit IDs are Google demo/test IDs.
+- Every new chat: read this file, `PROJECT_MASTER.md` and `BRANCH_CONSOLIDATION.md`; independently verify live branch HEAD, Integration comparison and exact-SHA CI before edits. Continue the first unchecked T02 item.
+- Keep `main`/Integration read-only; no final-APK claim without exact-head build/permission checks and physical-device evidence.
 ## Historical APK baseline checkpoint — 2026-12-17
 
 **Historical result:** this baseline APK predates full feature-branch consolidation and is not the final consolidated release candidate. Keep its CI evidence as a comparison point; do not treat APK-01 as proof that the newly requested consolidation is complete.
@@ -75,14 +71,14 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - [x] Compare all 40 branch refs and record an initial disposition; detailed file/dependency compatibility remains under SRC-02.
 
 ### T02 — Home, navigation and Script Book
-- [ ] Home: match PDF page 1; four cards route directly to Simple Reading, Camera Reading, Audio Only and Final Library.
-- [ ] Remove superseded Home/card/navigation UI and duplicate route widgets after all required actions are covered by the PDF UI and regression tests.
-- [ ] Bottom navigation: each tab/action works; no overlap or dead tap target.
+- [x] Home: match PDF page 1; four cards route directly to Simple Reading, Camera Reading, Audio Only and Final Library.
+- [x] Remove superseded Home/card/navigation UI and duplicate route widgets after all required actions are covered by the PDF UI and regression tests.
+- [x] Bottom navigation: each tab/action works; no overlap or dead tap target.
 - [ ] Sponsored panel: consent-gated test ad behavior, correct placement and no placeholder text.
-- [ ] Script Book: paste, type, TXT import, validation and empty/error states.
-- [ ] Script Book: save, edit, delete, list ordering and local persistence.
-- [ ] Script Book Play: selected text enters shared session and opens the mode chooser.
-- [ ] Mode chooser: Simple Reading and Create Video preserve the same selected script.
+- [x] Script Book: paste, type, TXT import, validation and empty/error states.
+- [x] Script Book: save, edit, delete, list ordering and local persistence.
+- [x] Script Book Play: selected text enters shared session and opens the mode chooser.
+- [x] Mode chooser: Simple Reading and Create Video preserve the same selected script.
 - [ ] Back navigation, repeated opens and app restart preserve expected state.
 
 ### T03 — Simple Reading, Voice Reading and speech

@@ -15,18 +15,14 @@ Last updated: 2026-12-18
 
 ## Resume checkpoint — 2026-12-18
 
-- Active branch: `task/SR-2026-12-16-new-ui-feature-completion`; source-test commit `7d20ada1fea9c68e0a1e35477e1e9bceb627122f`; prior checkpoint `f78ab720cd55b8798967193098a877f5fdd3377a`. Integration **184 ahead / 0 behind**; 40 branches. `main` and Integration unchanged.
-- Run #2003 on `d807fd56`: **4/4 PASS**, including ARM64 APK + merged-manifest audit; candidate artifact is not final/device-approved.
-- Run #2006/#2007 failed only in the newly authored back/reopen test: Create Video was not hit-testable during route transition. Fix is in `4e45cde8`; Run #2008 focused UI and full Flutter suite passed.
-- Run #2008 on `4e45cde8`: focused UI, full Flutter suite and Android JVM **PASS**; ARM64 build/manifest still in progress at checkpoint.
-- Run #2009 on `7d20ada1`: **cancelled before jobs ran** when newer pending run #2010 replaced it under the old single-pending concurrency behavior. No test result.
-- Run #2010 on `f78ab720`: pending; includes Script Book empty-list, library-read-error and empty-TXT import tests.
-- CI workflow is being changed to `queue: max` with `cancel-in-progress: false`, allowing multiple pending verification runs instead of silently replacing one.
-- T02 OPEN: first verify latest exact-SHA tests, then complete physical PDF/device review, ad consent behavior on device and legacy/duplicate-reference audit.
-- Home source tree has one Home implementation. UMP consent gating exists; current Google ad unit IDs remain demo/test IDs.
-- New chats must fetch live branch HEAD, Integration compare and exact-SHA CI; read this file, `DEVELOPER_WORK_BOARD.md`, and `BRANCH_CONSOLIDATION.md`. Resume first unchecked T02 item only.
-- Keep `main`/Integration read-only. No APK-final claim without real-device evidence and release approval.
-
+- Active branch: `task/SR-2026-12-16-new-ui-feature-completion`; HEAD `bcd64801935ccb65c7a552b1f3ba4eeccd19ee04`. Integration `18cc95e707d3a8c0f7b08a1c367e889b059e0b17` — **185 ahead / 0 behind**; 40 branches. `main` and Integration unchanged.
+- Run #2010 on `f78ab720`: focused UI/analyze, full Flutter and Android JVM **PASS**; ARM64 APK build + merged-manifest audit still in progress. No artifact yet.
+- Run #2011 on current HEAD `bcd6480`: cancelled before jobs ran. Queue configuration is committed (`queue: max`, `cancel-in-progress: false`), but queue reliability remains unverified.
+- Earlier Run #2008 on `4e45cde8`: 4/4 PASS with ARM64 APK/manifest audit and uploaded artifact `17188999747`; not the newest candidate.
+- T02 stays OPEN. Automated Home/card/navigation and Script Book acceptance passes; ad consent/banner behavior, true app-process restart, final layout/tap checks and device verification remain.
+- Current Home implementation is a single source screen with four direct cards and three bottom tabs. UMP controls ad eligibility separately from the notice-read checkbox; ad unit IDs are still demo/test IDs.
+- New chats must read this file, `DEVELOPER_WORK_BOARD.md`, and `BRANCH_CONSOLIDATION.md`, then verify live HEAD, Integration diff and latest exact-SHA Actions results before continuing.
+- Keep `main`/Integration read-only. Do not call the APK final until exact-head CI, manifest checks and real-device acceptance pass.
 ## Current task execution — 2026-12-17
 
 - User-approved order: complete feature-source consolidation into this one branch → make the PDF UI the sole UI and remove superseded presentation → whole-app exact-SHA tests + ARM64 APK/manifest audit → physical-device gap audit → small confirmed fixes → defer large new features.
