@@ -15,14 +15,16 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - **Test rule:** each individual port/fix still gets targeted regression coverage; the full app acceptance pass happens after feature consolidation, not before it.
 
 ## Resume checkpoint — 2026-12-18
-- Active HEAD: `b08a4bf`; `main` (`f04fefc`) and Integration (`18cc95e`) unchanged; 40 branch refs remain.
-- **Run #1960 PASS (4/4)** on `54ce174`: Analyze/focused, full Flutter, 24 native JVM policy tests, ARM64 APK and manifest audit. APK artifact `17180658836`; ZIP digest `ec705220474d1cda8af2025cc67a40bc08e4d8ecc460dce166ae730034c946c5`.
-- **Run #1962:** SHA `1e2531a`; Analyze/focused, 391 Flutter tests and 24 native JVM tests passed; ARM64 APK/manifest job still running at last check. Not yet a completed 4/4 result.
-- **Run #1965 QUEUED:** exact SHA `b08a4bf`; includes visible Self Timer Cancel action and CI wiring for five `NativeThreadShutdownGuard` JVM tests (29 expected native tests total).
-- **Automated gates closed on Run #1960:** SB-02, RL-01, CAM-01, CAM-02, AUD-01, UI-01 base icon layer, shared Line/Word persistence and FH-01 active-line anchor. Physical-device checks remain separate.
-- **CAM-03 ACTIVE:** tested countdown controller is wired to Photo and Video; background/dispose cancellation exists; new visible Cancel button/test awaits Run #1965.
-- **NATIVE-01 ACTIVE:** encoder thread shutdown guard defers MediaCodec/surface/muxer release until the worker exits; new JVM test is now included in bootstrap and CI.
-- **Next:** verify exact-head Run #1965, finish SRC-02 source dispositions, then PDF-wide UI/action audit and consolidated APK/device acceptance. Keep `main` and Integration read-only.
+- Candidate branch: `task/SR-2026-12-16-new-ui-feature-completion`; prepared source HEAD `862c08c` adds APPINFO-01; docs update will be applied after Run #1966 completes. `main` `f04fefc` and Integration `18cc95e` remain unchanged; 40 refs remain.
+- **Run #1960 PASS (4/4)** on `54ce174`: focused/analyze, full Flutter, 24 native JVM, ARM64 APK and manifest audit; artifact `17180658836`, SHA-256 `ec705220474d1cda8af2025cc67a40bc08e4d8ecc460dce166ae730034c946c5`.
+- **Run #1962 PASS (4/4)** on `1e2531a`: 391 Flutter + 24 JVM tests, ARM64 APK, manifest audit and upload; artifact `17182935867`, SHA-256 `d4c63e3cca7cd2fcbfd66b2b4d20d64c1fd54331f713d91430c82c5b20270fa6`.
+- **Run #1966 IN PROGRESS** on `aee14c8`: Analyze/focused PASS, 392 Flutter tests PASS, 29 JVM tests PASS (includes five NativeThreadShutdownGuard tests); ARM64 build/manifest/upload pending.
+- **Automated acceptance closed:** SB-02, RL-01, CAM-01, CAM-02, AUD-01, UI-01 icon foundation, FH-01 active-line anchor and HL-01 persisted highlight choice. Physical-device gates remain separate.
+- **CAM-03:** shared Photo/Video countdown and visible Cancel action are committed; focused/full tests passed in #1966; awaiting final APK/manifest gate.
+- **NATIVE-01:** LiveCamera2 encoder shutdown guard and five JVM tests are included in #1966; awaiting final APK/manifest gate.
+- **APPINFO-01 ACTIVE:** commit `862c08c` replaces hard-coded `1.0.0` with installed package version/build via `package_info_plus`; mocked widget test added. Exact-head CI pending.
+- **NATIVE-02 ACTIVE / SOURCE REVIEWED:** ConcurrentDualCameraRecordingEngine still ignores bounded audio-input/audio-drain/video-drain join timeouts before releasing codecs/muxer; failure cleanup releases audio encoder before worker joins; GL compositor stop timeout is ignored. Keep resources until workers exit and add deferred-cleanup JVM tests before changing lifecycle.
+- **Next:** close #1966; verify APPINFO-01 exact-head CI; then implement NATIVE-02 with deterministic worker/cleanup tests. Continue SRC-02 and PDF-wide UI/device audit. Do not merge to Integration/main.
 
 ## Historical APK baseline checkpoint — 2026-12-17
 
@@ -45,11 +47,13 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - [x] **CAM-01 — Camera script-mutation guards**: shared-session post-picker guard + delayed-picker/idle/cancel tests; Run #1943 and descendant exact-head CI passed.
 - [x] **CAM-02 — Camera finalization/filter serialization**: FIFO preset queue, failure recovery and preserved audio mode between same-controller segments; queue/service tests passed on Run #1960. Device recording continuity remains open.
 - [x] **AUD-01 — Audio Only lifecycle**: stale-start generation guards, background stop/no auto-resume and route-exit owner release; Run #1960 passed automated gates.
-- [ ] **CAM-03 — Camera countdown (ACTIVE)**: countdown controller is wired to Photo/Video and has tick/complete/cancel/background/dispose tests; visible Cancel action added at `b08a4bf`; exact-head Run #1965 pending.
-- [x] **UI-01 — Shared icon foundation**: Tabler wrapper/map and 48dp accessible button component added; SessionControlBar glyphs migrated without changing actions. Full-screen/global visual pass remains under T02/T04.
-- [x] **FH-01 — Active-line anchor**: active wrapped line now re-anchors within a multi-line focus block; test passed in Run #1956.
-- [x] **HL-01 — Shared Line/Word preference**: one persisted `ReaderHighlightStyle` is reused by Simple Reading, Camera Reading and Audio Only; round-trip/invalid-value tests included in Run #1960.
-- [ ] **NATIVE-01 — Camera2 encoder shutdown safety (ACTIVE)**: defer native resource release until encoder worker exits; five new `NativeThreadShutdownGuard` tests are now copied into JVM CI; exact-head Run #1965 pending.
+- [ ] **CAM-03 — Camera countdown**: shared Photo/Video controller, background/dispose cancellation and visible Cancel button; Analyze/focused + 392 Flutter tests pass on #1966. Close only after #1966 APK/manifest gate.
+- [x] **UI-01 — Shared icon foundation**: Tabler wrapper/map and 48dp accessible button added; SessionControlBar glyphs migrated without changing actions. Full-screen/global visual pass remains under T02/T04.
+- [x] **FH-01 — Active-line anchor**: active wrapped line re-anchors within a multi-line focus block; regression test passed in #1956 and descendant runs.
+- [x] **HL-01 — Shared Line/Word preference**: persisted `ReaderHighlightStyle` is shared by Simple, Camera and Audio Only; round-trip/invalid-value tests included in #1960.
+- [ ] **NATIVE-01 — Camera2 encoder shutdown safety**: LiveCamera2 worker join guard defers MediaCodec/surface/muxer release; five tests passed in #1966; close after APK/manifest gate.
+- [ ] **APPINFO-01 — Dynamic app version/build (ACTIVE)**: prepared commit `862c08c` adds `package_info_plus`, runtime `PackageInfo.fromPlatform()`, Version + Build display and mocked widget test. Exact-head CI pending.
+- [ ] **NATIVE-02 — Concurrent Dual Camera shutdown safety (ACTIVE / SOURCE REVIEWED)**: joins for audio-input, audio-drain and video-drain workers ignore timeout results; failure cleanup releases audio encoder before joins; GL compositor stop ignores latch timeout. Refactor to bounded/deferred cleanup, retain native resources until every worker exits, and add blocked-worker/failure-path JVM tests.
 
 ### SRC-01 — branch graph checkpoint
 - 40 branches compared against Integration HEAD `18cc95e`; graph-level classification is complete: 15 already represented, 4 reference/doc-only, 17 selective-source candidates, 1 device-only, and 3 protected/base/work refs. Exact dispositions are in `BRANCH_CONSOLIDATION.md`.
