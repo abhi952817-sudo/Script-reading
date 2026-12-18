@@ -15,14 +15,13 @@ Last updated: 2026-12-18
 
 ## Resume checkpoint — 2026-12-18
 
-- One writable branch: `task/SR-2026-12-16-new-ui-feature-completion`; app/test checkpoint `7fde9c9536b2e9fc6a5dfa081fc9ca8aa719ecfa`. No merge or write to `main` / Integration.
-- PDF 11-page concept remains the only visual reference. Four Home cards and current shared reader/session architecture stay; old Gallery layouts and duplicate screen/renderer branches are not imported.
-- Branch source audit (SRC-02) is closed with all 17 selective branches classified in `BRANCH_CONSOLIDATION.md`. ADS frequency changes remain on hold; POCO HyperOS remains device-only.
-- APPINFO-01 is verified by Run #1967 PASS (4/4): installed package version/build, Flutter/native tests, ARM64 APK and manifest audit.
-- NATIVE-02 deferred native shutdown is implemented; Run #1975 on `9001a6c` had focused/full Flutter PASS, JVM still running at last check. Run #1979 on `7fde9c9` is pending for latest recording/library regression tests and exact current code.
-- Added Simple Reading permission-denied/save-retry tests, seven local voice-service lifecycle tests, and Saved Library video/photo/voice/audio/error-state tests. Do not report these latest tests as passed until #1979 completes.
-- Physical device checks (including camera orientation at 90°/180°, microphone, camera switching, playback/share and remote) remain separate and open. Splash currently shows a privacy/ad notice acknowledgment, not a published Terms agreement; no legal policy URL/content is present in the repository.
-- Next: complete exact-head CI, keep updating this checkpoint in place, then continue T02–T09 and target-device verification. No APK is called final until device acceptance and release approval.
+- Only writable branch: `task/SR-2026-12-16-new-ui-feature-completion`, exact HEAD `641b2d618a55b6f2b1d5510643b93bb250c025e7`; Integration compare 170 ahead / 0 behind. 40 refs; `main` and Integration unchanged.
+- 11-page AK Teleprompter V3 Glass PDF remains the only UI authority. Shared reader/session and capture services stay; no duplicate legacy screens/renderers.
+- SRC-02: all 17 selective refs dispositioned in `BRANCH_CONSOLIDATION.md`; ADS frequency policy and POCO device port remain explicit holds.
+- APPINFO-01 verified in Run #1967 (4/4). NATIVE-02 deferred cleanup is implemented; Run #1991 native JVM passed 30 cases, full Flutter passed 406 tests, focused/analyzer passed 27 tests. Its ARM64 APK/manifest stage was still running at the last check.
+- Current HEAD #1996 is pending on `641b2d6`, containing TXT post-pick validation/tests and Info feedback-copy regression. These new tests are not called passed until exact-head CI finishes.
+- #1991 also covers voice recording permission/save-retry, Saved Library categories/error recovery, HID key routing and camera orientation regression. Device microphone/camera rotation/pairing still need real handset checks.
+- Resume at run #1991 APK/manifest result, then exact-head #1996 four-gate CI. Update this checkpoint and `DEVELOPER_WORK_BOARD.md` in place; no duplicate reports or branches. APK is not final until physical-device acceptance and release approval.
 
 ## Current task execution — 2026-12-17
 
