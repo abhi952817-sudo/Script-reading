@@ -531,8 +531,16 @@ void main() {
     await tester.tap(find.text('Info'));
     await pumpUi(tester);
 
-    await tester.ensureVisible(find.byKey(const ValueKey('info-contact-support')));
-    await tester.tap(find.byKey(const ValueKey('info-contact-support')));
+    final feedbackAction = find.byKey(const ValueKey('info-contact-support'));
+    await tester.scrollUntilVisible(
+      feedbackAction,
+      260,
+      scrollable: find.descendant(
+        of: find.byKey(const ValueKey('home-info-list')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.tap(feedbackAction);
     await pumpUi(tester);
 
     final copyButton =
