@@ -15,14 +15,14 @@ Last updated: 2026-12-18
 
 ## Resume checkpoint — 2026-12-18
 
-- Candidate source `862c08c` adds APPINFO-01; documentation now records completed Run #1966. Main `f04fefc` and Integration `18cc95e` remain unchanged.
-- Run #1960 PASS (4/4) on `54ce174`: 24 JVM; APK artifact `17180658836`, SHA-256 `ec705220474d1cda8af2025cc67a40bc08e4d8ecc460dce166ae730034c946c5`.
-- Run #1962 PASS (4/4) on `1e2531a`: 391 Flutter + 24 JVM; APK artifact `17182935867`, SHA-256 `d4c63e3cca7cd2fcbfd66b2b4d20d64c1fd54331f713d91430c82c5b20270fa6`.
-- Run #1966 **PASS (4/4)** on `aee14c8`: focused/analyze, 392 Flutter, 29 native JVM (five NativeThreadShutdownGuard), ARM64 APK, manifest audit and upload. APK artifact `17184025549`; SHA-256 `eb35a3fce71e7c8e4bcf3637c20087da618580f374b4807d5e1213ef4120ec51`.
-- Automated gates closed: SB-02, RL-01, CAM-01/02/03, AUD-01, UI-01 icon foundation, FH-01, HL-01 and NATIVE-01. Device acceptance remains separate.
-- APPINFO-01 at `862c08c`: dynamic installed package version/build via package_info_plus with mocked widget test; exact-head CI pending.
-- NATIVE-02 source review found ConcurrentDualCameraRecordingEngine ignores bounded audio/video worker join timeouts before codec/muxer release; failure cleanup releases the audio encoder before worker joins; GL compositor stop timeout is ignored. Keep this open for a deferred-cleanup refactor and deterministic blocked-worker tests.
-- Next: verify APPINFO-01 exact-head CI, implement NATIVE-02 safely, finish SRC-02 and PDF-wide UI/action/device audit. Do not merge to Integration/main.
+- One writable branch: `task/SR-2026-12-16-new-ui-feature-completion`; app/test checkpoint `7fde9c9536b2e9fc6a5dfa081fc9ca8aa719ecfa`. No merge or write to `main` / Integration.
+- PDF 11-page concept remains the only visual reference. Four Home cards and current shared reader/session architecture stay; old Gallery layouts and duplicate screen/renderer branches are not imported.
+- Branch source audit (SRC-02) is closed with all 17 selective branches classified in `BRANCH_CONSOLIDATION.md`. ADS frequency changes remain on hold; POCO HyperOS remains device-only.
+- APPINFO-01 is verified by Run #1967 PASS (4/4): installed package version/build, Flutter/native tests, ARM64 APK and manifest audit.
+- NATIVE-02 deferred native shutdown is implemented; Run #1975 on `9001a6c` had focused/full Flutter PASS, JVM still running at last check. Run #1979 on `7fde9c9` is pending for latest recording/library regression tests and exact current code.
+- Added Simple Reading permission-denied/save-retry tests, seven local voice-service lifecycle tests, and Saved Library video/photo/voice/audio/error-state tests. Do not report these latest tests as passed until #1979 completes.
+- Physical device checks (including camera orientation at 90°/180°, microphone, camera switching, playback/share and remote) remain separate and open. Splash currently shows a privacy/ad notice acknowledgment, not a published Terms agreement; no legal policy URL/content is present in the repository.
+- Next: complete exact-head CI, keep updating this checkpoint in place, then continue T02–T09 and target-device verification. No APK is called final until device acceptance and release approval.
 
 ## Current task execution — 2026-12-17
 
