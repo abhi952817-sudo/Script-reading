@@ -19,6 +19,7 @@ import '../../services/dual_camera_recording_service.dart';
 import '../../services/dual_camera_capability_service.dart';
 import '../../services/recording_file_store.dart';
 import '../../services/recording_countdown_controller.dart';
+import '../widgets/recording_countdown_overlay.dart';
 import '../../services/video_filter_export_service.dart';
 import '../../services/speech_controller_service.dart';
 import '../../services/speech_recognition_capability_service.dart';
@@ -2781,24 +2782,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     Padding(
                       padding: const EdgeInsets.only(top: 12),
                       child: Center(
-                        child: Container(
-                          key: const ValueKey('recording-countdown-overlay'),
-                          width: 88,
-                          height: 88,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.72),
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.amberAccent, width: 2),
-                          ),
-                          child: Text(
-                            '$_recordingCountdownValue',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 42,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+                        child: RecordingCountdownOverlay(
+                          secondsRemaining: _recordingCountdownValue!,
+                          onCancel: _cancelRecordingCountdown,
                         ),
                       ),
                     ),
