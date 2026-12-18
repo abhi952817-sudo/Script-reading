@@ -8,6 +8,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../../controllers/reader_session_controller.dart';
 import '../../services/app_ads_service.dart';
 import '../../services/simple_voice_recording_service.dart';
+import '../../services/speech_controller_service.dart';
 import '../../models/reader_settings.dart';
 import '../../services/script_loader_service.dart';
 import '../../services/speech_timing_profile_service.dart';
@@ -17,14 +18,32 @@ import '../widgets/scrolling_script_view.dart';
 import '../widgets/settings_filter_sheet.dart';
 
 class SimpleReadingScreen extends StatefulWidget {
-  const SimpleReadingScreen({super.key});
+  const SimpleReadingScreen({
+    super.key,
+    this.session,
+    this.voiceRecorder,
+    this.speechService,
+    this.showBannerAd = true,
+    this.microphonePermissionRequest,
+  });
+
+  final ReaderSessionController? session;
+  final SimpleVoiceRecordingService? voiceRecorder;
+  final SpeechControllerService? speechService;
+  final bool showBannerAd;
+  final Future<bool> Function()? microphonePermissionRequest;
+
   @override
   State<SimpleReadingScreen> createState() => _SimpleReadingScreenState();
 }
 
 class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     with WidgetsBindingObserver {
-  final ReaderSessionController _session = ReaderSessionController();
+  late final ReaderSessionController _session;
+  late final SimpleVoiceRecordingService _voiceRecorder;
+  late final SpeechControllerService _speechService;
+  final SpeechSessionRecoveryTracker _speechRecovery =
+      SpeechSessionRecoveryTracker();
   final TextEditingController _editor = TextEditingController();
   final ScrollController _scroll = ScrollController();
   Timer? _timer;
@@ -34,8 +53,6 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   bool _running = false;
   bool _resumeAfterBackground = false;
   bool _hasStartedCurrentScript = false;
-  final SimpleVoiceRecordingService _voiceRecorder =
-      SimpleVoiceRecordingService();
   bool _voiceRecording = false;
   bool _voiceStarting = false;
   bool _voiceStopping = false;
@@ -56,8 +73,17 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   @override
   void initState() {
     super.initState();
+    _session = widget.session ?? ReaderSessionController();
+    _voiceRecorder = widget.voiceRecorder ?? SimpleVoiceRecordingService();
+    _speechService = widget.speechService ?? SpeechControllerService();
     WidgetsBinding.instance.addObserver(this);
     _restore();
+  }
+
+  Future<bool> _requestMicrophonePermission() async {
+    final override = widget.microphonePermissionRequest;
+    if (override != null) return override();
+    return (await Permission.microphone.request()).isGranted;
   }
 
   @override
@@ -645,7 +671,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
           ],
         ),
       ),
-      bottomNavigationBar: _hasStartedCurrentScript
+      bottomNavigationBar: _hasStartedCurrentScript || !widget.showBannerAd
           ? null
           : const ConsentedBannerAd(),
     ),
