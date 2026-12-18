@@ -25,14 +25,16 @@ class SimpleReadingScreen extends StatefulWidget {
   const SimpleReadingScreen({
     super.key,
     this.session,
-    this.voiceRecorder,
+    this.startVoiceRecording,
+    this.stopAndSaveVoiceRecording,
     this.speechService,
     this.showBannerAd = true,
     this.microphonePermissionRequest,
   });
 
   final ReaderSessionController? session;
-  final SimpleVoiceRecordingService? voiceRecorder;
+  final Future<void> Function()? startVoiceRecording;
+  final Future<File> Function()? stopAndSaveVoiceRecording;
   final SpeechControllerService? speechService;
   final bool showBannerAd;
   final Future<bool> Function()? microphonePermissionRequest;
@@ -44,7 +46,7 @@ class SimpleReadingScreen extends StatefulWidget {
 class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     with WidgetsBindingObserver {
   late final ReaderSessionController _session;
-  late final SimpleVoiceRecordingService _voiceRecorder;
+  late final SimpleVoiceRecordingService? _voiceRecorder;
   late final SpeechControllerService _speechService;
   final SpeechSessionRecoveryTracker _speechRecovery =
       SpeechSessionRecoveryTracker();
@@ -52,6 +54,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   final ScrollController _scroll = ScrollController();
   int? _lastLineStyleLine;
   bool _loaderExpanded = true;
+  bool _responsiveLayoutInitialized = false;
   bool _voiceMatchStarting = false;
   bool _speechRestarting = false;
   _SimpleReadingHighlightStyle _highlightStyle =
@@ -84,10 +87,20 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   void initState() {
     super.initState();
     _session = widget.session ?? ReaderSessionController();
-    _voiceRecorder = widget.voiceRecorder ?? SimpleVoiceRecordingService();
+    _voiceRecorder = widget.startVoiceRecording == null
+        ? SimpleVoiceRecordingService()
+        : null;
     _speechService = widget.speechService ?? SpeechControllerService();
     WidgetsBinding.instance.addObserver(this);
     _restore();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_responsiveLayoutInitialized) return;
+    _loaderExpanded = MediaQuery.sizeOf(context).width >= 280;
+    _responsiveLayoutInitialized = true;
   }
 
   Future<PermissionStatus> _requestMicrophonePermission() async {
@@ -493,7 +506,12 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         }
         return;
       }
-      await _voiceRecorder.start();
+      final startRecorder = widget.startVoiceRecording;
+      if (startRecorder != null) {
+        await startRecorder();
+      } else {
+        await _voiceRecorder!.start();
+      }
       if (!mounted) return;
       _voiceStopwatch = Stopwatch()..start();
       _voiceElapsed = Duration.zero;
@@ -555,7 +573,10 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     _voiceTicker?.cancel();
     _voiceStopwatch?.stop();
     try {
-      final file = await _voiceRecorder.stopAndSave();
+      final saveRecorder = widget.stopAndSaveVoiceRecording;
+      final file = saveRecorder != null
+          ? await saveRecorder()
+          : await _voiceRecorder!.stopAndSave();
       if (mounted) {
         setState(() {
           _voiceRecording = false;
@@ -606,7 +627,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     if (start != null) await start.future;
     final stop = _voiceStopFuture;
     if (stop != null) await stop;
-    await _voiceRecorder.dispose();
+    final recorder = _voiceRecorder;
+    if (recorder != null) await recorder.dispose();
   }
 
   Future<void> _onSettingsChanged(ReaderSettings nextSettings) async {
@@ -1148,29 +1170,17 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         ),
       );
 
-  Widget _buildFooter() => LayoutBuilder(
-        builder: (context, constraints) {
-          final actions = [
-            _buildSpeedControls(),
-            _buildRecordAction(),
-            _buildVoiceMatchAction(),
-            _buildAutoPlayAction(),
-          ];
-          if (constraints.maxWidth >= 300) {
-            return Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: actions,
-            );
-          }
-          return Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 4,
-            children: actions,
-          );
-        },
+  Widget _buildFooter() => Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 6,
+        runSpacing: 4,
+        children: [
+          _buildSpeedControls(),
+          _buildRecordAction(),
+          _buildVoiceMatchAction(),
+          _buildAutoPlayAction(),
+        ],
       );
 
   Widget _buildHeader() => SizedBox(
@@ -1182,15 +1192,19 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
               onPressed: () => Navigator.of(context).maybePop(),
               icon: const Icon(Icons.arrow_back_rounded),
             ),
-            const Expanded(
-              child: Text(
-                'Teleprompter\nRecorder',
-                maxLines: 2,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 17,
-                  height: 1.05,
-                  fontWeight: FontWeight.w600,
+            Expanded(
+              child: FittedBox(
+                alignment: Alignment.centerLeft,
+                fit: BoxFit.scaleDown,
+                child: const Text(
+                  'Teleprompter\nRecorder',
+                  maxLines: 2,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 17,
+                    height: 1.05,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
@@ -1220,8 +1234,14 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Row(
+                    SizedBox(
+                      width: double.infinity,
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
                       key: const ValueKey('simple-reading-recording-timer'),
+                      mainAxisSize: MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Container(
@@ -1243,6 +1263,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           ),
                         ),
                       ],
+                          ),
+                        ),
+                      ),
                     ),
                     SizedBox(
                       height: 34,
