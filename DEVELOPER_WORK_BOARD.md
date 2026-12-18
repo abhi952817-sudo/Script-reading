@@ -526,3 +526,11 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Decision:** Simple Reading and Camera Reading share one two-way horizontal swipe interaction. Swipe right selects **Style 1 · Line**; swipe left selects **Style 2 · Word Highlight**. Keep the active style visible and preserve the current script/reading position.
 - **Source findings:** Simple Reading already handles horizontal drag but still displays two separate style buttons (simple_reading_screen.dart, approx. 890–953). Camera Reading uses ReadingHighlightStyleSelector, currently a tap-only SegmentedButton (reading_highlight_style_selector.dart), around camera screen line 3080.
 - **Implementation pending:** add swipe support to the shared selector, use it in both screens, retain tap accessibility, and test both directions, taps, selected state and reading-position continuity. This update changes documentation only; no code/tests have been changed and task remains OPEN.
+
+### Execution breakdown for SR-2026-12-18-07 (finish before next Home card)
+- [ ] **07A — Shared selector:** add horizontal swipe to `ReadingHighlightStyleSelector`; retain tap support and visible active label. Right swipe = Style 1 / Line; left swipe = Style 2 / Word Highlight.
+- [ ] **07B — Simple Reading:** replace duplicated Line/Word controls and local gesture handling with the shared selector; preserve script and reading offset when switching.
+- [ ] **07C — Camera Reading:** use the same selector and gesture mapping; preserve camera preview, script overlay and reader state.
+- [ ] **07D — Tests:** verify both swipe directions, tap selection, active label, and reading-position continuity in both screens.
+- [ ] **07E — Validation/APK:** format, focused tests, full Flutter analyze/tests, Android build and CI; install/test the resulting APK before marking complete.
+- **Sequence:** complete 07A–07E and confirm the first card's UI on device; only then start the next Home card. No new feature/card work is included in this task.
