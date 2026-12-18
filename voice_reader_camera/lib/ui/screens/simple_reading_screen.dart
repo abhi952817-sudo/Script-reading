@@ -672,7 +672,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     }
     unawaited(_speechService.stopListening());
     unawaited(_disposeVoiceRecorder());
-    _session.dispose();
+    if (widget.session == null) _session.dispose();
     _editor.dispose();
     super.dispose();
   }
