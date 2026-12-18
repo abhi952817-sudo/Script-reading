@@ -18,6 +18,7 @@ import '../../services/live_camera2_recording_service.dart';
 import '../../services/dual_camera_recording_service.dart';
 import '../../services/dual_camera_capability_service.dart';
 import '../../services/recording_file_store.dart';
+import '../../services/recording_countdown_controller.dart';
 import '../../services/video_filter_export_service.dart';
 import '../../services/speech_controller_service.dart';
 import '../../services/speech_recognition_capability_service.dart';
@@ -93,9 +94,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       SpeechSessionRecoveryTracker();
   bool _isFinalizingRecording = false;
   bool _isStartingRecording = false;
-  Timer? _recordingCountdownTimer;
-  Completer<bool>? _recordingCountdownCompleter;
-  int? _recordingCountdownValue;
+  final RecordingCountdownController _recordingCountdown =
+      RecordingCountdownController();
+
+  int? get _recordingCountdownValue => _recordingCountdown.remainingSeconds;
   Future<void> _cameraLifecycleQueue = Future<void>.value();
   late final AppForegroundState _foregroundState;
   bool _cameraPermissionDenied = false;
@@ -1175,49 +1177,25 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     _recordingDurationStopwatch..stop()..reset();
   }
 
-  Future<bool> _runRecordingCountdown() async {
-    if (!mounted || !_foregroundState.isForeground) return false;
-    final seconds = _sessionController.settings.recordingCountdownSeconds;
-    if (seconds == 0) return true;
-
-    final completer = Completer<bool>();
-    _recordingCountdownCompleter = completer;
-    setState(() => _recordingCountdownValue = seconds);
-    _recordingCountdownTimer?.cancel();
-    _recordingCountdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted || !_foregroundState.isForeground) {
-        timer.cancel();
-        _recordingCountdownTimer = null;
-        _recordingCountdownValue = null;
-        _recordingCountdownCompleter = null;
-        if (!completer.isCompleted) completer.complete(false);
-        return;
-      }
-      final next = (_recordingCountdownValue ?? 1) - 1;
-      if (next <= 0) {
-        timer.cancel();
-        _recordingCountdownTimer = null;
-        _recordingCountdownValue = null;
-        _recordingCountdownCompleter = null;
+  Future<bool> _runRecordingCountdown() {
+    if (!mounted || !_foregroundState.isForeground) {
+      return Future<bool>.value(false);
+    }
+    return _recordingCountdown.start(
+      seconds: _sessionController.settings.recordingCountdownSeconds,
+      isForeground: () => mounted && _foregroundState.isForeground,
+      onChanged: () {
         if (mounted) setState(() {});
-        if (!completer.isCompleted) completer.complete(true);
-      } else {
-        setState(() => _recordingCountdownValue = next);
-      }
-    });
-    return completer.future;
+      },
+    );
   }
 
   void _cancelRecordingCountdown() {
-    _recordingCountdownTimer?.cancel();
-    _recordingCountdownTimer = null;
-    _recordingCountdownValue = null;
-    final completer = _recordingCountdownCompleter;
-    _recordingCountdownCompleter = null;
-    if (completer != null && !completer.isCompleted) {
-      completer.complete(false);
-    }
-    if (mounted) setState(() {});
+    _recordingCountdown.cancel(
+      onChanged: () {
+        if (mounted) setState(() {});
+      },
+    );
   }
 
   Future<void> _takePhoto() async {
@@ -1240,7 +1218,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       );
       return;
     }
-    if (_recordingCountdownCompleter != null) return;
+    if (_recordingCountdown.isActive) return;
 
     // The PDF Self Timer applies to both still photos and video capture.
     final countdownCompleted = await _runRecordingCountdown();
@@ -1296,7 +1274,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       await _stopAndFinalizeRecording(backgrounded: false);
       return;
     }
-    if (_recordingCountdownCompleter != null) return;
+    if (_recordingCountdown.isActive) return;
     final countdownCompleted = await _runRecordingCountdown();
     if (!countdownCompleted || !mounted || !_foregroundState.isForeground) return;
 
@@ -2632,10 +2610,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     WidgetsBinding.instance.removeObserver(this);
     _sessionController.removeListener(_handleRemoteCommand);
     _focusIndicatorTimer?.cancel();
-    _recordingCountdownTimer?.cancel();
-    final countdown = _recordingCountdownCompleter;
-    _recordingCountdownCompleter = null;
-    if (countdown != null && !countdown.isCompleted) countdown.complete(false);
+    _recordingCountdown.dispose();
     _timingWordTimer?.cancel();
     _timingWordStopwatch?.stop();
     unawaited(_liveMatchedRecordingService.dispose());
@@ -3144,7 +3119,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     isPhotoMode: _photoModeSelected,
                     canTakePhoto: _cameraService.canTakePhoto &&
                         !_isTakingPhoto &&
-                        _recordingCountdownCompleter == null &&
+                        !_recordingCountdown.isActive &&
                         !_sessionController.isRecording &&
                         !_isStartingRecording &&
                         !_isFinalizingRecording &&
@@ -3153,7 +3128,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     onCaptureModeChanged: (photoMode) {
                       if (mounted) {
                         final countdownWasActive =
-                            _recordingCountdownCompleter != null;
+                            _recordingCountdown.isActive;
                         if (countdownWasActive) _cancelRecordingCountdown();
                         setState(() => _photoModeSelected = photoMode);
                         if (countdownWasActive) {
