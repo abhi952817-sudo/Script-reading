@@ -1,3 +1,12 @@
+## APK consolidation checkpoint — 2026-12-18 (cleanup pass 1)
+- Active branch HEAD: `bb2dee52af94b143eefbec72e4962ad71cb98ff9`; APK source: `d834b421a4966f74831b189cb65c6778f1420ac5` (Run #2019, success).
+- Active branch is 6 commits ahead of APK source; commit comparison shows **only** `PROJECT_MASTER.md` and `DEVELOPER_WORK_BOARD.md` changed. No app source delta exists to merge from another branch for this APK.
+- Both trees contain 179 entries. Run #2019 artifact `voice-reader-camera-arm64-apk` downloaded and inspected: APK 27,708,541 bytes; package `com.voicereader.voice_reader_camera`; Android manifest retains camera, microphone, network and foreground-service permissions; no broad shared-storage permissions.
+- AOT symbol inspection confirms the APK includes the major app modules checked: Home/reading/camera, Script Book/storage, speech, camera recording, Strict Live/Matched recording, Dual Camera, video export, ads and countdown. These are not cleanup candidates merely because device support or a UI entry is conditional.
+- The active camera screen directly owns the Matched/Strict Live, Camera2 and Dual Camera service paths. Keep their Dart/native source and tests.
+- Cleanup rule: remove only a runtime feature proven absent/unreachable from the APK and not a shared dependency. Keep tests, Android bootstrap/native sources, policy helpers, platform config and reference data unless independently proven obsolete. No source file or branch was deleted in pass 1.
+- Next: complete per-file reachability/dependency review; then remove only confirmed dead runtime code on this branch and run exact-HEAD tests/APK audit. `main` and Integration remain unchanged.
+
 # PROJECT MASTER — Script Reading
 
 Last updated: 2026-12-18
