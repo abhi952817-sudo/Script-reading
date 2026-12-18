@@ -50,6 +50,28 @@ if "com.google.android.gms.ads.MobileAdsInitProvider" not in content:
         1,
     )
 
+# WorkManager 2.7 is pulled in transitively by Android SDK dependencies. Its
+# automatic App Startup initializer currently crashes before Flutter starts
+# on the user's POCO device while creating WorkDatabase. Keep App Startup and
+# initialize WorkManager defensively from MainActivity instead.
+work_manager_initializer_removal = """        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+"""
+if "androidx.work.WorkManagerInitializer" not in content:
+    content = content.replace(
+        "    </application>",
+        work_manager_initializer_removal + "    </application>",
+        1,
+    )
+
 permissions = (
     '    <uses-permission android:name="android.permission.CAMERA" />\n'
     '    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n'
@@ -246,6 +268,8 @@ main_activity = source_dir / "MainActivity.kt"
 main_activity.write_text(r'''package com.voicereader.voice_reader_camera
 
 import android.net.Uri
+import androidx.work.Configuration
+import androidx.work.WorkManager
 import kotlin.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
@@ -271,6 +295,17 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // WorkManager is optional to app features. A broken local WorkDatabase
+        // must never prevent the Flutter app itself from opening.
+        try {
+            WorkManager.initialize(applicationContext, Configuration.Builder().build())
+        } catch (error: Exception) {
+            android.util.Log.w(
+                "WorkManagerStartup",
+                "WorkManager unavailable; continuing without background work.",
+                error
+            )
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
                 if (call.method != "applyCaptureProfile") {
