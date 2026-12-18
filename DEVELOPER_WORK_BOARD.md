@@ -1,3 +1,15 @@
+## SR-CLEANUP-2026-12-18-03 — PDF/Gallery screen-by-screen preservation map
+- Reference PDF inspected: 11 pages; Gallery camera references also inspected. User clarified: keep reference-matching features even if their icon/entry point is missing; connect existing feature code to the correct UI later. Remove only genuinely old/duplicate UI, not feature engines.
+- P1 Home — four cards, Settings, sponsored slot, Home/Script Book/Info: present in current Home.
+- P2 Script Book — Paste/Type/TXT, Play/Edit/Delete, counts: present; action/persistence tests exist.
+- P3 Settings — remote controls, scrolling/camera sections, data deletion: screen exists; action-by-action verification pending; no-login logout must be informational only.
+- P4 Info — version, What's New, Guide, FAQ, feedback, Privacy/Terms: embedded in Home; real destinations/actions need verification.
+- P5–6 Simple Reading — editor/import/format/load, Line/Word styles, speed, Auto Play, Voice Match, recording: source modules exist; behavior acceptance remains open.
+- P7–11 Camera — expandable loader, photo/video, recorder, exposure, audio meter, filters, timer/focus/aspect/flash/WB/grid/stabilization/quality/mic: screen/widgets/services exist; some capabilities are conditional/partial and require per-control checks.
+- Existing shared camera helpers (audio meter, camera background, filter/settings sheets, quick controls, countdown), shared reader/highlight/session, consent banner and Script Book service are protected until dependency audit proves otherwise.
+- **Deletion result:** zero source files removed. No safe old-UI-only deletion candidate has yet been proven. Do not label a feature “unused” based only on its icon not appearing in Home.
+- **Remaining work:** (1) compare each visible control with its exact handler; (2) classify PDF/Gallery controls as working/partial/missing/device-limited; (3) identify obsolete UI widgets and duplicate routes with reference + import/test proof; (4) only then delete obsolete UI files/widgets on this branch; (5) add/reconnect missing icons/actions for existing feature code; (6) run tests/analyze/ARM64 APK and device checks.
+
 ## SR-CLEANUP-2026-12-18-02 — UI reference preservation gate
 - **User decision:** keep every feature/UI that matches the uploaded AK Teleprompter V3 Glass Concept PDF or GitHub Gallery images. A deletion candidate must fail the reference comparison AND be proven unused/not a shared dependency. Uncertain candidates stay.
 - Preserve PDF Home four cards, Settings, consent-gated ad slot and Home / Script Book / Info tabs; Script Book, Settings, Info, Simple Reading, Camera Reading, recording and Final Library paths; all referenced camera controls and both reader styles.
