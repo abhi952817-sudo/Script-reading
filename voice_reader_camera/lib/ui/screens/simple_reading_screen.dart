@@ -11,6 +11,7 @@ import '../../services/simple_voice_recording_service.dart';
 import '../../services/speech_controller_service.dart';
 import '../../models/reader_settings.dart';
 import '../../models/script_token.dart';
+import '../widgets/scrolling_script_view.dart';
 import '../../services/script_loader_service.dart';
 import '../../services/speech_timing_profile_service.dart';
 import '../widgets/consented_banner_ad.dart';
@@ -47,6 +48,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   final SpeechSessionRecoveryTracker _speechRecovery =
       SpeechSessionRecoveryTracker();
   final TextEditingController _editor = TextEditingController();
+  final ScrollController _scroll = ScrollController();
   bool _loaderExpanded = true;
   bool _voiceMatchStarting = false;
   bool _speechRestarting = false;
@@ -674,7 +676,83 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     unawaited(_disposeVoiceRecorder());
     if (widget.session == null) _session.dispose();
     _editor.dispose();
+    _scroll.dispose();
     super.dispose();
+  }
+
+  Widget _buildLineHighlightText(BuildContext context) {
+    final tokens = _session.tokens;
+    final activeLine = tokens
+        .takeWhile((token) => token.index <= _session.currentIndex)
+        .fold<int>(0, (line, token) => line + token.lineBreaksBefore);
+    final spans = <TextSpan>[];
+    var line = 0;
+    var charOffset = 0;
+    var activeWordOffset = 0;
+
+    for (final token in tokens) {
+      if (token.lineBreaksBefore > 0) {
+        spans.add(TextSpan(text: '\n' * token.lineBreaksBefore));
+        line += token.lineBreaksBefore;
+        charOffset += token.lineBreaksBefore;
+      }
+      if (token.index == _session.currentIndex) activeWordOffset = charOffset;
+      final isActiveLine = line == activeLine;
+      spans.add(
+        TextSpan(
+          text: '${token.rawText} ',
+          style: TextStyle(
+            color: isActiveLine
+                ? const Color(0xFFFFD779)
+                : token.index < _session.currentIndex
+                    ? const Color(0xFF77777E)
+                    : const Color(0xFFBEBEC4),
+            backgroundColor:
+                isActiveLine ? const Color(0x334A3B22) : Colors.transparent,
+            fontSize: _session.settings.fontSize,
+            height: _session.settings.lineHeight,
+            fontWeight: isActiveLine
+                ? FontWeight.w700
+                : _fontWeightFor(_session.settings.fontWeight),
+          ),
+        ),
+      );
+      charOffset += token.rawText.length + 1;
+    }
+
+    final text = TextSpan(children: spans);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final painter = TextPainter(
+          text: text,
+          textDirection: Directionality.of(context),
+        )..layout(maxWidth: constraints.maxWidth - 28);
+        final caret = painter.getOffsetForCaret(
+          TextPosition(offset: activeWordOffset),
+          Rect.zero,
+        );
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!_scroll.hasClients) return;
+          final target = (caret.dy - constraints.maxHeight * 0.42)
+              .clamp(0, _scroll.position.maxScrollExtent)
+              .toDouble();
+          if ((target - _scroll.offset).abs() < 2) return;
+          _scroll.animateTo(
+            target,
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeInOutCubic,
+          );
+        });
+        return SingleChildScrollView(
+          controller: _scroll,
+          padding: const EdgeInsets.fromLTRB(14, 120, 14, 120),
+          child: RichText(
+            text: text,
+            textAlign: TextAlign.start,
+          ),
+        );
+      },
+    );
   }
 
   Widget _buildLoader() {
@@ -1199,13 +1277,18 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                               style: TextStyle(color: Color(0xFF9C9CA3)),
                             ),
                           )
-                        : _SimpleReadingScriptView(
-                            tokens: _session.tokens,
-                            currentIndex: _session.currentIndex,
-                            settings: _session.settings,
-                            highlightStyle: _highlightStyle,
-                            onTapWord: _jumpToWord,
-                          ),
+                        : _highlightStyle == _SimpleReadingHighlightStyle.word
+                            ? ScrollingScriptView(
+                                tokens: _session.tokens,
+                                currentIndex: _session.currentIndex,
+                                settings: _session.settings.copyWith(
+                                  focusLineMode: true,
+                                  focusLineCount: 1,
+                                  focusWordCount: 1,
+                                ),
+                                onTapWord: _jumpToWord,
+                              )
+                            : _buildLineHighlightText(context),
                   ),
                 ),
               ),
@@ -1313,245 +1396,4 @@ class _CompactActionLabel extends StatelessWidget {
           style: const TextStyle(color: Color(0xFFE6E6E8), fontSize: 12),
         ),
       );
-}
-
-class _SimpleReadingLine {
-  const _SimpleReadingLine({
-    required this.tokens,
-    this.blankRowsBefore = 0,
-  });
-
-  final List<ScriptToken> tokens;
-  final int blankRowsBefore;
-}
-
-class _SimpleReadingScriptView extends StatefulWidget {
-  const _SimpleReadingScriptView({
-    required this.tokens,
-    required this.currentIndex,
-    required this.settings,
-    required this.highlightStyle,
-    required this.onTapWord,
-  });
-
-  final List<ScriptToken> tokens;
-  final int currentIndex;
-  final ReaderSettings settings;
-  final _SimpleReadingHighlightStyle highlightStyle;
-  final ValueChanged<int> onTapWord;
-
-  @override
-  State<_SimpleReadingScriptView> createState() =>
-      _SimpleReadingScriptViewState();
-}
-
-class _SimpleReadingScriptViewState extends State<_SimpleReadingScriptView> {
-  final ScrollController _controller = ScrollController();
-  List<_SimpleReadingLine> _lines = const [];
-  List<GlobalKey> _lineKeys = const [];
-  int? _lastVisibleLine;
-
-  @override
-  void initState() {
-    super.initState();
-    _rebuildLines();
-  }
-
-  @override
-  void didUpdateWidget(covariant _SimpleReadingScriptView oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.tokens, widget.tokens)) {
-      _rebuildLines();
-      _lastVisibleLine = null;
-    }
-  }
-
-  void _rebuildLines() {
-    final lines = <_SimpleReadingLine>[];
-    for (final token in widget.tokens) {
-      if (lines.isEmpty || token.lineBreaksBefore > 0) {
-        lines.add(
-          _SimpleReadingLine(
-            tokens: [],
-            blankRowsBefore: lines.isEmpty
-                ? 0
-                : (token.lineBreaksBefore - 1).clamp(0, 8).toInt(),
-          ),
-        );
-      }
-      lines.last.tokens.add(token);
-    }
-    _lines = lines;
-    _lineKeys = List<GlobalKey>.generate(lines.length, (_) => GlobalKey());
-  }
-
-  int _activeLineIndex() {
-    for (var i = 0; i < _lines.length; i++) {
-      if (_lines[i].tokens.any((token) => token.index == widget.currentIndex)) {
-        return i;
-      }
-    }
-    return 0;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_lines.isEmpty) return const SizedBox.shrink();
-    final activeLine = _activeLineIndex();
-    if (_lastVisibleLine != activeLine) {
-      _lastVisibleLine = activeLine;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || activeLine >= _lineKeys.length) return;
-        final target = _lineKeys[activeLine].currentContext;
-        if (target == null) return;
-        Scrollable.ensureVisible(
-          target,
-          alignment: 0.43,
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 220),
-          curve: Curves.easeInOutCubic,
-        );
-      });
-    }
-
-    final scaledFontSize = MediaQuery.textScalerOf(context)
-        .scale(widget.settings.fontSize);
-    return LayoutBuilder(
-      builder: (context, constraints) => ListView.builder(
-        controller: _controller,
-        padding: EdgeInsets.only(
-          left: 14,
-          right: 14,
-          top: constraints.maxHeight * 0.40,
-          bottom: constraints.maxHeight * 0.40,
-        ),
-        itemCount: _lines.length,
-        itemBuilder: (context, index) {
-          final line = _lines[index];
-          final isActive = index == activeLine;
-          final lineContent = Wrap(
-            spacing: 7,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              for (final token in line.tokens)
-                _buildWord(
-                  token,
-                  isActive: isActive,
-                  maxWidth: constraints.maxWidth - 42,
-                ),
-            ],
-          );
-
-          return Padding(
-            key: _lineKeys[index],
-            padding: EdgeInsets.only(
-              top: 7 + line.blankRowsBefore * scaledFontSize *
-                  widget.settings.lineHeight,
-              bottom: 7,
-            ),
-            child: widget.highlightStyle == _SimpleReadingHighlightStyle.line
-                ? AnimatedOpacity(
-                    duration: const Duration(milliseconds: 180),
-                    opacity: isActive ? 1 : 0.3,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      width: double.infinity,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isActive ? 8 : 2,
-                        vertical: isActive ? 8 : 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isActive
-                            ? const Color(0x24D5A94F)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(10),
-                        border: isActive
-                            ? const Border.symmetric(
-                                vertical: BorderSide(
-                                  color: Color(0xCCF3D27C),
-                                  width: 2,
-                                ),
-                              )
-                            : null,
-                      ),
-                      child: lineContent,
-                    ),
-                  )
-                : lineContent,
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildWord(
-    ScriptToken token, {
-    required bool isActive,
-    required double maxWidth,
-  }) {
-    final current = token.index == widget.currentIndex;
-    final isLineStyle =
-        widget.highlightStyle == _SimpleReadingHighlightStyle.line;
-    final read = token.index < widget.currentIndex;
-    Widget text = Text(
-      token.rawText,
-      softWrap: true,
-      style: TextStyle(
-        color: isLineStyle
-            ? (isActive ? const Color(0xFFFFD779) : Colors.white70)
-            : current
-                ? const Color(0xFF171717)
-                : Colors.white,
-        fontSize: widget.settings.fontSize,
-        height: widget.settings.lineHeight,
-        fontWeight: current || isActive
-            ? FontWeight.w700
-            : _fontWeight(widget.settings.fontWeight),
-      ),
-    );
-
-    if (!isLineStyle && current) {
-      text = Container(
-        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-        decoration: BoxDecoration(
-          color: const Color(0xFFE8BD4F),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: const Color(0xFFFFD979), width: 1),
-        ),
-        child: text,
-      );
-    }
-
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => widget.onTapWord(token.index),
-      child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 180),
-        opacity: isLineStyle
-            ? (isActive ? 1 : 0.32)
-            : read
-                ? widget.settings.readFadeOpacity.clamp(0.25, 0.9).toDouble()
-                : 1,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxWidth),
-          child: text,
-        ),
-      ),
-    );
-  }
-
-  FontWeight _fontWeight(ReaderFontWeight weight) => switch (weight) {
-        ReaderFontWeight.light => FontWeight.w300,
-        ReaderFontWeight.normal => FontWeight.w400,
-        ReaderFontWeight.medium => FontWeight.w500,
-        ReaderFontWeight.bold => FontWeight.w700,
-      };
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
 }
