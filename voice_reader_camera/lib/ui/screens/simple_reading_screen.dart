@@ -890,7 +890,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
               onPressed: () => _onSettingsChanged(
                 _session.settings.copyWith(
                   autoScrollSpeed:
-                      (_session.settings.autoScrollSpeed + 2).clamp(5, 100).toDouble(),
+                      (_session.settings.autoScrollSpeed + 5).clamp(5, 100).toDouble(),
                 ),
               ),
             ),
@@ -910,7 +910,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
               onPressed: () => _onSettingsChanged(
                 _session.settings.copyWith(
                   autoScrollSpeed:
-                      (_session.settings.autoScrollSpeed - 2).clamp(5, 100).toDouble(),
+                      (_session.settings.autoScrollSpeed - 5).clamp(5, 100).toDouble(),
                 ),
               ),
             ),
