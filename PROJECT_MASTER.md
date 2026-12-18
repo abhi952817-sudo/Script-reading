@@ -15,14 +15,15 @@ Last updated: 2026-12-18
 
 ## Resume checkpoint — 2026-12-18
 
-- Active branch: `task/SR-2026-12-16-new-ui-feature-completion`; HEAD `bcd64801935ccb65c7a552b1f3ba4eeccd19ee04`. Integration `18cc95e707d3a8c0f7b08a1c367e889b059e0b17` — **185 ahead / 0 behind**; 40 branches. `main` and Integration unchanged.
-- Run #2010 on `f78ab720`: focused UI/analyze, full Flutter and Android JVM **PASS**; ARM64 APK build + merged-manifest audit still in progress. No artifact yet.
-- Run #2011 on current HEAD `bcd6480`: cancelled before jobs ran. Queue configuration is committed (`queue: max`, `cancel-in-progress: false`), but queue reliability remains unverified.
-- Earlier Run #2008 on `4e45cde8`: 4/4 PASS with ARM64 APK/manifest audit and uploaded artifact `17188999747`; not the newest candidate.
-- T02 stays OPEN. Automated Home/card/navigation and Script Book acceptance passes; ad consent/banner behavior, true app-process restart, final layout/tap checks and device verification remain.
-- Current Home implementation is a single source screen with four direct cards and three bottom tabs. UMP controls ad eligibility separately from the notice-read checkbox; ad unit IDs are still demo/test IDs.
-- New chats must read this file, `DEVELOPER_WORK_BOARD.md`, and `BRANCH_CONSOLIDATION.md`, then verify live HEAD, Integration diff and latest exact-SHA Actions results before continuing.
-- Keep `main`/Integration read-only. Do not call the APK final until exact-head CI, manifest checks and real-device acceptance pass.
+- Active branch: `task/SR-2026-12-16-new-ui-feature-completion`; latest code/test checkpoint `808d85896f7922c4bdb1e05f29d2050acaf6e7c3`, followed by this board/master documentation update. Integration `18cc95e707d3a8c0f7b08a1c367e889b059e0b17` — **185 ahead / 0 behind**; 40 refs. `main` and Integration unchanged.
+- Run #2010 on `f78ab720`: Analyze/focused UI, full Flutter suite and Android JVM **PASS**; ARM64 APK build still in progress; manifest audit/artifact upload pending.
+- Run #2011 on `bcd6480`: cancelled before jobs; no result. #2012–#2014 were retained in the queue; #2015+ follow the documentation commits. Queue retention is visible, but exact sequential execution still needs confirmation.
+- New tests: consent-gated banner fail-closed behavior (`consented_banner_ad_test.dart`) and Home card/navigation bounds at 320/360/393dp (`home_screen_test.dart`). Exact-head CI is pending.
+- T02 OPEN. Automated card routes, tabs, Script Book CRUD, selected-script chooser, same-script mode flow and back/reopen are covered. A fresh ScriptLibrary instance reopens saved local data in tests. Physical process restart, real-device UMP/banner behavior, touch/layout checks and final legacy/reference review remain.
+- Home has one implementation, four PDF cards and three bottom tabs. Banner is placed only on Home, uses UMP eligibility separate from notice acknowledgement, and is hidden until consent + SDK initialization. Ad IDs remain Google demo/test IDs.
+- New chats: read this file, `DEVELOPER_WORK_BOARD.md` and `BRANCH_CONSOLIDATION.md`; verify live HEAD, Integration comparison and exact-SHA CI before editing. Continue first unchecked T02 item.
+- Keep `main`/Integration read-only. No final APK claim without exact-head build/manifest audit and physical-device evidence.
+
 ## Current task execution — 2026-12-17
 
 - User-approved order: complete feature-source consolidation into this one branch → make the PDF UI the sole UI and remove superseded presentation → whole-app exact-SHA tests + ARM64 APK/manifest audit → physical-device gap audit → small confirmed fixes → defer large new features.
