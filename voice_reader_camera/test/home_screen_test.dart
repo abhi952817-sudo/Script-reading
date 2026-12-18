@@ -148,7 +148,7 @@ void main() {
   testWidgets('Script Book Play loads its saved text into Simple Reading directly',
       (tester) async {
     const scriptText =
-        'This saved script must remain available in Simple Reading.\\n'
+        'This saved script must remain available in Simple Reading.\n'
         'The second line is part of the same script.';
     final saved = SavedScript(
       id: 'script_246810_0',
