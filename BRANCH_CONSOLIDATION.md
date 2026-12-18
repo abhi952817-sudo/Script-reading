@@ -1,4 +1,4 @@
-# 40-branch inventory — 2026-12-17
+# 40-branch inventory — refreshed 2026-12-18
 
 Compared all 40 branch refs against Integration HEAD `18cc95e707d3a8c0f7b08a1c367e889b059e0b17`. Graph-level disposition only; source ports still require file/dependency/test checks. No merges or branch deletions were made.
 
@@ -25,6 +25,17 @@ Compared all 40 branch refs against Integration HEAD `18cc95e707d3a8c0f7b08a1c36
 - `task/SR-2026-12-12-ADS-PLACEMENT-FREQUENCY-01`: policy differs materially (removes App Open, adds ten-launch gate/four-hour interstitial cooldown). HOLD pending product approval; do not silently change monetization policy.
 - Startup diagnostic branches are workflow/bootstrap diagnostics, not feature-screen replacements. `fix/poco-hyperos2-speech-controls` remains device-only.
 - No whole branch was merged; main and Integration remain unchanged.
+
+**Final SRC-02 dispositions — 2026-12-18:**
+- `task/SR-2026-12-09-SIMPLE-READING-UI-01-dual-highlight-scroll`: reviewed (+38/−464 vs active). Its 613-line standalone renderer and separate screen are not ported; the active app uses the shared `ScrollingScriptView`, shared persisted `ReaderHighlightStyle`, and `ReaderSessionController`. Keep its useful style/scroll behavior covered by current shared-renderer tests; avoid a duplicate renderer.
+- `task/SR-2026-12-12-ADS-PLACEMENT-FREQUENCY-01`: four deterministic native policy helpers are consolidated into `MediaSafetyPolicies.kt` and covered by 20 `MediaSafetyPoliciesTest` cases; `bootstrap_android.sh` includes the policy source. Its older storage/session code is superseded by the active versions. Its App Open/interstitial frequency changes remain **HOLD** pending product approval; no ad policy was silently changed.
+- `task/SR-2026-12-11-ANDROID-STARTUP-DIAG-01` and `task/SR-2026-12-11-LEGACY-APK-STARTUP-DIAG-01`: only workflow/bootstrap diagnostics; no app feature code to port. Preserve the active four-gate workflow.
+- `fix/poco-hyperos2-speech-controls`: device-specific settings/bootstrap changes remain **DEVICE-ONLY** pending verification on the actual target handset; do not port by assuming the phone model.
+- `task/SR-2026-12-09-HOME-NAV-01-home-script-updates`: old Home/navigation screen changes rejected as a whole; active PDF Home, direct card routes and tests are authoritative.
+- `feature/poco-camera-settings`: old camera screen owns a separate reader controller; loader widget is a partial reference only. No whole-screen or second-controller port.
+- Remaining selective candidates retain the file-level decisions above: camera picker guard, countdown, Tabler icon foundation, startup gate, shared highlight/anchor, speech/capability, logo performance and launcher behavior are already adapted or superseded. No unreviewed runtime delta remains from the 17 listed candidates.
+
+**SRC-02 result:** all 17 selective-source candidates have an explicit Already represented / Selective port / Reject or hold disposition. Four reference-only, one device-only and three protected/base/work refs remain outside implementation. No entire branch was merged; Integration and `main` are unchanged. This closes source review only—not physical-device acceptance or product-held ad policy.
 
 **Historical file-level decisions (task-start checkpoint):**
 - `fix/SR-2026-12-12-camera-ui-guards`: selectively ported the post-picker revalidation helper and shared-session guard (`b079c3a`) plus the three delayed-picker/idle/cancel tests. Do not port its screen/controller wholesale: it constructs a separate `ReaderSessionController()`, unlike the active shared session. Run #1943 passed all 4 jobs on descendant SHA `d41cf2c` (focused 21, full Flutter 367, JVM 4, ARM64 APK + manifest audit).
