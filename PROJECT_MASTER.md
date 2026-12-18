@@ -1033,7 +1033,7 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 ## 2026-12-18 — Simple Reading compact controls task opened
 
 - Task `SR-2026-12-18-SIMPLE-READING-CONTROLS-01` is IN PROGRESS on `task/SR-2026-12-18-SIMPLE-READING-CONTROLS-01`, based on active Integration.
-- User-approved PDF page 6 is the visual source of truth; there is no D-pad. Layout: Teleprompter Recorder header/back/settings, centered elapsed timer, loader chevron, collapsible editor and three actions, Style 1 Line / Style 2 Word Highlight, script surface, then Speed arrows / circular Recording / circular Voice Match / Auto Play.
+- User-approved layout: Voice Match mic in the top bar beside Settings; timer and collapsible loader/editor; Style 1 Line / Style 2 Word Highlight; bottom contains only circular Recording + circular D-pad. D-pad: Up/Down speed +/- 5 (5–100), Left/Right font size +/- 1 (16–42), center Auto Play/Pause. Icon-only controls; separate touch zones.
 - Baseline source review: active Integration Simple Reading still has the older expanded editor/action rows and separate speed +/- controls. Its Simple Voice Recording service exposes start and stop/save only; pause/resume is not currently implemented. Do not claim it exists or add it without a safe service-level design.
 - A richer Simple Reading implementation, injected widget-test seams, style selector tests and Camera D-pad reference exist on `integration/unified-app-2026-12-14`; this is a separate branch and must be compared before selective reuse.
 - Scope locked to `simple_reading_screen.dart`, `simple_reading_screen_test.dart`, `PROJECT_MASTER.md` and `DEVELOPER_WORK_BOARD.md`. Word Highlight reuses the existing shared scrolling widget; no new screen, recorder service or unrelated file.
@@ -1052,8 +1052,4 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - CI rerun `50306581293` was queued at this checkpoint. Do not claim full test, native test, APK or device acceptance until those gates complete.
 
 
-## 2026-12-18 — Simple Reading D-pad correction
-- Corrected the task branch UI to the user's approved compact layout: Voice Match microphone in the top bar beside Settings; bottom row contains only the circular Recorder and one compact circular D-pad.
-- D-pad mapping: Up/Down = speed +/- 5 (5–100); Left/Right = font size +/- 1 (16–42); center = Auto Play/Pause. Directional hit targets are kept separate; controls are icon-only.
-- Existing loader, script editor, Style 1/2, shared reading session, recorder and speech services remain in use. No new screen or service added.
-- Focused widget tests were updated for D-pad presence, speed/font-size bounds, Voice Match and Auto Play. CI/device acceptance is still required; do not mark complete until exact-head Flutter tests, analyze, native tests and APK gates pass.
+- **D-pad implementation checkpoint:** corrected the task-branch screen and widget tests to the approved top Voice Match + Settings / bottom Recorder + circular D-pad layout. Exact-head CI and physical-device acceptance are still pending.
