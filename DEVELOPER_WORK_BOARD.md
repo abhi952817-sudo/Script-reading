@@ -1,6 +1,6 @@
 # Developer Work Board — Script Reading
 
-Last updated: 2026-12-07
+Last updated: 2026-12-18
 Active development branch: `integration/merge-readiness-fixes`
 Latest known Integration HEAD before this board update: `aea7a2f37ef39cd9d683da1fd188461d88c1f0e3`
 Protected-by-process main baseline: `773cd175b8aa70dd055c72556808c5de3c894eb7`
