@@ -12,7 +12,6 @@ import '../../services/speech_controller_service.dart';
 import '../../models/reader_settings.dart';
 import '../../services/script_loader_service.dart';
 import '../../services/speech_timing_profile_service.dart';
-import '../widgets/consented_banner_ad.dart';
 import '../widgets/script_format_dialog.dart';
 import '../widgets/scrolling_script_view.dart';
 import '../widgets/settings_filter_sheet.dart';
@@ -21,7 +20,6 @@ class SimpleReadingScreen extends StatefulWidget {
   const SimpleReadingScreen({
     super.key,
     this.session,
-    this.showBannerAd = true,
     this.voiceRecorder,
     this.requestMicrophonePermission,
   });
@@ -29,7 +27,6 @@ class SimpleReadingScreen extends StatefulWidget {
   /// Optional shared session injection for deterministic widget tests.
   /// Production navigation continues to use ReaderSessionController.shared.
   final ReaderSessionController? session;
-  final bool showBannerAd;
   final SimpleVoiceRecordingClient? voiceRecorder;
 
   /// Keeps microphone permission flow deterministic in widget tests.
@@ -1123,9 +1120,6 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
           ],
         ),
       ),
-      bottomNavigationBar: _hasStartedCurrentScript || !widget.showBannerAd
-          ? null
-          : const ConsentedBannerAd(),
     ),
   );
 }
