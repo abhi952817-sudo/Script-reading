@@ -32,4 +32,38 @@ internal object NativeThreadShutdownGuard {
         }
         return !thread.isAlive
     }
+    /**
+     * Waits off-thread for every supplied worker to terminate, then runs cleanup.
+     * A daemon monitor may wait indefinitely rather than releasing resources still
+     * in use by an interrupt-resistant media worker.
+     */
+    fun deferUntilStopped(
+        threads: Collection<Thread?>,
+        onStopped: () -> Unit,
+    ): Thread {
+        val workers = threads.filterNotNull()
+            .distinct()
+            .filter { it !== Thread.currentThread() }
+        return Thread({
+            var interrupted = false
+            try {
+                workers.forEach { worker ->
+                    while (worker.isAlive) {
+                        try {
+                            worker.join(250L)
+                        } catch (_: InterruptedException) {
+                            interrupted = true
+                        }
+                    }
+                }
+                onStopped()
+            } finally {
+                if (interrupted) Thread.currentThread().interrupt()
+            }
+        }, "native-media-deferred-cleanup").apply {
+            isDaemon = true
+            start()
+        }
+    }
+
 }
