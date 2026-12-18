@@ -1,3 +1,10 @@
+## SR-CLEANUP-2026-12-18-02 — UI reference preservation gate
+- **User decision:** keep every feature/UI that matches the uploaded AK Teleprompter V3 Glass Concept PDF or GitHub Gallery images. A deletion candidate must fail the reference comparison AND be proven unused/not a shared dependency. Uncertain candidates stay.
+- Preserve PDF Home four cards, Settings, consent-gated ad slot and Home / Script Book / Info tabs; Script Book, Settings, Info, Simple Reading, Camera Reading, recording and Final Library paths; all referenced camera controls and both reader styles.
+- Current active branch source equals APK source (only Markdown docs differ). No APK source merge required; no source deletion performed.
+- **Audit-only next steps:** screen-by-screen PDF/Gallery → current widget/route/action map; classify each feature as implemented, partial, missing, device-pending or genuinely unused; trace dependencies/tests; report exact cleanup candidates before deletion.
+- Keep `main` and Integration read-only. Continue only on `task/SR-2026-12-16-new-ui-feature-completion`.
+
 # Developer Work Board — Script Reading
 
 Last updated: 2026-12-18
