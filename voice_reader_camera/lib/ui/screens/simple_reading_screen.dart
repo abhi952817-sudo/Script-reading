@@ -988,198 +988,166 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         ),
       );
 
-  Widget _buildSpeedControls() => SizedBox(
+  Widget _buildDPad() => SizedBox(
         key: const ValueKey('simple-reading-speed-controls'),
-        width: 56,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _SpeedArrow(
-              key: const ValueKey('simple-reading-speed-up'),
-              tooltip: 'Increase reading speed',
-              icon: Icons.keyboard_arrow_up_rounded,
-              onPressed: () => _onSettingsChanged(
-                _session.settings.copyWith(
-                  autoScrollSpeed:
-                      (_session.settings.autoScrollSpeed + 5).clamp(5, 100).toDouble(),
-                ),
-              ),
-            ),
-            const SizedBox(height: 1),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                'Speed ${_session.settings.autoScrollSpeed.toStringAsFixed(0)}',
-                style: const TextStyle(color: Color(0xFFD0D0D4), fontSize: 12),
-              ),
-            ),
-            const SizedBox(height: 1),
-            _SpeedArrow(
-              key: const ValueKey('simple-reading-speed-down'),
-              tooltip: 'Decrease reading speed',
-              icon: Icons.keyboard_arrow_down_rounded,
-              onPressed: () => _onSettingsChanged(
-                _session.settings.copyWith(
-                  autoScrollSpeed:
-                      (_session.settings.autoScrollSpeed - 5).clamp(5, 100).toDouble(),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-
-  Widget _buildRecordAction() => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            key: const ValueKey('simple-reading-record-button'),
-            width: 68,
-            height: 68,
-            child: Semantics(
-              button: true,
-              label: _voiceRecording
-                  ? 'Stop and save voice recording'
-                  : 'Start voice recording',
-              child: Material(
-                color: const Color(0xFFE83F43),
-                shape: const CircleBorder(),
-                elevation: 7,
-                shadowColor: const Color(0x88FF4A4A),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: _session.tokens.isEmpty ||
-                          _voiceStarting ||
-                          _voiceStopping ||
-                          _session.isListening ||
-                          _voiceMatchStarting
-                      ? null
-                      : _voiceRecording
-                          ? () => _stopVoiceRecording()
-                          : _startVoiceRecording,
-                  child: Center(
-                    child: _voiceRecording
-                        ? Container(
-                            width: 20,
-                            height: 20,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          )
-                        : Container(
-                            width: 18,
-                            height: 18,
-                            decoration: const BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                  ),
-                ),
-              ),
-            ),
+        width: 132,
+        height: 132,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0xFF1B1B20),
+            border: Border.all(color: const Color(0xFF55555D), width: 1.4),
+            boxShadow: const [
+              BoxShadow(color: Color(0x55000000), blurRadius: 10, offset: Offset(0, 4)),
+            ],
           ),
-          const SizedBox(height: 3),
-          const _CompactActionLabel('Recording'),
-        ],
-      );
-
-  Widget _buildVoiceMatchAction() => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            key: const ValueKey('simple-reading-voice-match'),
-            width: 60,
-            height: 60,
-            child: Semantics(
-              button: true,
-              label: _session.isListening ? 'Pause Voice Match' : 'Start Voice Match',
-              child: Material(
-                color: const Color(0xFF222226),
-                shape: const CircleBorder(),
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: _voiceRecording ||
-                          _voiceStarting ||
-                          _voiceStopping ||
-                          _voiceMatchStarting ||
-                          _session.tokens.isEmpty
-                      ? null
-                      : _toggleVoiceMatch,
-                  child: Icon(
-                    _session.isListening
-                        ? Icons.mic_rounded
-                        : Icons.mic_none_rounded,
-                    color: _session.isListening
-                        ? const Color(0xFFFF6B6B)
-                        : Colors.white,
-                    size: 27,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 3),
-          const _CompactActionLabel('Voice Match'),
-        ],
-      );
-
-  Widget _buildAutoPlayAction() => SizedBox(
-        key: const ValueKey('simple-reading-auto-play'),
-        width: 100,
-        height: 48,
-        child: Material(
-          color: const Color(0xFF302819),
-          shape: const StadiumBorder(),
-          child: InkWell(
-            customBorder: const StadiumBorder(),
-            onTap: _session.tokens.isEmpty ||
-                    _session.isListening ||
-                    _voiceMatchStarting
-                ? null
-                : _running
-                    ? _pause
-                    : _start,
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      _running ? Icons.pause_rounded : Icons.check_rounded,
-                      color: const Color(0xFFE9C04D),
-                      size: 17,
+          child: Stack(
+            children: [
+              Positioned(
+                top: 1,
+                left: 46,
+                child: IconButton(
+                  key: const ValueKey('simple-reading-dpad-up'),
+                  tooltip: 'Increase reading speed',
+                  onPressed: () => _onSettingsChanged(
+                    _session.settings.copyWith(
+                      autoScrollSpeed: (_session.settings.autoScrollSpeed + 5)
+                          .clamp(5, 100)
+                          .toDouble(),
                     ),
-                    const SizedBox(width: 3),
-                    Text(
-                      _running ? 'Pause' : 'Auto Play',
-                      maxLines: 1,
-                      style: const TextStyle(
-                        color: Color(0xFFFFD779),
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
+                  ),
+                  icon: const Icon(Icons.keyboard_arrow_up_rounded, color: Colors.white),
+                ),
+              ),
+              Positioned(
+                bottom: 1,
+                left: 46,
+                child: IconButton(
+                  key: const ValueKey('simple-reading-dpad-down'),
+                  tooltip: 'Decrease reading speed',
+                  onPressed: () => _onSettingsChanged(
+                    _session.settings.copyWith(
+                      autoScrollSpeed: (_session.settings.autoScrollSpeed - 5)
+                          .clamp(5, 100)
+                          .toDouble(),
+                    ),
+                  ),
+                  icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white),
+                ),
+              ),
+              Positioned(
+                left: 1,
+                top: 46,
+                child: IconButton(
+                  key: const ValueKey('simple-reading-dpad-left'),
+                  tooltip: 'Decrease font size',
+                  onPressed: () => _onSettingsChanged(
+                    _session.settings.copyWith(
+                      fontSize: (_session.settings.fontSize - 1).clamp(16, 42),
+                    ),
+                  ),
+                  icon: const Icon(Icons.keyboard_arrow_left_rounded, color: Colors.white),
+                ),
+              ),
+              Positioned(
+                right: 1,
+                top: 46,
+                child: IconButton(
+                  key: const ValueKey('simple-reading-dpad-right'),
+                  tooltip: 'Increase font size',
+                  onPressed: () => _onSettingsChanged(
+                    _session.settings.copyWith(
+                      fontSize: (_session.settings.fontSize + 1).clamp(16, 42),
+                    ),
+                  ),
+                  icon: const Icon(Icons.keyboard_arrow_right_rounded, color: Colors.white),
+                ),
+              ),
+              Positioned(
+                left: 43,
+                top: 43,
+                child: SizedBox(
+                  key: const ValueKey('simple-reading-auto-play'),
+                  width: 46,
+                  height: 46,
+                  child: Material(
+                    color: const Color(0xFF3B321C),
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: _session.tokens.isEmpty || _session.isListening ||
+                              _voiceMatchStarting
+                          ? null
+                          : _running
+                              ? _pause
+                              : _start,
+                      child: Icon(
+                        _running ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                        color: const Color(0xFFFFD779),
+                        size: 27,
                       ),
                     ),
-                  ],
+                  ),
                 ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  Widget _buildRecordAction() => SizedBox(
+        key: const ValueKey('simple-reading-record-button'),
+        width: 64,
+        height: 64,
+        child: Semantics(
+          button: true,
+          label: _voiceRecording
+              ? 'Stop and save voice recording'
+              : 'Start voice recording',
+          child: Material(
+            color: const Color(0xFFE83F43),
+            shape: const CircleBorder(),
+            elevation: 6,
+            shadowColor: const Color(0x88FF4A4A),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: _session.tokens.isEmpty || _voiceStarting || _voiceStopping ||
+                      _session.isListening || _voiceMatchStarting
+                  ? null
+                  : _voiceRecording
+                      ? () => _stopVoiceRecording()
+                      : _startVoiceRecording,
+              child: Center(
+                child: _voiceRecording
+                    ? Container(
+                        width: 19,
+                        height: 19,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      )
+                    : Container(
+                        width: 17,
+                        height: 17,
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
               ),
             ),
           ),
         ),
       );
 
-  Widget _buildFooter() => Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 6,
-        runSpacing: 4,
+  Widget _buildFooter() => Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          _buildSpeedControls(),
           _buildRecordAction(),
-          _buildVoiceMatchAction(),
-          _buildAutoPlayAction(),
+          const SizedBox(width: 14),
+          _buildDPad(),
         ],
       );
 
@@ -1206,6 +1174,18 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+              ),
+            ),
+            IconButton(
+              key: const ValueKey('simple-reading-voice-match'),
+              tooltip: _session.isListening ? 'Pause Voice Match' : 'Start Voice Match',
+              onPressed: _voiceRecording || _voiceStarting || _voiceStopping ||
+                      _voiceMatchStarting || _session.tokens.isEmpty
+                  ? null
+                  : _toggleVoiceMatch,
+              icon: Icon(
+                _session.isListening ? Icons.mic_rounded : Icons.mic_none_rounded,
+                color: _session.isListening ? const Color(0xFFFF6B6B) : Colors.white,
               ),
             ),
             IconButton(
