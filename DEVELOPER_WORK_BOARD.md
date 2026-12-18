@@ -509,3 +509,6 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 
 ## SR-CLEANUP-2026-12-18-06 — Confirm no further safe UI deletion
 - **Pending:** trace remaining screen/widget routes and compare against all 11 PDF pages + Gallery images. Delete only UI-only routes/widgets proven unreferenced from desired workflows; keep future-feature engines and their dependencies.
+
+- Follow-up cleanup: removed extra bottom banner placements from Simple Reading and Final Library; Home remains the sole approved sponsored-banner placement. Updated both widget-test files and removed now-unused per-screen `showBannerAd` options; interstitial completion handling in Simple Reading remains unchanged.
+- Remaining widget usage check: shared format/privacy/camera/reader/settings widgets are referenced by required flows. No further safe old-UI-only deletion found; keep generic unreferenced helpers pending broader dependency proof.
