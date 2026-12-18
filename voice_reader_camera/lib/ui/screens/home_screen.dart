@@ -26,11 +26,14 @@ class HomeScreen extends StatefulWidget {
     super.key,
     this.scriptLibrary,
     this.showBannerAd = true,
+    this.pickTextFile,
   });
 
   /// Injectable local library for tests; production uses the app-private store.
   final ScriptLibraryService? scriptLibrary;
   final bool showBannerAd;
+  @visibleForTesting
+  final Future<FilePickerResult?> Function()? pickTextFile;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -183,13 +186,18 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _importTxtScript() async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['txt'],
-    );
+    final result = await (widget.pickTextFile?.call() ??
+        FilePicker.platform.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: const ['txt'],
+        ));
     if (!mounted || result == null || result.files.isEmpty) return;
 
     final selected = result.files.first;
+    if (!selected.name.toLowerCase().endsWith('.txt')) {
+      _showScriptMessage('Only .txt files can be imported.');
+      return;
+    }
     late final String text;
     try {
       final bytes = selected.bytes ??
