@@ -1045,3 +1045,8 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Fixed analyzer errors in `simple_reading_screen.dart`; exact-head Flutter Analyze passed in CI run `50306156056`.
 - Full Flutter tests were still running at this checkpoint; native JVM tests, ARM64 APK, permission audit and artifact upload were not yet confirmed.
 - Widget tests use injected fake speech/recording callbacks. They do not prove real Android microphone capture, speech recognition, saved-file playback or physical layout/touch behavior. Keep these acceptance items pending until device testing.
+
+## 2026-12-18 — Simple Reading widget-test corrections
+- Flutter Analyze passed on code checkpoint `fdce6dc3fda766c656b0552d5712da0a7c07d2c4`.
+- The first widget-test run found two test-only assertion problems: transparent button background expected as null, and a real Stopwatch checked using fake pump time. Corrected both in `7cae84367528ab6c8d5c11255da6b9a922812547`.
+- CI rerun `50306581293` was queued at this checkpoint. Do not claim full test, native test, APK or device acceptance until those gates complete.
