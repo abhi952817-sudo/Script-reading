@@ -9,7 +9,6 @@ import 'package:voice_reader_camera/models/reader_settings.dart';
 import 'package:voice_reader_camera/services/local_app_storage.dart';
 import 'package:voice_reader_camera/services/script_language_detection_service.dart';
 import 'package:voice_reader_camera/services/speech_controller_service.dart';
-import 'package:voice_reader_camera/services/simple_voice_recording_service.dart';
 import 'package:voice_reader_camera/ui/screens/simple_reading_screen.dart';
 
 class _FakeLanguageIdentifier implements LanguageIdentificationClient {
