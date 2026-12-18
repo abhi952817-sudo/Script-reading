@@ -263,6 +263,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
 
+    await session.updateSettings(
+      session.settings.copyWith(autoScrollSpeed: 100),
+    );
+    await tester.pump();
+
     final autoPlay = find.byKey(
       const ValueKey('simple-reading-auto-play'),
     );
