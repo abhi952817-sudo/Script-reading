@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:voice_reader_camera/controllers/reader_session_controller.dart';
@@ -20,18 +21,39 @@ class _FakeLanguageIdentifier implements LanguageIdentificationClient {
 }
 
 class _FakeSimpleVoiceRecorder implements SimpleVoiceRecordingClient {
-  @override
-  Future<void> start() async {}
+  int startCalls = 0;
+  int stopCalls = 0;
+  int cancelCalls = 0;
+  int disposeCalls = 0;
+  File? savedFile;
+  bool failNextStop = false;
 
   @override
-  Future<File> stopAndSave() async =>
-      throw StateError('No recording is expected in this widget test.');
+  Future<void> start() async {
+    startCalls++;
+  }
 
   @override
-  Future<void> cancel() async {}
+  Future<File> stopAndSave() async {
+    stopCalls++;
+    if (failNextStop) {
+      failNextStop = false;
+      throw StateError('Temporary storage failure');
+    }
+    final file = savedFile;
+    if (file == null) throw StateError('No output file was configured.');
+    return file;
+  }
 
   @override
-  Future<void> dispose() async {}
+  Future<void> cancel() async {
+    cancelCalls++;
+  }
+
+  @override
+  Future<void> dispose() async {
+    disposeCalls++;
+  }
 }
 
 void main() {
@@ -197,6 +219,89 @@ void main() {
         findsOneWidget);
     expect(find.text('Voice Match'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+
+  testWidgets('Simple Reading does not start voice recording when microphone permission is denied',
+      (tester) async {
+    final recorder = _FakeSimpleVoiceRecorder();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SimpleReadingScreen(
+          session: session,
+          showBannerAd: false,
+          voiceRecorder: recorder,
+          requestMicrophonePermission: () async => PermissionStatus.denied,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    await tester.ensureVisible(find.text('Record'));
+    await tester.tap(find.text('Record'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(recorder.startCalls, 0);
+    expect(find.text('Record'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(recorder.disposeCalls, 1);
+  });
+
+  testWidgets('Simple Reading retries a failed voice save and releases the recorder',
+      (tester) async {
+    final recorder = _FakeSimpleVoiceRecorder()
+      ..savedFile = File('/tmp/voice_take_test.m4a')
+      ..failNextStop = true;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SimpleReadingScreen(
+          session: session,
+          showBannerAd: false,
+          voiceRecorder: recorder,
+          requestMicrophonePermission: () async => PermissionStatus.granted,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    await tester.ensureVisible(find.text('Record'));
+    await tester.tap(find.text('Record'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(recorder.startCalls, 1);
+    expect(find.text('Stop & Save'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Stop & Save'));
+    await tester.tap(find.text('Stop & Save'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(recorder.stopCalls, 1);
+    expect(find.textContaining('Could not save voice recording'), findsOneWidget);
+    expect(find.text('Stop & Save'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Stop & Save'));
+    await tester.tap(find.text('Stop & Save'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(recorder.stopCalls, 2);
+    expect(find.textContaining('Voice recording saved: voice_take_test.m4a'),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(recorder.disposeCalls, 1);
   });
 
 
