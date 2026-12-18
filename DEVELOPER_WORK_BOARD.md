@@ -108,8 +108,8 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - [ ] Sponsored panel: consent-gated test ad behavior, correct placement and no placeholder text.
 - [x] Script Book: paste, type, TXT import, validation and empty/error states.
 - [x] Script Book: save, edit, delete, list ordering and local persistence.
-- [x] Script Book Play: selected text enters shared session and opens the mode chooser.
-- [x] Mode chooser: Simple Reading and Create Video preserve the same selected script.
+- [x] Script Book Play: selected text opens Simple Reading directly and retains the shared script.
+- [x] Camera Reading remains a separate direct Home-card destination; obsolete Reading Modes chooser removed.
 - [ ] Back navigation, repeated opens and app restart preserve expected state.
 
 ### T03 — Simple Reading, Voice Reading and speech
@@ -202,8 +202,8 @@ Protected `main` HEAD at task start: `f04fefc5658334fd9e8fed213a4895e1662b36e7`
 - **Feature-card completion gate:** design/layout matches the new reference; every visible control has a real action; navigation and shared script/session state work; persistence, permissions, loading/empty/error states are handled; no fake/unsupported controls; targeted unit/widget/integration tests pass; `flutter analyze` and full tests pass; exact-head Android APK builds and is artifact-audited. Physical-device checks remain a separate final gate.
 - **Evidence labels:** `SOURCE REVIEWED`, `TEST ADDED`, `TEST PASSED`, `CI PASSED`, `APK BUILT`, `DEVICE VERIFIED`. Never promote one label to another without evidence.
 - **Execution order:** (1) baseline + feature map; (2) Home/Script Book/shared script flow; (3) Simple Reading and Voice Reading; (4) Camera/Teleprompter and capture modes; (5) Saved Library/media actions; (6) Settings, remote, app info, consent/ads; (7) cross-screen regression, compatibility and release APK.
-- **First acceptance gate:** Script Book Play loads the saved text into the shared reader session and presents Simple Reading / Create Video choices. Verify each choice reaches its correct screen without losing the loaded script.
-- **Home route correction:** Simple Reading card now opens Simple Reading directly; Script Book Play remains the only path to the two-mode chooser. A Home route test now guards that distinction.
+- **First acceptance gate:** Script Book Play loads the saved text into the shared reader session and opens Simple Reading directly; Camera Reading remains its separate Home-card destination.
+- **Home / Script Book route correction:** Home's Simple Reading card and Script Book Play both open Simple Reading directly. Camera Reading remains a separate Home card; the old two-mode chooser is deleted. Direct-play/back/reopen tests replace the old chooser tests.
 - **PDF-to-card gap map (source review only):**
   - Pages 1–4 (Home, Script Book, Settings, Info): primary navigation/screens exist; verify all actions, dynamic version and real support/privacy destinations.
   - Pages 5–6: shared line/word renderer now serves Simple and Camera Reading. Camera has a Line/Word selector (Word default); selector widget test added, CI pending.
@@ -212,7 +212,7 @@ Protected `main` HEAD at task start: `f04fefc5658334fd9e8fed213a4895e1662b36e7`
   - Page 11: Self Timer, focus/exposure, aspect ratio, flash, grid, stabilization and quality/FPS have source support. HDR, RAW/JPEG, Night Vision, Background Blur, manual white balance and manual mic-source controls are unsupported in current source; hide/disable them or implement with real device capability checks—never show fake controls.
 - **Initial source inventory (not completion):**
   - Home: four new-design cards are present; routes exist for Simple Reading, Camera Reading, Audio Only and Final Library.
-  - Script Book: local save/edit/delete and TXT import exist; Play loads a saved script into the shared reader session and opens the mode chooser. Route tests are now added.
+  - Script Book: local save/edit/delete and TXT import exist; Play loads a saved script into the shared reader session and opens Simple Reading directly. Direct route/back/reopen tests are added.
   - Simple Reading / Camera Reading: separate screens use the shared reader session; camera screen reuses the existing capture and recording services.
   - Audio Only: the Home card opens `VoiceReadingScreen` for the intended Voice Match + scrolling flow. Local voice-file recording is a separate Simple Reading action; do not treat the lack of a standalone audio-file recorder as a gap unless the approved UI reference explicitly requires one. Verify route, mic ownership, pause/resume and lifecycle behavior.
   - Final Library: source lists camera video, photos, voice recordings and clean audio, with preview/share/delete paths; each path still needs action-level regression coverage.
@@ -223,7 +223,7 @@ Protected `main` HEAD at task start: `f04fefc5658334fd9e8fed213a4895e1662b36e7`
   - App Info version: Home Info currently hardcodes `1.0.0`; reference PDF's `2.4.0` is not the installed app version. Read package/build metadata dynamically before release.
   - Voice Match: current Integration uses one shared speech recognizer coordinator with serialized ownership, recoverable session handling and a native on-device capability policy. The older universal-speech branch is superseded; do not merge it. Actual pause/restart accuracy remains a device test.
 - **Selective branch risks:** camera-guards and poco-settings branches create independent reader controllers in their camera screens; current Integration correctly uses `ReaderSessionController.shared`. Do not replace the current camera screen with either branch. ScriptLoader UI and Tabler icon components may be evaluated separately.
-- **Test work added:** Home tests verify all four card destinations and Script Book Play loading the selected script into the shared session; mode tests verify both chooser routes and that Create Video retains the same script. Camera selector, compact-width, Simple Reading style, Saved Library and Splash tests are also included. Tests are added, not yet passed.
+- **Test work added:** Home tests verify all four card destinations and Script Book Play opening the selected script directly in Simple Reading with back/reopen coverage. Obsolete mode-chooser tests were removed. Camera selector, compact-width, Simple Reading style, Saved Library and Splash tests remain in the suite; exact-head CI is pending.
 - **CI configuration:** Integration and `task/**` pushes use separate jobs: Dart audit/analyzer/focused tests; full Flutter tests and Android JVM tests; then ARM64 APK, merged-manifest audit and artifact. Concurrency uses `cancel-in-progress: false`; later-stage failures can be retried separately. GitHub cannot resume within a killed step.
 - **Latest completed CI (run 1901, SHA `6b9f4501`):** Dart audit and `flutter analyze` passed; focused tests failed. The log identified a disposal guard gap in `SimpleReadingScreen._start`, a test tapping the Audio card while it was below the viewport, and file-backed Script Book widget-test I/O that stalled under fakeAsync. Full suite, Android JVM tests and APK build were skipped. Do not treat run 1901 as a pass.
 - **Latest fixes after run 1901:** `_start()` now checks `mounted` before `setState`; Home widget tests use an in-memory ScriptLibraryService fake for save/edit/delete/migration flows and scroll cards into view before tapping. Commits: `323d6518dd93ac1d4fc0288a27ebf86c259a0692`, `68f31a690a56827b7f775337987e836533dbcce5`. Await exact-head CI; do not mark tests passed until it finishes.
@@ -507,8 +507,11 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - Services, controllers, reader state, camera screen, and recording code remain untouched.
 - Remaining verification: run Flutter analyze + all widget/unit tests; inspect CI; then build a fresh APK and verify Script Book Play, all four Home cards, Camera Reading and return navigation on the target phone.
 
-## SR-CLEANUP-2026-12-18-06 — Confirm no further safe UI deletion
-- **Pending:** trace remaining screen/widget routes and compare against all 11 PDF pages + Gallery images. Delete only UI-only routes/widgets proven unreferenced from desired workflows; keep future-feature engines and their dependencies.
+## SR-CLEANUP-2026-12-18-06 — Reference-only UI audit pass
+- **Source review complete for this pass:** screens and shared widgets were checked against the 11-page PDF/Gallery workflows.
+- Removed only the chooser route and extra Simple Reading/Final Library banner placements; Home Sponsored Ad Panel remains.
+- Shared widgets and feature engines remain referenced by required reading, camera, library, privacy/settings and ad flows. No further safe UI-only deletion was proven.
+- **Pending verification:** exact-head analyzer/full tests/Android APK CI, then physical-device UI comparison. Reopen cleanup only when test/route/dependency evidence proves another obsolete UI path.
 
 - Follow-up cleanup: removed extra bottom banner placements from Simple Reading and Final Library; Home remains the sole approved sponsored-banner placement. Updated both widget-test files and removed now-unused per-screen `showBannerAd` options; interstitial completion handling in Simple Reading remains unchanged.
 - Remaining widget usage check: shared format/privacy/camera/reader/settings widgets are referenced by required flows. No further safe old-UI-only deletion found; keep generic unreferenced helpers pending broader dependency proof.
