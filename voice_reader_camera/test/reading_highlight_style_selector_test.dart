@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:voice_reader_camera/models/reader_settings.dart';
 import 'package:voice_reader_camera/ui/widgets/reading_highlight_style_selector.dart';
-import 'package:voice_reader_camera/ui/widgets/scrolling_script_view.dart';
 
 void main() {
   testWidgets('reading highlight selector switches between line and word styles',
       (tester) async {
-    var selectedStyle = ScrollingHighlightStyle.wordHighlight;
+    var selectedStyle = ReaderHighlightStyle.word;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -25,15 +25,15 @@ void main() {
 
     expect(find.text('Style 1 · Line'), findsOneWidget);
     expect(find.text('Style 2 · Word'), findsOneWidget);
-    expect(selectedStyle, ScrollingHighlightStyle.wordHighlight);
+    expect(selectedStyle, ReaderHighlightStyle.word);
 
     await tester.tap(find.text('Style 1 · Line'));
     await tester.pump();
-    expect(selectedStyle, ScrollingHighlightStyle.fadeLine);
+    expect(selectedStyle, ReaderHighlightStyle.line);
 
     await tester.tap(find.text('Style 2 · Word'));
     await tester.pump();
-    expect(selectedStyle, ScrollingHighlightStyle.wordHighlight);
+    expect(selectedStyle, ReaderHighlightStyle.word);
     expect(tester.takeException(), isNull);
   });
 
@@ -56,7 +56,7 @@ void main() {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Center(
                 child: ReadingHighlightStyleSelector(
-                  selectedStyle: ScrollingHighlightStyle.wordHighlight,
+                  selectedStyle: ReaderHighlightStyle.word,
                   onChanged: (_) {},
                 ),
               ),
