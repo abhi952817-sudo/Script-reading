@@ -21,20 +21,35 @@ class _FakeRecordingLibrary extends RecordingLibraryService {
   final List<File> photos = [];
   final List<File> voiceRecordings = [];
   final List<File> audioRecordings = [];
+  bool failLoads = false;
+
+  void _throwIfRequested() {
+    if (failLoads) throw const FileSystemException('Storage unavailable');
+  }
 
   @override
-  Future<List<File>> listRecordings() async => List.unmodifiable(recordings);
+  Future<List<File>> listRecordings() async {
+    _throwIfRequested();
+    return List.unmodifiable(recordings);
+  }
 
   @override
-  Future<List<File>> listPhotos() async => List.unmodifiable(photos);
+  Future<List<File>> listPhotos() async {
+    _throwIfRequested();
+    return List.unmodifiable(photos);
+  }
 
   @override
-  Future<List<File>> listVoiceRecordings() async =>
-      List.unmodifiable(voiceRecordings);
+  Future<List<File>> listVoiceRecordings() async {
+    _throwIfRequested();
+    return List.unmodifiable(voiceRecordings);
+  }
 
   @override
-  Future<List<File>> listAudioRecordings() async =>
-      List.unmodifiable(audioRecordings);
+  Future<List<File>> listAudioRecordings() async {
+    _throwIfRequested();
+    return List.unmodifiable(audioRecordings);
+  }
 
   @override
   Future<void> deleteRecording(File file) async {
@@ -50,6 +65,8 @@ void main() {
   late File previewPhoto;
   late File deletePhoto;
   late File unrelatedVideo;
+  late File voiceTake;
+  late File cleanAudio;
   late _FakeRecordingLibrary library;
 
   setUp(() async {
@@ -59,10 +76,14 @@ void main() {
     previewPhoto = File(temporaryDirectory.path + '/photo_123.png');
     deletePhoto = File(temporaryDirectory.path + '/photo_456.png');
     unrelatedVideo = File(temporaryDirectory.path + '/recording_789.mp4');
+    voiceTake = File(temporaryDirectory.path + '/voice_take_001.m4a');
+    cleanAudio = File(temporaryDirectory.path + '/clean_audio_002.m4a');
     // Prepare real media fixtures outside the widget-test fake-async zone.
     await previewPhoto.writeAsBytes(base64Decode(_onePixelPng));
     await deletePhoto.writeAsBytes(base64Decode(_onePixelPng));
     await unrelatedVideo.writeAsBytes([1, 2, 3, 4]);
+    await voiceTake.writeAsBytes([5, 6, 7, 8]);
+    await cleanAudio.writeAsBytes([9, 10, 11, 12]);
     library = _FakeRecordingLibrary();
   });
 
@@ -142,4 +163,56 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });
+  testWidgets('Saved Recordings keeps video, voice takes and clean audio in separate sections',
+      (tester) async {
+    library.recordings.add(unrelatedVideo);
+    library.voiceRecordings.add(voiceTake);
+    library.audioRecordings.add(cleanAudio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SavedRecordingsScreen(library: library, showBannerAd: false),
+      ),
+    );
+    await pumpUi(tester);
+
+    expect(find.text('recording_789.mp4'), findsOneWidget);
+    expect(find.text('Voice Recordings'), findsOneWidget);
+    expect(find.text('voice_take_001.m4a'), findsOneWidget);
+    expect(find.text('Clean Audio'), findsOneWidget);
+    expect(find.text('clean_audio_002.m4a'), findsOneWidget);
+    expect(find.byTooltip('Share audio'), findsNWidgets(2));
+    expect(find.byTooltip('Delete recording'), findsNWidgets(3));
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+  testWidgets('Saved Recordings error state retries and reaches the empty state',
+      (tester) async {
+    library.failLoads = true;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SavedRecordingsScreen(library: library, showBannerAd: false),
+      ),
+    );
+    await pumpUi(tester);
+
+    expect(
+      find.text('Could not load saved recordings. Check device storage and try again.'),
+      findsOneWidget,
+    );
+    library.failLoads = false;
+    await tester.tap(find.text('Try again'));
+    await pumpUi(tester);
+
+    expect(find.text('No saved recordings yet.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
 }
