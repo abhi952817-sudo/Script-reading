@@ -308,7 +308,7 @@ class ConcurrentDualCameraRecordingEngine(
                 worker?.post { completeStartAfterFirstFrame() }
             },
             onFatalError = { message ->
-                worker?.post { failActive("DUAL_CAMERA_RENDER_FAILED", message) }
+                postWorkerFailure("DUAL_CAMERA_RENDER_FAILED", message)
             },
         )
         compositor = renderer
@@ -442,7 +442,10 @@ class ConcurrentDualCameraRecordingEngine(
                 }
             } catch (failure: Exception) {
                 if (audioInputRunning.get() && !paused) {
-                    worker?.post { failActive("DUAL_CAMERA_AUDIO_CAPTURE_FAILED", failure.message ?: "Microphone capture failed.") }
+                    postWorkerFailure(
+                        "DUAL_CAMERA_AUDIO_CAPTURE_FAILED",
+                        failure.message ?: "Microphone capture failed.",
+                    )
                 }
             }
         }, "dual-camera-audio-input").apply { isDaemon = true; start() }
@@ -478,7 +481,10 @@ class ConcurrentDualCameraRecordingEngine(
                     }
                 }
             } catch (failure: Exception) {
-                worker?.post { failActive("DUAL_CAMERA_AUDIO_ENCODER_FAILED", failure.message ?: "AAC encoding failed.") }
+                postWorkerFailure(
+                    "DUAL_CAMERA_AUDIO_ENCODER_FAILED",
+                    failure.message ?: "AAC encoding failed.",
+                )
             } finally { audioDrainRunning.set(false) }
         }, "dual-camera-audio-drain").apply { isDaemon = true; start() }
     }
@@ -765,12 +771,10 @@ class ConcurrentDualCameraRecordingEngine(
                     }
                 }
             } catch (failure: Exception) {
-                worker?.post {
-                    failActive(
-                        "DUAL_CAMERA_ENCODER_FAILED",
-                        failure.message ?: "The composed video encoder failed.",
-                    )
-                }
+                postWorkerFailure(
+                    "DUAL_CAMERA_ENCODER_FAILED",
+                    failure.message ?: "The composed video encoder failed.",
+                )
             } finally {
                 drainRunning.set(false)
             }
@@ -873,7 +877,7 @@ class ConcurrentDualCameraRecordingEngine(
             )
         ) {
             deferNativeCleanup(
-                failureMessage ?: "Microphone capture did not stop safely. Native resources are retained until its worker exits.",
+                failureMessage ?: fatalError ?: "Microphone capture did not stop safely. Native resources are retained until its worker exits.",
             )
             return
         }
@@ -908,7 +912,7 @@ class ConcurrentDualCameraRecordingEngine(
         }
         if (!compositorStopped) {
             deferNativeCleanup(
-                failureMessage ?: "The GPU compositor did not stop safely. Native resources are retained until its worker exits.",
+                failureMessage ?: fatalError ?: "The GPU compositor did not stop safely. Native resources are retained until its worker exits.",
             )
             return
         }
@@ -923,7 +927,7 @@ class ConcurrentDualCameraRecordingEngine(
             )
         ) {
             deferNativeCleanup(
-                failureMessage ?: "The audio encoder worker did not stop safely. Native resources are retained until it exits.",
+                failureMessage ?: fatalError ?: "The audio encoder worker did not stop safely. Native resources are retained until it exits.",
             )
             return
         }
@@ -936,12 +940,13 @@ class ConcurrentDualCameraRecordingEngine(
             )
         ) {
             deferNativeCleanup(
-                failureMessage ?: "The video encoder worker did not stop safely. Native resources are retained until it exits.",
+                failureMessage ?: fatalError ?: "The video encoder worker did not stop safely. Native resources are retained until it exits.",
             )
             return
         }
         drainRunning.set(false)
 
+        val terminalFailureMessage = failureMessage ?: fatalError
         val bothTracksMuxed = synchronized(muxerLock) {
             muxerStarted && muxerTrack >= 0 && audioMuxerTrack >= 0
         }
@@ -969,7 +974,7 @@ class ConcurrentDualCameraRecordingEngine(
             mainHandler.post {
                 pendingStart.error(
                     "DUAL_CAMERA_START_ABORTED",
-                    failureMessage ?: "The dual-camera recording stopped before both camera sessions became ready.",
+                    terminalFailureMessage ?: "The dual-camera recording stopped before both camera sessions became ready.",
                     null,
                 )
             }
@@ -979,8 +984,8 @@ class ConcurrentDualCameraRecordingEngine(
         stopResult = null
         if (pendingStop != null) {
             mainHandler.post {
-                if (failureMessage != null) {
-                    pendingStop.error("DUAL_CAMERA_FINALIZE_FAILED", failureMessage, null)
+                if (terminalFailureMessage != null) {
+                    pendingStop.error("DUAL_CAMERA_FINALIZE_FAILED", terminalFailureMessage, null)
                 } else if (!validOutput) {
                     pendingStop.error(
                         "DUAL_CAMERA_OUTPUT_INVALID",
@@ -1007,7 +1012,7 @@ class ConcurrentDualCameraRecordingEngine(
             "durationMs" to elapsedMs,
             "hasAudio" to true,
             "outputValid" to validOutput,
-            "error" to failureMessage,
+            "error" to terminalFailureMessage,
         ))
     }
 
@@ -1021,10 +1026,17 @@ class ConcurrentDualCameraRecordingEngine(
         result?.let { mainHandler.post { it.error(code, message, null) } }
     }
 
+    private fun postWorkerFailure(code: String, message: String) {
+        if (!active || deferredCleanupPending) return
+        if (fatalError == null) fatalError = message
+        worker?.post { failActive(code, message) }
+    }
+
     private fun failActive(code: String, message: String) {
-        if (!active || deferredCleanupPending || finalizationStarted) return
-        fatalError = message
+        if (!active || deferredCleanupPending) return
+        if (fatalError == null) fatalError = message
         emit(mapOf("type" to "error", "code" to code, "message" to message))
+        if (finalizationStarted) return
         if (startResult != null) {
             failStart(code, message)
         } else if (stopResult == null) {
