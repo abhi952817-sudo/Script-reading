@@ -511,6 +511,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: controller,
+                    onChanged: (_) => setDialogState(() => copied = false),
                     minLines: 4,
                     maxLines: 8,
                     maxLength: 1200,
