@@ -1,3 +1,10 @@
+## UI reference preservation rule — 2026-12-18
+- User instruction: do not remove any code/UI that matches the uploaded **AK Teleprompter V3 Glass Concept** PDF or GitHub Gallery reference images.
+- Before deleting a candidate, compare its visible UI, route and behavior with the PDF/Gallery, then trace dependencies. If uncertain, retain it and report it.
+- Preserve PDF Home four cards, Settings, consent-gated sponsored slot and Home / Script Book / Info navigation; preserve the referenced Script Book, Settings, Info, Simple Reading, Camera Reading and recording/library flows. Camera references include loader expanded/collapsed, controls, recording, audio level and style behavior; do not remove just because a control is device/capability-gated.
+- Current APK source and active branch app code are identical; active branch is six docs-only commits ahead of APK source. Cleanup is an audit, not a UI redesign. No source files or branches deleted.
+- Remaining review: verify each reference page/gallery screen against current widget/routes and action handlers; inventory only genuine duplicate/unreachable code; separately list unimplemented or device-pending reference actions. Keep all uncertain code.
+
 ## APK consolidation checkpoint — 2026-12-18 (cleanup pass 1)
 - Active branch HEAD: `bb2dee52af94b143eefbec72e4962ad71cb98ff9`; APK source: `d834b421a4966f74831b189cb65c6778f1420ac5` (Run #2019, success).
 - Active branch is 6 commits ahead of APK source; commit comparison shows **only** `PROJECT_MASTER.md` and `DEVELOPER_WORK_BOARD.md` changed. No app source delta exists to merge from another branch for this APK.
