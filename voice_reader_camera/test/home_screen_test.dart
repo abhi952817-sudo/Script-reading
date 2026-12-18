@@ -477,4 +477,46 @@ void main() {
   });
 
 
+  testWidgets('connected HID key events route into the shared reader session',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: HomeScreen(showBannerAd: false)),
+    );
+    await pumpUi(tester);
+
+    final shared = ReaderSessionController.shared;
+    final initialRevision = shared.remoteCommandRevision;
+
+    // A paired keyboard/remote is ignored until Connect is enabled.
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    expect(shared.remoteCommandRevision, initialRevision);
+
+    await tester.tap(find.byKey(const ValueKey('home-settings-control')));
+    await pumpUi(tester);
+    await tester.tap(find.byKey(const ValueKey('remote-control-connect')));
+    await pumpUi(tester);
+    expect(find.text('Listening'), findsOneWidget);
+
+    const expected = <(LogicalKeyboardKey, ReaderRemoteCommand)>[
+      (LogicalKeyboardKey.mediaPlayPause, ReaderRemoteCommand.togglePlayback),
+      (LogicalKeyboardKey.space, ReaderRemoteCommand.togglePlayback),
+      (LogicalKeyboardKey.mediaPlay, ReaderRemoteCommand.play),
+      (LogicalKeyboardKey.mediaPause, ReaderRemoteCommand.pause),
+      (LogicalKeyboardKey.arrowUp, ReaderRemoteCommand.scrollUp),
+      (LogicalKeyboardKey.pageUp, ReaderRemoteCommand.scrollUp),
+      (LogicalKeyboardKey.arrowDown, ReaderRemoteCommand.scrollDown),
+      (LogicalKeyboardKey.pageDown, ReaderRemoteCommand.scrollDown),
+    ];
+    for (final (key, command) in expected) {
+      await tester.sendKeyEvent(key);
+      expect(shared.lastRemoteCommand, command);
+    }
+
+    expect(shared.remoteCommandRevision, initialRevision + expected.length);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
+
 }
