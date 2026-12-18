@@ -131,7 +131,7 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 
 ## Task SR-2026-12-18-SIMPLE-READING-CONTROLS-01 — Simple Reading compact controls
 
-- **Status:** IN PROGRESS — test-first; no application source changes yet.
+- **Status:** IMPLEMENTATION IN PROGRESS — PDF-aligned screen and focused tests are committed; exact-head CI and physical visual verification remain pending.
 - **Branch:** `task/SR-2026-12-18-SIMPLE-READING-CONTROLS-01`, created from `integration/merge-readiness-fixes`.
 - **User-approved target (PDF page 6):** no D-pad. Header with back/settings; centered elapsed recording timer; loader chevron directly beneath; collapsible Script Editor with `Gallery Text` / `Ag Format` / `Load to Screen`; `Style 1 (Line)` and `Style 2 (Word Highlight)`; script surface; footer order: vertical Speed up/down arrows, circular Recording, circular Voice Match, Auto Play pill.
 - **Verified baseline:** active Integration's `simple_reading_screen.dart` currently has an expanded editor/actions, separate speed +/- row, text Auto-scroll/Voice Record buttons and timer; its recording service supports start + stop/save, not pause/resume. Its Simple Reading widget test path was not present on the active Integration branch.
