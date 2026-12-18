@@ -338,6 +338,51 @@ void main() {
     expect(find.text('AK TELEPROMP RECORDER'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('bottom navigation revisits Script Book without losing its list',
+      (tester) async {
+    final saved = SavedScript(
+      id: 'script_navigation_01',
+      title: 'Saved across tabs',
+      createdAt: DateTime.utc(2026, 12, 17),
+      updatedAt: DateTime.utc(2026, 12, 18),
+      wordCount: 5,
+      lineCount: 1,
+    );
+    final library = _FakeScriptLibrary(
+      [saved],
+      {saved.id: 'This script remains available after tab changes.'},
+    );
+    await tester.pumpWidget(
+      MaterialApp(home: HomeScreen(scriptLibrary: library, showBannerAd: false)),
+    );
+
+    await tester.tap(find.text('Script Book'));
+    await pumpUi(tester);
+    expect(find.text('My Scripts'), findsOneWidget);
+    expect(find.text('Saved across tabs'), findsOneWidget);
+
+    await tester.tap(find.text('Home'));
+    await pumpUi(tester);
+    expect(find.byKey(const ValueKey('home-title')), findsOneWidget);
+
+    await tester.tap(find.text('Info'));
+    await pumpUi(tester);
+    expect(find.text('App Info'), findsOneWidget);
+
+    await tester.tap(find.text('Script Book'));
+    await pumpUi(tester);
+    expect(find.text('My Scripts'), findsOneWidget);
+    expect(find.text('Saved across tabs'), findsOneWidget);
+    expect(
+      find.byKey(ValueKey('script-play-${saved.id}')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
   testWidgets('Script Book saves, edits and deletes local scripts', (tester) async {
     final library = _FakeScriptLibrary();
     await tester.pumpWidget(
