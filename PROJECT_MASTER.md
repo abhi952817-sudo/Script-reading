@@ -1028,3 +1028,12 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - **Branch protection warning:** GitHub branch-list metadata currently reports `main.protected=false`, and repository rulesets query returned an empty list. Reading the classic branch-protection endpoint was denied to this connector (403), so the exact settings could not be inspected. Before release merges, enable PR-only protection, required CI checks and review requirements in GitHub settings. Do not rely only on process instructions.
 - **Next order:** (1) refresh B/C report branches from latest Integration; (2) complete Strict Live/recovery audits; (3) build the branch-to-feature dependency matrix and identify the first main-release vertical slice; (4) complete that feature with only minimal functional UI; (5) test on POCO; (6) release through a narrowly scoped PR to main.
 - **Status:** branch inventory and two-lane workflow documented; no merge or application code change performed.
+
+
+## 2026-12-18 — Simple Reading compact controls task opened
+
+- Task `SR-2026-12-18-SIMPLE-READING-CONTROLS-01` is IN PROGRESS on `task/SR-2026-12-18-SIMPLE-READING-CONTROLS-01`, based on active Integration.
+- User-approved target: compact circular four-way D-pad with independent touch zones and center Auto Play; PDF-sized circular voice-record button; both inside screen bounds, icon-only. Loader chevron belongs immediately above the recording timer and toggles the loader; loading auto-collapses it. Preserve top Voice Match entry and Style 1/Style 2 behavior.
+- Baseline source review: active Integration Simple Reading still has the older expanded editor/action rows and separate speed +/- controls. Its Simple Voice Recording service exposes start and stop/save only; pause/resume is not currently implemented. Do not claim it exists or add it without a safe service-level design.
+- A richer Simple Reading implementation, injected widget-test seams, style selector tests and Camera D-pad reference exist on `integration/unified-app-2026-12-14`; this is a separate branch and must be compared before selective reuse.
+- Work order: behavior tests first, run them, then implement the UI and responsive geometry tests. No application code has been changed and no test/CI/APK result is claimed at this checkpoint.
