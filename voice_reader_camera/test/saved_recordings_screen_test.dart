@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:voice_reader_camera/services/recording_library_service.dart';
 import 'package:voice_reader_camera/ui/screens/saved_recordings_screen.dart';
+import 'package:voice_reader_camera/ui/widgets/consented_banner_ad.dart';
 
 const _onePixelPng =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC';
@@ -104,6 +105,7 @@ void main() {
     );
     await pumpUi(tester);
 
+    expect(find.byType(ConsentedBannerAd), findsNothing);
     expect(find.text('Photos'), findsOneWidget);
     expect(find.text('photo_123.png'), findsOneWidget);
     expect(find.byTooltip('Share photo'), findsOneWidget);
