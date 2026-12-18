@@ -15,6 +15,9 @@ Last updated: 2026-12-18
 
 ## Resume checkpoint — 2026-12-18
 
+- **Crash task:** `SR-CRASH-2026-12-18-01` is in progress on the existing task branch. POCO bugreport and Run #2016 APK both confirm WorkManager 2.7.0 automatic `WorkDatabase` initialization is the startup failure path.
+- **Fix checkpoint:** bootstrap removes only WorkManager's App Startup metadata; MainActivity performs guarded initialization and continues if the WorkDatabase still fails. CI now rejects any APK retaining that initializer. Test build version: `1.0.1+2`. Exact-head CI and POCO cold-launch verification are pending.
+
 - Active branch: `task/SR-2026-12-16-new-ui-feature-completion`; latest code/test checkpoint `808d85896f7922c4bdb1e05f29d2050acaf6e7c3`, followed by this board/master documentation update. Integration `18cc95e707d3a8c0f7b08a1c367e889b059e0b17` — **185 ahead / 0 behind**; 40 refs. `main` and Integration unchanged.
 - Run #2010 on `f78ab720`: Analyze/focused UI, full Flutter suite and Android JVM **PASS**; ARM64 APK build still in progress; manifest audit/artifact upload pending.
 - Run #2011 on `bcd6480`: cancelled before jobs; no result. #2012–#2014 were retained in the queue; #2015+ follow the documentation commits. Queue retention is visible, but exact sequential execution still needs confirmation.
