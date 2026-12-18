@@ -9,7 +9,24 @@ Compared all 40 branch refs against Integration HEAD `18cc95e707d3a8c0f7b08a1c36
 - **DEVICE-ONLY (1):** `fix/poco-hyperos2-speech-controls`; validate on its intended handset before adapting.
 - **PROTECTED / BASE / WORK (3):** `main` (protected), `integration/unified-app-2026-12-14` (Integration target), `task/SR-2026-12-16-new-ui-feature-completion` (active work).
 
-**File-level decisions:**
+**File-level decisions — updated 2026-12-18:**
+- `fix/SR-2026-12-12-camera-ui-guards`: selectively ported the post-picker mutation guard + tests (`b079c3a`); no separate-controller screen merge. Descendant Run #1943 passed all four CI jobs.
+- `fix/android-phase-3-startup-core`: non-blocking consent gate is already adapted after the splash; do not replace the current gate/splash order.
+- `feature/universal-speech-recognition-compat` and `fix/flutter-analyzer-camera-speech`: shared recognizer owner, current capability checks, storage and recording services are newer in the active branch; no whole-file port.
+- `feature/SR-2026-12-11-recording-countdown`: legacy screen-level countdown behavior was adapted into testable `RecordingCountdownController`; Photo/Video call the same controller. Visible Cancel action is added at `b08a4bf`; verify on Run #1965.
+- `feat/professional-tabler-icons`: selected dependency + shared `AppIcon`/`AppIconButton` and icon map ported; only SessionControlBar glyphs changed. The branch's whole toolbar/preview drops existing actions/focus behavior and is rejected.
+- `task/SR-2026-12-13-FH-01-active-line-anchor`: per-line focus anchor selectively ported to the shared renderer and covered by a test; no whole renderer/screen merge.
+- `task/SR-2026-12-13-DUAL-HIGHLIGHT-VOICE-CAMERA`: one persisted `ReaderHighlightStyle` now drives Simple, Camera and Audio Only; legacy renderer remains only as a rendering adapter.
+- `fix/fixed-highlight-scroll-ux`: current speech timing already includes manual-speed scaling for analysed and fallback cadence; do not port the older unscaled timing code or one-line-only renderer.
+- `fix/logo-particle-animation-performance`: static particle/path reuse is already present in the active logo; active code retains necessary numeric conversions for Dart typing. No additional port.
+- `feat/complete-app-icons-launcher`: old manifest/label and launcher bootstrap are superseded; active bootstrap builds adaptive/legacy launcher artwork from the selected Script Reader logo. No port.
+- `feature/poco-camera-settings`: its loader widget is an older separate-controller screen; current shared-session loader and PDF placement are retained. No whole-screen port.
+- `task/SR-2026-12-09-HOME-NAV-01-home-script-updates` and `task/SR-2026-12-14-PDF-HOME-UI-01`: comparison only; active Home retains four PDF cards and correct TXT wording (not legacy “Gallery Text”).
+- `task/SR-2026-12-12-ADS-PLACEMENT-FREQUENCY-01`: policy differs materially (removes App Open, adds ten-launch gate/four-hour interstitial cooldown). HOLD pending product approval; do not silently change monetization policy.
+- Startup diagnostic branches are workflow/bootstrap diagnostics, not feature-screen replacements. `fix/poco-hyperos2-speech-controls` remains device-only.
+- No whole branch was merged; main and Integration remain unchanged.
+
+**Historical file-level decisions (task-start checkpoint):**
 - `fix/SR-2026-12-12-camera-ui-guards`: selectively ported the post-picker revalidation helper and shared-session guard (`b079c3a`) plus the three delayed-picker/idle/cancel tests. Do not port its screen/controller wholesale: it constructs a separate `ReaderSessionController()`, unlike the active shared session. Run #1943 passed all 4 jobs on descendant SHA `d41cf2c` (focused 21, full Flutter 367, JVM 4, ARM64 APK + manifest audit).
 - The current renderer retains multi-line/style behavior; older fixed-highlight branches force a different one-line contract. Do not replace it wholesale.
 - Current speech architecture already owns recognizer state centrally; reject the older speech branch as a whole.
@@ -19,7 +36,8 @@ Compared all 40 branch refs against Integration HEAD `18cc95e707d3a8c0f7b08a1c36
 - Startup non-blocking consent behavior was adapted selectively; keep failure-closed ad requests and device-check UMP timing.
 - Google-camera/device-specific work stays isolated. `main` and Integration were not modified.
 
-**Current exact-SHA validation:** code SHA `75f0bf1c8cb6d04f25c1014ae339d8762a3c072f`, Run #1925 passed all 4 jobs: 21 focused, 358 full Flutter and 4 Android JVM tests; ARM64 build, merged-manifest audit and artifact upload. Artifact ID `17133382573`; APK 27,515,420 bytes; SHA-256 `f40b108dfee00aee2d5fcb1141a32034ac28ebf2a6038ee6ba38ba41e0bf8a18`. Device acceptance remains open.
+**Latest complete exact-SHA validation:** Run #1960 passed all 4 jobs on code SHA `54ce17433069d5034e6d11c2d3a14a39bf27e8fe`: analyzer/focused tests, full Flutter, 24 native JVM tests, ARM64 APK, merged-manifest audit and artifact upload. APK artifact ID `17180658836`; ZIP SHA-256 `ec705220474d1cda8af2025cc67a40bc08e4d8ecc460dce166ae730034c946c5`. Device acceptance remains open.
+**Later candidate:** Run #1962 on `1e2531a` has focused/analyze, 391 Flutter tests and 24 native JVM tests passed; ARM64 build/manifest job was still running at the last check. Run #1965 is queued on `b08a4bf` after adding visible countdown cancellation and five native shutdown tests to the CI gate.
 
 ---
 

@@ -15,12 +15,14 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - **Test rule:** each individual port/fix still gets targeted regression coverage; the full app acceptance pass happens after feature consolidation, not before it.
 
 ## Resume checkpoint — 2026-12-18
-- **SB-02 DONE:** Run #1935 passed 21 focused, 367 Flutter, 4 JVM tests and ARM64 APK/manifest audit; artifact `17163632418`.
-- **Run #1943 PASS (4/4):** SHA `d41cf2c`; 21 focused, 367 Flutter, 4 JVM, ARM64 APK, manifest audit. APK artifact `17165789856`, 14,958,134-byte ZIP, digest `849521e6ecebdc757f7b68e1d5322597fa9b9b07f6d969b975405dd4b825634a`. Device verification remains separate.
-- **Run #1945:** test-only SHA `d826967`; focused/analyze job passed, remaining jobs queued at checkpoint.
-- **RL-01 ACTIVE:** implementation + deterministic regression tests committed as `63ed891`: validate `filePrefix`, hide zero-byte videos without deleting them, clean failed copies and roll back bad renamed output while retaining source.
-- **Run #1946:** exact RL-01 head `63ed891`; pending behind earlier CI. Do not mark RL-01 DONE until all four exact-SHA jobs pass.
-- **Next:** close RL-01 on exact-SHA evidence, then continue SRC-02 file/dependency/test review and selective ports. Keep `main` and Integration read-only.
+- Active HEAD: `b08a4bf`; `main` (`f04fefc`) and Integration (`18cc95e`) unchanged; 40 branch refs remain.
+- **Run #1960 PASS (4/4)** on `54ce174`: Analyze/focused, full Flutter, 24 native JVM policy tests, ARM64 APK and manifest audit. APK artifact `17180658836`; ZIP digest `ec705220474d1cda8af2025cc67a40bc08e4d8ecc460dce166ae730034c946c5`.
+- **Run #1962:** SHA `1e2531a`; Analyze/focused, 391 Flutter tests and 24 native JVM tests passed; ARM64 APK/manifest job still running at last check. Not yet a completed 4/4 result.
+- **Run #1965 QUEUED:** exact SHA `b08a4bf`; includes visible Self Timer Cancel action and CI wiring for five `NativeThreadShutdownGuard` JVM tests (29 expected native tests total).
+- **Automated gates closed on Run #1960:** SB-02, RL-01, CAM-01, CAM-02, AUD-01, UI-01 base icon layer, shared Line/Word persistence and FH-01 active-line anchor. Physical-device checks remain separate.
+- **CAM-03 ACTIVE:** tested countdown controller is wired to Photo and Video; background/dispose cancellation exists; new visible Cancel button/test awaits Run #1965.
+- **NATIVE-01 ACTIVE:** encoder thread shutdown guard defers MediaCodec/surface/muxer release until the worker exits; new JVM test is now included in bootstrap and CI.
+- **Next:** verify exact-head Run #1965, finish SRC-02 source dispositions, then PDF-wide UI/action audit and consolidated APK/device acceptance. Keep `main` and Integration read-only.
 
 ## Historical APK baseline checkpoint — 2026-12-17
 
@@ -32,19 +34,22 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - [x] **CI-03 — Focused UI acceptance**: 21 focused tests passed on SHA `75f0bf1`, Run #1925; the same focused set also passed on CAM-01 SHA `b079c3a`, Run #1926.
 - [x] **CI-04 — Full test gates**: 358 Flutter tests and 4 Android JVM tests passed on baseline SHA `75f0bf1`, Run #1925. CAM-01 SHA `b079c3a` has 361 Flutter tests passed; retrying its transient Maven 429 JVM failure.
 - [x] **SRC-01 — Branch graph inventory** (T01): all 40 branches compared and initially classified; file-level port decisions remain tracked separately under SRC-02.
-- [ ] **SRC-02 — Existing-code consolidation (PRIMARY)**: review all 17 selective-source candidates at file/dependency/test level; port every required compatible behavior into this branch; record Already present / Port / Reject or hold; preserve shared controllers/services and exclude superseded UI.
+- [ ] **SRC-02 — Existing-code consolidation (PRIMARY)**: first-pass review covers all 17 source candidates; record final file/dependency/test dispositions, finish unresolved ADS/diagnostic/device-only decisions, and preserve the shared session/camera architecture. No whole screen/controller merges.
 - [x] **APK-01 — Baseline APK and audit**: Run #1925 fully passed on code SHA `75f0bf1`; analyzer/focused (21), full Flutter (358), Android JVM (4), ARM64 build, manifest audit and artifact upload all succeeded. Artifact `17133382573`; APK 27,515,420 bytes; SHA-256 `f40b108dfee00aee2d5fcb1141a32034ac28ebf2a6038ee6ba38ba41e0bf8a18`.
 - [ ] **GAP-01 — Missing-feature backlog** (AFTER feature consolidation + consolidated APK/device pass): create tasks only for confirmed gaps; separate small corrections from larger future features.
 
 ### Selective-port tasks identified from branch review
 - [x] **SB-01 — Script Book index recovery**: `listScripts()` recovers orphan bodies and rebuilds missing/corrupt index; preserves corrupt JSON. Three regression tests passed in Run #1925 / SHA `75f0bf1`.
 - [x] **SB-02 — Script Book index integrity (DONE)**: TDD RED on Run #1931, fix `af2446f`, Run #1935 GREEN (367 Flutter tests + 4 Android JVM; focused 21; ARM64 APK + manifest audit). Preserves valid backup and custom metadata after partial index promotion.
-- [ ] **RL-01 — Recording File Store integrity**: review and test post-rename verification rollback, safe file prefixes and copy-length checks.
-- [x] **CAM-01 — Camera script-mutation guards**: selectively ported `ScriptLoaderService.pickWithMutationGuard` + shared-session check (`b079c3a`); delayed-picker, idle and cancel regression tests are present. Descendant SHA `d41cf2c`, Run #1943 passed all 4 CI jobs (21 focused, 367 Flutter, 4 JVM, ARM64 APK + manifest audit). Device camera/recording acceptance remains separate.
-- [ ] **CAM-02 — Camera finalization/filter serialization (ACTIVE)**: port the missing FIFO filter queue; preserve audio configuration across same-controller segment stops; add queue ordering/recovery tests. Validate exact-SHA CI and Normal Video filter-change continuity on device.
-- [ ] **AUD-01 — Audio Only lifecycle**: prevent stale speech callbacks/restarts/completion ads after pause, background or route exit.
-- [ ] **CAM-03 — Camera countdown**: countdown setting already exists; review and port the timer UI/start/cancel behavior and tests.
-- [ ] **UI-01 — Shared icon system**: inspect Tabler icon/button implementation and dependency compatibility before any selective reuse.
+- [x] **RL-01 — Recording File Store integrity**: safe `filePrefix`, zero-byte video filtering, verified copy length and rollback after a bad rename; regression tests passed in exact-head Run #1960.
+- [x] **CAM-01 — Camera script-mutation guards**: shared-session post-picker guard + delayed-picker/idle/cancel tests; Run #1943 and descendant exact-head CI passed.
+- [x] **CAM-02 — Camera finalization/filter serialization**: FIFO preset queue, failure recovery and preserved audio mode between same-controller segments; queue/service tests passed on Run #1960. Device recording continuity remains open.
+- [x] **AUD-01 — Audio Only lifecycle**: stale-start generation guards, background stop/no auto-resume and route-exit owner release; Run #1960 passed automated gates.
+- [ ] **CAM-03 — Camera countdown (ACTIVE)**: countdown controller is wired to Photo/Video and has tick/complete/cancel/background/dispose tests; visible Cancel action added at `b08a4bf`; exact-head Run #1965 pending.
+- [x] **UI-01 — Shared icon foundation**: Tabler wrapper/map and 48dp accessible button component added; SessionControlBar glyphs migrated without changing actions. Full-screen/global visual pass remains under T02/T04.
+- [x] **FH-01 — Active-line anchor**: active wrapped line now re-anchors within a multi-line focus block; test passed in Run #1956.
+- [x] **HL-01 — Shared Line/Word preference**: one persisted `ReaderHighlightStyle` is reused by Simple Reading, Camera Reading and Audio Only; round-trip/invalid-value tests included in Run #1960.
+- [ ] **NATIVE-01 — Camera2 encoder shutdown safety (ACTIVE)**: defer native resource release until encoder worker exits; five new `NativeThreadShutdownGuard` tests are now copied into JVM CI; exact-head Run #1965 pending.
 
 ### SRC-01 — branch graph checkpoint
 - 40 branches compared against Integration HEAD `18cc95e`; graph-level classification is complete: 15 already represented, 4 reference/doc-only, 17 selective-source candidates, 1 device-only, and 3 protected/base/work refs. Exact dispositions are in `BRANCH_CONSOLIDATION.md`.

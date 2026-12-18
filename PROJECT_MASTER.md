@@ -15,13 +15,12 @@ Last updated: 2026-12-18
 
 ## Resume checkpoint — 2026-12-18
 
-- Historical Run #1930 / #1935 APKs are comparison checkpoints, not the final consolidated candidate. SB-02 is DONE.
-- Run #1943 **PASS (4/4)** on `d41cf2c`: 21 focused, 367 Flutter, 4 Android JVM, ARM64 APK, manifest audit and artifact upload. APK ZIP artifact `17165789856`, 14,958,134 bytes; SHA-256 `849521e6ecebdc757f7b68e1d5322597fa9b9b07f6d969b975405dd4b825634a`.
-- Run #1945: test-only head `d826967`; analyzer/focused job passed; full Flutter and JVM jobs were queued at the last CI check.
-- RL-01 implementation and failure-path tests are committed at `63ed891`; exact-head Run #1946 is pending. Keep RL-01 open until all CI jobs pass.
-- CAM-01 is closed for automated acceptance: `b079c3a` is an ancestor of Run #1943's passing SHA; three picker mutation tests and all four CI jobs passed. Device checks remain separate.
-- CAM-02 is active: current screen dropped overlapping filter taps and segment stop cleared the controller's audio-config flag before the next segment. FIFO queue + deterministic queue tests and audio-state correction are in this commit; exact CI/device acceptance remain open.
-- Physical-device verification remains separate. Next: close RL-01/CAM-02 on exact-SHA and device evidence, resume SRC-02 selective source review, then PDF UI cleanup and consolidated APK. Keep `main` and Integration unchanged.
+- Active candidate branch: `task/SR-2026-12-16-new-ui-feature-completion` @ `b08a4bf`. Main `f04fefc` and Integration `18cc95e` have not been changed.
+- **Run #1960 PASS (4/4)** on `54ce174`: focused/analyze, full Flutter, 24 native JVM tests, ARM64 APK, manifest audit and upload. APK artifact `17180658836`; ZIP SHA-256 `ec705220474d1cda8af2025cc67a40bc08e4d8ecc460dce166ae730034c946c5`.
+- **Run #1962 partial:** on `1e2531a`, focused/analyze, 391 Flutter and 24 native JVM tests passed; ARM64 build/manifest was still in progress at the last check.
+- **Run #1965 queued** on `b08a4bf`: adds the countdown overlay Cancel action/test and wires five native thread-shutdown tests into bootstrap/JVM CI (29 expected native tests).
+- Automated acceptance is closed for SB-02, RL-01, CAM-01, CAM-02, AUD-01, UI-01 icon foundation, shared highlight persistence and FH-01. Camera/audio/camera-switch behavior still needs physical-device evidence.
+- CAM-03 and NATIVE-01 remain active until exact-head Run #1965 passes. After that, continue the PDF-wide screen/action audit and consolidate the final APK; keep main and Integration read-only.
 
 ## Current task execution — 2026-12-17
 
