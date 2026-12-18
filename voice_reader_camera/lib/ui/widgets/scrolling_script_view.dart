@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/reader_settings.dart';
 import '../../models/script_token.dart';
+import '../../services/speech_timing_profile_service.dart';
 import '../../utils/focus_lane_layout.dart';
 
 enum ScrollingHighlightStyle { standard, fadeLine, wordHighlight }
@@ -179,12 +180,20 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
 
     // Respect Android/iOS reduced-motion accessibility settings.
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final wordDuration = SpeechTimingProfileService.durationForWord(
+      tokens: widget.tokens,
+      index: widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt(),
+      profileId: widget.settings.timingProfileId,
+      fallbackSpeed: widget.settings.autoScrollSpeed,
+    );
     final durationMs = reduceMotion
         ? 0
-        : widget.settings.progressionMode ==
-                ReaderProgressionMode.voiceMatching
-            ? 360
-            : 260;
+        : widget.settings.progressionMode == ReaderProgressionMode.voiceMatching
+            ? 150
+            : (wordDuration.inMilliseconds * 0.25)
+                .round()
+                .clamp(60, 160)
+                .toInt();
 
     if (durationMs == 0) {
       _focusScrollController.jumpTo(targetOffset);

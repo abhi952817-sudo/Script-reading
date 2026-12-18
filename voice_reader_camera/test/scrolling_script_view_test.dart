@@ -738,7 +738,10 @@ void main() {
       final viewport = tester.getRect(find.byType(Viewport).first);
 
       await tester.pumpWidget(harness(1));
-      await tester.pumpAndSettle();
+      // The active line must settle within the adaptive 60–160 ms lane
+      // transition, not drift through a long fixed animation.
+      await tester.pump(const Duration(milliseconds: 170));
+      await tester.pump();
       final activeLine = tester.getCenter(find.text('पैराग्राफ').first).dy;
       final expected = viewport.top + viewport.height * 0.5;
       expect((activeLine - expected).abs(), lessThan(30));
