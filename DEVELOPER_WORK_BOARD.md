@@ -493,3 +493,19 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - Artifact: `voice-reader-camera-arm64-apk`; artifact ID `16490699936`; SHA-256 digest of uploaded artifact ZIP: `a3bd36126daa20ccd8cefb5b741aba129fbaad4b802e105bb94e051448de731c`; expires 2026-12-25.
 - **Still pending:** install and physical interaction test on POCO M6. CI success does not verify touch accuracy, real camera layout, recording start/stop, speed adjustment feel, font resizing, or Auto Scroll behavior on device.
 - PR #22 remains Draft/open/unmerged. No merge performed.
+
+
+## SR-CLEANUP-2026-12-18-04 — APK/UI feature coverage inventory
+- Verified APK baseline Run #2019 source: `d834b421`. Before this cleanup the active branch had only Markdown changes after that source commit; no new backend feature was confirmed as absent from that APK's compiled source.
+- Inventory recorded in `PROJECT_MASTER.md`: Presenter Profiles, speech-timing profiles, auto language detection, Camera audio meter, Dual Camera Split/PiP, Strict Matched Clips, video export profiles/filters, and supported capture helpers. Their code paths and working method are documented; all match an existing settings/quick-control path or operate automatically. Preserve them.
+- AudioLevelMeter is already wired to the speech-recognizer level callback in Camera Reading and matches PDF P10; it is not a missing feature.
+- RAW/DNG, manual white balance, Night Vision, background blur and manual mic-source choice are placeholder capability notes only; no implementation was found. Do not claim these as ready features.
+
+## SR-CLEANUP-2026-12-18-05 — Remove obsolete Reading Modes chooser
+- **Done in source:** Script Book Play now opens `SimpleReadingScreen` directly. Camera Reading remains available from its own Home card.
+- Deleted the non-reference `ReadingModesScreen` and its dedicated widget test after replacing the Home workflow tests with direct-open/back/reopen checks.
+- Services, controllers, reader state, camera screen, and recording code remain untouched.
+- Remaining verification: run Flutter analyze + all widget/unit tests; inspect CI; then build a fresh APK and verify Script Book Play, all four Home cards, Camera Reading and return navigation on the target phone.
+
+## SR-CLEANUP-2026-12-18-06 — Confirm no further safe UI deletion
+- **Pending:** trace remaining screen/widget routes and compare against all 11 PDF pages + Gallery images. Delete only UI-only routes/widgets proven unreferenced from desired workflows; keep future-feature engines and their dependencies.
