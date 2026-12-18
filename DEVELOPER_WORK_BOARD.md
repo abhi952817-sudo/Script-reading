@@ -1,3 +1,8 @@
+## SR-2026-12-18-07 — Simple Reading PDF controls alignment
+- **User-approved scope:** Simple Reading uses Camera Reading's expandable Script Loader pattern; match the PDF page 5 lower controls/icons: Speed up/down, Record, Voice Match, Auto Play. Keep actions wired to existing reader/recording services; retain Cleanup and add Paste, AG Format, Import TXT, Load.
+- **Acceptance:** PDF layout comparison; functional callbacks/state for every control; shared highlight/Auto Scroll/speed-analysis behavior; visible Start/Pause/Stop states; 320/360/393dp, text-scale and portrait/landscape widget coverage; analyze/full tests/Android JVM/ARM64 APK + manifest audit. Physical-device check remains separate.
+- **Status:** OPEN — reference confirmed from the existing 11-page PDF; implementation and exact-head validation not yet performed.
+
 ## SR-CLEANUP-2026-12-18-03 — PDF/Gallery screen-by-screen preservation map
 - Reference PDF inspected: 11 pages; Gallery camera references also inspected. User clarified: keep reference-matching features even if their icon/entry point is missing; connect existing feature code to the correct UI later. Remove only genuinely old/duplicate UI, not feature engines.
 - P1 Home — four cards, Settings, sponsored slot, Home/Script Book/Info: present in current Home.
