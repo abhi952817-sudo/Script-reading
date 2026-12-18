@@ -5,6 +5,13 @@ Active development branch: `task/SR-2026-12-16-new-ui-feature-completion`
 Integration target: `integration/unified-app-2026-12-14`
 Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 
+## SR-CRASH-2026-12-18-01 — Android startup crash
+- **Status:** FIX COMMITTED; exact-head CI/device verification pending.
+- **Evidence:** 2026-12-18 POCO bugreport shows repeated app startup crashes: `InitializationProvider → WorkManagerInitializer → WorkDatabase`. Run #2016 APK manifest confirms WorkManager 2.7.0 auto-init metadata was still merged.
+- **Fix:** bootstrap removes only the WorkManager initializer metadata (keeps AndroidX Startup); MainActivity attempts WorkManager initialization inside a guarded try/catch so a database failure cannot block Flutter startup.
+- **Guard:** release CI fails if `androidx.work.WorkManagerInitializer` remains in the merged APK manifest. App version advanced to `1.0.1+2`.
+- **Acceptance:** analyze + focused/full Flutter tests + Android JVM tests + ARM64 APK + merged-manifest audit + artifact; then install/update on POCO and verify cold launch, notice checkbox, Home and launcher icon. Do not mark DONE from CI alone.
+
 ## Consolidation-first milestone — confirmed 2026-12-18
 
 - **Goal:** consolidate every required, compatible existing feature into this one active branch: `task/SR-2026-12-16-new-ui-feature-completion`. Do not create more feature/task branches for this pass.
