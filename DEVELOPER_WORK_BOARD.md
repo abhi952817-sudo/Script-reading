@@ -520,3 +520,9 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 
 - Follow-up cleanup: removed extra bottom banner placements from Simple Reading and Final Library; Home remains the sole approved sponsored-banner placement. Updated both widget-test files and removed now-unused per-screen `showBannerAd` options; interstitial completion handling in Simple Reading remains unchanged.
 - Remaining widget usage check: shared format/privacy/camera/reader/settings widgets are referenced by required flows. No further safe old-UI-only deletion found; keep generic unreferenced helpers pending broader dependency proof.
+
+
+## SR-2026-12-18-07 follow-up — shared Line/Word swipe selector
+- **Decision:** Simple Reading and Camera Reading share one two-way horizontal swipe interaction. Swipe right selects **Style 1 · Line**; swipe left selects **Style 2 · Word Highlight**. Keep the active style visible and preserve the current script/reading position.
+- **Source findings:** Simple Reading already handles horizontal drag but still displays two separate style buttons (simple_reading_screen.dart, approx. 890–953). Camera Reading uses ReadingHighlightStyleSelector, currently a tap-only SegmentedButton (reading_highlight_style_selector.dart), around camera screen line 3080.
+- **Implementation pending:** add swipe support to the shared selector, use it in both screens, retain tap accessibility, and test both directions, taps, selected state and reading-position continuity. This update changes documentation only; no code/tests have been changed and task remains OPEN.
