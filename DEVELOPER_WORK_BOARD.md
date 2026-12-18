@@ -15,14 +15,15 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - **Test rule:** each individual port/fix still gets targeted regression coverage; the full app acceptance pass happens after feature consolidation, not before it.
 
 ## Resume checkpoint — 2026-12-18
-- Candidate branch includes APPINFO-01 source commit `862c08c`; final docs commit records it. `main` `f04fefc` and Integration `18cc95e` remain unchanged; 40 refs remain.
-- **Run #1960 PASS (4/4)** on `54ce174`: 24 native JVM; APK artifact `17180658836`, SHA-256 `ec705220474d1cda8af2025cc67a40bc08e4d8ecc460dce166ae730034c946c5`.
-- **Run #1962 PASS (4/4)** on `1e2531a`: 391 Flutter + 24 JVM; APK artifact `17182935867`, SHA-256 `d4c63e3cca7cd2fcbfd66b2b4d20d64c1fd54331f713d91430c82c5b20270fa6`.
-- **Run #1966 PASS (4/4)** on `aee14c8`: focused/analyze, 392 Flutter, 29 native JVM (includes five NativeThreadShutdownGuard tests), ARM64 APK, merged manifest audit and artifact upload. APK artifact `17184025549`, SHA-256 `eb35a3fce71e7c8e4bcf3637c20087da618580f374b4807d5e1213ef4120ec51`.
-- **Automated acceptance closed:** SB-02, RL-01, CAM-01/02/03, AUD-01, UI-01 icon foundation, FH-01, HL-01 and NATIVE-01. Physical-device gates remain separate.
-- **APPINFO-01 ACTIVE:** `862c08c` replaces the hard-coded version with installed package version/build via `package_info_plus`; mocked widget test added. Exact-head CI pending.
-- **NATIVE-02 ACTIVE / SOURCE REVIEWED:** ConcurrentDualCameraRecordingEngine ignores bounded audio-input/audio-drain/video-drain join timeouts before releasing codecs/muxer; failure cleanup releases audio encoder before worker joins; GL compositor stop timeout is ignored. Add deferred cleanup and blocked-worker JVM tests before changing this lifecycle.
-- **Next:** verify APPINFO-01 exact-head CI, implement NATIVE-02 safely, then finish SRC-02 dispositions and PDF-wide UI/device audit. Do not merge to Integration/main.
+- **Only active branch:** `task/SR-2026-12-16-new-ui-feature-completion`. Do not create feature branches or merge into `main` / Integration. Active app/test source checkpoint before this documentation refresh: `7fde9c9536b2e9fc6a5dfa081fc9ca8aa719ecfa`.
+- `main` `f04fefc` and Integration `18cc95e` remain unchanged. 40 refs remain; source review is complete, but branch pruning waits until device/product holds are resolved.
+- **Run #1967 PASS (4/4)** on `5d9a7f1`: confirms dynamic installed app version/build (APPINFO-01), full Flutter, native JVM and ARM64 APK/manifest artifact `17183584330`.
+- **Run #1968 PASS (4/4)** on `9ad0401`: deferred worker helper/blocked-thread JVM tests and ARM64 APK passed; this predates the full dual-camera engine refactor.
+- **Run #1975** on `9001a6c`: focused UI and full Flutter test jobs PASS; native JVM job was still running at last check; APK gate awaits both. This SHA includes the NATIVE-02 engine refactor and Saved Library category/error tests.
+- **Run #1979 PENDING** on exact app/test SHA `7fde9c9`: adds Simple Reading denied-permission/save-retry widget tests and seven SimpleVoiceRecordingService lifecycle tests. Treat as unverified until all four jobs complete.
+- NATIVE-02 now uses bounded joins plus deferred cleanup; codecs, muxer, camera surfaces and preview are held until workers actually stop. Six shutdown-guard cases are configured in CI. Keep NATIVE-02 open until exact-head native/APK gates pass.
+- SRC-02 file/dependency disposition is complete in `BRANCH_CONSOLIDATION.md`; ADS frequency policy remains HOLD, and POCO HyperOS is device-only. APPINFO-01 is verified.
+- Next: finish exact-head run #1979, update this same checkpoint with the final artifact evidence, then continue PDF screen/action acceptance and target-device verification. No feature is DONE from source presence alone.
 
 ## Historical APK baseline checkpoint — 2026-12-17
 
@@ -85,7 +86,7 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - [ ] Simple Reading: load/edit/clear script and empty-state behavior.
 - [ ] Highlight styles: line/word selection, focus line count and scroll anchor.
 - [ ] Auto-scroll: start, pause, resume, speed, manual scroll and end-of-script.
-- [ ] Local voice recording: permission, start/stop, saved file and failure recovery.
+- [x] Local voice recording implementation has permission/start/stop/private-save/failure-recovery unit and widget tests; latest exact-head CI #1979 pending. Device microphone quality/lifecycle remains open.
 - [ ] Voice Reading: Voice Match start/stop, recognized text and script-follow behavior.
 - [ ] Microphone ownership: no competing audio streams; permission denial and interruption recovery.
 - [ ] Speech languages/offline capability, unsupported locale and network opt-in behavior.
@@ -113,7 +114,7 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - [ ] Portrait/landscape and 0°/90°/180°/270° orientation behavior, including photos and exported video.
 
 ### T06 — Saved Library and media management
-- [ ] Videos, photos, voice recordings and clean audio appear in the correct categories.
+- [x] Videos, photos, voice recordings and clean audio categories plus load-error retry/empty-state regression tests added; exact-head CI #1979 pending.
 - [ ] Empty/loading/error states and refresh after new capture.
 - [ ] Image/video/audio preview and playback.
 - [ ] Share/export opens the correct system target and handles cancellation/errors.
