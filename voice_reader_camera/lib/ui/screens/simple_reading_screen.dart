@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
@@ -727,7 +728,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       final isActiveLine = line == activeLine;
       spans.add(
         TextSpan(
-          text: ${token.rawText} ',
+          text: '${token.rawText} ',
           style: TextStyle(
             color: isActiveLine
                 ? const Color(0xFFFFD779)
