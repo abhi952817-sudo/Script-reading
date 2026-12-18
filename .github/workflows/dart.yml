@@ -139,7 +139,7 @@ jobs:
           expected = {
               "StrictLiveSpeechErrorPolicyTest": 4,
               "MediaSafetyPoliciesTest": 20,
-              "NativeThreadShutdownGuardTest": 5,
+              "NativeThreadShutdownGuardTest": 6,
           }
           passed_total = 0
           failures = []
