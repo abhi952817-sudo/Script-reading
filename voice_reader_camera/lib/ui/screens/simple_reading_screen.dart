@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../controllers/reader_session_controller.dart';
@@ -723,9 +724,11 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     final text = TextSpan(children: spans);
     return LayoutBuilder(
       builder: (context, constraints) {
+        final textScaler = MediaQuery.textScalerOf(context);
         final painter = TextPainter(
           text: text,
           textDirection: Directionality.of(context),
+          textScaler: textScaler,
         )..layout(maxWidth: constraints.maxWidth - 28);
         final caret = painter.getOffsetForCaret(
           TextPosition(offset: activeWordOffset),
@@ -749,6 +752,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
           child: RichText(
             text: text,
             textAlign: TextAlign.start,
+            textScaler: textScaler,
           ),
         );
       },
