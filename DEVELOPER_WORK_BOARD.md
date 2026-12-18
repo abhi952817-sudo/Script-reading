@@ -15,15 +15,14 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - **Test rule:** each individual port/fix still gets targeted regression coverage; the full app acceptance pass happens after feature consolidation, not before it.
 
 ## Resume checkpoint — 2026-12-18
-- **Only active branch:** `task/SR-2026-12-16-new-ui-feature-completion`. Do not create feature branches or merge into `main` / Integration. Active app/test source checkpoint before this documentation refresh: `7fde9c9536b2e9fc6a5dfa081fc9ca8aa719ecfa`.
-- `main` `f04fefc` and Integration `18cc95e` remain unchanged. 40 refs remain; source review is complete, but branch pruning waits until device/product holds are resolved.
-- **Run #1967 PASS (4/4)** on `5d9a7f1`: confirms dynamic installed app version/build (APPINFO-01), full Flutter, native JVM and ARM64 APK/manifest artifact `17183584330`.
-- **Run #1968 PASS (4/4)** on `9ad0401`: deferred worker helper/blocked-thread JVM tests and ARM64 APK passed; this predates the full dual-camera engine refactor.
-- **Run #1975** on `9001a6c`: focused UI and full Flutter test jobs PASS; native JVM job was still running at last check; APK gate awaits both. This SHA includes the NATIVE-02 engine refactor and Saved Library category/error tests.
-- **Run #1979 PENDING** on exact app/test SHA `7fde9c9`: adds Simple Reading denied-permission/save-retry widget tests and seven SimpleVoiceRecordingService lifecycle tests. Treat as unverified until all four jobs complete.
-- NATIVE-02 now uses bounded joins plus deferred cleanup; codecs, muxer, camera surfaces and preview are held until workers actually stop. Six shutdown-guard cases are configured in CI. Keep NATIVE-02 open until exact-head native/APK gates pass.
-- SRC-02 file/dependency disposition is complete in `BRANCH_CONSOLIDATION.md`; ADS frequency policy remains HOLD, and POCO HyperOS is device-only. APPINFO-01 is verified.
-- Next: finish exact-head run #1979, update this same checkpoint with the final artifact evidence, then continue PDF screen/action acceptance and target-device verification. No feature is DONE from source presence alone.
+- **Only active branch:** `task/SR-2026-12-16-new-ui-feature-completion`; exact current HEAD `641b2d618a55b6f2b1d5510643b93bb250c025e7`. Integration comparison: **170 ahead / 0 behind**. 40 refs remain; `main` and Integration are unchanged.
+- **PDF UI:** 11-page AK Teleprompter V3 Glass Concept remains the only visual authority. Four direct Home cards, Script Book and Info stay; old duplicate screen/renderer implementations are not brought back.
+- **SRC-02:** all 17 selective candidates now have file/dependency/test dispositions in `BRANCH_CONSOLIDATION.md`. ADS frequency policy is HOLD pending approval; POCO device changes are HOLD pending actual-handset verification.
+- **APPINFO-01:** verified on Run #1967 PASS (4/4), including installed version/build, full Flutter/native tests and ARM64 APK/manifest artifact `17183584330`.
+- **NATIVE-02:** deferred shutdown is implemented in the Dual Camera engine. Run #1991 passed native JVM (**BUILD SUCCESSFUL; 30 policy/shutdown cases**) and Flutter (**406 tests**) plus focused/analyzer (**27 tests**); ARM64 APK/manifest stage is still running on older SHA `9a53a02`.
+- **Latest exact HEAD:** Run #1996 is pending on `641b2d6`. It includes TXT import extension revalidation + valid/invalid import tests and Info feedback-copy test. Do not call those new tests passed until #1996 finishes all four gates.
+- New regressions included before #1991: voice recording permission-denied/save-retry and lifecycle tests, Saved Library category/error-retry tests, HID key routing, and camera segment-orientation preservation. Their #1991 focused/full/JVM results passed. Physical handset behavior is still open.
+- **Next:** finish Run #1991 artifact evidence; then wait for/inspect exact-head Run #1996 (focused/analyze, full Flutter, JVM, ARM64 APK + manifest). Fix any failures, record artifact details here, then continue T02–T09 and physical-device acceptance. Never label the APK final before device checks and release approval.
 
 ## Historical APK baseline checkpoint — 2026-12-17
 
@@ -35,7 +34,7 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - [x] **CI-03 — Focused UI acceptance**: 21 focused tests passed on SHA `75f0bf1`, Run #1925; the same focused set also passed on CAM-01 SHA `b079c3a`, Run #1926.
 - [x] **CI-04 — Full test gates**: 358 Flutter tests and 4 Android JVM tests passed on baseline SHA `75f0bf1`, Run #1925. CAM-01 SHA `b079c3a` has 361 Flutter tests passed; retrying its transient Maven 429 JVM failure.
 - [x] **SRC-01 — Branch graph inventory** (T01): all 40 branches compared and initially classified; file-level port decisions remain tracked separately under SRC-02.
-- [ ] **SRC-02 — Existing-code consolidation (PRIMARY)**: first-pass review covers all 17 source candidates; record final file/dependency/test dispositions, finish unresolved ADS/diagnostic/device-only decisions, and preserve the shared session/camera architecture. No whole screen/controller merges.
+- [x] **SRC-02 — Existing-code consolidation**: all 17 selective candidates have explicit file/dependency/test dispositions in `BRANCH_CONSOLIDATION.md`; ADS and POCO holds are documented. No whole screen/controller merges.
 - [x] **APK-01 — Baseline APK and audit**: Run #1925 fully passed on code SHA `75f0bf1`; analyzer/focused (21), full Flutter (358), Android JVM (4), ARM64 build, manifest audit and artifact upload all succeeded. Artifact `17133382573`; APK 27,515,420 bytes; SHA-256 `f40b108dfee00aee2d5fcb1141a32034ac28ebf2a6038ee6ba38ba41e0bf8a18`.
 - [ ] **GAP-01 — Missing-feature backlog** (AFTER feature consolidation + consolidated APK/device pass): create tasks only for confirmed gaps; separate small corrections from larger future features.
 
@@ -51,8 +50,8 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - [x] **FH-01 — Active-line anchor**: active wrapped line re-anchors within a multi-line focus block; regression test passed in #1956 and descendant runs.
 - [x] **HL-01 — Shared Line/Word preference**: persisted `ReaderHighlightStyle` is shared by Simple, Camera and Audio Only; round-trip/invalid-value tests included in #1960.
 - [x] **NATIVE-01 — Camera2 encoder shutdown safety**: LiveCamera2 worker join guard defers MediaCodec/surface/muxer release; all five guard tests and full exact-head Run #1966 passed.
-- [ ] **APPINFO-01 — Dynamic app version/build (ACTIVE)**: commit `862c08c` adds `package_info_plus`, runtime `PackageInfo.fromPlatform()`, Version + Build display and mocked widget test. Exact-head CI pending.
-- [ ] **NATIVE-02 — Concurrent Dual Camera shutdown safety (ACTIVE / SOURCE REVIEWED)**: joins for audio-input, audio-drain and video-drain workers ignore timeout results; failure cleanup releases audio encoder before joins; GL compositor stop ignores latch timeout. Refactor to bounded/deferred cleanup, retain native resources until every worker exits, and add blocked-worker/failure-path JVM tests.
+- [x] **APPINFO-01 — Dynamic app version/build**: `PackageInfo.fromPlatform()` + Version/Build display; exact build/runtime widget verification passed Run #1967 (4/4).
+- [ ] **NATIVE-02 — Concurrent Dual Camera shutdown safety (IMPLEMENTED / JVM PASS)**: bounded joins + deferred resource cleanup; blocked-worker regression covered. Run #1991 native JVM passed (30 policy/shutdown cases); exact latest-head APK/manifest gate still pending in #1996; physical-device close/restart remains open.
 
 ### SRC-01 — branch graph checkpoint
 - 40 branches compared against Integration HEAD `18cc95e`; graph-level classification is complete: 15 already represented, 4 reference/doc-only, 17 selective-source candidates, 1 device-only, and 3 protected/base/work refs. Exact dispositions are in `BRANCH_CONSOLIDATION.md`.
@@ -86,7 +85,7 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - [ ] Simple Reading: load/edit/clear script and empty-state behavior.
 - [ ] Highlight styles: line/word selection, focus line count and scroll anchor.
 - [ ] Auto-scroll: start, pause, resume, speed, manual scroll and end-of-script.
-- [x] Local voice recording implementation has permission/start/stop/private-save/failure-recovery unit and widget tests; latest exact-head CI #1979 pending. Device microphone quality/lifecycle remains open.
+- [ ] Local voice recording implementation and permission/start/stop/private-save/retry tests added; Run #1991 focused/full tests passed on its SHA. Exact latest-head #1996 pending; device microphone quality/lifecycle remains open.
 - [ ] Voice Reading: Voice Match start/stop, recognized text and script-follow behavior.
 - [ ] Microphone ownership: no competing audio streams; permission denial and interruption recovery.
 - [ ] Speech languages/offline capability, unsupported locale and network opt-in behavior.
@@ -114,7 +113,7 @@ Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
 - [ ] Portrait/landscape and 0°/90°/180°/270° orientation behavior, including photos and exported video.
 
 ### T06 — Saved Library and media management
-- [x] Videos, photos, voice recordings and clean audio categories plus load-error retry/empty-state regression tests added; exact-head CI #1979 pending.
+- [ ] Videos, photos, voice recordings and clean audio categories plus load-error retry/empty-state tests added; Run #1991 focused/full tests passed on its SHA. Exact latest-head #1996 pending.
 - [ ] Empty/loading/error states and refresh after new capture.
 - [ ] Image/video/audio preview and playback.
 - [ ] Share/export opens the correct system target and handles cancellation/errors.
