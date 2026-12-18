@@ -1033,7 +1033,7 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 ## 2026-12-18 — Simple Reading compact controls task opened
 
 - Task `SR-2026-12-18-SIMPLE-READING-CONTROLS-01` is IN PROGRESS on `task/SR-2026-12-18-SIMPLE-READING-CONTROLS-01`, based on active Integration.
-- User-approved target: compact circular four-way D-pad with independent touch zones and center Auto Play; PDF-sized circular voice-record button; both inside screen bounds, icon-only. Loader chevron belongs immediately above the recording timer and toggles the loader; loading auto-collapses it. Preserve top Voice Match entry and Style 1/Style 2 behavior.
+- User-approved PDF page 6 is the visual source of truth; there is no D-pad. Layout: Teleprompter Recorder header/back/settings, centered elapsed timer, loader chevron, collapsible editor and three actions, Style 1 Line / Style 2 Word Highlight, script surface, then Speed arrows / circular Recording / circular Voice Match / Auto Play.
 - Baseline source review: active Integration Simple Reading still has the older expanded editor/action rows and separate speed +/- controls. Its Simple Voice Recording service exposes start and stop/save only; pause/resume is not currently implemented. Do not claim it exists or add it without a safe service-level design.
 - A richer Simple Reading implementation, injected widget-test seams, style selector tests and Camera D-pad reference exist on `integration/unified-app-2026-12-14`; this is a separate branch and must be compared before selective reuse.
-- Work order: behavior tests first, run them, then implement the UI and responsive geometry tests. No application code has been changed and no test/CI/APK result is claimed at this checkpoint.
+- Work order: test Auto Play, speed, Voice Match, recording lifecycle, loader and responsive geometry first; implement only inside the existing Simple Reading screen and its focused test file. No service or unrelated screen changes.
