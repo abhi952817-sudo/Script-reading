@@ -1,10 +1,10 @@
 # Voice Reader — UI/UX Blueprint
 
-**स्थिति:** DESIGN SPEC — implementation से पहले UI का एकमात्र संदर्भ दस्तावेज़  
+**स्थिति:** APPROVED UI BASELINE — 11-page PDF reference translated into the active app implementation  
 **Repository:** `abhi952817-sudo/Script-reading`  
-**Branch:** `integration/merge-readiness-fixes`  
+**Branch:** `task/SR-2026-12-16-new-ui-feature-completion`  
 **Source audit:** branch HEAD `bf293629adf74d5a1f29ccf6e2775d99a3767d51` (2026-12-06)  
-**नियम:** यह केवल DESIGN SPEC है, implementation नहीं। मौजूदा consolidation task में कोई UI source file नहीं बदली जाएगी। इसे लागू हुआ feature न माना जाए; `main` में कोई बदलाव या merge नहीं होगा।
+**नियम:** 11-page AK Teleprompter V3 Glass Concept PDF is the only visual authority; Gallery images are comparison only. Adapt verified behavior into this layout; do not restore legacy Home/navigation/screens or duplicate controllers. Keep `main` and Integration read-only.
 
 ---
 
