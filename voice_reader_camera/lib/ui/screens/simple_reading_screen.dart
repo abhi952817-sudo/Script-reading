@@ -260,11 +260,19 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     if (!mounted || !_running || _session.tokens.isEmpty) return;
     _timer?.cancel();
 
+    final stepWordCount = _highlightStyle == _SimpleReadingHighlightStyle.phrase
+        ? SpeechTimingProfileService.phraseWordCount(
+            tokens: _session.tokens,
+            index: _session.currentIndex,
+            requestedWordCount: 3,
+          )
+        : 1;
     final duration = _remainingWordDuration ??
-        SpeechTimingProfileService.durationForWpm(
+        SpeechTimingProfileService.durationForWpmGroup(
           tokens: _session.tokens,
           index: _session.currentIndex,
           wordsPerMinute: _session.settings.readingSpeedWpm,
+          requestedWordCount: stepWordCount,
         );
     _remainingWordDuration = null;
     _activeWordDuration = duration;
@@ -278,13 +286,15 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       _activeWordDuration = null;
       _remainingWordDuration = null;
 
-      if (_session.currentIndex >= _session.tokens.length - 1) {
+      if (_session.currentIndex + stepWordCount >= _session.tokens.length) {
         _finishReadingNaturally();
         return;
       }
-      // Simple Reading is always speed-driven; the shared progression setting
-      // may still be Voice Matching for the Camera/Voice Reading screens.
-      _session.jumpToIndex(_session.currentIndex + 1);
+      // Word and Line advance one token at a time; Phrase advances as a
+      // complete group so its three highlighted words share one dwell window.
+      // Simple Reading remains speed-driven even if another reader mode uses
+      // Voice Matching progression.
+      _session.jumpToIndex(_session.currentIndex + stepWordCount);
       _scheduleFocusWord();
     });
   }
@@ -1322,8 +1332,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                                   settings: _session.settings.copyWith(
                                     focusLineMode: true,
                                     focusLineCount: 1,
-                                    focusWordCount: _highlightStyle == _SimpleReadingHighlightStyle.phrase ? 3 : 1,
+                                    focusWordCount: 3,
                                   ),
+                                  highlightFollowingWords: true,
                                   onTapWord: _jumpToWord,
                                 ),
                     ),
