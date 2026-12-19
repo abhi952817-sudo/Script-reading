@@ -99,7 +99,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_responsiveLayoutInitialized) return;
-    _loaderExpanded = MediaQuery.sizeOf(context).width >= 280;
+    final size = MediaQuery.sizeOf(context);
+    _loaderExpanded = size.width >= 280 && size.height >= 600;
     _responsiveLayoutInitialized = true;
   }
 
@@ -746,6 +747,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       );
       charOffset += token.rawText.length + 1;
     }
+    if (tokens.isNotEmpty && _session.currentIndex >= tokens.length) {
+      activeWordOffset = charOffset;
+    }
 
     final text = TextSpan(children: spans);
     return LayoutBuilder(
@@ -1004,8 +1008,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
           child: Stack(
             children: [
               Positioned(
-                top: 1,
-                left: 46,
+                top: 0,
+                left: 44,
                 child: IconButton(
                   key: const ValueKey('simple-reading-dpad-up'),
                   tooltip: 'Increase reading speed',
@@ -1016,14 +1020,14 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           .toDouble(),
                     ),
                   ),
-                  constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+                  constraints: const BoxConstraints.tightFor(width: 44, height: 44),
                   padding: EdgeInsets.zero,
                   icon: const Icon(Icons.keyboard_arrow_up_rounded, color: Colors.white),
                 ),
               ),
               Positioned(
-                bottom: 1,
-                left: 46,
+                bottom: 0,
+                left: 44,
                 child: IconButton(
                   key: const ValueKey('simple-reading-dpad-down'),
                   tooltip: 'Decrease reading speed',
@@ -1034,14 +1038,14 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           .toDouble(),
                     ),
                   ),
-                  constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+                  constraints: const BoxConstraints.tightFor(width: 44, height: 44),
                   padding: EdgeInsets.zero,
                   icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white),
                 ),
               ),
               Positioned(
-                left: 1,
-                top: 46,
+                left: 0,
+                top: 44,
                 child: IconButton(
                   key: const ValueKey('simple-reading-dpad-left'),
                   tooltip: 'Decrease font size',
@@ -1050,14 +1054,14 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                       fontSize: (_session.settings.fontSize - 1).clamp(16.0, 42.0).toDouble(),
                     ),
                   ),
-                  constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+                  constraints: const BoxConstraints.tightFor(width: 44, height: 44),
                   padding: EdgeInsets.zero,
                   icon: const Icon(Icons.keyboard_arrow_left_rounded, color: Colors.white),
                 ),
               ),
               Positioned(
-                right: 1,
-                top: 46,
+                right: 0,
+                top: 44,
                 child: IconButton(
                   key: const ValueKey('simple-reading-dpad-right'),
                   tooltip: 'Increase font size',
@@ -1066,18 +1070,18 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                       fontSize: (_session.settings.fontSize + 1).clamp(16.0, 42.0).toDouble(),
                     ),
                   ),
-                  constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+                  constraints: const BoxConstraints.tightFor(width: 44, height: 44),
                   padding: EdgeInsets.zero,
                   icon: const Icon(Icons.keyboard_arrow_right_rounded, color: Colors.white),
                 ),
               ),
               Positioned(
-                left: 45,
-                top: 45,
+                left: 44,
+                top: 44,
                 child: SizedBox(
                   key: const ValueKey('simple-reading-auto-play'),
-                  width: 42,
-                  height: 42,
+                  width: 44,
+                  height: 44,
                   child: Material(
                     color: const Color(0xFF3B321C),
                     shape: const CircleBorder(),
