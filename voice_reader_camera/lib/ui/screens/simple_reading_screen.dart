@@ -103,9 +103,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     super.didChangeDependencies();
     final size = MediaQuery.sizeOf(context);
     if (!_responsiveLayoutInitialized) {
-      _loaderExpanded = size.width >= 280 && size.height >= 600;
+      _loaderExpanded = size.width >= 280 && size.height >= 640;
       _responsiveLayoutInitialized = true;
-    } else if (size.width < 280 || size.height < 600) {
+    } else if (size.width < 280 || size.height < 640) {
       // A rotation or split-screen resize must never leave the editor
       // consuming the reader area on a compact viewport.
       _loaderExpanded = false;
