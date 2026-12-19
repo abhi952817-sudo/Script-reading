@@ -1077,3 +1077,10 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Repaired the timing-service source after the first exact-head Analyze run exposed malformed method insertion; preserved the existing reference-profile `durationForWord` API and added the separate `durationForWpm` API.
 - Updated the Auto Play speed regression to test `readingSpeedWpm` (185 → 190), not legacy `autoScrollSpeed`.
 - Prior run `50431929418` failed Analyze on the intermediate commit; no test/APK/device pass is claimed. The latest code head is `c2576a703c25965f754f32ac2238013f8f7897cf`; a fresh exact-head run is still required.
+
+
+## 2026-12-19 — Highlight-mode timing behavior clarified
+- Phrase mode now visibly highlights up to three consecutive words and advances the cursor by the complete group only after the sum of the individual WPM intervals; it ends a group at sentence punctuation or a line/paragraph boundary.
+- Word mode remains one token per interval. Line mode advances one token per interval while retaining the active explicit script line highlight until the cursor crosses the next script line.
+- Grouped highlighting is opt-in on `ScrollingScriptView`; other reader screens keep their existing rendering defaults.
+- Added service and widget regression coverage. Latest exact-head CI is not yet returned; APK/device verification remains open.
