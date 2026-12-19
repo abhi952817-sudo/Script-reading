@@ -160,7 +160,11 @@ void main() {
     );
     expect(
       SpeechTimingProfileService.phraseWordCount(tokens: tokens, index: 3),
-      3,
+      1,
+    );
+    expect(
+      SpeechTimingProfileService.phraseWordCount(tokens: tokens, index: 4),
+      2,
     );
     expect(
       SpeechTimingProfileService.phraseWordCount(tokens: tokens, index: 5),
