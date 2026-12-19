@@ -1563,8 +1563,6 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                 Padding(
                   padding: EdgeInsets.only(
                     top: compactHeight ? 4 : 8,
-                    left: 2,
-                    right: 2,
                   ),
                   child: _buildFooter(),
                 ),
