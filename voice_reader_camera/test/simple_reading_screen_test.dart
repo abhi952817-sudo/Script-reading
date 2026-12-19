@@ -292,7 +292,7 @@ void main() {
     await tester.tap(lineStyle);
     await tester.pump();
     expect(styleOf(lineStyle).backgroundColor?.resolve({}), selectedColor);
-    session.jumpToIndex(session.tokens.length);
+    session.jumpToIndex(session.tokens.length - 1);
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(styleOf(wordStyle).backgroundColor?.resolve({}), Colors.transparent);
