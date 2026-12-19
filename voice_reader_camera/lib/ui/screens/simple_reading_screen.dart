@@ -747,10 +747,6 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       );
       charOffset += token.rawText.length + 1;
     }
-    if (tokens.isNotEmpty && _session.currentIndex >= tokens.length) {
-      activeWordOffset = charOffset;
-    }
-
     final text = TextSpan(children: spans);
     return LayoutBuilder(
       builder: (context, constraints) {
