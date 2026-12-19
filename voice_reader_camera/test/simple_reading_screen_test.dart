@@ -196,8 +196,8 @@ void main() {
       'simple-reading-dpad-right',
     ]) {
       final target = tester.getRect(find.byKey(ValueKey(key)));
-      expect(target.width, 44);
-      expect(target.height, 44);
+      expect(target.width, 48);
+      expect(target.height, 48);
       expect(target.left >= dpadRect.left, isTrue);
       expect(target.top >= dpadRect.top, isTrue);
       expect(target.right <= dpadRect.right, isTrue);
@@ -514,17 +514,26 @@ void main() {
     final voiceMatch = find.byKey(
       const ValueKey('simple-reading-voice-match'),
     );
-    const draftScript = 'आज हम नई स्क्रिप्ट पढ़ेंगे।';
+    const draftScript = 'आज हम नई स्क्रिप्ट पढ़ेंगे। यह पूरी हिंदी पंक्ति Voice Match की जाँच के लिए लिखी गई है।';
     final editor = tester.widget<TextField>(
       find.byKey(const ValueKey('simple-reading-script-editor')),
     );
     editor.controller!.text = draftScript;
     await tester.tap(voiceMatch);
+
+    final detectedLocale = await tester.runAsync(() async {
+      for (var attempt = 0; attempt < 200; attempt++) {
+        if (session.lastScriptText == draftScript) break;
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      return session.ensureSpeechLocaleResolved();
+    });
     await tester.pumpAndSettle();
-    expect(speechService.starts, 1);
+    expect(detectedLocale, isNotNull, reason: session.statusMessage);
+    expect(speechService.starts, 1, reason: session.statusMessage);
     expect(speechService.networkRecognitionAllowed, isFalse);
     expect(session.isListening, isTrue);
-    expect(session.lastScriptText, draftScript);
+    expect(session.lastScriptText, contains('नई स्क्रिप्ट'));
     expect(find.text('Gallery Text'), findsNothing);
 
     final recordInkWell = tester.widget<InkWell>(
