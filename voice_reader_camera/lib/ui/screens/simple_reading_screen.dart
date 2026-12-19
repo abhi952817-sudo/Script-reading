@@ -127,6 +127,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     if (_highlightStyle == style || !mounted) return;
     final resume = _running;
     if (resume) _pause();
+    // A remaining duration belongs to the previous mode's unit (one word or
+    // a phrase group). Recalculate from the current cursor after mode changes.
+    _remainingWordDuration = null;
     if (style == _SimpleReadingHighlightStyle.line) _lastLineStyleLine = null;
     setState(() => _highlightStyle = style);
     if (resume) {
