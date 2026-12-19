@@ -125,6 +125,13 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
 
   bool get _usesTimedFocus => true;
 
+  bool get _scriptControlsLocked =>
+      _voiceRecording ||
+      _voiceStarting ||
+      _voiceStopping ||
+      _session.isListening ||
+      _voiceMatchStarting;
+
   void _selectHighlightStyle(_SimpleReadingHighlightStyle style) {
     if (_highlightStyle == style || !mounted) return;
     final resume = _running;
@@ -399,9 +406,11 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     final localeId = await _session.ensureSpeechLocaleResolved();
     if (!mounted || !_session.isListening) return false;
     if (localeId == null) {
-      _session.setListeningState(
-        false,
-        status: 'Voice Match paused: the script language was not identified confidently.',
+      const message =
+          'Voice Match paused: the script language was not identified confidently.';
+      _session.setListeningState(false, status: message);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(message)),
       );
       return false;
     }
@@ -449,11 +458,12 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
 
     if (!started && mounted && _session.isListening) {
       final previousStatus = _session.statusMessage;
-      _session.setListeningState(
-        false,
-        status: previousStatus.startsWith('Starting')
-            ? 'Voice Match is unavailable. Check the speech service and the installed language pack.'
-            : previousStatus,
+      final message = previousStatus.startsWith('Starting')
+          ? 'Voice Match is unavailable. Check the speech service and the installed language pack.'
+          : previousStatus;
+      _session.setListeningState(false, status: message);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
       );
     }
     return started;
@@ -500,22 +510,21 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       if (!permission.isGranted) {
         final permanentlyBlocked =
             permission.isPermanentlyDenied || permission.isRestricted;
-        _session.setStatusMessage(
-          permanentlyBlocked
-              ? 'Microphone access is blocked. Open Android Settings to allow it.'
-              : 'Microphone permission is required for Voice Match.',
+        final message = permanentlyBlocked
+            ? 'Microphone access is blocked. Open Android Settings to allow it.'
+            : 'Microphone permission is required for Voice Match.';
+        _session.setStatusMessage(message);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            action: permanentlyBlocked
+                ? SnackBarAction(
+                    label: 'Open Settings',
+                    onPressed: () => unawaited(_openMicrophoneSettings()),
+                  )
+                : null,
+          ),
         );
-        if (permanentlyBlocked) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('Enable microphone access in Android Settings.'),
-              action: SnackBarAction(
-                label: 'Open Settings',
-                onPressed: () => unawaited(_openMicrophoneSettings()),
-              ),
-            ),
-          );
-        }
         return;
       }
 
@@ -572,22 +581,21 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       if (!permission.isGranted) {
         final permanentlyBlocked =
             permission.isPermanentlyDenied || permission.isRestricted;
-        _session.setStatusMessage(
-          permanentlyBlocked
-              ? 'Microphone access is blocked. Open Android Settings to allow it.'
-              : 'Microphone permission is needed to record your voice. Allow access to continue.',
+        final message = permanentlyBlocked
+            ? 'Microphone access is blocked. Open Android Settings to allow it.'
+            : 'Microphone permission is needed to record your voice. Allow access to continue.';
+        _session.setStatusMessage(message);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            action: permanentlyBlocked
+                ? SnackBarAction(
+                    label: 'Open Settings',
+                    onPressed: () => unawaited(_openMicrophoneSettings()),
+                  )
+                : null,
+          ),
         );
-        if (permanentlyBlocked) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('Enable microphone access in Android Settings.'),
-              action: SnackBarAction(
-                label: 'Open Settings',
-                onPressed: () => unawaited(_openMicrophoneSettings()),
-              ),
-            ),
-          );
-        }
         return;
       }
       final startRecorder = widget.startVoiceRecording;
@@ -909,10 +917,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   const SizedBox(height: 5),
                   TextField(
                     key: const ValueKey('simple-reading-script-editor'),
-                    readOnly: _voiceRecording ||
-                        _voiceStarting ||
-                        _session.isListening ||
-                        _voiceMatchStarting,
+                    readOnly: _scriptControlsLocked,
                     controller: _editor,
                     onChanged: (_) {
                       if (mounted) setState(() {});
@@ -944,11 +949,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           key: const ValueKey('simple-reading-gallery-text'),
                           label: 'Gallery Text',
                           icon: Icons.description_outlined,
-                          onPressed: _voiceRecording ||
-                                  _voiceStarting ||
-                                  _session.isListening
-                              ? null
-                              : _pick,
+                          onPressed: _scriptControlsLocked ? null : _pick,
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -958,11 +959,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           label: 'Ag Format',
                           icon: Icons.auto_fix_high_rounded,
                           onPressed: _editor.text.trim().isEmpty ||
-                                  _voiceRecording ||
-                                  _voiceStarting ||
-                                  _voiceStopping ||
-                                  _session.isListening ||
-                                  _voiceMatchStarting
+                                  _scriptControlsLocked
                               ? null
                               : _formatScriptForSpeaking,
                         ),
@@ -975,11 +972,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           icon: Icons.menu_book_rounded,
                           isPrimary: true,
                           onPressed: _editor.text.trim().isEmpty ||
-                                  _voiceRecording ||
-                                  _voiceStarting ||
-                                  _voiceStopping ||
-                                  _session.isListening ||
-                                  _voiceMatchStarting
+                                  _scriptControlsLocked
                               ? null
                               : _load,
                         ),
@@ -1241,23 +1234,32 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                       ? () => _stopVoiceRecording()
                       : _startVoiceRecording,
               child: Center(
-                child: _voiceRecording
-                    ? Container(
-                        width: 19,
-                        height: 19,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(4),
+                child: _voiceStarting || _voiceStopping
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                         ),
                       )
-                    : Container(
-                        width: 17,
-                        height: 17,
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
+                    : _voiceRecording
+                        ? Container(
+                            width: 19,
+                            height: 19,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          )
+                        : Container(
+                            width: 17,
+                            height: 17,
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
               ),
             ),
           ),
@@ -1275,6 +1277,23 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         ],
       );
 
+  Future<void> _handleBack() async {
+    if (_voiceMatchStarting || _voiceStarting || _voiceStopping) return;
+    _pause();
+
+    final pendingStop = _voiceStopFuture;
+    if (pendingStop != null && !await pendingStop) return;
+    if (_voiceRecording &&
+        !await _stopVoiceRecording(showSavedMessage: false)) {
+      return;
+    }
+    if (_session.isListening) {
+      _session.setListeningState(false, status: 'Voice Match stopped');
+      await _speechService.stopListening();
+    }
+    if (mounted) await Navigator.of(context).maybePop();
+  }
+
   Widget _buildHeader() => SizedBox(
         height: 52,
         child: Row(
@@ -1282,7 +1301,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
             IconButton(
               key: const ValueKey('simple-reading-back'),
               tooltip: 'Back',
-              onPressed: () => Navigator.of(context).maybePop(),
+              onPressed: _voiceMatchStarting || _voiceStarting || _voiceStopping
+                  ? null
+                  : _handleBack,
               icon: const Icon(Icons.arrow_back_rounded),
             ),
             Expanded(
@@ -1333,8 +1354,10 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
               Container(
                 width: 10,
                 height: 10,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFFF4A4A),
+                decoration: BoxDecoration(
+                  color: _voiceRecording
+                      ? const Color(0xFFFF4A4A)
+                      : const Color(0xFF686870),
                   shape: BoxShape.circle,
                 ),
               ),
