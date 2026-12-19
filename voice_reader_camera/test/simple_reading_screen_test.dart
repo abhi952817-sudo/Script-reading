@@ -24,6 +24,7 @@ class _FakeSpeechControllerService extends SpeechControllerService {
   int starts = 0;
   int stops = 0;
   bool? networkRecognitionAllowed;
+  void Function(String text, bool isFinal)? resultCallback;
 
   @override
   Future<bool> startListening({
@@ -34,6 +35,7 @@ class _FakeSpeechControllerService extends SpeechControllerService {
   }) async {
     starts++;
     networkRecognitionAllowed = allowNetworkRecognition;
+    resultCallback = onResult;
     listening = true;
     return true;
   }
@@ -187,6 +189,18 @@ void main() {
     final dpadRect = tester.getRect(dpad);
     expect(dpadRect.width, 132);
     expect(dpadRect.height, 132);
+    for (final key in <String>[
+      'simple-reading-dpad-up',
+      'simple-reading-dpad-down',
+      'simple-reading-dpad-left',
+      'simple-reading-dpad-right',
+    ]) {
+      final target = tester.getRect(find.byKey(ValueKey(key)));
+      expect(target.width, 44);
+      expect(target.height, 44);
+      expect(dpadRect.contains(target.topLeft), isTrue);
+      expect(dpadRect.contains(target.bottomRight), isTrue);
+    }
     expect(tester.getCenter(find.byKey(const ValueKey('simple-reading-auto-play'))),
         isNot(Offset.zero));
     expect(tester.takeException(), isNull);
@@ -384,6 +398,22 @@ void main() {
     expect(speechService.starts, 1);
     expect(speechService.networkRecognitionAllowed, isFalse);
     expect(session.isListening, isTrue);
+
+    final recordInkWell = tester.widget<InkWell>(
+      find.descendant(
+        of: find.byKey(const ValueKey('simple-reading-record-button')),
+        matching: find.byType(InkWell),
+      ),
+    );
+    expect(recordInkWell.onTap, isNull);
+
+    final beforeInterim = session.currentIndex;
+    speechService.resultCallback?.call('आज', false);
+    await tester.pump();
+    expect(session.currentIndex, beforeInterim);
+    speechService.resultCallback?.call('आज', true);
+    await tester.pump();
+    expect(session.currentIndex, greaterThan(beforeInterim));
 
     await tester.tap(voiceMatch);
     await tester.pumpAndSettle();
