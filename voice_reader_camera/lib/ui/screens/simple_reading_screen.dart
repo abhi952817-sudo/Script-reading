@@ -406,7 +406,16 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
 
     _pause();
     if (_editor.text != _session.lastScriptText) {
+      _remainingWordDuration = null;
       await _session.loadScriptFromText(_editor.text);
+      if (!mounted) return;
+      _editor.text = _session.lastScriptText;
+      _lastLineStyleLine = null;
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+      setState(() {
+        _hasStartedCurrentScript = false;
+        _loaderExpanded = false;
+      });
     }
     if (!mounted) return;
     if (_session.tokens.isEmpty) {
