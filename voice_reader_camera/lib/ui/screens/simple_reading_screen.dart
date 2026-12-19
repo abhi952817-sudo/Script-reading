@@ -1041,7 +1041,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   onPressed: () => _onSettingsChanged(
                     _session.settings.copyWith(
                       readingSpeedWpm: (_session.settings.readingSpeedWpm + 5)
-                          .clamp(80, 190),
+                          .clamp(80, 190).toInt(),
                     ),
                   ),
                   constraints: const BoxConstraints.tightFor(width: 48, height: 48),
@@ -1058,7 +1058,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   onPressed: () => _onSettingsChanged(
                     _session.settings.copyWith(
                       readingSpeedWpm: (_session.settings.readingSpeedWpm - 5)
-                          .clamp(80, 190),
+                          .clamp(80, 190).toInt(),
                     ),
                   ),
                   constraints: const BoxConstraints.tightFor(width: 48, height: 48),
