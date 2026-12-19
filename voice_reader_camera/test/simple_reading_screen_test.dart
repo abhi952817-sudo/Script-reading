@@ -98,6 +98,7 @@ void main() {
     double height = 720,
     double scale = 1,
     Future<String?> Function()? pickTextFile,
+    Future<bool> Function()? microphonePermissionRequest,
   }) {
     return MaterialApp(
       theme: ThemeData.dark(),
@@ -119,7 +120,8 @@ void main() {
           speechService: speechService,
           pickTextFile: pickTextFile,
           showBannerAd: false,
-          microphonePermissionRequest: () async => true,
+          microphonePermissionRequest:
+              microphonePermissionRequest ?? () async => true,
         ),
       ),
     );
@@ -474,9 +476,47 @@ void main() {
     await tester.tap(find.text('Previous page'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('simple-reading-back')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('simple-reading-record-button')));
+    await tester.pump();
+    expect(recorderStarted, isTrue);
     await tester.tap(find.byKey(const ValueKey('simple-reading-back')));
     await tester.pumpAndSettle();
+    expect(recorderSaved, isTrue,
+        reason: 'Back must finalise and save an active take before leaving.');
     expect(find.text('Previous page'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('microphone permission denial keeps Voice Match and Recorder idle',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      buildScreen(microphonePermissionRequest: () async => false),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    await tester.tap(find.byKey(const ValueKey('simple-reading-voice-match')));
+    await tester.pumpAndSettle();
+    expect(session.isListening, isFalse);
+    expect(speechService.starts, 0);
+    expect(
+      find.text('Microphone permission is required for Voice Match.'),
+      findsOneWidget,
+    );
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.tap(find.byKey(const ValueKey('simple-reading-record-button')));
+    await tester.pumpAndSettle();
+    expect(recorderStarted, isFalse);
+    expect(
+      find.text('Microphone permission is needed to record your voice. Allow access to continue.'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
