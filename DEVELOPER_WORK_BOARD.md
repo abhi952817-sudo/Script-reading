@@ -160,3 +160,6 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Acceptance:** three selectable modes; 140 WPM = 429ms/token before pauses; phrase dwell scales by word count; Hindi danda/question marks and English punctuation are retained; WPM persists/clamps; Auto Play continues after speed changes.
 - **Files:** `reader_settings.dart`, `local_app_storage.dart`, `speech_timing_profile_service.dart`, `simple_reading_screen.dart`, focused tests, and the two existing project Markdown trackers.
 - **Verification:** Flutter format/analyze/tests, native tests, ARM64 APK, exact-head CI and physical Hindi/English calibration remain pending.
+
+
+- **Checkpoint 2026-12-19:** latest app/test commit before tracker refresh `c2576a703c25965f754f32ac2238013f8f7897cf`. PR #32 description now includes the WPM subtask and expanded file scope. CI run `50431929418` failed Flutter Analyze on an intermediate malformed timing-service version; the timing service has since been reconstructed with the legacy method preserved, and the D-pad regression test now sets WPM rather than legacy scroll speed. Fresh exact-head CI is required; do not treat the failed intermediate run as validation of the repaired code.
