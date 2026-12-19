@@ -119,7 +119,7 @@ void main() {
     );
   }
 
-  testWidgets('matches the PDF Simple Reading control structure', (tester) async {
+  testWidgets('matches the approved Simple Reading compact control structure', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(360, 720);
     addTearDown(tester.view.resetPhysicalSize);
