@@ -1099,3 +1099,6 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Task `SR-2026-12-18-SIMPLE-READING-CONTROLS-01`, PR #32, remains Draft/unmerged. Latest code checkpoint: `794d42744bb2f9b8b06cc69da66d7dee45f9e467`.
 - Corrected async TXT-import test timing, modal/SnackBar interaction assumptions, and recorder-ticker route-test pumping. Line Highlight focus scrolling now refreshes when focus settings change and has a bounded layout-metrics retry.
 - Exact-head CI was not available after these GitHub API commits; prior run `50445002670` failed six widget tests. Full Flutter tests, native tests, ARM64 APK, merged-manifest audit and physical-device acceptance remain NOT VERIFIED. Do not merge or mark DONE until a fresh exact-head run passes.
+
+### 2026-12-19 follow-up — recorder save test
+- The Back regression now waits for the injected file-save IO outside FakeAsync, then pumps the route transition for a bounded duration. Latest test checkpoint: `f342270b278a24402f1396b8ff97e22f6a4d5573`. CI/test/APK/device gates remain unverified.
