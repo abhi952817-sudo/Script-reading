@@ -268,6 +268,8 @@ class SettingsFilterSheet extends StatelessWidget {
                     label: const Text('Auto'),
                   ),
                 ),
+              ],
+              if (!simpleReadingMode && settings.focusLineMode) ...[
                 Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: 8,
