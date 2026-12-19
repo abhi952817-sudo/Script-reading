@@ -1065,3 +1065,9 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - In short landscape view, expanded Script Editor now opens as a bounded 136dp scrollable overlay above the reading surface; the Reader and Recorder/D-pad row retain their layout.
 - Added a widget regression test for expanding the loader at 720×360 and asserting no RenderFlex exception.
 - Latest source/test checkpoint: `497a51286d5266fe2a9c6e0cced5d88b0e4cd3e5`. Latest source/test checkpoint: `55f63b16a3b3eb97a72a6ba536ee69cf19d8ffe5`. CI `50424697938` is pending for the landscape-overlay + viewport-cap regression. Previous CI `50424524301` was cancelled; earlier CI `50423840342` still reports Analyze PASS and test step IN PROGRESS on the pre-overlay checkpoint. Native tests/APK/device acceptance remain unverified.
+
+ 
+## 2026-12-19 — Shared Simple Reading WPM engine
+- Added separately persisted `readingSpeedWpm`: default 140, bounded 80–190, D-pad steps of 5. Legacy `autoScrollSpeed` (5–100) and reference timing profiles remain unchanged for other reader flows.
+- Simple Reading advances one token per WPM interval in Line, Phrase (3-word group) and Word modes; group dwell scales with word count. Added pauses: comma 120ms, semicolon/colon 220ms, sentence end 350ms, paragraph 550ms; Hindi danda/question/exclamation are recognized without stripping punctuation.
+- Focused tests cover WPM arithmetic, pauses, bounds and three modes. Exact-head CI, APK and physical Hindi/English calibration remain pending.
