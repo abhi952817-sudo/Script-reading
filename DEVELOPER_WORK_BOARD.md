@@ -163,3 +163,10 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 
 
 - **Checkpoint 2026-12-19:** latest app/test commit before tracker refresh `c2576a703c25965f754f32ac2238013f8f7897cf`. PR #32 description now includes the WPM subtask and expanded file scope. CI run `50431929418` failed Flutter Analyze on an intermediate malformed timing-service version; the timing service has since been reconstructed with the legacy method preserved, and the D-pad regression test now sets WPM rather than legacy scroll speed. Fresh exact-head CI is required; do not treat the failed intermediate run as validation of the repaired code.
+
+
+## 2026-12-19 — Phrase timing and highlight correction
+- Code review found the first Phrase implementation only changed the focus-word setting; the shared reader widget still highlighted one word and the timer advanced one token at a time. This did not satisfy a true 3-word phrase dwell.
+- Corrected by adding an opt-in grouped-highlight flag to `ScrollingScriptView`, a phrase group-size/duration calculation that stops at sentence/paragraph boundaries, and group-step progression in Simple Reading. Existing reader modes retain their previous behavior because the new widget flag defaults to false.
+- Added service tests for 3-word dwell (1287ms at 140 WPM), sentence/paragraph group boundaries, and a widget test that expects the cursor to advance from token 0 to token 3 only after 1287ms.
+- Line mode continues one-token timing while highlighting the active explicit script line; Word mode highlights and advances one token. Physical device and exact-head CI remain pending.
