@@ -235,7 +235,7 @@ class SettingsFilterSheet extends StatelessWidget {
                   onChanged: (value) => onChanged(settings.copyWith(focusLineMode: value)),
                 ),
               ],
-              if (!simpleReadingMode && settings.focusLineMode) ...[
+              if (simpleReadingMode || settings.focusLineMode) ...[
                 _SettingLabel(
                   icon: Icons.vertical_align_center,
                   label: settings.focusAnchorAuto
@@ -243,6 +243,7 @@ class SettingsFilterSheet extends StatelessWidget {
                       : 'Position · ${(settings.focusAnchorPosition * 100).round()}%',
                 ),
                 Slider(
+                  key: const ValueKey('simple-reading-settings-focus-position'),
                   min: 0.15,
                   max: 0.80,
                   divisions: 13,
