@@ -507,7 +507,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
 
     await session.updateSettings(
-      session.settings.copyWith(autoScrollSpeed: 95),
+      session.settings.copyWith(readingSpeedWpm: 185),
     );
     await tester.pump();
 
