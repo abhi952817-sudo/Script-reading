@@ -1246,12 +1246,22 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         width: 64,
         height: 64,
         child: Tooltip(
-          message: _voiceRecording ? 'Stop and save recording' : 'Start voice recording',
+          message: _voiceStarting
+              ? 'Starting voice recording…'
+              : _voiceStopping
+                  ? 'Saving voice recording…'
+                  : _voiceRecording
+                      ? 'Stop and save recording'
+                      : 'Start voice recording',
           child: Semantics(
           button: true,
-          label: _voiceRecording
-              ? 'Stop and save voice recording'
-              : 'Start voice recording',
+          label: _voiceStarting
+              ? 'Starting voice recording'
+              : _voiceStopping
+                  ? 'Saving voice recording'
+                  : _voiceRecording
+                      ? 'Stop and save voice recording'
+                      : 'Start voice recording',
           child: Material(
             color: const Color(0xFFE83F43),
             shape: const CircleBorder(),
