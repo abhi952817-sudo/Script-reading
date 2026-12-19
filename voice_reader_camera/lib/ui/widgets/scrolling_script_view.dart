@@ -10,6 +10,7 @@ class ScrollingScriptView extends StatefulWidget {
   final int currentIndex;
   final ReaderSettings settings;
   final ValueChanged<int>? onTapWord;
+  final bool highlightFollowingWords;
 
   const ScrollingScriptView({
     super.key,
@@ -17,6 +18,7 @@ class ScrollingScriptView extends StatefulWidget {
     required this.currentIndex,
     required this.settings,
     this.onTapWord,
+    this.highlightFollowingWords = false,
   });
 
   @override
@@ -534,7 +536,11 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
                       fontSize: baseSize,
                       maxWidth: maxWordWidth,
                       focusStyle: true,
-                      highlightGroup: false,
+                      highlightGroup: widget.highlightFollowingWords &&
+                          widget.tokens[i].index > widget.currentIndex &&
+                          widget.tokens[i].index <
+                              widget.currentIndex +
+                                  widget.settings.focusWordCount,
                     ),
                 ],
               ),
