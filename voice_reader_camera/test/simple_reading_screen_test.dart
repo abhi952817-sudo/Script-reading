@@ -293,6 +293,202 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('editor input enables formatting and Load to Screen actions',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(buildScreen());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    final editor = find.byKey(const ValueKey('simple-reading-script-editor'));
+    await tester.enterText(editor, '');
+    await tester.pump();
+    OutlinedButton actionButton(String key) => tester.widget<OutlinedButton>(
+          find.descendant(
+            of: find.byKey(ValueKey(key)),
+            matching: find.byType(OutlinedButton),
+          ),
+        );
+    expect(actionButton('simple-reading-format-script').onPressed, isNull);
+    expect(actionButton('simple-reading-load-script').onPressed, isNull);
+
+    await tester.enterText(editor, 'नई स्क्रिप्ट पढ़ने के लिए तैयार है।');
+    await tester.pump();
+    expect(actionButton('simple-reading-format-script').onPressed, isNotNull);
+    expect(actionButton('simple-reading-load-script').onPressed, isNotNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Gallery Text imports a selected UTF-8 text file', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final importedFile = File('${recordingDirectory.path}/imported-script.txt');
+    await importedFile.writeAsString('आयात की गई स्क्रिप्ट सही तरह पढ़ी जाएगी।');
+
+    await tester.pumpWidget(
+      buildScreen(pickTextFile: () async => importedFile.path),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(find.byKey(const ValueKey('simple-reading-gallery-text')));
+    for (var attempt = 0;
+        attempt < 30 && !session.lastScriptText.contains('आयात की गई');
+        attempt++) {
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+
+    expect(session.lastScriptText, contains('आयात की गई स्क्रिप्ट'));
+    expect(find.text('Gallery Text'), findsNothing);
+    expect(find.byKey(const ValueKey('simple-reading-dpad')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Ag Format opens the formatter and applies its result',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(buildScreen());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.enterText(
+      find.byKey(const ValueKey('simple-reading-script-editor')),
+      'आज का विषय है टेक्नोलॉजी और उसका उपयोग।',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('simple-reading-format-script')));
+    await tester.pumpAndSettle();
+    expect(find.text('Format script for speaking'), findsOneWidget);
+
+    await tester.tap(find.text('Apply'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('Format script for speaking'), findsNothing);
+    expect(session.tokens, isNotEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Simple Reading settings update live controls without stopping Auto Play',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(buildScreen());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    final autoPlay = find.byKey(const ValueKey('simple-reading-auto-play'));
+    await tester.tap(autoPlay);
+    await tester.pump();
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('simple-reading-settings')));
+    await tester.pumpAndSettle();
+    expect(find.text('Simple Reading Settings'), findsOneWidget);
+    expect(find.text('Presenter profile'), findsNothing);
+    expect(find.text('Fixed Highlight Scroll'), findsNothing);
+    expect(find.text('Analyzed timing profile'), findsNothing);
+    expect(find.textContaining('Auto-scroll speed'), findsNothing);
+
+    tester.widget<Slider>(
+      find.byKey(const ValueKey('simple-reading-settings-wpm')),
+    ).onChanged!(160);
+    await tester.pump();
+    expect(session.settings.readingSpeedWpm, 160);
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+
+    tester.widget<Slider>(
+      find.byKey(const ValueKey('reading-settings-font-size')),
+    ).onChanged!(30);
+    await tester.pump();
+    expect(session.settings.fontSize, 30);
+
+    tester.widget<DropdownButtonFormField<ReaderFontWeight>>(
+      find.byKey(const ValueKey('reading-settings-font-weight')),
+    ).onChanged!(ReaderFontWeight.bold);
+    await tester.pump();
+    expect(session.settings.fontWeight, ReaderFontWeight.bold);
+
+    tester.widget<Slider>(
+      find.byKey(const ValueKey('reading-settings-line-spacing')),
+    ).onChanged!(1.8);
+    await tester.pump();
+    expect(session.settings.lineHeight, 1.8);
+
+    tester.widget<SwitchListTile>(
+      find.byKey(const ValueKey('reading-settings-auto-start')),
+    ).onChanged!(false);
+    await tester.pump();
+    expect(session.settings.autoScrollEnabled, isFalse);
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+
+    tester.widget<SwitchListTile>(
+      find.byKey(const ValueKey('reading-settings-network-recognition')),
+    ).onChanged!(true);
+    await tester.pump();
+    expect(session.settings.allowNetworkRecognition, isTrue);
+
+    await tester.pump(const Duration(seconds: 2));
+    expect(session.currentIndex, greaterThan(0));
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Back icon returns to the previous route', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.dark(),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SimpleReadingScreen(
+                      session: session,
+                      startVoiceRecording: () async => recorderStarted = true,
+                      stopAndSaveVoiceRecording: () async {
+                        recorderSaved = true;
+                        await recordingFile.writeAsBytes([1, 2, 3], flush: true);
+                        return recordingFile;
+                      },
+                      speechService: speechService,
+                      showBannerAd: false,
+                      microphonePermissionRequest: () async => true,
+                    ),
+                  ),
+                ),
+                child: const Text('Previous page'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Previous page'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('simple-reading-back')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('simple-reading-back')));
+    await tester.pumpAndSettle();
+    expect(find.text('Previous page'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('rotation collapses the loader and keeps Line Highlight stable',
       (tester) async {
     tester.view.devicePixelRatio = 1;
