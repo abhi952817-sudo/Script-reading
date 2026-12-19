@@ -496,6 +496,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Phrase Auto Play holds three words for their combined WPM interval',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(buildScreen());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    await tester.tap(find.byKey(const ValueKey('simple-reading-style-phrase')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('simple-reading-auto-play')));
+    await tester.pump();
+
+    expect(session.currentIndex, 0);
+    await tester.pump(const Duration(milliseconds: 1286));
+    expect(session.currentIndex, 0);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(session.currentIndex, 3);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Auto Play advances words and can be paused', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(360, 720);
