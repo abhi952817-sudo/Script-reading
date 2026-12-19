@@ -1082,21 +1082,28 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   key: const ValueKey('simple-reading-auto-play'),
                   width: 44,
                   height: 44,
-                  child: Material(
-                    color: const Color(0xFF3B321C),
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: _session.tokens.isEmpty || _session.isListening ||
-                              _voiceMatchStarting
-                          ? null
-                          : _running
-                              ? _pause
-                              : _start,
-                      child: Icon(
-                        _running ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                        color: const Color(0xFFFFD779),
-                        size: 27,
+                  child: Tooltip(
+                    message: _running ? 'Pause Auto Play' : 'Start Auto Play',
+                    child: Semantics(
+                      button: true,
+                      label: _running ? 'Pause Auto Play' : 'Start Auto Play',
+                      child: Material(
+                        color: const Color(0xFF3B321C),
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: _session.tokens.isEmpty || _session.isListening ||
+                                  _voiceMatchStarting
+                              ? null
+                              : _running
+                                  ? _pause
+                                  : _start,
+                          child: Icon(
+                            _running ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                            color: const Color(0xFFFFD779),
+                            size: 27,
+                          ),
+                        ),
                       ),
                     ),
                   ),
