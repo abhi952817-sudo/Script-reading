@@ -75,7 +75,7 @@ void main() {
     await session.updateSettings(
       session.settings.copyWith(
         autoScrollEnabled: false,
-        autoScrollSpeed: 30,
+        readingSpeedWpm: 140,
         progressionMode: ReaderProgressionMode.speedAutoScroll,
       ),
     );
@@ -140,7 +140,9 @@ void main() {
     expect(find.text('Ag Format'), findsOneWidget);
     expect(find.text('Load to Screen'), findsOneWidget);
     expect(find.text('Style 1 (Line)'), findsOneWidget);
-    expect(find.text('Style 2 (Word Highlight)'), findsOneWidget);
+    expect(find.text('Style 2 (Phrase)'), findsOneWidget);
+    expect(find.text('Style 3 (Word)'), findsOneWidget);
+    expect(find.byKey(const ValueKey('simple-reading-style-phrase')), findsOneWidget);
     expect(find.byKey(const ValueKey('simple-reading-dpad-up')),
         findsOneWidget);
     expect(find.byKey(const ValueKey('simple-reading-dpad-down')),
@@ -325,7 +327,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Style 1 and Style 2 can be selected without losing the script',
+  testWidgets('Line, Phrase and Word modes can be selected without losing the script',
       (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(360, 720);
@@ -339,10 +341,14 @@ void main() {
     final lineStyle = find.byKey(
       const ValueKey('simple-reading-style-line'),
     );
+    final phraseStyle = find.byKey(
+      const ValueKey('simple-reading-style-phrase'),
+    );
     final wordStyle = find.byKey(
       const ValueKey('simple-reading-style-word'),
     );
     expect(lineStyle, findsOneWidget);
+    expect(phraseStyle, findsOneWidget);
     expect(wordStyle, findsOneWidget);
 
     ButtonStyle styleOf(Finder finder) =>
@@ -358,6 +364,10 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(styleOf(wordStyle).backgroundColor?.resolve({}), Colors.transparent);
+    expect(session.lastScriptText, contains('आज हम इस ऐप'));
+
+    await tester.tap(phraseStyle);
+    await tester.pump();
     expect(session.lastScriptText, contains('आज हम इस ऐप'));
 
     await tester.tap(wordStyle);
@@ -436,23 +446,23 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('simple-reading-dpad-up')));
     await tester.pumpAndSettle();
-    expect(session.settings.autoScrollSpeed, 35);
+    expect(session.settings.readingSpeedWpm, 145);
 
     await session.updateSettings(
-      session.settings.copyWith(autoScrollSpeed: 100),
+      session.settings.copyWith(readingSpeedWpm: 190),
     );
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('simple-reading-dpad-up')));
     await tester.pumpAndSettle();
-    expect(session.settings.autoScrollSpeed, 100);
+    expect(session.settings.readingSpeedWpm, 190);
 
     await session.updateSettings(
-      session.settings.copyWith(autoScrollSpeed: 5),
+      session.settings.copyWith(readingSpeedWpm: 80),
     );
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('simple-reading-dpad-down')));
     await tester.pumpAndSettle();
-    expect(session.settings.autoScrollSpeed, 5);
+    expect(session.settings.readingSpeedWpm, 80);
   });
 
 
@@ -512,7 +522,7 @@ void main() {
     // when the auto-start-after-load preference is disabled.
     await tester.tap(find.byKey(const ValueKey('simple-reading-dpad-up')));
     await tester.pumpAndSettle();
-    expect(session.settings.autoScrollSpeed, 100);
+    expect(session.settings.readingSpeedWpm, 190);
     expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 2));
