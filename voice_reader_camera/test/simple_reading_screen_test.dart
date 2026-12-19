@@ -198,8 +198,10 @@ void main() {
       final target = tester.getRect(find.byKey(ValueKey(key)));
       expect(target.width, 44);
       expect(target.height, 44);
-      expect(dpadRect.contains(target.topLeft), isTrue);
-      expect(dpadRect.contains(target.bottomRight), isTrue);
+      expect(target.left >= dpadRect.left, isTrue);
+      expect(target.top >= dpadRect.top, isTrue);
+      expect(target.right <= dpadRect.right, isTrue);
+      expect(target.bottom <= dpadRect.bottom, isTrue);
     }
     expect(tester.getCenter(find.byKey(const ValueKey('simple-reading-auto-play'))),
         isNot(Offset.zero));
@@ -244,6 +246,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('loader starts collapsed on short-height screens', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 520);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(buildScreen(width: 360, height: 520));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    expect(find.text('Gallery Text'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('simple-reading-loader-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('Gallery Text'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Style 1 and Style 2 can be selected without losing the script',
       (tester) async {
     tester.view.devicePixelRatio = 1;
@@ -273,6 +292,9 @@ void main() {
     await tester.tap(lineStyle);
     await tester.pump();
     expect(styleOf(lineStyle).backgroundColor?.resolve({}), selectedColor);
+    session.jumpToIndex(session.tokens.length);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
     expect(styleOf(wordStyle).backgroundColor?.resolve({}), Colors.transparent);
     expect(session.lastScriptText, contains('आज हम इस ऐप'));
 
@@ -439,6 +461,12 @@ void main() {
     await tester.tap(record);
     await tester.pump();
     expect(recorderStarted, isTrue);
+    expect(
+      tester.widget<IconButton>(
+        find.byKey(const ValueKey('simple-reading-voice-match')),
+      ).onPressed,
+      isNull,
+    );
 
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(seconds: 1)),
