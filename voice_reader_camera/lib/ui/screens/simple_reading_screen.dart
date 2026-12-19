@@ -771,6 +771,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         previous.fontSize != nextSettings.fontSize ||
         previous.lineHeight != nextSettings.lineHeight ||
         previous.fontWeight != nextSettings.fontWeight ||
+        previous.focusAnchorAuto != nextSettings.focusAnchorAuto ||
+        previous.focusAnchorPosition != nextSettings.focusAnchorPosition ||
         previous.focusLineMode != nextSettings.focusLineMode;
     if (lineLayoutChanged) _lastLineStyleLine = null;
     final cadenceChanged =
@@ -900,7 +902,12 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
           );
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!_scroll.hasClients) return;
-            final target = (caret.dy + 120 - constraints.maxHeight * 0.42)
+            final focusPosition = _session.settings.focusAnchorAuto
+                ? 0.42
+                : _session.settings.focusAnchorPosition
+                    .clamp(0.15, 0.80)
+                    .toDouble();
+            final target = (caret.dy + 120 - constraints.maxHeight * focusPosition)
                 .clamp(0, _scroll.position.maxScrollExtent)
                 .toDouble();
             if ((target - _scroll.offset).abs() < 2) return;
@@ -912,6 +919,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
           });
         }
         return SingleChildScrollView(
+          key: const ValueKey('simple-reading-line-scroll-view'),
           controller: _scroll,
           padding: const EdgeInsets.fromLTRB(14, 120, 14, 120),
           child: RichText(
