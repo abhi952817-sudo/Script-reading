@@ -486,11 +486,18 @@ void main() {
     final voiceMatch = find.byKey(
       const ValueKey('simple-reading-voice-match'),
     );
+    const draftScript = 'आज हम नई स्क्रिप्ट पढ़ेंगे।';
+    final editor = tester.widget<TextField>(
+      find.byKey(const ValueKey('simple-reading-script-editor')),
+    );
+    editor.controller!.text = draftScript;
     await tester.tap(voiceMatch);
     await tester.pumpAndSettle();
     expect(speechService.starts, 1);
     expect(speechService.networkRecognitionAllowed, isFalse);
     expect(session.isListening, isTrue);
+    expect(session.lastScriptText, draftScript);
+    expect(find.text('Gallery Text'), findsNothing);
 
     final recordInkWell = tester.widget<InkWell>(
       find.descendant(
