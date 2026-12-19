@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/rendering.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../controllers/reader_session_controller.dart';
@@ -505,7 +504,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         _voiceStopping ||
         _session.isListening ||
         _voiceMatchStarting ||
-        _session.tokens.isEmpty) return;
+        _session.tokens.isEmpty) {
+      return;
+    }
     setState(() => _voiceStarting = true);
     final startCompleter = Completer<void>();
     _voiceStartCompleter = startCompleter;
@@ -1418,52 +1419,6 @@ class _LoaderAction extends StatelessWidget {
               ],
             ),
           ),
-        ),
-      );
-}
-
-class _SpeedArrow extends StatelessWidget {
-  const _SpeedArrow({
-    super.key,
-    required this.tooltip,
-    required this.icon,
-    required this.onPressed,
-  });
-
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-        message: tooltip,
-        child: SizedBox(
-          width: 44,
-          height: 36,
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(8),
-              onTap: onPressed,
-              child: Icon(icon, color: Colors.white, size: 23),
-            ),
-          ),
-        ),
-      );
-}
-
-class _CompactActionLabel extends StatelessWidget {
-  const _CompactActionLabel(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          label,
-          maxLines: 1,
-          style: const TextStyle(color: Color(0xFFE6E6E8), fontSize: 12),
         ),
       );
 }
