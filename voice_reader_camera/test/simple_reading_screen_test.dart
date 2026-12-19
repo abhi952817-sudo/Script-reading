@@ -93,7 +93,12 @@ void main() {
     }
   });
 
-  Widget buildScreen({double width = 360, double height = 720, double scale = 1}) {
+  Widget buildScreen({
+    double width = 360,
+    double height = 720,
+    double scale = 1,
+    Future<String?> Function()? pickTextFile,
+  }) {
     return MaterialApp(
       theme: ThemeData.dark(),
       home: MediaQuery(
@@ -112,6 +117,7 @@ void main() {
             return recordingFile;
           },
           speechService: speechService,
+          pickTextFile: pickTextFile,
           showBannerAd: false,
           microphonePermissionRequest: () async => true,
         ),
@@ -214,8 +220,38 @@ void main() {
         expect((corner - center).distance, lessThanOrEqualTo(66.01));
       }
     }
-    expect(tester.getCenter(find.byKey(const ValueKey('simple-reading-auto-play'))),
-        isNot(Offset.zero));
+    final autoPlay = find.byKey(const ValueKey('simple-reading-auto-play'));
+    final autoPlayRect = tester.getRect(autoPlay);
+    expect(autoPlayRect.width, 36);
+    expect(autoPlayRect.height, 36);
+    for (final key in <String>[
+      'simple-reading-dpad-up',
+      'simple-reading-dpad-down',
+      'simple-reading-dpad-left',
+      'simple-reading-dpad-right',
+    ]) {
+      final target = tester.getRect(find.byKey(ValueKey(key)));
+      final distance = (target.center - dpadRect.center).distance;
+      expect(distance + target.width / 2, lessThanOrEqualTo(66.01));
+      expect(
+        (target.center - autoPlayRect.center).distance,
+        greaterThanOrEqualTo(target.width / 2 + autoPlayRect.width / 2 - 0.01),
+      );
+    }
+    // The two diagonal 48dp rectangles overlap visually at their corners,
+    // but ClipOval keeps those corners outside the active touch targets.
+    final beforeCornerTapSpeed = session.settings.readingSpeedWpm;
+    final beforeCornerTapFont = session.settings.fontSize;
+    await tester.tapAt(dpadRect.topLeft + const Offset(45, 45));
+    await tester.pump();
+    expect(session.settings.readingSpeedWpm, beforeCornerTapSpeed);
+    expect(session.settings.fontSize, beforeCornerTapFont);
+    await tester.tap(autoPlay);
+    await tester.pump();
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+    await tester.tap(autoPlay);
+    await tester.pump();
+    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -581,15 +617,13 @@ void main() {
     editor.controller!.text = draftScript;
     await tester.tap(voiceMatch);
 
-    final detectedLocale = await tester.runAsync(() async {
-      for (var attempt = 0; attempt < 200; attempt++) {
-        if (session.lastScriptText == draftScript) break;
-        await Future<void>.delayed(const Duration(milliseconds: 5));
-      }
-      return session.ensureSpeechLocaleResolved();
-    });
-    await tester.pumpAndSettle();
-    expect(detectedLocale, isNotNull, reason: session.statusMessage);
+    // Keep this inside the widget-test clock. The controller already owns the
+    // detection Future; awaiting it again inside runAsync can deadlock the
+    // FakeAsync zone and block every following widget test.
+    for (var attempt = 0; attempt < 40 && speechService.starts == 0; attempt++) {
+      await tester.pump(const Duration(milliseconds: 25));
+    }
+    expect(session.resolvedSpeechLocaleId, isNotNull, reason: session.statusMessage);
     expect(speechService.starts, 1, reason: session.statusMessage);
     expect(speechService.networkRecognitionAllowed, isFalse);
     expect(session.isListening, isTrue);
