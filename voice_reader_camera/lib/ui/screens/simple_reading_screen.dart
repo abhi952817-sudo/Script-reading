@@ -78,6 +78,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   Stopwatch? _voiceStopwatch;
   Duration _voiceElapsed = Duration.zero;
   Completer<void>? _voiceStartCompleter;
+  Completer<void>? _voiceMatchStartCompleter;
   Future<bool>? _voiceStopFuture;
 
   FontWeight _fontWeightFor(ReaderFontWeight weight) => switch (weight) {
@@ -517,6 +518,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     if (_loaderExpanded) setState(() => _loaderExpanded = false);
 
     setState(() => _voiceMatchStarting = true);
+    final startCompleter = Completer<void>();
+    _voiceMatchStartCompleter = startCompleter;
     try {
       final permission = await _requestMicrophonePermission();
       if (!mounted) return;
@@ -558,7 +561,19 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
             : 'Starting on-device Voice Match…',
       );
       await _startVoiceMatchListening();
+    } catch (error) {
+      if (mounted) {
+        final message = 'Voice Match could not start: $error';
+        _session.setListeningState(false, status: message);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message)),
+        );
+      }
     } finally {
+      if (!startCompleter.isCompleted) startCompleter.complete();
+      if (identical(_voiceMatchStartCompleter, startCompleter)) {
+        _voiceMatchStartCompleter = null;
+      }
       if (mounted) setState(() => _voiceMatchStarting = false);
     }
   }
@@ -1295,7 +1310,12 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       );
 
   Future<void> _handleBack() async {
-    if (_voiceMatchStarting || _voiceStarting || _voiceStopping) return;
+    final recordingStart = _voiceStartCompleter;
+    if (recordingStart != null) await recordingStart.future;
+    if (!mounted) return;
+    final voiceMatchStart = _voiceMatchStartCompleter;
+    if (voiceMatchStart != null) await voiceMatchStart.future;
+    if (!mounted) return;
     _pause();
 
     final pendingStop = _voiceStopFuture;
@@ -1318,9 +1338,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
             IconButton(
               key: const ValueKey('simple-reading-back'),
               tooltip: 'Back',
-              onPressed: _voiceMatchStarting || _voiceStarting || _voiceStopping
-                  ? null
-                  : _handleBack,
+              onPressed: _handleBack,
               icon: const Icon(Icons.arrow_back_rounded),
             ),
             Expanded(
