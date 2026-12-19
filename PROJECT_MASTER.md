@@ -1087,10 +1087,10 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 ## 2026-12-19 — Simple Reading control wiring checkpoint
 
 - Simple Reading controls remain on the existing task branch and PR #32 (Draft): `task/SR-2026-12-18-SIMPLE-READING-CONTROLS-01`.
-- D-pad touch areas are clipped to separate circular targets; Up/Down share persisted WPM (80–190, step 5), Left/Right adjust font (16–42, step 1), centre toggles Auto Play. Tooltips show the current value.
-- Simple Reading Settings now uses the WPM engine and relevant font/line/Auto Play/Voice Match settings; the unrelated legacy speed/focus/timing-profile controls are hidden in this screen only.
+- D-pad touch areas are clipped to separate circular targets; Up/Down share persisted WPM (80–190, step 5), Left/Right adjust font (16–42, step 1), centre toggles Auto Play. Tooltips show the current value. Recorder shows a progress state while starting/saving; its timer dot is neutral when idle and red while recording.
+- Simple Reading Settings exposes WPM, font/weight/line spacing, Auto Play-after-load, Voice Match look-ahead/network preference, and focus-position/Auto reset; unrelated legacy speed/fixed-focus/timing-profile controls are hidden in this screen only.
 - Loader actions update from editor input, reject empty scripts and use consistent mic-busy gating. TXT import validates the selected file; formatter Apply loads the formatted text through the existing ReaderSessionController.
 - Back safely waits for in-flight microphone startup, stops Voice Match, and finalizes/saves an active voice recording before popping. Permission and speech-service failures now display user feedback.
-- Regression tests were added for D-pad touch isolation, import, formatter, settings persistence/Auto Play continuity, permission denial, and saving before Back navigation.
+- Regression tests cover D-pad touch isolation, import, formatter, settings and focus-position controls, Auto Play continuity, permission denial, and saving before Back navigation.
 - CI run `50432851115` failed in the widget-test step after a `runAsync` deadlock in the Voice Match test; the recording/footer timeouts were cascading failures. That test now uses deterministic FakeAsync pumps. New exact-head CI `50443867777` was queued for the preceding code checkpoint; the latest documentation commit still requires its own exact-head CI.
 - **Not verified yet:** Flutter test suite, native JVM tests, ARM64 APK, merged APK permissions, physical-device touch behaviour, speech recognition, and recording playback/save behaviour. Keep PR #32 Draft and unmerged until verified.
