@@ -97,6 +97,7 @@ extension PresenterProfileLabels on PresenterProfile {
 
 class ReaderSettings {
   final double fontSize, lineHeight, readFadeOpacity, autoScrollSpeed;
+  final int readingSpeedWpm;
   final double focusAnchorPosition;
   final bool focusAnchorAuto;
   final int lookAheadWindow;
@@ -128,6 +129,7 @@ class ReaderSettings {
     this.lineHeight = 1.6,
     this.readFadeOpacity = 0.14,
     this.autoScrollSpeed = 32.0,
+    this.readingSpeedWpm = 140,
     this.focusAnchorPosition = 0.5,
     this.focusAnchorAuto = true,
     this.autoScrollEnabled = true,
@@ -209,6 +211,7 @@ class ReaderSettings {
       lineHeight: bounded(lineHeight, 1.6, 1.1, 2.2),
       readFadeOpacity: bounded(readFadeOpacity, 0.14, 0, 1),
       autoScrollSpeed: bounded(autoScrollSpeed, 32, 5, 100),
+      readingSpeedWpm: readingSpeedWpm.clamp(80, 190),
       focusAnchorPosition: bounded(focusAnchorPosition, 0.5, 0.15, 0.80),
       focusAnchorAuto: focusAnchorAuto,
       autoScrollEnabled: autoScrollEnabled,
@@ -250,6 +253,7 @@ class ReaderSettings {
     double? lineHeight,
     double? readFadeOpacity,
     double? autoScrollSpeed,
+    int? readingSpeedWpm,
     double? focusAnchorPosition,
     bool? focusAnchorAuto,
     int? lookAheadWindow,
@@ -285,6 +289,7 @@ class ReaderSettings {
     lineHeight: lineHeight ?? this.lineHeight,
     readFadeOpacity: readFadeOpacity ?? this.readFadeOpacity,
     autoScrollSpeed: autoScrollSpeed ?? this.autoScrollSpeed,
+    readingSpeedWpm: readingSpeedWpm ?? this.readingSpeedWpm,
     focusAnchorPosition: focusAnchorPosition ?? this.focusAnchorPosition,
     focusAnchorAuto: focusAnchorAuto ?? this.focusAnchorAuto,
     autoScrollEnabled: autoScrollEnabled ?? this.autoScrollEnabled,
