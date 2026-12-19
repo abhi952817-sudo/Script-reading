@@ -1053,7 +1053,9 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 
 
 ## 2026-12-19 — Simple Reading follow-up fixes
-- Final task layout: header Voice Match + Settings; footer only circular Recorder + circular D-pad. D-pad Up/Down speed (5–100), Left/Right font size (16–42), centre Auto Play/Pause; 44dp directional targets in a 132dp circle.
-- Fixed manual Auto Play stopping after a speed change when auto-start preference is off; short screens start with the loader collapsed; loading a new script resets Line Highlight scroll.
-- Tests now cover D-pad layout/bounds, speed/font bounds, Auto Play continuity, interim vs final speech cursor, recorder/Voice Match exclusion, short screens and Line Highlight reload position.
-- Latest app/test checkpoint: `867c047ed8e68fdda30141073611db26fca57b98`. D-pad arrow targets are 44dp and their corners are tested inside the 132dp circle. CI run `50422648766` is the latest observed pending run; full success, native/APK/device results are unverified.
+- Approved layout: top Voice Match + Settings; bottom only circular Recorder + D-pad. D-pad Up/Down speed (5–100), Left/Right font size (16–42), centre Auto Play/Pause.
+- Fixed Auto Play continuity after manual speed changes; editor auto-collapses for short/landscape height; Line Highlight scroll resets when a new script is loaded; Voice Match loads unsaved editor drafts and hides the loader.
+- D-pad is 132dp round. All four arrow hit targets are 48dp and positioned fully inside the circle; centre Auto Play is 40dp.
+- Landscape layout combines timer + loader toggle into one row and compacts Style selector to prevent vertical overflow.
+- Regression tests cover compact layout, 48dp D-pad geometry, speed/font bounds, Auto Play continuity, Voice Match draft + interim/final speech, mic exclusion, short height/rotation, script reload scroll and Recorder save/timer.
+- Latest app/test checkpoint: `523d53963bce6bdd003c1205a577f4551543a254`. CI run `50423840342`: Flutter Analyze PASS; full Flutter test suite IN PROGRESS at last check. Native tests, ARM64 APK, manifest audit, artifact upload and physical-device acceptance are not yet confirmed.
