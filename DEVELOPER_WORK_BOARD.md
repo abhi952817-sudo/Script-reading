@@ -150,3 +150,13 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 
 
 - **Landscape editor follow-up (2026-12-19):** compact-height layout now renders the expanded editor as a bounded 136dp scrollable overlay, leaving the script viewport and bottom Recorder/D-pad row in place. Added a 720×360 expanded-loader regression test. Latest source/test checkpoint `497a51286d5266fe2a9c6e0cced5d88b0e4cd3e5`; Latest app/test checkpoint `55f63b16a3b3eb97a72a6ba536ee69cf19d8ffe5`; added a stable key and <=136dp viewport assertion for the landscape overlay. CI `50424697938` is pending on this source/test update. Previous CI `50424524301` was cancelled; older CI `50423840342` still showed Analyze PASS and tests IN PROGRESS before the overlay refactor. Native/APK/device acceptance remains unverified.
+
+ 
+## Task SR-2026-12-19-SIMPLE-READING-WPM-ENGINE-01 — shared Line/Phrase/Word timing
+- **Status:** IMPLEMENTATION COMMITTED; exact-head CI and runtime/device checks pending.
+- **Branch:** `task/SR-2026-12-18-SIMPLE-READING-CONTROLS-01`; depends on the Simple Reading controls task above.
+- **Scope:** persisted `readingSpeedWpm` (140 default, 80–190 bounds); D-pad ±5; shared per-word cadence; Phrase highlights 3 consecutive words; Line follows rendered lines; pauses: comma 120ms, semicolon/colon 220ms, sentence end 350ms, paragraph 550ms.
+- **Compatibility:** legacy `autoScrollSpeed` 5–100 and reference timing profiles remain unchanged for other reader flows. Simple Reading uses WPM directly, so reference profiles cannot override D-pad speed.
+- **Acceptance:** three selectable modes; 140 WPM = 429ms/token before pauses; phrase dwell scales by word count; Hindi danda/question marks and English punctuation are retained; WPM persists/clamps; Auto Play continues after speed changes.
+- **Files:** `reader_settings.dart`, `local_app_storage.dart`, `speech_timing_profile_service.dart`, `simple_reading_screen.dart`, focused tests, and the two existing project Markdown trackers.
+- **Verification:** Flutter format/analyze/tests, native tests, ARM64 APK, exact-head CI and physical Hindi/English calibration remain pending.
