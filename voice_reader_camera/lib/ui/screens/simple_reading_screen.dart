@@ -73,6 +73,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   bool _voiceRecording = false;
   bool _voiceStarting = false;
   bool _voiceStopping = false;
+  bool _backHandling = false;
   bool _appIsActive = true;
   Timer? _voiceTicker;
   Stopwatch? _voiceStopwatch;
@@ -476,6 +477,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
           ? 'Voice Match is unavailable. Check the speech service and the installed language pack.'
           : previousStatus;
       _session.setListeningState(false, status: message);
+      unawaited(_speechService.stopListening());
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message)),
       );
@@ -565,6 +567,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       if (mounted) {
         final message = 'Voice Match could not start: $error';
         _session.setListeningState(false, status: message);
+        unawaited(_speechService.stopListening());
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(message)),
         );
@@ -825,8 +828,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         false,
         status: 'Voice Match stopped when Simple Reading closed',
       );
+      unawaited(_speechService.stopListening());
     }
-    unawaited(_speechService.stopListening());
     unawaited(_disposeVoiceRecorder());
     if (widget.session == null) _session.dispose();
     _editor.dispose();
@@ -1320,25 +1323,37 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       );
 
   Future<void> _handleBack() async {
-    final recordingStart = _voiceStartCompleter;
-    if (recordingStart != null) await recordingStart.future;
-    if (!mounted) return;
-    final voiceMatchStart = _voiceMatchStartCompleter;
-    if (voiceMatchStart != null) await voiceMatchStart.future;
-    if (!mounted) return;
-    _pause();
+    if (_backHandling) return;
+    _backHandling = true;
+    try {
+      final recordingStart = _voiceStartCompleter;
+      if (recordingStart != null) await recordingStart.future;
+      if (!mounted) return;
+      final voiceMatchStart = _voiceMatchStartCompleter;
+      if (voiceMatchStart != null) await voiceMatchStart.future;
+      if (!mounted) return;
+      _pause();
 
-    final pendingStop = _voiceStopFuture;
-    if (pendingStop != null && !await pendingStop) return;
-    if (_voiceRecording &&
-        !await _stopVoiceRecording(showSavedMessage: false)) {
-      return;
+      final pendingStop = _voiceStopFuture;
+      if (pendingStop != null && !await pendingStop) return;
+      if (_voiceRecording &&
+          !await _stopVoiceRecording(showSavedMessage: false)) {
+        return;
+      }
+      if (_session.isListening) {
+        _session.setListeningState(false, status: 'Voice Match stopped');
+        await _speechService.stopListening();
+      }
+      if (mounted) await Navigator.of(context).maybePop();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not close Simple Reading: $error')),
+        );
+      }
+    } finally {
+      if (mounted) _backHandling = false;
     }
-    if (_session.isListening) {
-      _session.setListeningState(false, status: 'Voice Match stopped');
-      await _speechService.stopListening();
-    }
-    if (mounted) await Navigator.of(context).maybePop();
   }
 
   Widget _buildHeader() => SizedBox(
@@ -1382,7 +1397,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
             IconButton(
               key: const ValueKey('simple-reading-settings'),
               tooltip: 'Settings',
-              onPressed: _settings,
+              onPressed: _voiceStarting || _voiceStopping || _voiceMatchStarting
+                  ? null
+                  : _settings,
               icon: const Icon(Icons.settings_outlined),
             ),
           ],
