@@ -53,6 +53,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   final TextEditingController _editor = TextEditingController();
   final ScrollController _scroll = ScrollController();
   int? _lastLineStyleLine;
+  double? _lastLineStyleWidth;
+  double? _lastLineStyleHeight;
+  double? _lastLineStyleTextScale;
   bool _loaderExpanded = true;
   bool _responsiveLayoutInitialized = false;
   bool _voiceMatchStarting = false;
@@ -98,10 +101,15 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_responsiveLayoutInitialized) return;
     final size = MediaQuery.sizeOf(context);
-    _loaderExpanded = size.width >= 280 && size.height >= 600;
-    _responsiveLayoutInitialized = true;
+    if (!_responsiveLayoutInitialized) {
+      _loaderExpanded = size.width >= 280 && size.height >= 600;
+      _responsiveLayoutInitialized = true;
+    } else if (size.width < 280 || size.height < 600) {
+      // A rotation or split-screen resize must never leave the editor
+      // consuming the reader area on a compact viewport.
+      _loaderExpanded = false;
+    }
   }
 
   Future<PermissionStatus> _requestMicrophonePermission() async {
@@ -663,6 +671,12 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       await _speechService.stopListening();
       if (!mounted) return;
     }
+    final lineLayoutChanged =
+        previous.fontSize != nextSettings.fontSize ||
+        previous.lineHeight != nextSettings.lineHeight ||
+        previous.fontWeight != nextSettings.fontWeight ||
+        previous.focusLineMode != nextSettings.focusLineMode;
+    if (lineLayoutChanged) _lastLineStyleLine = null;
     final restart = _running &&
         (previous.focusLineMode != nextSettings.focusLineMode ||
             previous.progressionMode != nextSettings.progressionMode ||
@@ -771,8 +785,15 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     return LayoutBuilder(
       builder: (context, constraints) {
         final textScaler = MediaQuery.textScalerOf(context);
-        if (_lastLineStyleLine != activeLine) {
+        final lineTextScale = textScaler.scale(24);
+        if (_lastLineStyleLine != activeLine ||
+            _lastLineStyleWidth != constraints.maxWidth ||
+            _lastLineStyleHeight != constraints.maxHeight ||
+            _lastLineStyleTextScale != lineTextScale) {
           _lastLineStyleLine = activeLine;
+          _lastLineStyleWidth = constraints.maxWidth;
+          _lastLineStyleHeight = constraints.maxHeight;
+          _lastLineStyleTextScale = lineTextScale;
           final painter = TextPainter(
             text: text,
             textDirection: Directionality.of(context),
