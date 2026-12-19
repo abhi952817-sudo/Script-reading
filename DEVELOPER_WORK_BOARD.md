@@ -170,3 +170,5 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - Corrected by adding an opt-in grouped-highlight flag to `ScrollingScriptView`, a phrase group-size/duration calculation that stops at sentence/paragraph boundaries, and group-step progression in Simple Reading. Existing reader modes retain their previous behavior because the new widget flag defaults to false.
 - Added service tests for 3-word dwell (1287ms at 140 WPM), sentence/paragraph group boundaries, and a widget test that expects the cursor to advance from token 0 to token 3 only after 1287ms.
 - Line mode continues one-token timing while highlighting the active explicit script line; Word mode highlights and advances one token. Physical device and exact-head CI remain pending.
+
+- Additional regression guard: switching Line/Phrase/Word clears any leftover timer remainder from the previous mode, so a one-word remainder cannot shorten a newly selected 3-word phrase (or vice versa).
