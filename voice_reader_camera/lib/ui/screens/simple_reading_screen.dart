@@ -204,15 +204,21 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         return;
       }
 
+      if (!await File(path).exists()) {
+        _session.setStatusMessage('The selected text file is no longer available.');
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('The selected text file is no longer available.')),
+        );
+        return;
+      }
       _pause();
       _remainingWordDuration = null;
-      final previousText = _session.lastScriptText;
       await _session.loadScriptFromPath(path);
       if (!mounted) return;
-      if (_session.lastScriptText == previousText &&
-          _session.statusMessage.startsWith('Could not')) {
+      if (_session.tokens.isEmpty) {
+        _session.setStatusMessage('The selected file does not contain readable text.');
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_session.statusMessage)),
+          const SnackBar(content: Text('The selected file does not contain readable text.')),
         );
         return;
       }
@@ -954,7 +960,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           onPressed: _editor.text.trim().isEmpty ||
                                   _voiceRecording ||
                                   _voiceStarting ||
-                                  _session.isListening
+                                  _voiceStopping ||
+                                  _session.isListening ||
+                                  _voiceMatchStarting
                               ? null
                               : _formatScriptForSpeaking,
                         ),
@@ -966,9 +974,12 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           label: 'Load to Screen',
                           icon: Icons.menu_book_rounded,
                           isPrimary: true,
-                          onPressed: _voiceRecording ||
+                          onPressed: _editor.text.trim().isEmpty ||
+                                  _voiceRecording ||
                                   _voiceStarting ||
-                                  _session.isListening
+                                  _voiceStopping ||
+                                  _session.isListening ||
+                                  _voiceMatchStarting
                               ? null
                               : _load,
                         ),
@@ -1510,7 +1521,6 @@ class _LoaderAction extends StatelessWidget {
     this.isPrimary = false,
   });
 
-  final Key? key;
   final String label;
   final IconData icon;
   final VoidCallback? onPressed;
