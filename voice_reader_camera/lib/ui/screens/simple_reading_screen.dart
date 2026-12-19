@@ -1336,7 +1336,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                                 )
                               : _buildLineHighlightText(context),
                     ),
-                  ),;
+                  );
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
