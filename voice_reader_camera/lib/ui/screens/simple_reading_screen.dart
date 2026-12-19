@@ -989,7 +989,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       );
 
   Widget _buildDPad() => SizedBox(
-        key: const ValueKey('simple-reading-speed-controls'),
+        key: const ValueKey('simple-reading-dpad'),
         width: 132,
         height: 132,
         child: DecoratedBox(
