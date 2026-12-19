@@ -933,7 +933,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     );
   }
 
-  Widget _buildStyleSelector() {
+  Widget _buildStyleSelector({bool compact = false}) {
     final lineSelected =
         _highlightStyle == _SimpleReadingHighlightStyle.line;
     final wordSelected =
@@ -951,8 +951,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       },
       child: Container(
         width: double.infinity,
-        margin: const EdgeInsets.only(top: 8),
-        padding: const EdgeInsets.fromLTRB(8, 7, 8, 8),
+        margin: EdgeInsets.only(top: compact ? 4 : 8),
+        padding: EdgeInsets.fromLTRB(8, compact ? 4 : 7, 8, compact ? 4 : 8),
         decoration: BoxDecoration(
           color: const Color(0xFF18181A),
           borderRadius: BorderRadius.circular(18),
@@ -961,11 +961,13 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              '← Swipe to Switch →',
-              style: TextStyle(color: Color(0xFFAAAAB0), fontSize: 11),
-            ),
-            const SizedBox(height: 4),
+            if (!compact) ...[
+              const Text(
+                '← Swipe to Switch →',
+                style: TextStyle(color: Color(0xFFAAAAB0), fontSize: 11),
+              ),
+              const SizedBox(height: 4),
+            ],
             Row(
               children: [
                 Expanded(
@@ -974,7 +976,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                     onPressed: () => _selectHighlightStyle(
                       _SimpleReadingHighlightStyle.line,
                     ),
-                    style: _styleButtonStyle(lineSelected),
+                    style: _styleButtonStyle(lineSelected, compact: compact),
                     child: const FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text('Style 1 (Line)', maxLines: 1),
@@ -988,13 +990,10 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                     onPressed: () => _selectHighlightStyle(
                       _SimpleReadingHighlightStyle.word,
                     ),
-                    style: _styleButtonStyle(wordSelected),
+                    style: _styleButtonStyle(wordSelected, compact: compact),
                     child: const FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(
-                        'Style 2 (Word Highlight)',
-                        maxLines: 1,
-                      ),
+                      child: Text('Style 2 (Word Highlight)', maxLines: 1),
                     ),
                   ),
                 ),
@@ -1006,10 +1005,13 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     );
   }
 
-  ButtonStyle _styleButtonStyle(bool selected) => ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll<Size>(Size(0, 48)),
+  ButtonStyle _styleButtonStyle(bool selected, {bool compact = false}) =>
+      ButtonStyle(
+        minimumSize: WidgetStatePropertyAll<Size>(
+          Size(0, compact ? 36 : 48),
+        ),
         padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
-          EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         ),
         foregroundColor: WidgetStatePropertyAll<Color>(
           selected ? const Color(0xFFFFD779) : const Color(0xFFD0D0D4),
@@ -1046,8 +1048,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
           child: Stack(
             children: [
               Positioned(
-                top: 4,
-                left: 44,
+                top: 6,
+                left: 42,
                 child: IconButton(
                   key: const ValueKey('simple-reading-dpad-up'),
                   tooltip: 'Increase reading speed',
@@ -1058,14 +1060,14 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           .toDouble(),
                     ),
                   ),
-                  constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+                  constraints: const BoxConstraints.tightFor(width: 48, height: 48),
                   padding: EdgeInsets.zero,
                   icon: const Icon(Icons.keyboard_arrow_up_rounded, color: Colors.white),
                 ),
               ),
               Positioned(
-                bottom: 4,
-                left: 44,
+                bottom: 6,
+                left: 42,
                 child: IconButton(
                   key: const ValueKey('simple-reading-dpad-down'),
                   tooltip: 'Decrease reading speed',
@@ -1082,8 +1084,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                 ),
               ),
               Positioned(
-                left: 4,
-                top: 44,
+                left: 6,
+                top: 42,
                 child: IconButton(
                   key: const ValueKey('simple-reading-dpad-left'),
                   tooltip: 'Decrease font size',
@@ -1098,8 +1100,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                 ),
               ),
               Positioned(
-                right: 4,
-                top: 44,
+                right: 6,
+                top: 42,
                 child: IconButton(
                   key: const ValueKey('simple-reading-dpad-right'),
                   tooltip: 'Increase font size',
@@ -1114,12 +1116,12 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                 ),
               ),
               Positioned(
-                left: 44,
-                top: 44,
+                left: 46,
+                top: 46,
                 child: SizedBox(
                   key: const ValueKey('simple-reading-auto-play'),
-                  width: 44,
-                  height: 44,
+                  width: 40,
+                  height: 40,
                   child: Tooltip(
                     message: _running ? 'Pause Auto Play' : 'Start Auto Play',
                     child: Semantics(
@@ -1254,127 +1256,145 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         ),
       );
 
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _session,
-    builder: (context, _) => Scaffold(
-      backgroundColor: const Color(0xFF0D0D0F),
-      appBar: null,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-          child: Column(
+  Widget _buildTimerDisplay() => Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            key: const ValueKey('simple-reading-recording-timer'),
+            mainAxisSize: MainAxisSize.min,
             children: [
-              _buildHeader(),
-              Padding(
-                padding: const EdgeInsets.only(top: 1, bottom: 0),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: Center(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                      key: const ValueKey('simple-reading-recording-timer'),
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 10,
-                          height: 10,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFFF4A4A),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          _formatVoiceDuration(_voiceElapsed),
-                          style: const TextStyle(
-                            color: Color(0xFFF2F2F4),
-                            fontSize: 26,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                      ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(
-                      height: 48,
-                      child: IconButton(
-                        key: const ValueKey('simple-reading-loader-toggle'),
-                        tooltip: _loaderExpanded
-                            ? 'Collapse script loader'
-                            : 'Expand script loader',
-                        onPressed: () => setState(
-                          () => _loaderExpanded = !_loaderExpanded,
-                        ),
-                        icon: Icon(
-                          _loaderExpanded
-                              ? Icons.keyboard_arrow_up_rounded
-                              : Icons.keyboard_arrow_down_rounded,
-                          color: const Color(0xFFBDBDC3),
-                          size: 24,
-                        ),
-                      ),
-                    ),
-                  ],
+              Container(
+                width: 10,
+                height: 10,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFF4A4A),
+                  shape: BoxShape.circle,
                 ),
               ),
-              _buildLoader(),
-              if (_session.tokens.isNotEmpty) _buildStyleSelector(),
-              const SizedBox(height: 8),
-              Expanded(
-                child: Container(
-                  key: const ValueKey('simple-reading-script-surface'),
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF151517),
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: const Color(0xFF38383D)),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(22),
-                    child: _session.tokens.isEmpty
-                        ? const Center(
-                            child: Text(
-                              'Paste text or open a supported text file to begin',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: Color(0xFF9C9CA3)),
-                            ),
-                          )
-                        : _highlightStyle == _SimpleReadingHighlightStyle.word
-                            ? ScrollingScriptView(
-                                tokens: _session.tokens,
-                                currentIndex: _session.currentIndex,
-                                settings: _session.settings.copyWith(
-                                  focusLineMode: true,
-                                  focusLineCount: 1,
-                                  focusWordCount: 1,
-                                ),
-                                onTapWord: _jumpToWord,
-                              )
-                            : _buildLineHighlightText(context),
-                  ),
+              const SizedBox(width: 8),
+              Text(
+                _formatVoiceDuration(_voiceElapsed),
+                style: const TextStyle(
+                  color: Color(0xFFF2F2F4),
+                  fontSize: 26,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.3,
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(top: 8, left: 2, right: 2),
-                child: _buildFooter(),
               ),
             ],
           ),
         ),
-      ),
-      bottomNavigationBar: _hasStartedCurrentScript || !widget.showBannerAd
-          ? null
-          : const ConsentedBannerAd(),
-    ),
+      );
+
+  Widget _buildLoaderToggle() => SizedBox(
+        height: 48,
+        child: IconButton(
+          key: const ValueKey('simple-reading-loader-toggle'),
+          tooltip: _loaderExpanded ? 'Collapse script loader' : 'Expand script loader',
+          onPressed: () => setState(() => _loaderExpanded = !_loaderExpanded),
+          icon: Icon(
+            _loaderExpanded
+                ? Icons.keyboard_arrow_up_rounded
+                : Icons.keyboard_arrow_down_rounded,
+            color: const Color(0xFFBDBDC3),
+            size: 24,
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _session,
+    builder: (context, _) {
+      final compactHeight = MediaQuery.sizeOf(context).height < 440;
+      return Scaffold(
+        backgroundColor: const Color(0xFF0D0D0F),
+        appBar: null,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: Column(
+              children: [
+                _buildHeader(),
+                if (compactHeight)
+                  SizedBox(
+                    height: 48,
+                    child: Row(
+                      children: [
+                        Expanded(child: _buildTimerDisplay()),
+                        SizedBox(width: 48, child: _buildLoaderToggle()),
+                      ],
+                    ),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: double.infinity,
+                          child: _buildTimerDisplay(),
+                        ),
+                        _buildLoaderToggle(),
+                      ],
+                    ),
+                  ),
+                _buildLoader(),
+                if (_session.tokens.isNotEmpty)
+                  _buildStyleSelector(compact: compactHeight),
+                SizedBox(height: compactHeight ? 4 : 8),
+                Expanded(
+                  child: Container(
+                    key: const ValueKey('simple-reading-script-surface'),
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF151517),
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: const Color(0xFF38383D)),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(22),
+                      child: _session.tokens.isEmpty
+                          ? const Center(
+                              child: Text(
+                                'Paste text or open a supported text file to begin',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: Color(0xFF9C9CA3)),
+                              ),
+                            )
+                          : _highlightStyle == _SimpleReadingHighlightStyle.word
+                              ? ScrollingScriptView(
+                                  tokens: _session.tokens,
+                                  currentIndex: _session.currentIndex,
+                                  settings: _session.settings.copyWith(
+                                    focusLineMode: true,
+                                    focusLineCount: 1,
+                                    focusWordCount: 1,
+                                  ),
+                                  onTapWord: _jumpToWord,
+                                )
+                              : _buildLineHighlightText(context),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.only(
+                    top: compactHeight ? 4 : 8,
+                    left: 2,
+                    right: 2,
+                  ),
+                  child: _buildFooter(),
+                ),
+              ],
+            ),
+          ),
+        ),
+        bottomNavigationBar: _hasStartedCurrentScript || !widget.showBannerAd
+            ? null
+            : const ConsentedBannerAd(),
+      );
+    },
   );
 }
 
