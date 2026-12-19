@@ -471,7 +471,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
 
     await session.updateSettings(
-      session.settings.copyWith(autoScrollSpeed: 100),
+      session.settings.copyWith(autoScrollSpeed: 95),
     );
     await tester.pump();
 
@@ -486,6 +486,7 @@ void main() {
     // when the auto-start-after-load preference is disabled.
     await tester.tap(find.byKey(const ValueKey('simple-reading-dpad-up')));
     await tester.pumpAndSettle();
+    expect(session.settings.autoScrollSpeed, 100);
     expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 2));
