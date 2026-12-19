@@ -90,6 +90,8 @@ class SpeechTimingProfileService {
 
   /// One token's dwell time at the shared Simple Reading WPM.
   /// Phrase and line groups retain focus for the sum of their token intervals.
+  /// One token's dwell time at the shared Simple Reading WPM.
+  /// Phrase and line groups retain focus for the sum of their token intervals.
   static Duration durationForWpm({
     required List<ScriptToken> tokens,
     required int index,
@@ -101,222 +103,14 @@ class SpeechTimingProfileService {
     final safeWpm = wordsPerMinute.clamp(80, 190);
     var milliseconds = (60000 / safeWpm).round();
     final word = tokens[index].rawText.replaceFirst(
-      RegExp(r'["\u0027\u201d\u2019\u00bb\)\]\}]+    required List<ScriptToken> tokens,
-    required int index,
-    required String profileId,
-    required double fallbackSpeed,
-  }) {
-    final pattern = patternFor(profileId);
-    if (pattern == null || tokens.isEmpty || index < 0 || index >= tokens.length) {
-      final safeSpeed = fallbackSpeed.isFinite
-          ? fallbackSpeed.clamp(5.0, 100.0).toDouble()
-          : 32.0;
-      final milliseconds = (30000 / safeSpeed).round().clamp(300, 6000).toInt();
-      return Duration(milliseconds: milliseconds);
-    }
-
-    var paragraphStart = index;
-    while (paragraphStart > 0 &&
-        tokens[paragraphStart].lineBreaksBefore < 2) {
-      paragraphStart--;
-    }
-    var paragraphEnd = index + 1;
-    while (paragraphEnd < tokens.length &&
-        tokens[paragraphEnd].lineBreaksBefore < 2) {
-      paragraphEnd++;
-    }
-
-    final paragraphLength = paragraphEnd - paragraphStart;
-    final progress = paragraphLength <= 1
-        ? 0.0
-        : (index - paragraphStart) / paragraphLength;
-    final phase = progress < 1 / 3 ? 0 : progress < 2 / 3 ? 1 : 2;
-    final wordsPerMinute = pattern.rateForPhase(phase).clamp(60, 240);
-    var milliseconds = 60000 / wordsPerMinute;
-
-    // Preserve punctuation and give natural extra time at its end.
-    // Ignore closing quotes/brackets so punctuation before them still pauses.
-    final word = tokens[index].rawText.replaceFirst(
       RegExp(r'[\u0022\u0027\u201d\u2019\u00bb\)\]\}]+$'),
       '',
     );
     if (RegExp(r'[,،]$').hasMatch(word)) {
-      milliseconds *= 1.20;
-    } else if (RegExp(r'[;:؛]$').hasMatch(word)) {
-      milliseconds *= 1.32;
-    } else if (RegExp(r'[.!?؟।…]$').hasMatch(word)) {
-      milliseconds *= 1.55;
-    }
-
-    return Duration(
-      milliseconds: milliseconds.round().clamp(120, 2500).toInt(),
-    );
-  }
-}
-),
-      '',
-    );
-    if (RegExp(r'[,،]    required List<ScriptToken> tokens,
-    required int index,
-    required String profileId,
-    required double fallbackSpeed,
-  }) {
-    final pattern = patternFor(profileId);
-    if (pattern == null || tokens.isEmpty || index < 0 || index >= tokens.length) {
-      final safeSpeed = fallbackSpeed.isFinite
-          ? fallbackSpeed.clamp(5.0, 100.0).toDouble()
-          : 32.0;
-      final milliseconds = (30000 / safeSpeed).round().clamp(300, 6000).toInt();
-      return Duration(milliseconds: milliseconds);
-    }
-
-    var paragraphStart = index;
-    while (paragraphStart > 0 &&
-        tokens[paragraphStart].lineBreaksBefore < 2) {
-      paragraphStart--;
-    }
-    var paragraphEnd = index + 1;
-    while (paragraphEnd < tokens.length &&
-        tokens[paragraphEnd].lineBreaksBefore < 2) {
-      paragraphEnd++;
-    }
-
-    final paragraphLength = paragraphEnd - paragraphStart;
-    final progress = paragraphLength <= 1
-        ? 0.0
-        : (index - paragraphStart) / paragraphLength;
-    final phase = progress < 1 / 3 ? 0 : progress < 2 / 3 ? 1 : 2;
-    final wordsPerMinute = pattern.rateForPhase(phase).clamp(60, 240);
-    var milliseconds = 60000 / wordsPerMinute;
-
-    // Preserve punctuation and give natural extra time at its end.
-    // Ignore closing quotes/brackets so punctuation before them still pauses.
-    final word = tokens[index].rawText.replaceFirst(
-      RegExp(r'[\u0022\u0027\u201d\u2019\u00bb\)\]\}]+$'),
-      '',
-    );
-    if (RegExp(r'[,،]$').hasMatch(word)) {
-      milliseconds *= 1.20;
-    } else if (RegExp(r'[;:؛]$').hasMatch(word)) {
-      milliseconds *= 1.32;
-    } else if (RegExp(r'[.!?؟।…]$').hasMatch(word)) {
-      milliseconds *= 1.55;
-    }
-
-    return Duration(
-      milliseconds: milliseconds.round().clamp(120, 2500).toInt(),
-    );
-  }
-}
-).hasMatch(word)) {
       milliseconds += 120;
-    } else if (RegExp(r'[;:؛]    required List<ScriptToken> tokens,
-    required int index,
-    required String profileId,
-    required double fallbackSpeed,
-  }) {
-    final pattern = patternFor(profileId);
-    if (pattern == null || tokens.isEmpty || index < 0 || index >= tokens.length) {
-      final safeSpeed = fallbackSpeed.isFinite
-          ? fallbackSpeed.clamp(5.0, 100.0).toDouble()
-          : 32.0;
-      final milliseconds = (30000 / safeSpeed).round().clamp(300, 6000).toInt();
-      return Duration(milliseconds: milliseconds);
-    }
-
-    var paragraphStart = index;
-    while (paragraphStart > 0 &&
-        tokens[paragraphStart].lineBreaksBefore < 2) {
-      paragraphStart--;
-    }
-    var paragraphEnd = index + 1;
-    while (paragraphEnd < tokens.length &&
-        tokens[paragraphEnd].lineBreaksBefore < 2) {
-      paragraphEnd++;
-    }
-
-    final paragraphLength = paragraphEnd - paragraphStart;
-    final progress = paragraphLength <= 1
-        ? 0.0
-        : (index - paragraphStart) / paragraphLength;
-    final phase = progress < 1 / 3 ? 0 : progress < 2 / 3 ? 1 : 2;
-    final wordsPerMinute = pattern.rateForPhase(phase).clamp(60, 240);
-    var milliseconds = 60000 / wordsPerMinute;
-
-    // Preserve punctuation and give natural extra time at its end.
-    // Ignore closing quotes/brackets so punctuation before them still pauses.
-    final word = tokens[index].rawText.replaceFirst(
-      RegExp(r'[\u0022\u0027\u201d\u2019\u00bb\)\]\}]+$'),
-      '',
-    );
-    if (RegExp(r'[,،]$').hasMatch(word)) {
-      milliseconds *= 1.20;
     } else if (RegExp(r'[;:؛]$').hasMatch(word)) {
-      milliseconds *= 1.32;
-    } else if (RegExp(r'[.!?؟।…]$').hasMatch(word)) {
-      milliseconds *= 1.55;
-    }
-
-    return Duration(
-      milliseconds: milliseconds.round().clamp(120, 2500).toInt(),
-    );
-  }
-}
-).hasMatch(word)) {
       milliseconds += 220;
-    } else if (RegExp(r'[.!?؟।…]    required List<ScriptToken> tokens,
-    required int index,
-    required String profileId,
-    required double fallbackSpeed,
-  }) {
-    final pattern = patternFor(profileId);
-    if (pattern == null || tokens.isEmpty || index < 0 || index >= tokens.length) {
-      final safeSpeed = fallbackSpeed.isFinite
-          ? fallbackSpeed.clamp(5.0, 100.0).toDouble()
-          : 32.0;
-      final milliseconds = (30000 / safeSpeed).round().clamp(300, 6000).toInt();
-      return Duration(milliseconds: milliseconds);
-    }
-
-    var paragraphStart = index;
-    while (paragraphStart > 0 &&
-        tokens[paragraphStart].lineBreaksBefore < 2) {
-      paragraphStart--;
-    }
-    var paragraphEnd = index + 1;
-    while (paragraphEnd < tokens.length &&
-        tokens[paragraphEnd].lineBreaksBefore < 2) {
-      paragraphEnd++;
-    }
-
-    final paragraphLength = paragraphEnd - paragraphStart;
-    final progress = paragraphLength <= 1
-        ? 0.0
-        : (index - paragraphStart) / paragraphLength;
-    final phase = progress < 1 / 3 ? 0 : progress < 2 / 3 ? 1 : 2;
-    final wordsPerMinute = pattern.rateForPhase(phase).clamp(60, 240);
-    var milliseconds = 60000 / wordsPerMinute;
-
-    // Preserve punctuation and give natural extra time at its end.
-    // Ignore closing quotes/brackets so punctuation before them still pauses.
-    final word = tokens[index].rawText.replaceFirst(
-      RegExp(r'[\u0022\u0027\u201d\u2019\u00bb\)\]\}]+$'),
-      '',
-    );
-    if (RegExp(r'[,،]$').hasMatch(word)) {
-      milliseconds *= 1.20;
-    } else if (RegExp(r'[;:؛]$').hasMatch(word)) {
-      milliseconds *= 1.32;
     } else if (RegExp(r'[.!?؟।…]$').hasMatch(word)) {
-      milliseconds *= 1.55;
-    }
-
-    return Duration(
-      milliseconds: milliseconds.round().clamp(120, 2500).toInt(),
-    );
-  }
-}
-).hasMatch(word)) {
       milliseconds += 350;
     }
     if (index + 1 < tokens.length &&
