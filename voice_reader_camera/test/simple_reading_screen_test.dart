@@ -491,13 +491,15 @@ void main() {
     );
     expect(recordInkWell.onTap, isNull);
 
-    final beforeInterim = session.currentIndex;
-    speechService.resultCallback?.call('आज', false);
+    final beforeInterim = session.confirmedIndex;
+    speechService.resultCallback?.call('आज हम', false);
     await tester.pump();
-    expect(session.currentIndex, beforeInterim);
-    speechService.resultCallback?.call('आज', true);
+    expect(session.confirmedIndex, beforeInterim);
+    expect(session.isLiveMatchPreview, isTrue);
+    speechService.resultCallback?.call('आज हम', true);
     await tester.pump();
-    expect(session.currentIndex, greaterThan(beforeInterim));
+    expect(session.confirmedIndex, greaterThan(beforeInterim));
+    expect(session.isLiveMatchPreview, isFalse);
 
     await tester.tap(voiceMatch);
     await tester.pumpAndSettle();
