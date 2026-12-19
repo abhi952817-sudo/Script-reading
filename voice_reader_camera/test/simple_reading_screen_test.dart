@@ -665,7 +665,7 @@ void main() {
     final longScript = List<String>.generate(
       32,
       (index) => 'Line $index has enough words for scrolling focus position testing.',
-    ).join('\\n');
+    ).join('\n');
     await session.loadScriptFromText(longScript);
     await tester.pumpWidget(buildScreen());
     await tester.pump();
