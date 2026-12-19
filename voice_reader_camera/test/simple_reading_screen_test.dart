@@ -418,6 +418,19 @@ void main() {
     await tester.pump();
     expect(session.settings.lineHeight, 1.8);
 
+    expect(find.text('Position · Auto'), findsOneWidget);
+    tester.widget<Slider>(
+      find.byKey(const ValueKey('simple-reading-settings-focus-position')),
+    ).onChanged!(0.65);
+    await tester.pump();
+    expect(session.settings.focusAnchorAuto, isFalse);
+    expect(session.settings.focusAnchorPosition, 0.65);
+    await tester.tap(
+      find.byKey(const ValueKey('simple-reading-settings-focus-auto')),
+    );
+    await tester.pump();
+    expect(session.settings.focusAnchorAuto, isTrue);
+
     tester.widget<SwitchListTile>(
       find.byKey(const ValueKey('reading-settings-auto-start')),
     ).onChanged!(false);
