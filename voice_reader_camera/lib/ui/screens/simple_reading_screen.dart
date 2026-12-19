@@ -350,7 +350,13 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       onResult: (text, isFinal) {
         if (!mounted || !_session.isListening) return;
         _speechRecovery.recordResult(text, isFinal: isFinal);
+        final previousConfirmedIndex = _session.confirmedIndex;
         _session.onSpeechTranscript(text, isFinal: isFinal);
+        if (isFinal &&
+            _session.confirmedIndex > previousConfirmedIndex &&
+            !_hasStartedCurrentScript) {
+          setState(() => _hasStartedCurrentScript = true);
+        }
       },
       onStatus: (status) {
         if (!mounted || !_session.isListening) return;
@@ -422,6 +428,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       _session.setStatusMessage('Paste or load a script before starting Voice Match.');
       return;
     }
+    if (_loaderExpanded) setState(() => _loaderExpanded = false);
 
     setState(() => _voiceMatchStarting = true);
     try {
