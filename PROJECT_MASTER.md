@@ -1059,3 +1059,9 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Landscape layout combines timer + loader toggle into one row and compacts Style selector to prevent vertical overflow.
 - Regression tests cover compact layout, 48dp D-pad geometry, speed/font bounds, Auto Play continuity, Voice Match draft + interim/final speech, mic exclusion, short height/rotation, script reload scroll and Recorder save/timer.
 - Latest app/test checkpoint: `523d53963bce6bdd003c1205a577f4551543a254`. CI run `50423840342`: Flutter Analyze PASS; full Flutter test suite IN PROGRESS at last check. Native tests, ARM64 APK, manifest audit, artifact upload and physical-device acceptance are not yet confirmed.
+
+
+## 2026-12-19 — Landscape editor overlay follow-up
+- In short landscape view, expanded Script Editor now opens as a bounded 136dp scrollable overlay above the reading surface; the Reader and Recorder/D-pad row retain their layout.
+- Added a widget regression test for expanding the loader at 720×360 and asserting no RenderFlex exception.
+- Latest source/test checkpoint: `497a51286d5266fe2a9c6e0cced5d88b0e4cd3e5`. CI `50424524301` is pending. Prior CI `50423840342` still showed Flutter Analyze PASS and the full Flutter suite in progress at last check; native tests/APK/device acceptance remain unverified.
