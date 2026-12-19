@@ -390,6 +390,12 @@ void main() {
     await tester.pump();
     expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
 
+    // Auto Play is a manual action, so changing speed must not stop it even
+    // when the auto-start-after-load preference is disabled.
+    await tester.tap(find.byKey(const ValueKey('simple-reading-dpad-up')));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+
     await tester.pump(const Duration(seconds: 2));
     expect(session.currentIndex, greaterThan(0));
 
