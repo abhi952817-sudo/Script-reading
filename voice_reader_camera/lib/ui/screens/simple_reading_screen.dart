@@ -223,9 +223,16 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       await _session.loadScriptFromPath(path);
       if (!mounted) return;
       if (_session.tokens.isEmpty) {
-        _session.setStatusMessage('The selected file does not contain readable text.');
+        _editor.text = _session.lastScriptText;
+        _lastLineStyleLine = null;
+        setState(() {
+          _hasStartedCurrentScript = false;
+          _loaderExpanded = true;
+        });
+        const message = 'The selected file does not contain readable text.';
+        _session.setStatusMessage(message);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('The selected file does not contain readable text.')),
+          const SnackBar(content: Text(message)),
         );
         return;
       }
@@ -442,6 +449,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
             false,
             status: _speechRecovery.pauseMessage,
           );
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(_speechRecovery.pauseMessage)),
+          );
           unawaited(_speechService.stopListening());
           return;
         }
@@ -452,6 +462,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
             status.startsWith('Speech recognition could not start') ||
             status.startsWith('On-device recognition unavailable')) {
           _session.setListeningState(false, status: status);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(status)),
+          );
         }
       },
     );
@@ -1115,7 +1128,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                 left: 42,
                 child: _buildDPadArrow(
                   controlKey: 'simple-reading-dpad-up',
-                  tooltip: 'Increase reading speed',
+                  tooltip:
+                      'Increase reading speed · ${_session.settings.readingSpeedWpm} WPM',
                   icon: Icons.keyboard_arrow_up_rounded,
                   onPressed: () => _onSettingsChanged(
                     _session.settings.copyWith(
@@ -1130,7 +1144,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                 left: 42,
                 child: _buildDPadArrow(
                   controlKey: 'simple-reading-dpad-down',
-                  tooltip: 'Decrease reading speed',
+                  tooltip:
+                      'Decrease reading speed · ${_session.settings.readingSpeedWpm} WPM',
                   icon: Icons.keyboard_arrow_down_rounded,
                   onPressed: () => _onSettingsChanged(
                     _session.settings.copyWith(
@@ -1145,7 +1160,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                 top: 42,
                 child: _buildDPadArrow(
                   controlKey: 'simple-reading-dpad-left',
-                  tooltip: 'Decrease font size',
+                  tooltip:
+                      'Decrease font size · ${_session.settings.fontSize.toStringAsFixed(0)}',
                   icon: Icons.keyboard_arrow_left_rounded,
                   onPressed: () => _onSettingsChanged(
                     _session.settings.copyWith(
@@ -1160,7 +1176,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                 top: 42,
                 child: _buildDPadArrow(
                   controlKey: 'simple-reading-dpad-right',
-                  tooltip: 'Increase font size',
+                  tooltip:
+                      'Increase font size · ${_session.settings.fontSize.toStringAsFixed(0)}',
                   icon: Icons.keyboard_arrow_right_rounded,
                   onPressed: () => _onSettingsChanged(
                     _session.settings.copyWith(
