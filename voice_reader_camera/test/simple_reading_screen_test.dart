@@ -156,6 +156,42 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Voice Match is in the header and footer has only Recorder plus D-pad',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(buildScreen());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    final voiceMatch = find.byKey(
+      const ValueKey('simple-reading-voice-match'),
+    );
+    final record = find.byKey(
+      const ValueKey('simple-reading-record-button'),
+    );
+    final dpad = find.byKey(const ValueKey('simple-reading-dpad'));
+
+    expect(voiceMatch, findsOneWidget);
+    expect(record, findsOneWidget);
+    expect(dpad, findsOneWidget);
+    expect(tester.getCenter(voiceMatch).dy, lessThan(tester.getCenter(record).dy));
+    expect(find.text('Voice Match'), findsNothing);
+    expect(find.text('Auto Play'), findsNothing);
+    expect(find.byKey(const ValueKey('simple-reading-speed-up')), findsNothing);
+    expect(find.byKey(const ValueKey('simple-reading-speed-down')), findsNothing);
+
+    final dpadRect = tester.getRect(dpad);
+    expect(dpadRect.width, 132);
+    expect(dpadRect.height, 132);
+    expect(tester.getCenter(find.byKey(const ValueKey('simple-reading-auto-play'))),
+        isNot(Offset.zero));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('loader chevron collapses and loading a script closes it',
       (tester) async {
     tester.view.devicePixelRatio = 1;
@@ -233,7 +269,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('speed arrows change speed within the supported range',
+  testWidgets('D-pad up and down change speed within the supported range',
       (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(360, 720);
@@ -244,7 +280,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
 
-    await tester.tap(find.byKey(const ValueKey('simple-reading-speed-up')));
+    await tester.tap(find.byKey(const ValueKey('simple-reading-dpad-up')));
     await tester.pumpAndSettle();
     expect(session.settings.autoScrollSpeed, 35);
 
@@ -252,7 +288,7 @@ void main() {
       session.settings.copyWith(autoScrollSpeed: 100),
     );
     await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('simple-reading-speed-up')));
+    await tester.tap(find.byKey(const ValueKey('simple-reading-dpad-up')));
     await tester.pumpAndSettle();
     expect(session.settings.autoScrollSpeed, 100);
 
@@ -260,7 +296,7 @@ void main() {
       session.settings.copyWith(autoScrollSpeed: 5),
     );
     await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('simple-reading-speed-down')));
+    await tester.tap(find.byKey(const ValueKey('simple-reading-dpad-down')));
     await tester.pumpAndSettle();
     expect(session.settings.autoScrollSpeed, 5);
   });
@@ -403,7 +439,7 @@ void main() {
 
       final screenBounds = Rect.fromLTWH(0, 0, width, 720);
       for (final key in <String>[
-        'simple-reading-speed-controls',
+        'simple-reading-dpad',
         'simple-reading-record-button',
         'simple-reading-voice-match',
         'simple-reading-auto-play',
