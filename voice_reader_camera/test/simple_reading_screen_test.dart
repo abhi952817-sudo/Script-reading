@@ -297,6 +297,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Gallery Text'), findsOneWidget);
+    final loaderViewport = find.byKey(
+      const ValueKey('simple-reading-landscape-loader-viewport'),
+    );
+    expect(loaderViewport, findsOneWidget);
+    expect(tester.getRect(loaderViewport).height, lessThanOrEqualTo(136));
     expect(find.byKey(const ValueKey('simple-reading-dpad')), findsOneWidget);
     expect(find.byKey(const ValueKey('simple-reading-script-surface')),
         findsOneWidget);
