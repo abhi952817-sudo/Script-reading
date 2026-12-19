@@ -391,6 +391,8 @@ void main() {
     expect(find.text('Presenter profile'), findsNothing);
     expect(find.text('Fixed Highlight Scroll'), findsNothing);
     expect(find.text('Analyzed timing profile'), findsNothing);
+    expect(find.text('Highlight'), findsNothing);
+    expect(find.text('1 line'), findsNothing);
     expect(find.textContaining('Auto-scroll speed'), findsNothing);
 
     tester.widget<Slider>(
