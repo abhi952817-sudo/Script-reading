@@ -1,6 +1,6 @@
 # Developer Work Board — Script Reading
 
-Last updated: 2026-12-18
+Last updated: 2026-12-19
 Active development branch: `integration/merge-readiness-fixes`
 Latest known Integration HEAD before this board update: `aea7a2f37ef39cd9d683da1fd188461d88c1f0e3`
 Protected-by-process main baseline: `773cd175b8aa70dd055c72556808c5de3c894eb7`
@@ -131,14 +131,14 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 
 ## Task SR-2026-12-18-SIMPLE-READING-CONTROLS-01 — Simple Reading compact controls
 
-- **Status:** IMPLEMENTATION CHECKPOINT — Flutter Analyze PASS; two widget-test assertion issues corrected and rerun queued; native tests/APK and physical-device acceptance pending.
+- **Status:** IMPLEMENTATION UPDATED 2026-12-19; exact-head CI run 50422453455 is pending. Native tests/APK and physical-device acceptance remain unverified.
 - **Branch:** `task/SR-2026-12-18-SIMPLE-READING-CONTROLS-01`, created from `integration/merge-readiness-fixes`.
 - **User-approved target:** Voice Match mic in the top bar beside Settings; timer and collapsible loader/editor; `Style 1 (Line)` / `Style 2 (Word Highlight)`; bottom contains only circular Recorder + circular D-pad. D-pad: Up/Down speed +/- 5 (5–100), Left/Right font size +/- 1 (16–42), center Auto Play/Pause. Icon-only controls with separate touch zones.
 - **Verified baseline:** active Integration's `simple_reading_screen.dart` currently has an expanded editor/actions, separate speed +/- row, text Auto-scroll/Voice Record buttons and timer; its recording service supports start + stop/save, not pause/resume. Its Simple Reading widget test path was not present on the active Integration branch.
 - **Reusable reference (not yet merged):** `integration/unified-app-2026-12-14` contains a richer Simple Reading screen, injected session/recorder test seams, Style 1/Style 2 swipe selector and an existing `simple_reading_screen_test.dart`. Its Camera D-pad is implemented in `session_control_bar.dart` with direction callback tests. Compare before reuse; do not copy camera-only dependencies or assume this branch is already part of Integration.
 - **Test-first gates:** Auto Play progression and pause; speed bounds; Voice Match start/stop and speech callbacks; voice-record start/stop/save and timer; loader expand/collapse/auto-collapse; style switching without cursor loss; responsive geometry at 240/320/360/393 dp and large text.
 - **Implementation scope after tests:** Simple Reading screen + narrowly scoped reusable control widget + focused widget tests. Reuse existing ReaderSessionController, SpeechTimingProfileService, SimpleVoiceRecordingService and existing loader/format code. Do not add a second reading engine or duplicate recording service. Pause/resume recording is not to be invented; implement only if the existing recorder API and file lifecycle can support it safely, otherwise retain a single start/stop action and record the limitation.
-- **Acceptance:** match PDF control order and proportions; independent Speed actions; Recording and Voice Match remain mutually exclusive; Auto Play advances/pauses; Style 1/2 visibly change highlighting; script position survives style changes; loader collapses after load; all controls remain in bounds; no regression to saved recordings, ads or lifecycle.
+- **Acceptance:** header Voice Match + Settings; footer only Recorder + circular D-pad; Up/Down speed, Left/Right font size, center Auto Play/Pause; recorder and Voice Match mutually exclusive; Auto Play continues after speed changes; Style 1/2 preserve script position; reloaded Line Highlight resets scroll; loader collapses after load and starts collapsed on short screens; all controls remain in bounds.
 - **Validation required:** focused Flutter widget/unit tests, format, analyze, full Flutter tests, native JVM tests, ARM64 release APK and exact-head CI. Physical-device layout/touch/recording test remains separate. No APK or completion claim before evidence.
 
 
@@ -146,4 +146,4 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Test correction:** first post-fix run passed Flutter Analyze and all but two Simple Reading widget assertions; one expected transparent style color incorrectly as null, and one timer test relied on fake-time pumping while using a real Stopwatch. Both test assertions were corrected; rerun is pending.
 
 
-- **Latest implementation checkpoint:** top Voice Match + Settings and bottom Recorder + circular D-pad are implemented in the task branch; focused widget tests cover directional actions and bounds. Previous rerun `50306581293` was cancelled; no workflow run is currently returned for the newest task-branch commit. Analyze, full tests, native tests, APK and device acceptance remain pending.
+- **Latest implementation checkpoint (2026-12-19):** top Voice Match + Settings and bottom Recorder + circular D-pad are implemented; D-pad directional targets are 44dp. Fixed Auto Play continuity after speed changes, short-height loader expansion, and Line Highlight scroll reset after script reload. Added regression tests for speech interim/final cursor behavior, mutually exclusive mic actions, responsive layout and reload scroll. Latest task commit `025c9d26027a5daf0302c4f41ed511d1abde5835`; exact-head CI run `50422453455` is pending. No test/build/device pass is claimed yet.
