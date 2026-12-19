@@ -305,6 +305,62 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('loading a script resets Line Highlight scroll position',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(buildScreen());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    await tester.tap(find.byKey(const ValueKey('simple-reading-style-line')));
+    await tester.pump();
+
+    final longScript = List<String>.generate(
+      40,
+      (index) => 'नई स्क्रिप्ट की पंक्ति संख्या $index पढ़ी जाएगी।',
+    ).join('\n');
+    var editor = tester.widget<TextField>(
+      find.byKey(const ValueKey('simple-reading-script-editor')),
+    );
+    editor.controller!.text = longScript;
+    await tester.tap(find.text('Load to Screen'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    await tester.drag(
+      find.byKey(const ValueKey('simple-reading-script-surface')),
+      const Offset(0, -500),
+    );
+    await tester.pumpAndSettle();
+
+    final scrollable = find.descendant(
+      of: find.byKey(const ValueKey('simple-reading-script-surface')),
+      matching: find.byType(Scrollable),
+    ).first;
+    expect(
+      tester.state<ScrollableState>(scrollable).position.pixels,
+      greaterThan(0),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('simple-reading-loader-toggle')));
+    await tester.pumpAndSettle();
+    editor = tester.widget<TextField>(
+      find.byKey(const ValueKey('simple-reading-script-editor')),
+    );
+    editor.controller!.text = longScript.replaceFirst('पंक्ति संख्या 0', 'नई शुरुआत');
+    await tester.tap(find.text('Load to Screen'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(tester.state<ScrollableState>(scrollable).position.pixels, 0);
+    expect(session.currentIndex, 0);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('D-pad up and down change speed within the supported range',
       (tester) async {
     tester.view.devicePixelRatio = 1;
