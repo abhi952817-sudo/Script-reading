@@ -187,3 +187,7 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - Test corrections: TXT import now waits for real file/preferences async work; permission test explicitly dismisses the Voice Match SnackBar before Recorder; Back test uses bounded frame pumps while the recorder ticker is active; Settings test closes the modal before checking the underlying Auto Play icon while still verifying cursor progression.
 - Line Highlight now invalidates its scroll calculation when focus position/Auto changes and retries a bounded number of times if ScrollPosition content metrics are not ready; target uses the actual viewport dimension and clamps to scroll extents.
 - **Validation pending:** no exact-head Actions run was returned for this API-created commit. The previous exact-head run `50445002670` failed six widget tests; no Analyze/test/native/APK/manifest/device pass is claimed for this checkpoint. Re-run CI on this exact HEAD before considering the task complete.
+
+### 2026-12-19 follow-up — recorder-save test timing
+- Back-navigation regression now waits for the injected recording file to be written via real async IO before pumping the bounded route transition; this avoids both FakeAsync filesystem stalls and an unbounded periodic-timer settle.
+- Latest test checkpoint: `f342270b278a24402f1396b8ff97e22f6a4d5573`. Exact-head CI is still absent; all validation gates remain pending.
