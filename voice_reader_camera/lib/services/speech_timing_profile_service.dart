@@ -120,6 +120,51 @@ class SpeechTimingProfileService {
     return Duration(milliseconds: milliseconds);
   }
 
+  /// Returns the next phrase group size, stopping at sentence or paragraph boundaries.
+  static int phraseWordCount({
+    required List<ScriptToken> tokens,
+    required int index,
+    int requestedWordCount = 3,
+  }) {
+    if (tokens.isEmpty || index < 0 || index >= tokens.length) return 0;
+    final target = requestedWordCount.clamp(1, 4);
+    var count = 1;
+    while (count < target && index + count < tokens.length) {
+      final previous = tokens[index + count - 1].rawText.replaceFirst(
+        RegExp(r'''["'’”»\)\]\}]+$'''),
+        '',
+      );
+      if (RegExp(r'[.!?؟।…;:؛]$').hasMatch(previous) ||
+          tokens[index + count].lineBreaksBefore > 0) {
+        break;
+      }
+      count++;
+    }
+    return count;
+  }
+
+  /// Total dwell time for a phrase group at the same shared WPM.
+  static Duration durationForWpmGroup({
+    required List<ScriptToken> tokens,
+    required int index,
+    required int wordsPerMinute,
+    int requestedWordCount = 3,
+  }) {
+    final count = phraseWordCount(
+      tokens: tokens,
+      index: index,
+      requestedWordCount: requestedWordCount,
+    );
+    var total = Duration.zero;
+    for (var offset = 0; offset < count; offset++) {
+      total += durationForWpm(
+        tokens: tokens,
+        index: index + offset,
+        wordsPerMinute: wordsPerMinute,
+      );
+    }
+    return total;
+  }
   static Duration durationForWord({
     required List<ScriptToken> tokens,
     required int index,
