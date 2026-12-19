@@ -504,8 +504,17 @@ void main() {
     await tester.pump();
     expect(recorderStarted, isTrue);
     await tester.tap(find.byKey(const ValueKey('simple-reading-back')));
-    // Recorder UI owns a periodic ticker while active; pump the bounded route
-    // transition instead of waiting for the whole scheduler to become idle.
+    // Recorder UI owns a periodic ticker, and the injected save callback
+    // performs real filesystem IO. Wait for that IO outside FakeAsync, then
+    // pump the bounded route transition rather than pumpAndSettle().
+    await tester.pump();
+    await tester.runAsync(() async {
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while (!await recordingFile.exists() &&
+          DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    });
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump();
