@@ -1125,8 +1125,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
 
   Widget _buildDPad() => SizedBox(
         key: const ValueKey('simple-reading-dpad'),
-        width: 132,
-        height: 132,
+        width: 136,
+        height: 136,
         child: DecoratedBox(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
@@ -1140,7 +1140,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
             children: [
               Positioned(
                 top: 0,
-                left: 42,
+                left: 44,
                 child: _buildDPadArrow(
                   controlKey: 'simple-reading-dpad-up',
                   tooltip:
@@ -1156,7 +1156,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
               ),
               Positioned(
                 bottom: 0,
-                left: 42,
+                left: 44,
                 child: _buildDPadArrow(
                   controlKey: 'simple-reading-dpad-down',
                   tooltip:
@@ -1172,7 +1172,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
               ),
               Positioned(
                 left: 0,
-                top: 42,
+                top: 44,
                 child: _buildDPadArrow(
                   controlKey: 'simple-reading-dpad-left',
                   tooltip:
@@ -1188,7 +1188,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
               ),
               Positioned(
                 right: 0,
-                top: 42,
+                top: 44,
                 child: _buildDPadArrow(
                   controlKey: 'simple-reading-dpad-right',
                   tooltip:
@@ -1207,8 +1207,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                 top: 48,
                 child: SizedBox(
                   key: const ValueKey('simple-reading-auto-play'),
-                  width: 36,
-                  height: 36,
+                  width: 40,
+                  height: 40,
                   child: Tooltip(
                     message: _running ? 'Pause Auto Play' : 'Start Auto Play',
                     child: Semantics(
