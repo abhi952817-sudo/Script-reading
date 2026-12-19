@@ -667,7 +667,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       _session.setListeningState(true, status: 'Restarting Voice Match…');
       await _startVoiceMatchListening();
     }
-    if (restart && nextSettings.autoScrollEnabled) {
+    // autoScrollEnabled controls automatic start after restore/load only.
+    // A user-started Auto Play session must keep running when its speed changes.
+    if (restart) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _start();
       });
