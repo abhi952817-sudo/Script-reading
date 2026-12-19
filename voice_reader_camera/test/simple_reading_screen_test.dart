@@ -255,6 +255,33 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('rotation collapses the loader and keeps Line Highlight stable',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(buildScreen(width: 360, height: 720));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(find.byKey(const ValueKey('simple-reading-style-line')));
+    await tester.pump();
+
+    session.jumpToIndex(5);
+    await tester.pump();
+
+    tester.view.physicalSize = const Size(720, 360);
+    await tester.pumpWidget(buildScreen(width: 720, height: 360));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Gallery Text'), findsNothing);
+    expect(find.byKey(const ValueKey('simple-reading-style-line')), findsOneWidget);
+    expect(find.byKey(const ValueKey('simple-reading-dpad')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('loader starts collapsed on short-height screens', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(360, 520);
