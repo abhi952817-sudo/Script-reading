@@ -830,13 +830,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     );
   }
 
-  Widget _buildLoader() {
-    return AnimatedSize(
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeInOut,
-      alignment: Alignment.topCenter,
-      child: _loaderExpanded
-          ? Container(
+  Widget _buildLoaderPanel() => Container(
               key: const ValueKey('simple-reading-loader-panel'),
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(14, 11, 14, 12),
@@ -928,7 +922,16 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   ),
                 ],
               ),
-            )
+            );
+
+  Widget _buildLoader({bool compact = false}) {
+    if (compact) return const SizedBox.shrink();
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeInOut,
+      alignment: Alignment.topCenter,
+      child: _loaderExpanded
+          ? _buildLoaderPanel()
           : const SizedBox(key: ValueKey('simple-reading-loader-collapsed')),
     );
   }
@@ -1302,6 +1305,39 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         ),
       );
 
+  Widget _buildScriptSurface() => Container(
+                    key: const ValueKey('simple-reading-script-surface'),
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF151517),
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: const Color(0xFF38383D)),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(22),
+                      child: _session.tokens.isEmpty
+                          ? const Center(
+                              child: Text(
+                                'Paste text or open a supported text file to begin',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: Color(0xFF9C9CA3)),
+                              ),
+                            )
+                          : _highlightStyle == _SimpleReadingHighlightStyle.word
+                              ? ScrollingScriptView(
+                                  tokens: _session.tokens,
+                                  currentIndex: _session.currentIndex,
+                                  settings: _session.settings.copyWith(
+                                    focusLineMode: true,
+                                    focusLineCount: 1,
+                                    focusWordCount: 1,
+                                  ),
+                                  onTapWord: _jumpToWord,
+                                )
+                              : _buildLineHighlightText(context),
+                    ),
+                  ),;
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: _session,
@@ -1340,44 +1376,45 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                       ],
                     ),
                   ),
-                _buildLoader(),
-                if (_session.tokens.isNotEmpty)
-                  _buildStyleSelector(compact: compactHeight),
-                SizedBox(height: compactHeight ? 4 : 8),
-                Expanded(
-                  child: Container(
-                    key: const ValueKey('simple-reading-script-surface'),
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF151517),
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: const Color(0xFF38383D)),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(22),
-                      child: _session.tokens.isEmpty
-                          ? const Center(
-                              child: Text(
-                                'Paste text or open a supported text file to begin',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: Color(0xFF9C9CA3)),
+                _buildLoader(compact: compactHeight),
+                if (compactHeight)
+                  Expanded(
+                    child: Stack(
+                      children: [
+                        Column(
+                          children: [
+                            if (_session.tokens.isNotEmpty)
+                              _buildStyleSelector(compact: true),
+                            const SizedBox(height: 4),
+                            Expanded(child: _buildScriptSurface()),
+                          ],
+                        ),
+                        if (_loaderExpanded)
+                          Positioned(
+                            top: 4,
+                            left: 0,
+                            right: 0,
+                            child: Material(
+                              color: const Color(0xFF101014),
+                              elevation: 12,
+                              borderRadius: BorderRadius.circular(20),
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(maxHeight: 136),
+                                child: SingleChildScrollView(
+                                  physics: const ClampingScrollPhysics(),
+                                  child: _buildLoaderPanel(),
+                                ),
                               ),
-                            )
-                          : _highlightStyle == _SimpleReadingHighlightStyle.word
-                              ? ScrollingScriptView(
-                                  tokens: _session.tokens,
-                                  currentIndex: _session.currentIndex,
-                                  settings: _session.settings.copyWith(
-                                    focusLineMode: true,
-                                    focusLineCount: 1,
-                                    focusWordCount: 1,
-                                  ),
-                                  onTapWord: _jumpToWord,
-                                )
-                              : _buildLineHighlightText(context),
+                            ),
+                          ),
+                      ],
                     ),
-                  ),
-                ),
+                  )
+                else ...[
+                  if (_session.tokens.isNotEmpty) _buildStyleSelector(),
+                  const SizedBox(height: 8),
+                  Expanded(child: _buildScriptSurface()),
+                ],
                 Padding(
                   padding: EdgeInsets.only(
                     top: compactHeight ? 4 : 8,
