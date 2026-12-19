@@ -1008,7 +1008,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
           child: Stack(
             children: [
               Positioned(
-                top: 0,
+                top: 4,
                 left: 44,
                 child: IconButton(
                   key: const ValueKey('simple-reading-dpad-up'),
@@ -1026,7 +1026,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                 ),
               ),
               Positioned(
-                bottom: 0,
+                bottom: 4,
                 left: 44,
                 child: IconButton(
                   key: const ValueKey('simple-reading-dpad-down'),
@@ -1044,7 +1044,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                 ),
               ),
               Positioned(
-                left: 0,
+                left: 4,
                 top: 44,
                 child: IconButton(
                   key: const ValueKey('simple-reading-dpad-left'),
@@ -1060,7 +1060,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                 ),
               ),
               Positioned(
-                right: 0,
+                right: 4,
                 top: 44,
                 child: IconButton(
                   key: const ValueKey('simple-reading-dpad-right'),
