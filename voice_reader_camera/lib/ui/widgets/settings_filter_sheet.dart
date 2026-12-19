@@ -11,6 +11,7 @@ class SettingsFilterSheet extends StatelessWidget {
     required this.onChanged,
     this.showCameraSettings = true,
     this.showVoiceSettings = true,
+    this.simpleReadingMode = false,
     this.dualCameraCapabilityFuture,
     this.supportedFrameRates = const [],
     this.supportedStabilizationModes = const [CameraStabilizationMode.off],
@@ -25,6 +26,7 @@ class SettingsFilterSheet extends StatelessWidget {
   final ValueChanged<ReaderSettings> onChanged;
   final bool showCameraSettings;
   final bool showVoiceSettings;
+  final bool simpleReadingMode;
   final Future<DualCameraCapability>? dualCameraCapabilityFuture;
 
   String _progressionModeLabel(ReaderProgressionMode mode) => switch (mode) {
@@ -65,11 +67,12 @@ class SettingsFilterSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Reading Settings',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              Text(
+                simpleReadingMode ? 'Simple Reading Settings' : 'Reading Settings',
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
+              if (!simpleReadingMode) ...[
               DropdownButtonFormField<PresenterProfile>(
                 initialValue: settings.presenterProfile,
                 isExpanded: true,
@@ -110,11 +113,13 @@ class SettingsFilterSheet extends StatelessWidget {
                   style: const TextStyle(fontSize: 12),
                 ),
               ),
+              ],
               _SettingLabel(
                 icon: Icons.text_fields,
                 label: 'Font size: ${settings.fontSize.toStringAsFixed(0)}',
               ),
               Slider(
+                key: const ValueKey('reading-settings-font-size'),
                 min: 16,
                 max: 42,
                 divisions: 26,
@@ -129,6 +134,7 @@ class SettingsFilterSheet extends StatelessWidget {
                 ),
               ),
               DropdownButtonFormField<ReaderFontWeight>(
+                key: const ValueKey('reading-settings-font-weight'),
                 initialValue: settings.fontWeight,
                 isExpanded: true,
                 decoration: const InputDecoration(
@@ -153,12 +159,30 @@ class SettingsFilterSheet extends StatelessWidget {
                 label: 'Line spacing: ${settings.lineHeight.toStringAsFixed(1)}',
               ),
               Slider(
+                key: const ValueKey('reading-settings-line-spacing'),
                 min: 1.1,
                 max: 2.2,
                 divisions: 11,
                 value: settings.lineHeight.clamp(1.1, 2.2).toDouble(),
                 onChanged: (value) => onChanged(settings.copyWith(lineHeight: value)),
               ),
+              if (simpleReadingMode) ...[
+                const Divider(height: 24),
+                _SettingLabel(
+                  icon: Icons.speed,
+                  label: 'Reading speed · ${settings.readingSpeedWpm} WPM',
+                ),
+                Slider(
+                  key: const ValueKey('simple-reading-settings-wpm'),
+                  min: 80,
+                  max: 190,
+                  divisions: 22,
+                  value: settings.readingSpeedWpm.clamp(80, 190).toDouble(),
+                  onChanged: (value) => onChanged(
+                    settings.copyWith(readingSpeedWpm: value.round()),
+                  ),
+                ),
+              ],
               if (showVoiceSettings) ...[
                 DropdownButtonFormField<ReaderProgressionMode>(
                   initialValue: settings.progressionMode,
@@ -188,20 +212,30 @@ class SettingsFilterSheet extends StatelessWidget {
                 ),
               ],
               SwitchListTile(
+                key: const ValueKey('reading-settings-auto-start'),
                 contentPadding: EdgeInsets.zero,
                 secondary: const Icon(Icons.swap_vert),
-                title: const Text('Auto-scroll by default'),
+                title: Text(
+                  simpleReadingMode
+                      ? 'Auto Play after loading a script'
+                      : 'Auto-scroll by default',
+                ),
+                subtitle: simpleReadingMode
+                    ? const Text('Manual Auto Play remains available from the centre D-pad button.')
+                    : null,
                 value: settings.autoScrollEnabled,
                 onChanged: (value) => onChanged(settings.copyWith(autoScrollEnabled: value)),
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                secondary: const Icon(Icons.center_focus_strong),
-                title: const Text('Fixed Highlight Scroll'),
-                value: settings.focusLineMode,
-                onChanged: (value) => onChanged(settings.copyWith(focusLineMode: value)),
-              ),
-              if (settings.focusLineMode) ...[
+              if (!simpleReadingMode) ...[
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  secondary: const Icon(Icons.center_focus_strong),
+                  title: const Text('Fixed Highlight Scroll'),
+                  value: settings.focusLineMode,
+                  onChanged: (value) => onChanged(settings.copyWith(focusLineMode: value)),
+                ),
+              ],
+              if (!simpleReadingMode && settings.focusLineMode) ...[
                 _SettingLabel(
                   icon: Icons.vertical_align_center,
                   label: settings.focusAnchorAuto
@@ -303,7 +337,8 @@ class SettingsFilterSheet extends StatelessWidget {
                   ),
                 ),
               ],
-              if (settings.autoScrollEnabled &&
+              if (!simpleReadingMode &&
+                  settings.autoScrollEnabled &&
                   (!showVoiceSettings ||
                       settings.progressionMode == ReaderProgressionMode.speedAutoScroll)) ...[
                 _SettingLabel(
@@ -318,8 +353,9 @@ class SettingsFilterSheet extends StatelessWidget {
                   onChanged: (value) => onChanged(settings.copyWith(autoScrollSpeed: value)),
                 ),
               ],
-              if (showVoiceSettings &&
-                  settings.progressionMode == ReaderProgressionMode.voiceMatching) ...[
+              if (simpleReadingMode ||
+                  (showVoiceSettings &&
+                      settings.progressionMode == ReaderProgressionMode.voiceMatching)) ...[
                 const Divider(height: 28),
                 const _SectionLabel(icon: Icons.graphic_eq, label: 'Voice Matching'),
                 _SettingLabel(
@@ -327,6 +363,7 @@ class SettingsFilterSheet extends StatelessWidget {
                   label: 'Word matching look-ahead: ${settings.lookAheadWindow} words',
                 ),
                 Slider(
+                  key: const ValueKey('reading-settings-voice-lookahead'),
                   min: 3,
                   max: 20,
                   divisions: 17,
@@ -336,6 +373,7 @@ class SettingsFilterSheet extends StatelessWidget {
                   ),
                 ),
                 SwitchListTile(
+                  key: const ValueKey('reading-settings-network-recognition'),
                   contentPadding: EdgeInsets.zero,
                   secondary: const Icon(Icons.cloud_outlined),
                   title: const Text('Allow network speech recognition'),
