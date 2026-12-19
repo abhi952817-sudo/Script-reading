@@ -137,6 +137,37 @@ void main() {
     expect(durations.fold<int>(0, (sum, value) => sum + value.inMilliseconds), 1287);
   });
 
+  test('Phrase groups dwell for three words and stop at sentence boundaries', () {
+    final tokens = <ScriptToken>[
+      const ScriptToken(index: 0, rawText: 'one', normalized: 'one'),
+      const ScriptToken(index: 1, rawText: 'two', normalized: 'two'),
+      const ScriptToken(index: 2, rawText: 'three', normalized: 'three'),
+      const ScriptToken(index: 3, rawText: 'four.', normalized: 'four'),
+      const ScriptToken(index: 4, rawText: 'five', normalized: 'five'),
+      const ScriptToken(index: 5, rawText: 'six', normalized: 'six'),
+      const ScriptToken(index: 6, rawText: 'new', normalized: 'new', lineBreaksBefore: 1),
+    ];
+
+    expect(
+      SpeechTimingProfileService.phraseWordCount(tokens: tokens, index: 0),
+      3,
+    );
+    expect(
+      SpeechTimingProfileService.durationForWpmGroup(
+        tokens: tokens, index: 0, wordsPerMinute: 140,
+      ).inMilliseconds,
+      1287,
+    );
+    expect(
+      SpeechTimingProfileService.phraseWordCount(tokens: tokens, index: 3),
+      3,
+    );
+    expect(
+      SpeechTimingProfileService.phraseWordCount(tokens: tokens, index: 5),
+      1,
+    );
+  });
+
   test('shared WPM adds English and Hindi punctuation and paragraph pauses', () {
     final tokens = <ScriptToken>[
       const ScriptToken(index: 0, rawText: 'comma,', normalized: 'comma'),
