@@ -1,6 +1,6 @@
 # PROJECT MASTER — Script Reading
 
-Last updated: 2026-12-18
+Last updated: 2026-12-19
 
 ## Repository guardrails
 - Repository: `abhi952817-sudo/Script-reading`.
@@ -1052,4 +1052,8 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - CI rerun `50306581293` was queued at this checkpoint. Do not claim full test, native test, APK or device acceptance until those gates complete.
 
 
-- **D-pad implementation checkpoint:** corrected the task-branch screen and widget tests to the approved top Voice Match + Settings / bottom Recorder + circular D-pad layout. Exact-head CI and physical-device acceptance are still pending.
+## 2026-12-19 — Simple Reading follow-up fixes
+- Final task layout: header Voice Match + Settings; footer only circular Recorder + circular D-pad. D-pad Up/Down speed (5–100), Left/Right font size (16–42), centre Auto Play/Pause; 44dp directional targets in a 132dp circle.
+- Fixed manual Auto Play stopping after a speed change when auto-start preference is off; short screens start with the loader collapsed; loading a new script resets Line Highlight scroll.
+- Tests now cover D-pad layout/bounds, speed/font bounds, Auto Play continuity, interim vs final speech cursor, recorder/Voice Match exclusion, short screens and Line Highlight reload position.
+- Latest task commit: `025c9d26027a5daf0302c4f41ed511d1abde5835`. Exact-head CI run `50422453455` is pending; native/APK/device results are not yet confirmed.
