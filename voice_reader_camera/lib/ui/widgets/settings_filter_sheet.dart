@@ -258,6 +258,7 @@ class SettingsFilterSheet extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton.icon(
+                    key: const ValueKey('simple-reading-settings-focus-auto'),
                     onPressed: settings.focusAnchorAuto
                         ? null
                         : () => onChanged(
