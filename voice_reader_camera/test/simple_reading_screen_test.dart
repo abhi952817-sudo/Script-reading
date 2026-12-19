@@ -655,6 +655,49 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Line Highlight follows the configured focus position',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 720);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final longScript = List<String>.generate(
+      32,
+      (index) => 'Line $index has enough words for scrolling focus position testing.',
+    ).join('\\n');
+    await session.loadScriptFromText(longScript);
+    await tester.pumpWidget(buildScreen());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(find.byKey(const ValueKey('simple-reading-style-line')));
+    await tester.pump();
+
+    session.jumpToIndex(135);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    final scrollable = find.descendant(
+      of: find.byKey(const ValueKey('simple-reading-line-scroll-view')),
+      matching: find.byType(Scrollable),
+    );
+    expect(scrollable, findsOneWidget);
+    final before = tester.state<ScrollableState>(scrollable).position.pixels;
+    expect(before, greaterThan(0));
+
+    await tester.tap(find.byKey(const ValueKey('simple-reading-settings')));
+    await tester.pumpAndSettle();
+    tester.widget<Slider>(
+      find.byKey(const ValueKey('simple-reading-settings-focus-position')),
+    ).onChanged!(0.70);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final after = tester.state<ScrollableState>(scrollable).position.pixels;
+    expect(session.settings.focusAnchorPosition, 0.70);
+    expect(after, lessThan(before));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('loading a script resets Line Highlight scroll position',
       (tester) async {
     tester.view.devicePixelRatio = 1;
