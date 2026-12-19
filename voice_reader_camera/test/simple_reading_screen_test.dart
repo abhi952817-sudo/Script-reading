@@ -282,6 +282,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('expanded landscape loader overlays reader without overflow',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(720, 360);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(buildScreen(width: 720, height: 360));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    await tester.tap(find.byKey(const ValueKey('simple-reading-loader-toggle')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Gallery Text'), findsOneWidget);
+    expect(find.byKey(const ValueKey('simple-reading-dpad')), findsOneWidget);
+    expect(find.byKey(const ValueKey('simple-reading-script-surface')),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('loader starts collapsed on short-height screens', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(360, 620);
