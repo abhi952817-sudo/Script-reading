@@ -57,6 +57,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   double? _lastLineStyleWidth;
   double? _lastLineStyleHeight;
   double? _lastLineStyleTextScale;
+  double? _lastLineStyleFocusPosition;
+  bool? _lastLineStyleFocusAuto;
+  int _lineScrollLayoutRetries = 0;
   bool _loaderExpanded = true;
   bool _responsiveLayoutInitialized = false;
   bool _voiceMatchStarting = false;
@@ -886,11 +889,16 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         if (_lastLineStyleLine != activeLine ||
             _lastLineStyleWidth != constraints.maxWidth ||
             _lastLineStyleHeight != constraints.maxHeight ||
-            _lastLineStyleTextScale != lineTextScale) {
+            _lastLineStyleTextScale != lineTextScale ||
+            _lastLineStyleFocusPosition !=
+                _session.settings.focusAnchorPosition ||
+            _lastLineStyleFocusAuto != _session.settings.focusAnchorAuto) {
           _lastLineStyleLine = activeLine;
           _lastLineStyleWidth = constraints.maxWidth;
           _lastLineStyleHeight = constraints.maxHeight;
           _lastLineStyleTextScale = lineTextScale;
+          _lastLineStyleFocusPosition = _session.settings.focusAnchorPosition;
+          _lastLineStyleFocusAuto = _session.settings.focusAnchorAuto;
           final painter = TextPainter(
             text: text,
             textDirection: Directionality.of(context),
@@ -901,14 +909,37 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
             Rect.zero,
           );
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!_scroll.hasClients) return;
+            if (!mounted) return;
+            if (!_scroll.hasClients ||
+                !_scroll.position.hasContentDimensions ||
+                (_scroll.position.maxScrollExtent <= 0 &&
+                    painter.height + 240 > constraints.maxHeight + 1)) {
+              // The first layout can build the text before ScrollPosition has
+              // published its content dimensions. Retry after a fresh frame;
+              // otherwise the cached line would suppress the required scroll.
+              if (_lineScrollLayoutRetries < 2) {
+                _lineScrollLayoutRetries++;
+                _lastLineStyleLine = null;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) setState(() {});
+                });
+              }
+              return;
+            }
+            _lineScrollLayoutRetries = 0;
             final focusPosition = _session.settings.focusAnchorAuto
                 ? 0.42
                 : _session.settings.focusAnchorPosition
                     .clamp(0.15, 0.80)
                     .toDouble();
-            final target = (caret.dy + 120 - constraints.maxHeight * focusPosition)
-                .clamp(0, _scroll.position.maxScrollExtent)
+            // Content starts 120dp below the scroll origin. Align the active
+            // caret to the configured fraction of the visible viewport.
+            final target = (caret.dy + 120 -
+                    _scroll.position.viewportDimension * focusPosition)
+                .clamp(
+                  _scroll.position.minScrollExtent,
+                  _scroll.position.maxScrollExtent,
+                )
                 .toDouble();
             if ((target - _scroll.offset).abs() < 2) return;
             _scroll.animateTo(
