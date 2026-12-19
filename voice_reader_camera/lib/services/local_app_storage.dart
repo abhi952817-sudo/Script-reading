@@ -14,6 +14,7 @@ class LocalAppStorage {
   static const _allowNetworkRecognitionKey = 'allow_network_speech_recognition';
   static const _autoScrollEnabledKey = 'auto_scroll_enabled';
   static const _autoScrollSpeedKey = 'auto_scroll_speed';
+  static const _readingSpeedWpmKey = 'simple_reading_speed_wpm';
   static const _timingProfileKey = 'reader_timing_profile_id';
   static const _focusLineModeKey = 'focus_line_mode';
   static const _focusContentModeKey = 'focus_content_mode';
@@ -128,6 +129,7 @@ class LocalAppStorage {
           await _preferences.getBool(_allowNetworkRecognitionKey) ?? false,
       autoScrollEnabled: await _preferences.getBool(_autoScrollEnabledKey) ?? true,
       autoScrollSpeed: await _preferences.getDouble(_autoScrollSpeedKey) ?? 32.0,
+      readingSpeedWpm: await _preferences.getInt(_readingSpeedWpmKey) ?? 140,
       focusLineMode: await _preferences.getBool(_focusLineModeKey) ?? false,
       videoQuality: CameraVideoQuality.values[safeVideoQualityIndex],
       frameRate: CameraFrameRate.values[safeFrameRateIndex],
@@ -171,6 +173,7 @@ class LocalAppStorage {
     );
     await _preferences.setBool(_autoScrollEnabledKey, settings.autoScrollEnabled);
     await _preferences.setDouble(_autoScrollSpeedKey, settings.autoScrollSpeed);
+    await _preferences.setInt(_readingSpeedWpmKey, settings.readingSpeedWpm);
     await _preferences.setString(_timingProfileKey, settings.timingProfileId);
     await _preferences.setBool(_focusLineModeKey, settings.focusLineMode);
     await _preferences.setInt(_videoQualityKey, settings.videoQuality.index);

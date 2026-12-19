@@ -25,6 +25,14 @@ void main() {
     expect(safe.focusAnchorAuto, isTrue);
   });
 
+  test('uses shared 140 WPM default and clamps it to 80–190', () {
+    expect(const ReaderSettings().readingSpeedWpm, 140);
+    expect(const ReaderSettings(readingSpeedWpm: 70).sanitized().readingSpeedWpm, 80);
+    expect(const ReaderSettings(readingSpeedWpm: 210).sanitized().readingSpeedWpm, 190);
+    expect(const ReaderSettings(readingSpeedWpm: 145)
+        .copyWith(readingSpeedWpm: 150).readingSpeedWpm, 150);
+  });
+
   test('uses automatic script language selection by default', () {
     expect(const ReaderSettings().localeId, 'auto');
     expect(

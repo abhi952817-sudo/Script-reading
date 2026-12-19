@@ -1,6 +1,6 @@
 # PROJECT MASTER — Script Reading
 
-Last updated: 2026-12-07
+Last updated: 2026-12-19
 
 ## Repository guardrails
 - Repository: `abhi952817-sudo/Script-reading`.
@@ -1028,3 +1028,77 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - **Branch protection warning:** GitHub branch-list metadata currently reports `main.protected=false`, and repository rulesets query returned an empty list. Reading the classic branch-protection endpoint was denied to this connector (403), so the exact settings could not be inspected. Before release merges, enable PR-only protection, required CI checks and review requirements in GitHub settings. Do not rely only on process instructions.
 - **Next order:** (1) refresh B/C report branches from latest Integration; (2) complete Strict Live/recovery audits; (3) build the branch-to-feature dependency matrix and identify the first main-release vertical slice; (4) complete that feature with only minimal functional UI; (5) test on POCO; (6) release through a narrowly scoped PR to main.
 - **Status:** branch inventory and two-lane workflow documented; no merge or application code change performed.
+
+
+## 2026-12-18 — Simple Reading compact controls task opened
+
+- Task `SR-2026-12-18-SIMPLE-READING-CONTROLS-01` is IN PROGRESS on `task/SR-2026-12-18-SIMPLE-READING-CONTROLS-01`, based on active Integration.
+- User-approved layout: Voice Match mic in the top bar beside Settings; timer and collapsible loader/editor; Style 1 Line / Style 2 Word Highlight; bottom contains only circular Recording + circular D-pad. D-pad: Up/Down speed +/- 5 (5–100), Left/Right font size +/- 1 (16–42), center Auto Play/Pause. Icon-only controls; separate touch zones.
+- Baseline source review: active Integration Simple Reading still has the older expanded editor/action rows and separate speed +/- controls. Its Simple Voice Recording service exposes start and stop/save only; pause/resume is not currently implemented. Do not claim it exists or add it without a safe service-level design.
+- A richer Simple Reading implementation, injected widget-test seams, style selector tests and Camera D-pad reference exist on `integration/unified-app-2026-12-14`; this is a separate branch and must be compared before selective reuse.
+- Scope locked to `simple_reading_screen.dart`, `simple_reading_screen_test.dart`, `PROJECT_MASTER.md` and `DEVELOPER_WORK_BOARD.md`. Word Highlight reuses the existing shared scrolling widget; no new screen, recorder service or unrelated file.
+
+
+## 2026-12-18 — Simple Reading controls verification
+- Task branch: `task/SR-2026-12-18-SIMPLE-READING-CONTROLS-01`; PR #32 remains draft and unmerged.
+- Latest code checkpoint at verification: `fdce6dc3fda766c656b0552d5712da0a7c07d2c4` (subsequent board-only commit may advance branch HEAD).
+- Fixed analyzer errors in `simple_reading_screen.dart`; exact-head Flutter Analyze passed in CI run `50306156056`.
+- Full Flutter tests were still running at this checkpoint; native JVM tests, ARM64 APK, permission audit and artifact upload were not yet confirmed.
+- Widget tests use injected fake speech/recording callbacks. They do not prove real Android microphone capture, speech recognition, saved-file playback or physical layout/touch behavior. Keep these acceptance items pending until device testing.
+
+## 2026-12-18 — Simple Reading widget-test corrections
+- Flutter Analyze passed on code checkpoint `fdce6dc3fda766c656b0552d5712da0a7c07d2c4`.
+- The first widget-test run found two test-only assertion problems: transparent button background expected as null, and a real Stopwatch checked using fake pump time. Corrected both in `7cae84367528ab6c8d5c11255da6b9a922812547`.
+- CI rerun `50306581293` was queued at this checkpoint. Do not claim full test, native test, APK or device acceptance until those gates complete.
+
+
+## 2026-12-19 — Simple Reading follow-up fixes
+- Approved layout: top Voice Match + Settings; bottom only circular Recorder + D-pad. D-pad Up/Down speed (5–100), Left/Right font size (16–42), centre Auto Play/Pause.
+- Fixed Auto Play continuity after manual speed changes; editor auto-collapses for short/landscape height; Line Highlight scroll resets when a new script is loaded; Voice Match loads unsaved editor drafts and hides the loader.
+- D-pad is 132dp round. All four arrow hit targets are 48dp and positioned fully inside the circle; centre Auto Play is 40dp.
+- Landscape layout combines timer + loader toggle into one row and compacts Style selector to prevent vertical overflow.
+- Regression tests cover compact layout, 48dp D-pad geometry, speed/font bounds, Auto Play continuity, Voice Match draft + interim/final speech, mic exclusion, short height/rotation, script reload scroll and Recorder save/timer.
+- Latest app/test checkpoint: `523d53963bce6bdd003c1205a577f4551543a254`. CI run `50423840342`: Flutter Analyze PASS; full Flutter test suite IN PROGRESS at last check. Native tests, ARM64 APK, manifest audit, artifact upload and physical-device acceptance are not yet confirmed.
+
+
+## 2026-12-19 — Landscape editor overlay follow-up
+- In short landscape view, expanded Script Editor now opens as a bounded 136dp scrollable overlay above the reading surface; the Reader and Recorder/D-pad row retain their layout.
+- Added a widget regression test for expanding the loader at 720×360 and asserting no RenderFlex exception.
+- Latest source/test checkpoint: `497a51286d5266fe2a9c6e0cced5d88b0e4cd3e5`. Latest source/test checkpoint: `55f63b16a3b3eb97a72a6ba536ee69cf19d8ffe5`. CI `50424697938` is pending for the landscape-overlay + viewport-cap regression. Previous CI `50424524301` was cancelled; earlier CI `50423840342` still reports Analyze PASS and test step IN PROGRESS on the pre-overlay checkpoint. Native tests/APK/device acceptance remain unverified.
+
+ 
+## 2026-12-19 — Shared Simple Reading WPM engine
+- Added separately persisted `readingSpeedWpm`: default 140, bounded 80–190, D-pad steps of 5. Legacy `autoScrollSpeed` (5–100) and reference timing profiles remain unchanged for other reader flows.
+- Simple Reading advances one token per WPM interval in Line, Phrase (3-word group) and Word modes; group dwell scales with word count. Added pauses: comma 120ms, semicolon/colon 220ms, sentence end 350ms, paragraph 550ms; Hindi danda/question/exclamation are recognized without stripping punctuation.
+- Focused tests cover WPM arithmetic, pauses, bounds and three modes. Exact-head CI, APK and physical Hindi/English calibration remain pending.
+
+
+## 2026-12-19 — WPM implementation verification checkpoint
+- Repaired the timing-service source after the first exact-head Analyze run exposed malformed method insertion; preserved the existing reference-profile `durationForWord` API and added the separate `durationForWpm` API.
+- Updated the Auto Play speed regression to test `readingSpeedWpm` (185 → 190), not legacy `autoScrollSpeed`.
+- Prior run `50431929418` failed Analyze on the intermediate commit; no test/APK/device pass is claimed. The latest code head is `c2576a703c25965f754f32ac2238013f8f7897cf`; a fresh exact-head run is still required.
+
+
+## 2026-12-19 — Highlight-mode timing behavior clarified
+- Phrase mode now visibly highlights up to three consecutive words and advances the cursor by the complete group only after the sum of the individual WPM intervals; it ends a group at sentence punctuation or a line/paragraph boundary.
+- Word mode remains one token per interval. Line mode advances one token per interval while retaining the active explicit script line highlight until the cursor crosses the next script line.
+- Grouped highlighting is opt-in on `ScrollingScriptView`; other reader screens keep their existing rendering defaults.
+- Added service and widget regression coverage. Latest exact-head CI is not yet returned; APK/device verification remains open.
+## 2026-12-19 — Simple Reading control wiring checkpoint
+
+- Simple Reading controls remain on the existing task branch and PR #32 (Draft): `task/SR-2026-12-18-SIMPLE-READING-CONTROLS-01`.
+- D-pad is 136dp round with four 48dp circular arrow targets and a 40dp centre Auto Play target; touch circles are tangent, not overlapping. Removed extra footer side padding so the 214dp control row fits at 240dp screen width. Up/Down share persisted WPM (80–190, step 5), Left/Right adjust font (16–42, step 1). Tooltips show the current value. Recorder shows a progress state while starting/saving; its timer dot is neutral when idle and red while recording.
+- Simple Reading Settings exposes WPM, font/weight/line spacing, Auto Play-after-load, Voice Match look-ahead/network preference, and focus-position/Auto reset. Focus position is applied by Word/Phrase and Line modes; unused legacy line-count/timing-profile controls are hidden in this screen only.
+- Loader actions update from editor input, reject empty scripts and use consistent mic-busy gating. TXT import validates the selected file; formatter Apply loads the formatted text through the existing ReaderSessionController.
+- Back safely waits for in-flight microphone startup, stops Voice Match, and finalizes/saves an active voice recording before popping. Permission and speech-service failures now display user feedback.
+- Regression tests cover D-pad touch isolation/240dp footer fit, import, formatter, Simple Reading settings and focus-position controls, Line-mode focus scroll recalculation, Auto Play continuity, permission denial, VoiceMatch startup and save-before-Back navigation. The Recorder timer test retains one real one-second Stopwatch check.
+- CI run `50432851115` failed in the widget-test step after a `runAsync` deadlock in the Voice Match test; the recording/footer timeouts were cascading failures. That test now uses deterministic FakeAsync pumps. New exact-head CI `50443867777` was queued for the preceding code checkpoint; the latest documentation commit still requires its own exact-head CI.
+- **Not verified yet:** exact-head format/analyze/full Flutter tests, native JVM tests, ARM64 APK, merged APK permissions, physical-device touch/layout, Hindi/English speech and recording playback/save. PR #32 remains Draft and unmerged.
+
+## 2026-12-19 — Simple Reading CI repair checkpoint
+- Task `SR-2026-12-18-SIMPLE-READING-CONTROLS-01`, PR #32, remains Draft/unmerged. Latest code checkpoint: `794d42744bb2f9b8b06cc69da66d7dee45f9e467`.
+- Corrected async TXT-import test timing, modal/SnackBar interaction assumptions, and recorder-ticker route-test pumping. Line Highlight focus scrolling now refreshes when focus settings change and has a bounded layout-metrics retry.
+- Exact-head CI was not available after these GitHub API commits; prior run `50445002670` failed six widget tests. Full Flutter tests, native tests, ARM64 APK, merged-manifest audit and physical-device acceptance remain NOT VERIFIED. Do not merge or mark DONE until a fresh exact-head run passes.
+
+### 2026-12-19 follow-up — recorder save test
+- The Back regression now waits for the injected file-save IO outside FakeAsync, then pumps the route transition for a bounded duration. Latest test checkpoint: `f342270b278a24402f1396b8ff97e22f6a4d5573`. CI/test/APK/device gates remain unverified.

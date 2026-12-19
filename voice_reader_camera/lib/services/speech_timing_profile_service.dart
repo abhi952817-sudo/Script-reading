@@ -88,6 +88,83 @@ class SpeechTimingProfileService {
   static bool isKnownProfile(String id) =>
       id == none || patternFor(id) != null;
 
+  /// One token's dwell time at the shared Simple Reading WPM.
+  /// Phrase and line groups retain focus for the sum of their token intervals.
+  /// One token's dwell time at the shared Simple Reading WPM.
+  /// Phrase and line groups retain focus for the sum of their token intervals.
+  static Duration durationForWpm({
+    required List<ScriptToken> tokens,
+    required int index,
+    required int wordsPerMinute,
+  }) {
+    if (tokens.isEmpty || index < 0 || index >= tokens.length) {
+      return Duration.zero;
+    }
+    final safeWpm = wordsPerMinute.clamp(80, 190);
+    var milliseconds = (60000 / safeWpm).round();
+    final word = tokens[index].rawText.replaceFirst(
+      RegExp(r'[\u0022\u0027\u201d\u2019\u00bb\)\]\}]+$'),
+      '',
+    );
+    if (RegExp(r'[,،]$').hasMatch(word)) {
+      milliseconds += 120;
+    } else if (RegExp(r'[;:؛]$').hasMatch(word)) {
+      milliseconds += 220;
+    } else if (RegExp(r'[.!?؟।…]$').hasMatch(word)) {
+      milliseconds += 350;
+    }
+    if (index + 1 < tokens.length &&
+        tokens[index + 1].lineBreaksBefore >= 2) {
+      milliseconds += 550;
+    }
+    return Duration(milliseconds: milliseconds);
+  }
+
+  /// Returns the next phrase group size, stopping at sentence or paragraph boundaries.
+  static int phraseWordCount({
+    required List<ScriptToken> tokens,
+    required int index,
+    int requestedWordCount = 3,
+  }) {
+    if (tokens.isEmpty || index < 0 || index >= tokens.length) return 0;
+    final target = requestedWordCount.clamp(1, 4);
+    var count = 1;
+    while (count < target && index + count < tokens.length) {
+      final previous = tokens[index + count - 1].rawText.replaceFirst(
+        RegExp(r'''["'’”»\)\]\}]+$'''),
+        '',
+      );
+      if (RegExp(r'[.!?؟।…;:؛]$').hasMatch(previous) ||
+          tokens[index + count].lineBreaksBefore > 0) {
+        break;
+      }
+      count++;
+    }
+    return count;
+  }
+
+  /// Total dwell time for a phrase group at the same shared WPM.
+  static Duration durationForWpmGroup({
+    required List<ScriptToken> tokens,
+    required int index,
+    required int wordsPerMinute,
+    int requestedWordCount = 3,
+  }) {
+    final count = phraseWordCount(
+      tokens: tokens,
+      index: index,
+      requestedWordCount: requestedWordCount,
+    );
+    var total = Duration.zero;
+    for (var offset = 0; offset < count; offset++) {
+      total += durationForWpm(
+        tokens: tokens,
+        index: index + offset,
+        wordsPerMinute: wordsPerMinute,
+      );
+    }
+    return total;
+  }
   static Duration durationForWord({
     required List<ScriptToken> tokens,
     required int index,
