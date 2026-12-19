@@ -1094,3 +1094,8 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Regression tests cover D-pad touch isolation/240dp footer fit, import, formatter, Simple Reading settings and focus-position controls, Line-mode focus scroll recalculation, Auto Play continuity, permission denial, VoiceMatch startup and save-before-Back navigation. The Recorder timer test retains one real one-second Stopwatch check.
 - CI run `50432851115` failed in the widget-test step after a `runAsync` deadlock in the Voice Match test; the recording/footer timeouts were cascading failures. That test now uses deterministic FakeAsync pumps. New exact-head CI `50443867777` was queued for the preceding code checkpoint; the latest documentation commit still requires its own exact-head CI.
 - **Not verified yet:** exact-head format/analyze/full Flutter tests, native JVM tests, ARM64 APK, merged APK permissions, physical-device touch/layout, Hindi/English speech and recording playback/save. PR #32 remains Draft and unmerged.
+
+## 2026-12-19 — Simple Reading CI repair checkpoint
+- Task `SR-2026-12-18-SIMPLE-READING-CONTROLS-01`, PR #32, remains Draft/unmerged. Latest code checkpoint: `794d42744bb2f9b8b06cc69da66d7dee45f9e467`.
+- Corrected async TXT-import test timing, modal/SnackBar interaction assumptions, and recorder-ticker route-test pumping. Line Highlight focus scrolling now refreshes when focus settings change and has a bounded layout-metrics retry.
+- Exact-head CI was not available after these GitHub API commits; prior run `50445002670` failed six widget tests. Full Flutter tests, native tests, ARM64 APK, merged-manifest audit and physical-device acceptance remain NOT VERIFIED. Do not merge or mark DONE until a fresh exact-head run passes.
