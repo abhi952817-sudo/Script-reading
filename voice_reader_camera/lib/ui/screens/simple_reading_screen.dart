@@ -1399,6 +1399,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                               elevation: 12,
                               borderRadius: BorderRadius.circular(20),
                               child: ConstrainedBox(
+                                key: const ValueKey('simple-reading-landscape-loader-viewport'),
                                 constraints: const BoxConstraints(maxHeight: 136),
                                 child: SingleChildScrollView(
                                   physics: const ClampingScrollPhysics(),
