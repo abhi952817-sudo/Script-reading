@@ -1071,3 +1071,9 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Added separately persisted `readingSpeedWpm`: default 140, bounded 80–190, D-pad steps of 5. Legacy `autoScrollSpeed` (5–100) and reference timing profiles remain unchanged for other reader flows.
 - Simple Reading advances one token per WPM interval in Line, Phrase (3-word group) and Word modes; group dwell scales with word count. Added pauses: comma 120ms, semicolon/colon 220ms, sentence end 350ms, paragraph 550ms; Hindi danda/question/exclamation are recognized without stripping punctuation.
 - Focused tests cover WPM arithmetic, pauses, bounds and three modes. Exact-head CI, APK and physical Hindi/English calibration remain pending.
+
+
+## 2026-12-19 — WPM implementation verification checkpoint
+- Repaired the timing-service source after the first exact-head Analyze run exposed malformed method insertion; preserved the existing reference-profile `durationForWord` API and added the separate `durationForWpm` API.
+- Updated the Auto Play speed regression to test `readingSpeedWpm` (185 → 190), not legacy `autoScrollSpeed`.
+- Prior run `50431929418` failed Analyze on the intermediate commit; no test/APK/device pass is claimed. The latest code head is `c2576a703c25965f754f32ac2238013f8f7897cf`; a fresh exact-head run is still required.
