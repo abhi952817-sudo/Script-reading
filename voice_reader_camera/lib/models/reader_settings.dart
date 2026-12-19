@@ -211,7 +211,7 @@ class ReaderSettings {
       lineHeight: bounded(lineHeight, 1.6, 1.1, 2.2),
       readFadeOpacity: bounded(readFadeOpacity, 0.14, 0, 1),
       autoScrollSpeed: bounded(autoScrollSpeed, 32, 5, 100),
-      readingSpeedWpm: readingSpeedWpm.clamp(80, 190),
+      readingSpeedWpm: readingSpeedWpm.clamp(80, 190).toInt(),
       focusAnchorPosition: bounded(focusAnchorPosition, 0.5, 0.15, 0.80),
       focusAnchorAuto: focusAnchorAuto,
       autoScrollEnabled: autoScrollEnabled,
