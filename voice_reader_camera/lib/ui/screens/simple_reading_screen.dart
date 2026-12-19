@@ -29,6 +29,7 @@ class SimpleReadingScreen extends StatefulWidget {
     this.speechService,
     this.showBannerAd = true,
     this.microphonePermissionRequest,
+    this.pickTextFile,
   });
 
   final ReaderSessionController? session;
@@ -37,6 +38,7 @@ class SimpleReadingScreen extends StatefulWidget {
   final SpeechControllerService? speechService;
   final bool showBannerAd;
   final Future<bool> Function()? microphonePermissionRequest;
+  final Future<String?> Function()? pickTextFile;
 
   @override
   State<SimpleReadingScreen> createState() => _SimpleReadingScreenState();
@@ -179,33 +181,62 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   }
 
   Future<void> _pick() async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ScriptLoaderService.supportedTextExtensions,
-    );
-    if (!mounted || result == null || result.files.isEmpty) return;
-    _pause();
-    _remainingWordDuration = null;
-    final path = result.files.first.path;
-    if (path == null) {
-      _session.setStatusMessage('Could not access the selected text file');
-      return;
-    }
-    await _session.loadScriptFromPath(path);
-    if (!mounted) return;
-    _editor.text = _session.lastScriptText;
-    _lastLineStyleLine = null;
-    if (_scroll.hasClients) _scroll.jumpTo(0);
-    setState(() {
-      _hasStartedCurrentScript = false;
-      _loaderExpanded = false;
-    });
-    if (_session.settings.autoScrollEnabled) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+    try {
+      final injectedPicker = widget.pickTextFile;
+      String? path;
+      if (injectedPicker != null) {
+        path = await injectedPicker();
+        if (!mounted || path == null) return;
+      } else {
+        final result = await FilePicker.platform.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: ScriptLoaderService.supportedTextExtensions,
+        );
+        if (!mounted || result == null || result.files.isEmpty) return;
+        path = result.files.first.path;
+      }
+      if (!mounted) return;
+      if (path == null || path.isEmpty) {
+        _session.setStatusMessage('Could not access the selected text file.');
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not access the selected text file.')),
+        );
+        return;
+      }
+
+      _pause();
+      _remainingWordDuration = null;
+      final previousText = _session.lastScriptText;
+      await _session.loadScriptFromPath(path);
+      if (!mounted) return;
+      if (_session.lastScriptText == previousText &&
+          _session.statusMessage.startsWith('Could not')) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_session.statusMessage)),
+        );
+        return;
+      }
+      _editor.text = _session.lastScriptText;
+      _lastLineStyleLine = null;
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+      setState(() {
+        _hasStartedCurrentScript = false;
+        _loaderExpanded = false;
+      });
+      if (_session.settings.autoScrollEnabled) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+      }
+    } catch (error) {
+      if (!mounted) return;
+      _session.setStatusMessage('Could not open the selected text file: $error');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the selected text file.')),
+      );
     }
   }
 
   Future<void> _formatScriptForSpeaking() async {
+    if (_editor.text.trim().isEmpty) return;
     final formatted = await ScriptFormatDialog.show(
       context,
       sourceText: _editor.text,
@@ -218,6 +249,13 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   }
 
   Future<void> _load() async {
+    if (_editor.text.trim().isEmpty) {
+      _session.setStatusMessage('Enter or import a script before loading.');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter or import a script before loading.')),
+      );
+      return;
+    }
     _pause();
     _remainingWordDuration = null;
     await _session.loadScriptFromText(_editor.text);
@@ -690,22 +728,18 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         previous.fontWeight != nextSettings.fontWeight ||
         previous.focusLineMode != nextSettings.focusLineMode;
     if (lineLayoutChanged) _lastLineStyleLine = null;
+    final cadenceChanged =
+        previous.readingSpeedWpm != nextSettings.readingSpeedWpm ||
+            previous.autoScrollSpeed != nextSettings.autoScrollSpeed ||
+            previous.timingProfileId != nextSettings.timingProfileId;
     final restart = _running &&
         (previous.focusLineMode != nextSettings.focusLineMode ||
             previous.progressionMode != nextSettings.progressionMode ||
-            previous.autoScrollSpeed != nextSettings.autoScrollSpeed ||
-            previous.readingSpeedWpm != nextSettings.readingSpeedWpm ||
-            previous.timingProfileId != nextSettings.timingProfileId ||
-            previous.autoScrollEnabled != nextSettings.autoScrollEnabled);
-    if (restart) {
-      _pause();
-      if (previous.autoScrollSpeed != nextSettings.autoScrollSpeed ||
-          previous.readingSpeedWpm != nextSettings.readingSpeedWpm ||
-          previous.timingProfileId != nextSettings.timingProfileId ||
-          previous.focusLineMode != nextSettings.focusLineMode) {
-        _remainingWordDuration = null;
-      }
-    }
+            cadenceChanged);
+    if (restart) _pause();
+    // A paused word's remaining duration was calculated at the previous WPM.
+    // Discard it even when Auto Play is currently paused.
+    if (cadenceChanged) _remainingWordDuration = null;
     await _session.updateSettings(nextSettings);
     if (!mounted) return;
     if (stopSpeechForSettings &&
@@ -733,6 +767,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         onChanged: _onSettingsChanged,
         showCameraSettings: false,
         showVoiceSettings: false,
+        simpleReadingMode: true,
       ),
     ),
   );
@@ -873,6 +908,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                         _session.isListening ||
                         _voiceMatchStarting,
                     controller: _editor,
+                    onChanged: (_) {
+                      if (mounted) setState(() {});
+                    },
                     minLines: 2,
                     maxLines: 3,
                     style: TextStyle(
@@ -897,6 +935,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                     children: [
                       Expanded(
                         child: _LoaderAction(
+                          key: const ValueKey('simple-reading-gallery-text'),
                           label: 'Gallery Text',
                           icon: Icons.description_outlined,
                           onPressed: _voiceRecording ||
@@ -909,6 +948,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                       const SizedBox(width: 6),
                       Expanded(
                         child: _LoaderAction(
+                          key: const ValueKey('simple-reading-format-script'),
                           label: 'Ag Format',
                           icon: Icons.auto_fix_high_rounded,
                           onPressed: _editor.text.trim().isEmpty ||
@@ -922,6 +962,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                       const SizedBox(width: 6),
                       Expanded(
                         child: _LoaderAction(
+                          key: const ValueKey('simple-reading-load-script'),
                           label: 'Load to Screen',
                           icon: Icons.menu_book_rounded,
                           isPrimary: true,
@@ -1030,6 +1071,26 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         ),
       );
 
+  Widget _buildDPadArrow({
+    required String controlKey,
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback onPressed,
+  }) => SizedBox(
+        width: 48,
+        height: 48,
+        child: ClipOval(
+          child: IconButton(
+            key: ValueKey(controlKey),
+            tooltip: tooltip,
+            onPressed: onPressed,
+            constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+            padding: EdgeInsets.zero,
+            icon: Icon(icon, color: Colors.white),
+          ),
+        ),
+      );
+
   Widget _buildDPad() => SizedBox(
         key: const ValueKey('simple-reading-dpad'),
         width: 132,
@@ -1046,78 +1107,72 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
           child: Stack(
             children: [
               Positioned(
-                top: 6,
+                top: 0,
                 left: 42,
-                child: IconButton(
-                  key: const ValueKey('simple-reading-dpad-up'),
+                child: _buildDPadArrow(
+                  controlKey: 'simple-reading-dpad-up',
                   tooltip: 'Increase reading speed',
+                  icon: Icons.keyboard_arrow_up_rounded,
                   onPressed: () => _onSettingsChanged(
                     _session.settings.copyWith(
                       readingSpeedWpm: (_session.settings.readingSpeedWpm + 5)
                           .clamp(80, 190).toInt(),
                     ),
                   ),
-                  constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-                  padding: EdgeInsets.zero,
-                  icon: const Icon(Icons.keyboard_arrow_up_rounded, color: Colors.white),
                 ),
               ),
               Positioned(
-                bottom: 6,
+                bottom: 0,
                 left: 42,
-                child: IconButton(
-                  key: const ValueKey('simple-reading-dpad-down'),
+                child: _buildDPadArrow(
+                  controlKey: 'simple-reading-dpad-down',
                   tooltip: 'Decrease reading speed',
+                  icon: Icons.keyboard_arrow_down_rounded,
                   onPressed: () => _onSettingsChanged(
                     _session.settings.copyWith(
                       readingSpeedWpm: (_session.settings.readingSpeedWpm - 5)
                           .clamp(80, 190).toInt(),
                     ),
                   ),
-                  constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-                  padding: EdgeInsets.zero,
-                  icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white),
                 ),
               ),
               Positioned(
-                left: 6,
+                left: 0,
                 top: 42,
-                child: IconButton(
-                  key: const ValueKey('simple-reading-dpad-left'),
+                child: _buildDPadArrow(
+                  controlKey: 'simple-reading-dpad-left',
                   tooltip: 'Decrease font size',
+                  icon: Icons.keyboard_arrow_left_rounded,
                   onPressed: () => _onSettingsChanged(
                     _session.settings.copyWith(
-                      fontSize: (_session.settings.fontSize - 1).clamp(16.0, 42.0).toDouble(),
+                      fontSize: (_session.settings.fontSize - 1)
+                          .clamp(16.0, 42.0).toDouble(),
                     ),
                   ),
-                  constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-                  padding: EdgeInsets.zero,
-                  icon: const Icon(Icons.keyboard_arrow_left_rounded, color: Colors.white),
                 ),
               ),
               Positioned(
-                right: 6,
+                right: 0,
                 top: 42,
-                child: IconButton(
-                  key: const ValueKey('simple-reading-dpad-right'),
+                child: _buildDPadArrow(
+                  controlKey: 'simple-reading-dpad-right',
                   tooltip: 'Increase font size',
+                  icon: Icons.keyboard_arrow_right_rounded,
                   onPressed: () => _onSettingsChanged(
                     _session.settings.copyWith(
-                      fontSize: (_session.settings.fontSize + 1).clamp(16.0, 42.0).toDouble(),
+                      fontSize: (_session.settings.fontSize + 1)
+                          .clamp(16.0, 42.0).toDouble(),
                     ),
                   ),
-                  constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-                  padding: EdgeInsets.zero,
-                  icon: const Icon(Icons.keyboard_arrow_right_rounded, color: Colors.white),
                 ),
               ),
               Positioned(
-                left: 46,
-                top: 46,
+                left: 48,
+                top: 48,
                 child: SizedBox(
                   key: const ValueKey('simple-reading-auto-play'),
-                  width: 40,
-                  height: 40,
+                  width: 36,
+                  height: 36,
                   child: Tooltip(
                     message: _running ? 'Pause Auto Play' : 'Start Auto Play',
                     child: Semantics(
@@ -1137,7 +1192,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                           child: Icon(
                             _running ? Icons.pause_rounded : Icons.play_arrow_rounded,
                             color: const Color(0xFFFFD779),
-                            size: 27,
+                            size: 24,
                           ),
                         ),
                       ),
@@ -1154,7 +1209,9 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         key: const ValueKey('simple-reading-record-button'),
         width: 64,
         height: 64,
-        child: Semantics(
+        child: Tooltip(
+          message: _voiceRecording ? 'Stop and save recording' : 'Start voice recording',
+          child: Semantics(
           button: true,
           label: _voiceRecording
               ? 'Stop and save voice recording'
@@ -1193,6 +1250,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
               ),
             ),
           ),
+          ),
         ),
       );
 
@@ -1211,6 +1269,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         child: Row(
           children: [
             IconButton(
+              key: const ValueKey('simple-reading-back'),
               tooltip: 'Back',
               onPressed: () => Navigator.of(context).maybePop(),
               icon: const Icon(Icons.arrow_back_rounded),
@@ -1244,6 +1303,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
               ),
             ),
             IconButton(
+              key: const ValueKey('simple-reading-settings'),
               tooltip: 'Settings',
               onPressed: _settings,
               icon: const Icon(Icons.settings_outlined),
@@ -1443,12 +1503,14 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
 
 class _LoaderAction extends StatelessWidget {
   const _LoaderAction({
+    super.key,
     required this.label,
     required this.icon,
     required this.onPressed,
     this.isPrimary = false,
   });
 
+  final Key? key;
   final String label;
   final IconData icon;
   final VoidCallback? onPressed;
