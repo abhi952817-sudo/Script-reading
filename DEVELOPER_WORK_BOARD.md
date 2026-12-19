@@ -172,3 +172,12 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - Line mode continues one-token timing while highlighting the active explicit script line; Word mode highlights and advances one token. Physical device and exact-head CI remain pending.
 
 - Additional regression guard: switching Line/Phrase/Word clears any leftover timer remainder from the previous mode, so a one-word remainder cannot shorten a newly selected 3-word phrase (or vice versa).
+## 2026-12-19 — Simple Reading full-control wiring follow-up
+
+- **Status:** implementation and regression tests updated; exact-head CI `50443867777` queued at checkpoint. No APK or physical-device pass is claimed. PR #32 remains Draft.
+- **Branch/head:** `task/SR-2026-12-18-SIMPLE-READING-CONTROLS-01`; latest application/test commit `200d662e3fa4754202652dec635fef600b4c93a7`.
+- **Control fixes:** D-pad directional hit areas are circular and separated from the centre Auto Play target; speed/font limits remain enforced. Tooltips announce the current WPM/font value. Empty scripts disable Format/Load; loader actions and editor share consistent microphone-busy gating.
+- **Settings:** Simple Reading now exposes its actual WPM slider, font/weight/line-spacing, auto-start preference and explicit Voice Match look-ahead/network-recognition preferences; unrelated presenter profile, old speed slider, fixed-line/timing-profile controls are hidden in this screen only.
+- **Lifecycle/error handling:** microphone permission denials and speech failures show feedback; Back waits for an in-flight mic start, stops Voice Match, and saves an active recording before leaving. Timer status dot is neutral when idle and red while recording.
+- **Added tests:** editor action enablement, TXT import, formatter Apply, live settings + Auto Play continuity, microphone permission denial, D-pad circular touch separation/centre toggle, Back while recording (save-before-pop), and deterministic Voice Match startup. The prior CI timeout was a widget-test `runAsync` deadlock; that wait now uses fake-clock pumps.
+- **Acceptance still pending:** exact-head Flutter format/analyze/full test result; native JVM tests; ARM64 APK; merged-manifest permission audit; physical Android layout, speech and audio-recording checks. Do not merge or mark complete until these gates pass.
