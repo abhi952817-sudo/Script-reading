@@ -331,11 +331,16 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
     await tester.tap(find.byKey(const ValueKey('simple-reading-gallery-text')));
-    for (var attempt = 0;
-        attempt < 30 && !session.lastScriptText.contains('आयात की गई');
-        attempt++) {
-      await tester.pump(const Duration(milliseconds: 20));
-    }
+    // File IO and SharedPreferencesAsync use real asynchronous work. Fake
+    // widget-clock pumps cannot complete a pending filesystem read.
+    await tester.runAsync(() async {
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while (!session.lastScriptText.contains('आयात की गई') &&
+          DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    });
+    await tester.pump();
 
     expect(session.lastScriptText, contains('आयात की गई स्क्रिप्ट'));
     expect(find.text('Gallery Text'), findsNothing);
@@ -400,7 +405,9 @@ void main() {
     ).onChanged!(160);
     await tester.pump();
     expect(session.settings.readingSpeedWpm, 160);
-    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+    // The modal settings sheet covers the underlying Auto Play icon.
+    // Continuity is verified by cursor progression below, then the sheet is
+    // closed before asserting the visible control state.
 
     tester.widget<Slider>(
       find.byKey(const ValueKey('reading-settings-font-size')),
@@ -438,7 +445,6 @@ void main() {
     ).onChanged!(false);
     await tester.pump();
     expect(session.settings.autoScrollEnabled, isFalse);
-    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
 
     tester.widget<SwitchListTile>(
       find.byKey(const ValueKey('reading-settings-network-recognition')),
@@ -448,6 +454,9 @@ void main() {
 
     await tester.pump(const Duration(seconds: 2));
     expect(session.currentIndex, greaterThan(0));
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Simple Reading Settings'), findsNothing);
     expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -495,7 +504,11 @@ void main() {
     await tester.pump();
     expect(recorderStarted, isTrue);
     await tester.tap(find.byKey(const ValueKey('simple-reading-back')));
-    await tester.pumpAndSettle();
+    // Recorder UI owns a periodic ticker while active; pump the bounded route
+    // transition instead of waiting for the whole scheduler to become idle.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pump();
     expect(recorderSaved, isTrue,
         reason: 'Back must finalise and save an active take before leaving.');
     expect(find.text('Previous page'), findsOneWidget);
@@ -524,9 +537,12 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.pump(const Duration(seconds: 5));
+    ScaffoldMessenger.of(
+      tester.element(find.byKey(const ValueKey('simple-reading-voice-match'))),
+    ).hideCurrentSnackBar();
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.byKey(const ValueKey('simple-reading-record-button')));
-    await tester.pumpAndSettle();
+    await tester.pump();
     expect(recorderStarted, isFalse);
     expect(
       find.text('Microphone permission is needed to record your voice. Allow access to continue.'),
@@ -907,6 +923,7 @@ void main() {
     // FakeAsync zone and block every following widget test.
     for (var attempt = 0; attempt < 40 && speechService.starts == 0; attempt++) {
       await tester.pump(const Duration(milliseconds: 25));
+      await tester.idle();
     }
     expect(session.resolvedSpeechLocaleId, isNotNull, reason: session.statusMessage);
     expect(speechService.starts, 1, reason: session.statusMessage);
