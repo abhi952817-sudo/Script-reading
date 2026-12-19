@@ -18,7 +18,7 @@ import '../widgets/consented_banner_ad.dart';
 import '../widgets/script_format_dialog.dart';
 import '../widgets/settings_filter_sheet.dart';
 
-enum _SimpleReadingHighlightStyle { line, word }
+enum _SimpleReadingHighlightStyle { line, phrase, word }
 
 class SimpleReadingScreen extends StatefulWidget {
   const SimpleReadingScreen({
@@ -261,11 +261,10 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     _timer?.cancel();
 
     final duration = _remainingWordDuration ??
-        SpeechTimingProfileService.durationForWord(
+        SpeechTimingProfileService.durationForWpm(
           tokens: _session.tokens,
           index: _session.currentIndex,
-          profileId: _session.settings.timingProfileId,
-          fallbackSpeed: _session.settings.autoScrollSpeed,
+          wordsPerMinute: _session.settings.readingSpeedWpm,
         );
     _remainingWordDuration = null;
     _activeWordDuration = duration;
@@ -682,11 +681,13 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         (previous.focusLineMode != nextSettings.focusLineMode ||
             previous.progressionMode != nextSettings.progressionMode ||
             previous.autoScrollSpeed != nextSettings.autoScrollSpeed ||
+            previous.readingSpeedWpm != nextSettings.readingSpeedWpm ||
             previous.timingProfileId != nextSettings.timingProfileId ||
             previous.autoScrollEnabled != nextSettings.autoScrollEnabled);
     if (restart) {
       _pause();
       if (previous.autoScrollSpeed != nextSettings.autoScrollSpeed ||
+          previous.readingSpeedWpm != nextSettings.readingSpeedWpm ||
           previous.timingProfileId != nextSettings.timingProfileId ||
           previous.focusLineMode != nextSettings.focusLineMode) {
         _remainingWordDuration = null;
@@ -937,77 +938,58 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   }
 
   Widget _buildStyleSelector({bool compact = false}) {
-    final lineSelected =
-        _highlightStyle == _SimpleReadingHighlightStyle.line;
-    final wordSelected =
-        _highlightStyle == _SimpleReadingHighlightStyle.word;
+    final lineSelected = _highlightStyle == _SimpleReadingHighlightStyle.line;
+    final phraseSelected = _highlightStyle == _SimpleReadingHighlightStyle.phrase;
+    final wordSelected = _highlightStyle == _SimpleReadingHighlightStyle.word;
     return GestureDetector(
       key: const ValueKey('simple-reading-style-selector'),
       behavior: HitTestBehavior.opaque,
       onHorizontalDragEnd: (details) {
         final velocity = details.primaryVelocity ?? 0;
+        final modes = _SimpleReadingHighlightStyle.values;
+        final current = modes.indexOf(_highlightStyle);
         if (velocity < -80) {
-          _selectHighlightStyle(_SimpleReadingHighlightStyle.word);
+          _selectHighlightStyle(modes[(current + 1) % modes.length]);
         } else if (velocity > 80) {
-          _selectHighlightStyle(_SimpleReadingHighlightStyle.line);
+          _selectHighlightStyle(modes[(current - 1 + modes.length) % modes.length]);
         }
       },
       child: Container(
         width: double.infinity,
         margin: EdgeInsets.only(top: compact ? 4 : 8),
-        padding: EdgeInsets.fromLTRB(8, compact ? 4 : 7, 8, compact ? 4 : 8),
+        padding: EdgeInsets.fromLTRB(6, compact ? 4 : 7, 6, compact ? 4 : 8),
         decoration: BoxDecoration(
           color: const Color(0xFF18181A),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: const Color(0xFF38383D)),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: Row(
           children: [
-            if (!compact) ...[
-              const Text(
-                '← Swipe to Switch →',
-                style: TextStyle(color: Color(0xFFAAAAB0), fontSize: 11),
-              ),
-              const SizedBox(height: 4),
-            ],
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    key: const ValueKey('simple-reading-style-line'),
-                    onPressed: () => _selectHighlightStyle(
-                      _SimpleReadingHighlightStyle.line,
-                    ),
-                    style: _styleButtonStyle(lineSelected, compact: compact),
-                    child: const FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text('Style 1 (Line)', maxLines: 1),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: OutlinedButton(
-                    key: const ValueKey('simple-reading-style-word'),
-                    onPressed: () => _selectHighlightStyle(
-                      _SimpleReadingHighlightStyle.word,
-                    ),
-                    style: _styleButtonStyle(wordSelected, compact: compact),
-                    child: const FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text('Style 2 (Word Highlight)', maxLines: 1),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            Expanded(child: OutlinedButton(
+              key: const ValueKey('simple-reading-style-line'),
+              onPressed: () => _selectHighlightStyle(_SimpleReadingHighlightStyle.line),
+              style: _styleButtonStyle(lineSelected, compact: compact),
+              child: const FittedBox(fit: BoxFit.scaleDown, child: Text('Style 1 (Line)', maxLines: 1)),
+            )),
+            const SizedBox(width: 4),
+            Expanded(child: OutlinedButton(
+              key: const ValueKey('simple-reading-style-phrase'),
+              onPressed: () => _selectHighlightStyle(_SimpleReadingHighlightStyle.phrase),
+              style: _styleButtonStyle(phraseSelected, compact: compact),
+              child: const FittedBox(fit: BoxFit.scaleDown, child: Text('Style 2 (Phrase)', maxLines: 1)),
+            )),
+            const SizedBox(width: 4),
+            Expanded(child: OutlinedButton(
+              key: const ValueKey('simple-reading-style-word'),
+              onPressed: () => _selectHighlightStyle(_SimpleReadingHighlightStyle.word),
+              style: _styleButtonStyle(wordSelected, compact: compact),
+              child: const FittedBox(fit: BoxFit.scaleDown, child: Text('Style 3 (Word)', maxLines: 1)),
+            )),
           ],
         ),
       ),
     );
   }
-
   ButtonStyle _styleButtonStyle(bool selected, {bool compact = false}) =>
       ButtonStyle(
         minimumSize: WidgetStatePropertyAll<Size>(
@@ -1058,9 +1040,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   tooltip: 'Increase reading speed',
                   onPressed: () => _onSettingsChanged(
                     _session.settings.copyWith(
-                      autoScrollSpeed: (_session.settings.autoScrollSpeed + 5)
-                          .clamp(5, 100)
-                          .toDouble(),
+                      readingSpeedWpm: (_session.settings.readingSpeedWpm + 5)
+                          .clamp(80, 190),
                     ),
                   ),
                   constraints: const BoxConstraints.tightFor(width: 48, height: 48),
@@ -1076,9 +1057,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   tooltip: 'Decrease reading speed',
                   onPressed: () => _onSettingsChanged(
                     _session.settings.copyWith(
-                      autoScrollSpeed: (_session.settings.autoScrollSpeed - 5)
-                          .clamp(5, 100)
-                          .toDouble(),
+                      readingSpeedWpm: (_session.settings.readingSpeedWpm - 5)
+                          .clamp(80, 190),
                     ),
                   ),
                   constraints: const BoxConstraints.tightFor(width: 48, height: 48),
@@ -1334,7 +1314,18 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                                   ),
                                   onTapWord: _jumpToWord,
                                 )
-                              : _buildLineHighlightText(context),
+                              : _highlightStyle == _SimpleReadingHighlightStyle.line
+                              ? _buildLineHighlightText(context)
+                              : ScrollingScriptView(
+                                  tokens: _session.tokens,
+                                  currentIndex: _session.currentIndex,
+                                  settings: _session.settings.copyWith(
+                                    focusLineMode: true,
+                                    focusLineCount: 1,
+                                    focusWordCount: _highlightStyle == _SimpleReadingHighlightStyle.phrase ? 3 : 1,
+                                  ),
+                                  onTapWord: _jumpToWord,
+                                ),
                     ),
                   );
 
