@@ -202,6 +202,15 @@ void main() {
       expect(target.top >= dpadRect.top, isTrue);
       expect(target.right <= dpadRect.right, isTrue);
       expect(target.bottom <= dpadRect.bottom, isTrue);
+      final center = dpadRect.center;
+      for (final corner in <Offset>[
+        target.topLeft,
+        target.topRight,
+        target.bottomLeft,
+        target.bottomRight,
+      ]) {
+        expect((corner - center).distance, lessThanOrEqualTo(66.01));
+      }
     }
     expect(tester.getCenter(find.byKey(const ValueKey('simple-reading-auto-play'))),
         isNot(Offset.zero));
