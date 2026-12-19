@@ -197,8 +197,8 @@ void main() {
     expect(find.byKey(const ValueKey('simple-reading-speed-down')), findsNothing);
 
     final dpadRect = tester.getRect(dpad);
-    expect(dpadRect.width, 132);
-    expect(dpadRect.height, 132);
+    expect(dpadRect.width, 136);
+    expect(dpadRect.height, 136);
     for (final key in <String>[
       'simple-reading-dpad-up',
       'simple-reading-dpad-down',
@@ -215,8 +215,8 @@ void main() {
     }
     final autoPlay = find.byKey(const ValueKey('simple-reading-auto-play'));
     final autoPlayRect = tester.getRect(autoPlay);
-    expect(autoPlayRect.width, 36);
-    expect(autoPlayRect.height, 36);
+    expect(autoPlayRect.width, 40);
+    expect(autoPlayRect.height, 40);
     for (final key in <String>[
       'simple-reading-dpad-up',
       'simple-reading-dpad-down',
@@ -225,7 +225,7 @@ void main() {
     ]) {
       final target = tester.getRect(find.byKey(ValueKey(key)));
       final distance = (target.center - dpadRect.center).distance;
-      expect(distance + target.width / 2, lessThanOrEqualTo(66.01));
+      expect(distance + target.width / 2, lessThanOrEqualTo(68.01));
       expect(
         (target.center - autoPlayRect.center).distance,
         greaterThanOrEqualTo(target.width / 2 + autoPlayRect.width / 2 - 0.01),
