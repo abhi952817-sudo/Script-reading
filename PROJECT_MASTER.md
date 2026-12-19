@@ -1064,4 +1064,4 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 ## 2026-12-19 — Landscape editor overlay follow-up
 - In short landscape view, expanded Script Editor now opens as a bounded 136dp scrollable overlay above the reading surface; the Reader and Recorder/D-pad row retain their layout.
 - Added a widget regression test for expanding the loader at 720×360 and asserting no RenderFlex exception.
-- Latest source/test checkpoint: `497a51286d5266fe2a9c6e0cced5d88b0e4cd3e5`. CI `50424524301` is pending. Prior CI `50423840342` still showed Flutter Analyze PASS and the full Flutter suite in progress at last check; native tests/APK/device acceptance remain unverified.
+- Latest source/test checkpoint: `497a51286d5266fe2a9c6e0cced5d88b0e4cd3e5`. CI `50424524301` was cancelled before job results were returned. Prior CI `50423840342` is still in progress on the earlier pre-overlay app/test checkpoint (Analyze PASS, Flutter tests still running); the landscape-overlay code has not yet received exact-head CI validation. Native tests/APK/device acceptance remain unverified.
