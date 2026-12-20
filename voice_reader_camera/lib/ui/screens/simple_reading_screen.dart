@@ -74,13 +74,14 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     if (_session.settings.highlightStyle == style || !mounted) return;
     // This is a visual-only preference. Persist it without pausing the reader,
     // changing the cursor, or resetting the active word timer.
-    await _session.updateSettings(
+    final save = _session.updateSettings(
       _session.settings.copyWith(highlightStyle: style),
     );
-    // The shared session notifies its readers, but this screen also owns the
-    // selected-state styling for the two style buttons. Rebuild this widget
-    // after the persisted setting changes so the selected button stays in sync.
+    // updateSettings publishes the new value synchronously, before its first
+    // storage await. Rebuild now so the selected button responds immediately;
+    // persistence continues without pausing playback or resetting the cursor.
     if (mounted) setState(() {});
+    await save;
   }
 
   FontWeight _fontWeightFor(ReaderFontWeight weight) => switch (weight) {
