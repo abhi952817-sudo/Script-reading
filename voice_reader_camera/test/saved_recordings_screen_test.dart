@@ -81,7 +81,13 @@ void main() {
     await pumpUi(tester);
 
     expect(find.byType(InteractiveViewer), findsOneWidget);
-    expect(find.text('photo_123.png'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(SavedPhotoPreviewScreen),
+        matching: find.text('photo_123.png'),
+      ),
+      findsOneWidget,
+    );
     expect(find.byTooltip('Share photo'), findsOneWidget);
     expect(find.byType(Image), findsWidgets);
     expect(tester.takeException(), isNull);
