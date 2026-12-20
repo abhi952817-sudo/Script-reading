@@ -92,18 +92,17 @@ void main() {
     expect(find.text('Style 2 · Word'), findsOneWidget);
     expect(find.byKey(const ValueKey('simple-reading-viewport-panel')),
         findsOneWidget);
-    expect(find.text('Auto Play'), findsOneWidget);
-    expect(find.text('Voice Match'), findsOneWidget);
-    expect(find.text('Record'), findsOneWidget);
+    expect(find.byKey(const ValueKey('simple-reading-auto-play')), findsOneWidget);
+    expect(find.byKey(const ValueKey('simple-reading-voice-match')), findsOneWidget);
+    expect(find.byKey(const ValueKey('simple-reading-record-button')), findsOneWidget);
+    expect(find.byKey(const ValueKey('simple-reading-dpad')), findsOneWidget);
+    expect(find.byKey(const ValueKey('simple-reading-wpm-label')), findsOneWidget);
     expect(find.byKey(const ValueKey('simple-reading-style-selector')),
         findsOneWidget);
     expect(find.text('No voice matching'), findsNothing);
 
-    final voiceMatchButton = tester.widget<FilledButton>(
-      find.ancestor(
-        of: find.text('Voice Match'),
-        matching: find.byType(FilledButton),
-      ).first,
+    final voiceMatchButton = tester.widget<IconButton>(
+      find.byKey(const ValueKey('simple-reading-voice-match')),
     );
     expect(voiceMatchButton.onPressed, isNotNull);
     expect(tester.takeException(), isNull);
@@ -153,11 +152,11 @@ void main() {
     final fadeFinder = find.byKey(const ValueKey('simple-reading-style-fade'));
     final wordFinder = find.byKey(const ValueKey('simple-reading-style-word'));
     final selectedColor = const Color(0x334A3B22);
-    final autoPlayFinder = find.text('Auto Play');
+    final autoPlayFinder = find.byKey(const ValueKey('simple-reading-auto-play'));
     await tester.ensureVisible(autoPlayFinder);
     await tester.tap(autoPlayFinder);
     await tester.pump();
-    expect(find.text('Pause'), findsOneWidget);
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
     final cursorBeforeStyleChange = session.currentIndex;
     final speedBeforeStyleChange = session.settings.autoScrollSpeed;
     final timingProfileBeforeStyleChange = session.settings.timingProfileId;

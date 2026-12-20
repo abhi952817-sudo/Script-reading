@@ -778,7 +778,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   icon: Icons.keyboard_arrow_up_rounded,
                   onPressed: () => _onSettingsChanged(
                     _session.settings.copyWith(
-                      readingSpeedWpm: (_session.settings.readingSpeedWpm + 5).clamp(80, 190),
+                      readingSpeedWpm: (_session.settings.readingSpeedWpm + 5).clamp(80, 190).toInt(),
                     ),
                   ),
                 ),
@@ -792,7 +792,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   icon: Icons.keyboard_arrow_down_rounded,
                   onPressed: () => _onSettingsChanged(
                     _session.settings.copyWith(
-                      readingSpeedWpm: (_session.settings.readingSpeedWpm - 5).clamp(80, 190),
+                      readingSpeedWpm: (_session.settings.readingSpeedWpm - 5).clamp(80, 190).toInt(),
                     ),
                   ),
                 ),
@@ -806,7 +806,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   icon: Icons.keyboard_arrow_left_rounded,
                   onPressed: () => _onSettingsChanged(
                     _session.settings.copyWith(
-                      fontSize: (_session.settings.fontSize - 1).clamp(16.0, 42.0),
+                      fontSize: (_session.settings.fontSize - 1).clamp(16.0, 42.0).toDouble(),
                     ),
                   ),
                 ),
@@ -820,7 +820,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   icon: Icons.keyboard_arrow_right_rounded,
                   onPressed: () => _onSettingsChanged(
                     _session.settings.copyWith(
-                      fontSize: (_session.settings.fontSize + 1).clamp(16.0, 42.0),
+                      fontSize: (_session.settings.fontSize + 1).clamp(16.0, 42.0).toDouble(),
                     ),
                   ),
                 ),
