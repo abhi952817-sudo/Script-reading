@@ -71,8 +71,17 @@ class _ProcessingRecoverySummary {
   final int scannedEntityCount;
 }
 
+/// Interface for the saved-media screen; widget tests inject an in-memory store.
+abstract interface class RecordingLibraryStore {
+  Future<List<File>> listRecordings();
+  Future<List<File>> listPhotos();
+  Future<List<File>> listVoiceRecordings();
+  Future<List<File>> listAudioRecordings();
+  Future<void> deleteRecording(File file);
+}
+
 /// Lists and removes media files saved in the app-private recordings directory.
-class RecordingLibraryService {
+class RecordingLibraryService implements RecordingLibraryStore {
   RecordingLibraryService({
     Future<Directory> Function()? documentsDirectoryProvider,
     RecordingFileStore? fileStore,
