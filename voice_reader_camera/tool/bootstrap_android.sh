@@ -89,11 +89,11 @@ content = content.replace('android:label="Voice Reader Camera"', 'android:label=
 if 'android:name="${applicationName}"' not in content:
     content = content.replace(
         "<application",
-        '<application\\n        android:name="${applicationName}"',
+        '<application\n        android:name="${applicationName}"',
         1,
     )
 flutter_embedding_metadata = (
-    '        <meta-data android:name="flutterEmbedding" android:value="2" />\\n'
+    '        <meta-data android:name="flutterEmbedding" android:value="2" />\n'
 )
 if 'android:name="flutterEmbedding"' not in content:
     content = content.replace(
@@ -129,11 +129,11 @@ if app_gradle.exists():
         if "dependencies {" in text:
             text = text.replace(
                 "dependencies {",
-                "dependencies {\\n" + workmanager_dependency + "\\n",
+                "dependencies {\n" + workmanager_dependency + "\n",
                 1,
             )
         else:
-            text += "\\ndependencies {\\n" + workmanager_dependency + "\\n}\\n"
+            text += "\ndependencies {\n" + workmanager_dependency + "\n}\n"
 
     app_gradle.write_text(text)
 
