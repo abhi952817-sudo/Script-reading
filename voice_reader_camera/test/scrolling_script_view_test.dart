@@ -167,7 +167,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('fixed focus changes color on the current word only without changing line typography', (tester) async {
+  testWidgets('fixed focus word style colors only the current word without changing line typography', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: MediaQuery(
@@ -186,6 +186,7 @@ void main() {
                   fontSize: 24,
                   focusLineMode: true,
                   focusWordCount: 3,
+                  highlightStyle: ScrollingHighlightStyle.wordHighlight,
                   fontWeight: ReaderFontWeight.bold,
                 ),
               ),
@@ -238,7 +239,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('camera reading uses the gold pill for the active word only',
+  testWidgets('camera reading uses Style 1 blue text across the active visual line',
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -254,7 +255,6 @@ void main() {
                 focusLineMode: true,
                 focusWordCount: 3,
               ),
-              cameraWordHighlightStyle: true,
             ),
           ),
         ),
@@ -262,29 +262,40 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final goldPill = find.ancestor(
-      of: find.text('यहाँ'),
-      matching: find.byWidgetPredicate(
-        (widget) =>
-            widget is Container &&
-            widget.decoration is BoxDecoration &&
-            (widget.decoration! as BoxDecoration).color ==
-                const Color(0xFFE8BD4F),
+    final activeStyle = tester.widgetList<AnimatedDefaultTextStyle>(
+      find.ancestor(
+        of: find.text('यहाँ'),
+        matching: find.byType(AnimatedDefaultTextStyle),
       ),
     );
-    expect(goldPill, findsOneWidget);
-
-    final otherWordGoldPill = find.ancestor(
-      of: find.text('आगे'),
-      matching: find.byWidgetPredicate(
-        (widget) =>
-            widget is Container &&
-            widget.decoration is BoxDecoration &&
-            (widget.decoration! as BoxDecoration).color ==
-                const Color(0xFFE8BD4F),
+    expect(
+      activeStyle.any((style) => style.style.color == Colors.lightBlueAccent),
+      isTrue,
+    );
+    final secondLineWordStyles = tester.widgetList<AnimatedDefaultTextStyle>(
+      find.ancestor(
+        of: find.text('आगे'),
+        matching: find.byType(AnimatedDefaultTextStyle),
       ),
     );
-    expect(otherWordGoldPill, findsNothing);
+    expect(
+      secondLineWordStyles.any((style) => style.style.color == Colors.lightBlueAccent),
+      isTrue,
+      reason: 'Style 1 highlights every word on the active visual line',
+    );
+    expect(
+      find.ancestor(
+        of: find.text('यहाँ'),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Container &&
+              widget.decoration is BoxDecoration &&
+              (widget.decoration! as BoxDecoration).color ==
+                  const Color(0xFFE8BD4F),
+        ),
+      ),
+      findsNothing,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -642,8 +653,8 @@ void main() {
                 fontSize: 24,
                 focusLineMode: true,
                 focusLineCount: 1,
+                highlightStyle: ScrollingHighlightStyle.fadeLine,
               ),
-              highlightStyle: ScrollingHighlightStyle.fadeLine,
             ),
           ),
         ),
@@ -651,13 +662,71 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final fadedLine = find.ancestor(
-      of: find.text('यहाँ'),
-      matching: find.byWidgetPredicate(
-        (widget) => widget is AnimatedOpacity && widget.opacity == 0.32,
+    final activeLineWords = tester.widgetList<AnimatedDefaultTextStyle>(
+      find.descendant(
+        of: find.byType(ScrollingScriptView),
+        matching: find.byType(AnimatedDefaultTextStyle),
       ),
     );
-    expect(fadedLine, findsWidgets);
+    expect(
+      activeLineWords.any((style) => style.style.color == Colors.lightBlueAccent),
+      isTrue,
+      reason: 'the active visual line uses blue text without a colored lane',
+    );
+    expect(
+      tester.widgetList<Container>(find.byType(Container)).where(
+        (container) =>
+            container.decoration is BoxDecoration &&
+            ((container.decoration! as BoxDecoration).color ==
+                    const Color(0x24D5A94F) ||
+                (container.decoration! as BoxDecoration).border != null),
+      ),
+      isEmpty,
+      reason: 'line highlight must not draw a gold background or border',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Style 1 progressively shrinks earlier visual lines',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 360,
+            height: 620,
+            child: ScrollingScriptView(
+              tokens: sampleTokens,
+              currentIndex: 4,
+              settings: const ReaderSettings(
+                fontSize: 24,
+                focusLineMode: true,
+                focusLineCount: 1,
+                highlightStyle: ScrollingHighlightStyle.fadeLine,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    double fontSizeFor(String word) {
+      final styles = tester.widgetList<AnimatedDefaultTextStyle>(
+        find.ancestor(
+          of: find.text(word),
+          matching: find.byType(AnimatedDefaultTextStyle),
+        ),
+      );
+      return styles.first.style.fontSize!;
+    }
+
+    final oldestLine = fontSizeFor('पहला');
+    final mostRecentLine = fontSizeFor('यहाँ');
+    final activeLine = fontSizeFor('दूसरा');
+    expect(oldestLine, lessThan(mostRecentLine));
+    expect(mostRecentLine, lessThan(activeLine));
+    expect(activeLine, 24);
     expect(tester.takeException(), isNull);
   });
 
@@ -676,8 +745,8 @@ void main() {
                 fontSize: 24,
                 focusLineMode: true,
                 focusLineCount: 1,
+                highlightStyle: ScrollingHighlightStyle.wordHighlight,
               ),
-              highlightStyle: ScrollingHighlightStyle.wordHighlight,
             ),
           ),
         ),
@@ -685,28 +754,134 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final activeWord = find.ancestor(
-      of: find.text('यहाँ'),
-      matching: find.byWidgetPredicate(
-        (widget) =>
-            widget is Container &&
-            widget.decoration is BoxDecoration &&
-            (widget.decoration! as BoxDecoration).color ==
-                const Color(0x66D7A83E),
+    final activeWordStyles = tester.widgetList<AnimatedDefaultTextStyle>(
+      find.ancestor(
+        of: find.text('यहाँ'),
+        matching: find.byType(AnimatedDefaultTextStyle),
       ),
     );
-    final inactiveWord = find.ancestor(
-      of: find.text('आगे'),
-      matching: find.byWidgetPredicate(
-        (widget) =>
-            widget is Container &&
-            widget.decoration is BoxDecoration &&
-            (widget.decoration! as BoxDecoration).color ==
-                const Color(0x66D7A83E),
+    final inactiveWordStyles = tester.widgetList<AnimatedDefaultTextStyle>(
+      find.ancestor(
+        of: find.text('आगे'),
+        matching: find.byType(AnimatedDefaultTextStyle),
       ),
     );
-    expect(activeWord, findsOneWidget);
-    expect(inactiveWord, findsNothing);
+    expect(
+      activeWordStyles.any((style) => style.style.color == Colors.lightBlueAccent),
+      isTrue,
+    );
+    expect(
+      inactiveWordStyles.any((style) => style.style.color == Colors.white),
+      isTrue,
+    );
+    final previousLineStyles = tester.widgetList<AnimatedDefaultTextStyle>(
+      find.ancestor(
+        of: find.text('पहला'),
+        matching: find.byType(AnimatedDefaultTextStyle),
+      ),
+    );
+    // The first ancestor is the word's own AnimatedDefaultTextStyle.
+    // A further ancestor belongs to the app's outer text theme and is not
+    // part of the script renderer's font-size contract.
+    expect(previousLineStyles.first.style.fontSize, 24);
+    expect(activeWordStyles.first.style.height, 1.6);
+    expect(inactiveWordStyles.first.style.height, 1.6);
+    expect(previousLineStyles.first.style.height, 1.6);
+    expect(
+      tester.widgetList<Container>(find.byType(Container)).where(
+        (container) =>
+            container.decoration is BoxDecoration &&
+            (container.decoration! as BoxDecoration).color ==
+                const Color(0x66D7A83E),
+      ),
+      isEmpty,
+      reason: 'word highlight must not use a colored pill or background',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('re-anchors the active line when cursor advances within a multi-line focus block',
+      (tester) async {
+    Widget harness(int index) => MaterialApp(
+      home: Scaffold(
+        body: SizedBox(
+          width: 360,
+          height: 600,
+          child: ScrollingScriptView(
+            tokens: sampleTokens,
+            currentIndex: index,
+            settings: const ReaderSettings(
+              fontSize: 24,
+              focusLineMode: true,
+              focusWordCount: 1,
+              focusLineCount: 3,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(harness(0));
+    await tester.pumpAndSettle();
+    final viewport = tester.getRect(find.byType(Viewport).first);
+
+    await tester.pumpWidget(harness(1));
+    await tester.pumpAndSettle();
+    final activeLine = tester.getCenter(find.text('पैराग्राफ').first).dy;
+    final expected = viewport.top + viewport.height * 0.5;
+    expect((activeLine - expected).abs(), lessThan(30));
+    expect(tester.takeException(), isNull);
+  });
+
+
+  testWidgets('fade-line style colors every word on the active visual line blue',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 360,
+            height: 620,
+            child: ScrollingScriptView(
+              tokens: sampleTokens,
+              currentIndex: 2,
+              settings: const ReaderSettings(
+                fontSize: 24,
+                focusLineMode: true,
+                focusLineCount: 1,
+                highlightStyle: ScrollingHighlightStyle.fadeLine,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (final word in ['यहाँ', 'आगे']) {
+      final styles = tester.widgetList<AnimatedDefaultTextStyle>(
+        find.ancestor(
+          of: find.text(word),
+          matching: find.byType(AnimatedDefaultTextStyle),
+        ),
+      );
+      expect(
+        styles.any((style) => style.style.color == Colors.lightBlueAccent),
+        isTrue,
+        reason: '$word belongs to the active visual line',
+      );
+    }
+    final previousLineStyles = tester.widgetList<AnimatedDefaultTextStyle>(
+      find.ancestor(
+        of: find.text('पहला'),
+        matching: find.byType(AnimatedDefaultTextStyle),
+      ),
+    );
+    expect(
+      previousLineStyles.any((style) => style.style.fontSize! < 24),
+      isTrue,
+      reason: 'previously read lines progressively shrink',
+    );
     expect(tester.takeException(), isNull);
   });
 

@@ -27,7 +27,7 @@ class HomeScreen extends StatefulWidget {
   });
 
   /// Injectable local library for tests; production uses the app-private store.
-  final ScriptLibraryService? scriptLibrary;
+  final ScriptLibraryStore? scriptLibrary;
   final bool showBannerAd;
 
   @override
@@ -49,7 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
   );
 
   int _selectedTab = 0;
-  late final ScriptLibraryService _scriptLibrary;
+  late final ScriptLibraryStore _scriptLibrary;
   List<SavedScript> _savedScripts = const [];
   bool _remoteControlEnabled = false;
   bool _scriptLoading = false;

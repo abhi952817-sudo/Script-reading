@@ -9,40 +9,78 @@ import 'package:voice_reader_camera/ui/screens/saved_recordings_screen.dart';
 const _onePixelPng =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 
+class _InMemoryRecordingLibrary implements RecordingLibraryStore {
+  final List<File> recordings = [];
+  final List<File> photos = [];
+  final List<File> voiceRecordings = [];
+  final List<File> audioRecordings = [];
+
+  @override
+  Future<List<File>> listRecordings() async => List.unmodifiable(recordings);
+
+  @override
+  Future<List<File>> listPhotos() async => List.unmodifiable(photos);
+
+  @override
+  Future<List<File>> listVoiceRecordings() async =>
+      List.unmodifiable(voiceRecordings);
+
+  @override
+  Future<List<File>> listAudioRecordings() async =>
+      List.unmodifiable(audioRecordings);
+
+  @override
+  Future<void> deleteRecording(File file) async {
+    recordings.remove(file);
+    photos.remove(file);
+    voiceRecordings.remove(file);
+    audioRecordings.remove(file);
+  }
+}
+
+Widget _testPhotoImage(BuildContext context, File file) {
+  return Image.memory(base64Decode(_onePixelPng), fit: BoxFit.contain);
+}
+
 Future<void> pumpUi(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 350));
   await tester.pump();
 }
 
+class _RecordingNavigatorObserver extends NavigatorObserver {
+  int didPopCount = 0;
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    didPopCount++;
+    super.didPop(route, previousRoute);
+  }
+}
+
 void main() {
-  late Directory temporaryDirectory;
-  late RecordingLibraryService library;
+  late _InMemoryRecordingLibrary library;
 
-  setUp(() async {
-    temporaryDirectory = await Directory.systemTemp.createTemp(
-      'ak_saved_recordings_test_',
-    );
-    library = RecordingLibraryService(
-      documentsDirectoryProvider: () async => temporaryDirectory,
-    );
-  });
-
-  tearDown(() async {
-    if (await temporaryDirectory.exists()) {
-      await temporaryDirectory.delete(recursive: true);
-    }
+  setUp(() {
+    library = _InMemoryRecordingLibrary();
   });
 
   testWidgets('Saved Recordings lists a photo and opens its viewer',
       (tester) async {
-    final recordings = await library.getRecordingsDirectory();
-    final photo = File('${recordings.path}/photo_123.png');
-    await photo.writeAsBytes(base64Decode(_onePixelPng));
+    final photo = File('photo_123.png');
+    library.photos.add(photo);
+
+    final navigatorObserver = _RecordingNavigatorObserver();
 
     await tester.pumpWidget(
       MaterialApp(
-        home: SavedRecordingsScreen(library: library, showBannerAd: false),
+        navigatorObservers: [navigatorObserver],
+        home: SavedRecordingsScreen(
+          library: library,
+          showBannerAd: false,
+          showFileMetadata: false,
+          photoImageBuilder: _testPhotoImage,
+        ),
       ),
     );
     await pumpUi(tester);
@@ -56,28 +94,52 @@ void main() {
     await pumpUi(tester);
 
     expect(find.byType(InteractiveViewer), findsOneWidget);
-    expect(find.text('photo_123.png'), findsOneWidget);
-    expect(find.byTooltip('Share photo'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(SavedPhotoPreviewScreen),
+        matching: find.text('photo_123.png'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(SavedPhotoPreviewScreen),
+        matching: find.byTooltip('Share photo'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(Image), findsWidgets);
     expect(tester.takeException(), isNull);
 
-    // Use the visible AppBar Back action rather than a platform back request;
-    // widget tests do not need an Android system-back channel to close a route.
-    await tester.tap(find.byTooltip('Back'));
-    await pumpUi(tester);
+    final previewBackButton = find.descendant(
+      of: find.byType(SavedPhotoPreviewScreen),
+      matching: find.byTooltip('Close photo preview'),
+    );
+    expect(previewBackButton, findsOneWidget);
+    await tester.tap(previewBackButton);
+    await tester.pumpAndSettle();
+
+    // Verify that the explicit close action removes the preview route.
+    expect(navigatorObserver.didPopCount, 1);
+    expect(find.byType(SavedPhotoPreviewScreen), findsNothing);
     expect(find.byType(InteractiveViewer), findsNothing);
-  }, timeout: const Timeout(Duration(seconds: 60)));
+  });
 
   testWidgets('Saved Recordings deletes only the selected photo',
       (tester) async {
-    final recordings = await library.getRecordingsDirectory();
-    final photo = File('${recordings.path}/photo_456.png');
-    final video = File('${recordings.path}/recording_789.mp4');
-    await photo.writeAsBytes(base64Decode(_onePixelPng));
-    await video.writeAsBytes([1, 2, 3, 4]);
+    final photo = File('photo_456.png');
+    final video = File('recording_789.mp4');
+    library.photos.add(photo);
+    library.recordings.add(video);
 
     await tester.pumpWidget(
       MaterialApp(
-        home: SavedRecordingsScreen(library: library, showBannerAd: false),
+        home: SavedRecordingsScreen(
+          library: library,
+          showBannerAd: false,
+          showFileMetadata: false,
+          photoImageBuilder: _testPhotoImage,
+        ),
       ),
     );
     await pumpUi(tester);
@@ -89,8 +151,8 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'Delete'));
     await pumpUi(tester);
 
-    expect(await photo.exists(), isFalse);
-    expect(await video.exists(), isTrue);
+    expect(library.photos, isEmpty);
+    expect(library.recordings, contains(video));
     expect(find.text('photo_456.png'), findsNothing);
     expect(find.text('recording_789.mp4'), findsOneWidget);
     expect(tester.takeException(), isNull);

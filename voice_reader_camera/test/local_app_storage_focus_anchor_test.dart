@@ -17,6 +17,7 @@ void main() {
 
     expect(settings.focusAnchorAuto, isTrue);
     expect(settings.focusAnchorPosition, 0.5);
+    expect(settings.highlightStyle, ScrollingHighlightStyle.fadeLine);
   });
 
 
@@ -31,6 +32,32 @@ void main() {
     const oneLine = ReaderSettings(focusLineCount: 1);
     await storage.saveSettings(oneLine);
     expect((await storage.loadSettings()).focusLineCount, 1);
+  });
+
+  test('reading highlight style is shared and persists locally', () async {
+    final storage = LocalAppStorage();
+    await storage.saveSettings(const ReaderSettings(
+      highlightStyle: ScrollingHighlightStyle.wordHighlight,
+    ));
+    expect((await storage.loadSettings()).highlightStyle,
+        ScrollingHighlightStyle.wordHighlight);
+
+    await storage.saveSettings(const ReaderSettings(
+      highlightStyle: ScrollingHighlightStyle.fadeLine,
+    ));
+    expect((await storage.loadSettings()).highlightStyle,
+        ScrollingHighlightStyle.fadeLine);
+  });
+
+  test('invalid stored highlight style index is safely clamped', () async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.withData({
+      'reading_highlight_style': 999,
+    });
+
+    final settings = await LocalAppStorage().loadSettings();
+
+    expect(settings.highlightStyle, ScrollingHighlightStyle.values.last);
   });
 
   test('legacy default position migrates to automatic positioning', () async {
@@ -92,4 +119,11 @@ void main() {
     expect(loadedAutomatic.focusAnchorAuto, isTrue);
     expect(loadedAutomatic.focusAnchorPosition, 0.73);
   });
+
+  test('Simple Reading WPM survives local persistence', () async {
+    final storage = LocalAppStorage();
+    await storage.saveSettings(const ReaderSettings(readingSpeedWpm: 175));
+    expect((await storage.loadSettings()).readingSpeedWpm, 175);
+  });
+
 }

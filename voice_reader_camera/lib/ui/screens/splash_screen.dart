@@ -9,7 +9,13 @@ import 'app_startup_gate.dart';
 import 'home_screen.dart';
 
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+  const SplashScreen({
+    super.key,
+    this.initializeServices,
+  });
+
+  /// Allows startup-flow tests to inject a deterministic service initializer.
+  final Future<void> Function()? initializeServices;
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -66,7 +72,10 @@ class _SplashScreenState extends State<SplashScreen>
         transitionDuration: const Duration(milliseconds: 880),
         reverseTransitionDuration: const Duration(milliseconds: 280),
         pageBuilder: (context, animation, secondaryAnimation) =>
-            const AppStartupGate(child: HomeScreen()),
+            AppStartupGate(
+              child: const HomeScreen(),
+              initializeServices: widget.initializeServices,
+            ),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           final eased = CurvedAnimation(parent: animation, curve: Curves.easeInOutCubic);
           final slide = Tween<Offset>(

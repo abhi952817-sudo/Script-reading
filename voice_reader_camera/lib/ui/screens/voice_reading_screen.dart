@@ -445,11 +445,23 @@ class _VoiceReadingScreenState extends State<VoiceReadingScreen>
                     ),
                   ),
                 Expanded(
-                  child: ScrollingScriptView(
-                    tokens: _session.tokens,
-                    currentIndex: _session.currentIndex,
-                    settings: _session.settings,
-                    onTapWord: _session.jumpToIndex,
+                  child: Container(
+                    key: const ValueKey('audio-only-viewport-panel'),
+                    margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF151515),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.14),
+                      ),
+                    ),
+                    child: ScrollingScriptView(
+                      tokens: _session.tokens,
+                      currentIndex: _session.currentIndex,
+                      settings: _session.settings,
+                      onTapWord: _session.jumpToIndex,
+                    ),
                   ),
                 ),
               ],

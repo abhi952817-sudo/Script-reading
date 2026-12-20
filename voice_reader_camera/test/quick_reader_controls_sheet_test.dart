@@ -85,6 +85,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('camera quick controls update the shared reading highlight style',
+      (tester) async {
+    var settings = const ReaderSettings();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: QuickReaderControlsSheet(
+              settings: settings,
+              isRecording: true,
+              onChanged: (next) => setState(() => settings = next),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final wordStyle = find.byKey(
+      const ValueKey('quick-reader-highlight-word'),
+    );
+    await tester.ensureVisible(wordStyle);
+    await tester.tap(wordStyle);
+    await tester.pump();
+
+    expect(settings.highlightStyle, ScrollingHighlightStyle.wordHighlight);
+    expect(tester.widget<ChoiceChip>(wordStyle).onSelected, isNotNull,
+        reason: 'visual style remains changeable while recording is active');
+    expect(
+      tester.widget<ChoiceChip>(wordStyle).selected,
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('voice controls show automatic language detection only in Voice Matching mode', (tester) async {
     var settings = const ReaderSettings();
     await tester.pumpWidget(
@@ -110,7 +144,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('focus-only quick controls stay hidden until Highlight Mode is enabled', (tester) async {
+  testWidgets('camera quick controls keep focus settings available for both styles',
+      (tester) async {
     var settings = const ReaderSettings(focusLineMode: false);
     await tester.pumpWidget(
       MaterialApp(
@@ -125,17 +160,11 @@ void main() {
       ),
     );
 
-    expect(find.text('Highlight words · 3'), findsNothing);
-    expect(find.text('Top'), findsNothing);
-    expect(find.text('1 line'), findsNothing);
-
-    await tester.ensureVisible(find.text('Highlight Mode'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Highlight Mode'));
-    await tester.pump();
+    expect(find.text('Reading highlight style'), findsOneWidget);
     expect(find.text('Highlight words · 3'), findsOneWidget);
     expect(find.text('Top'), findsOneWidget);
     expect(find.text('1 line'), findsOneWidget);
+    expect(find.text('Highlight Mode'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

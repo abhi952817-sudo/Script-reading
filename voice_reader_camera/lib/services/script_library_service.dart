@@ -42,9 +42,17 @@ class SavedScript {
       };
 }
 
+/// Contract used by HomeScreen so widget tests can inject an in-memory store.
+abstract interface class ScriptLibraryStore {
+  Future<List<SavedScript>> listScripts();
+  Future<String> loadScript(String id);
+  Future<SavedScript> saveScript(String text, {String? title, String? id});
+  Future<bool> deleteScript(String id);
+}
+
 /// File-backed script library. Script bodies stay in app-private storage;
 /// only small metadata records are kept in the JSON index.
-class ScriptLibraryService {
+class ScriptLibraryService implements ScriptLibraryStore {
   ScriptLibraryService({
     Future<Directory> Function()? documentsDirectoryProvider,
     int Function()? timestampProvider,

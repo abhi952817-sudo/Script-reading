@@ -5,7 +5,7 @@ import '../../models/reader_settings.dart';
 import '../../models/script_token.dart';
 import '../../utils/focus_lane_layout.dart';
 
-enum ScrollingHighlightStyle { standard, fadeLine, wordHighlight }
+export '../../models/reader_settings.dart' show ScrollingHighlightStyle;
 
 class ScrollingScriptView extends StatefulWidget {
   final List<ScriptToken> tokens;
@@ -13,20 +13,12 @@ class ScrollingScriptView extends StatefulWidget {
   final ReaderSettings settings;
   final ValueChanged<int>? onTapWord;
 
-  /// Uses the gold active-word pill shown on the Camera Reading reference.
-  /// Kept opt-in so Simple Reading retains its existing highlight treatment.
-  final bool cameraWordHighlightStyle;
-  /// Optional Simple Reading visual style, rendered by this shared engine.
-  final ScrollingHighlightStyle highlightStyle;
-
   const ScrollingScriptView({
     super.key,
     required this.tokens,
     required this.currentIndex,
     required this.settings,
     this.onTapWord,
-    this.cameraWordHighlightStyle = false,
-    this.highlightStyle = ScrollingHighlightStyle.standard,
   });
 
   @override
@@ -76,7 +68,8 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   List<GlobalKey> _normalChunkKeys = const [];
   List<GlobalKey> _focusChunkKeys = const [];
   List<GlobalKey> _focusBlockKeys = const [];
-  int? _lastRevealedFocusBlock;
+  List<GlobalKey> _focusLineKeys = const [];
+  int? _lastRevealedFocusLine;
 
   List<int> _lineStarts = const [];
   List<int> _lineEnds = const [];
@@ -115,7 +108,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
 
   void _revealCurrentChunk() {
     if (widget.settings.focusLineMode ||
-        widget.highlightStyle != ScrollingHighlightStyle.standard ||
+        widget.settings.highlightStyle != ScrollingHighlightStyle.standard ||
         widget.tokens.isEmpty) return;
     final safeIndex = widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt();
     final chunkIndex = safeIndex ~/ _normalChunkSize;
@@ -141,11 +134,11 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     );
   }
 
-  void _revealFocusBlock(int blockIndex) {
-    if (blockIndex < 0 || blockIndex >= _focusBlockKeys.length) return;
+  void _revealFocusLine(int lineIndex) {
+    if (lineIndex < 0 || lineIndex >= _focusLineKeys.length) return;
     if (!_focusScrollController.hasClients) return;
 
-    final targetContext = _focusBlockKeys[blockIndex].currentContext;
+    final targetContext = _focusLineKeys[lineIndex].currentContext;
     if (targetContext == null) return;
 
     final targetObject = targetContext.findRenderObject();
@@ -313,14 +306,14 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     return blocks;
   }
 
-  int _findActiveFocusBlock(int tokenIndex) {
+  int _findActiveFocusLine(int tokenIndex) {
     var low = 0;
-    var high = _focusBlocks.length - 1;
+    var high = _lineStarts.length - 1;
     var result = 0;
 
     while (low <= high) {
       final middle = low + ((high - low) ~/ 2);
-      if (_focusBlocks[middle].start <= tokenIndex) {
+      if (_lineStarts[middle] <= tokenIndex) {
         result = middle;
         low = middle + 1;
       } else {
@@ -338,11 +331,12 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
       _focusChunkKeys = const [];
       _cachedTokens = null;
       _focusBlockKeys = const [];
-      _lastRevealedFocusBlock = null;
+      _focusLineKeys = const [];
+      _lastRevealedFocusLine = null;
     }
 
     if (!widget.settings.focusLineMode &&
-        widget.highlightStyle == ScrollingHighlightStyle.standard &&
+        widget.settings.highlightStyle == ScrollingHighlightStyle.standard &&
         (oldWidget.currentIndex != widget.currentIndex ||
             oldWidget.settings.focusLineMode != widget.settings.focusLineMode)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -351,9 +345,9 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     }
 
     if ((widget.settings.focusLineMode ||
-            widget.highlightStyle != ScrollingHighlightStyle.standard) &&
+            widget.settings.highlightStyle != ScrollingHighlightStyle.standard) &&
         (oldWidget.settings.focusLineMode != widget.settings.focusLineMode ||
-            oldWidget.highlightStyle != widget.highlightStyle ||
+            oldWidget.settings.highlightStyle != widget.settings.highlightStyle ||
             oldWidget.settings.focusWordCount != widget.settings.focusWordCount ||
             oldWidget.settings.focusLineCount != widget.settings.focusLineCount ||
             oldWidget.settings.lineHeight != widget.settings.lineHeight ||
@@ -365,7 +359,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
       // The active block index comparison in build() reveals only when the
       // reader crosses into a different block. Re-anchor when geometry changes.
       _focusBlocks = const [];
-      _lastRevealedFocusBlock = null;
+      _lastRevealedFocusLine = null;
     }
   }
 
@@ -386,9 +380,8 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     final isCurrent = token.index == widget.currentIndex;
     final isRead = token.index < widget.currentIndex;
     final isHighlighted = isCurrent || highlightGroup;
-    final useCameraHighlight = widget.cameraWordHighlightStyle && isCurrent;
     final useReadingWordHighlight =
-        widget.highlightStyle == ScrollingHighlightStyle.wordHighlight &&
+        widget.settings.highlightStyle == ScrollingHighlightStyle.wordHighlight &&
             isCurrent;
     return GestureDetector(
       onTap: () => widget.onTapWord?.call(token.index),
@@ -412,49 +405,15 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
                 fontFamily: 'sans-serif',
                 fontSize: fontSize,
                 height: widget.settings.lineHeight,
-                color: useCameraHighlight
-                    ? const Color(0xFF171717)
-                    : useReadingWordHighlight
-                        ? const Color(0xFFFFE8AE)
-                        : isHighlighted
-                            ? Colors.lightBlueAccent
-                            : Colors.white,
-                fontWeight: useCameraHighlight || useReadingWordHighlight
+                color: (useReadingWordHighlight || isHighlighted)
+                    ? Colors.lightBlueAccent
+                    : Colors.white,
+                fontWeight: useReadingWordHighlight || isHighlighted
                     ? FontWeight.w700
                     : _fontWeightForSettings(widget.settings.fontWeight),
-                shadows: useCameraHighlight
-                    ? const []
-                    : const [Shadow(blurRadius: 6, color: Colors.black87)],
+                shadows: const [Shadow(blurRadius: 6, color: Colors.black87)],
               ),
-              child: useCameraHighlight
-                  ? Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 1,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE8BD4F),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(token.rawText, softWrap: true),
-                    )
-                  : useReadingWordHighlight
-                      ? Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0x66D7A83E),
-                            borderRadius: BorderRadius.circular(7),
-                            border: Border.all(
-                              color: const Color(0xFFFFD979),
-                              width: 1.1,
-                            ),
-                          ),
-                          child: Text(token.rawText, softWrap: true),
-                        )
-                      : Text(token.rawText, softWrap: true),
+              child: Text(token.rawText, softWrap: true),
             ),
           ),
         ),
@@ -565,6 +524,18 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   ) {
     final isActive =
         line.start <= widget.currentIndex && widget.currentIndex < line.end;
+    final lineIndex = _findActiveFocusLine(line.start);
+    final activeLineIndex = _findActiveFocusLine(
+      widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt(),
+    );
+    final isPreviouslyRead = line.end <= widget.currentIndex;
+    final linesBehind = (activeLineIndex - lineIndex).clamp(0, 4);
+    final lineScale = widget.settings.highlightStyle !=
+            ScrollingHighlightStyle.fadeLine ||
+        linesBehind == 0
+        ? 1.0
+        : (1.0 - (linesBehind * 0.07)).clamp(0.72, 1.0).toDouble();
+
     final content = Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -573,45 +544,25 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
         for (var i = line.start; i < line.end; i++)
           _wordWidget(
             widget.tokens[i],
-            fontSize: baseSize,
+            fontSize: baseSize * lineScale,
             maxWidth: maxWordWidth,
             focusStyle: true,
-            highlightGroup: false,
+            highlightGroup: isActive &&
+                widget.settings.highlightStyle == ScrollingHighlightStyle.fadeLine,
           ),
       ],
     );
 
-    // Keep the standard focus renderer visually unchanged. The line wrapper
-    // is only needed for the optional Fade Line treatment.
-    if (widget.highlightStyle != ScrollingHighlightStyle.fadeLine) {
-      return content;
-    }
-
+    // Style 1 changes text only: no lane, pill, border, or background.
+    // Previously read lines shrink progressively; upcoming lines keep the
+    // normal font size. Every word on one visual line shares the same scale.
     return AnimatedOpacity(
-      duration: const Duration(milliseconds: 190),
-      opacity: isActive ? 1.0 : 0.32,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 190),
-        curve: Curves.easeOutCubic,
-        width: double.infinity,
-        padding: EdgeInsets.symmetric(
-          horizontal: isActive ? 8 : 2,
-          vertical: isActive ? 7 : 2,
-        ),
-        decoration: BoxDecoration(
-          color: isActive ? const Color(0x24D5A94F) : Colors.transparent,
-          borderRadius: BorderRadius.circular(11),
-          border: isActive
-              ? const Border.symmetric(
-                  vertical: BorderSide(
-                    color: Color(0xCCF3D27C),
-                    width: 2,
-                  ),
-                )
-              : null,
-        ),
-        child: content,
-      ),
+      duration: const Duration(milliseconds: 160),
+      opacity: isPreviouslyRead &&
+              widget.settings.highlightStyle == ScrollingHighlightStyle.fadeLine
+          ? 0.82
+          : 1.0,
+      child: content,
     );
   }
 
@@ -636,7 +587,10 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final line in block.lines)
-            _buildFocusLine(line, maxWordWidth, baseSize),
+            KeyedSubtree(
+              key: _focusLineKeys[_findActiveFocusLine(line.start)],
+              child: _buildFocusLine(line, maxWordWidth, baseSize),
+            ),
         ],
       ),
     );
@@ -653,7 +607,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
       _cachedViewportHeight = constraints.maxHeight;
       _cachedSafeTopInset = safePadding.top;
       _cachedSafeBottomInset = safePadding.bottom;
-      _lastRevealedFocusBlock = null;
+      _lastRevealedFocusLine = null;
     }
 
     final textScaler = MediaQuery.textScalerOf(context);
@@ -680,20 +634,25 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     if (layoutChanged || _focusBlockKeys.length != _focusBlocks.length) {
       _focusBlockKeys =
           List<GlobalKey>.generate(_focusBlocks.length, (_) => GlobalKey());
-      _lastRevealedFocusBlock = null;
+      _lastRevealedFocusLine = null;
+    }
+    if (layoutChanged || _focusLineKeys.length != _lineStarts.length) {
+      _focusLineKeys =
+          List<GlobalKey>.generate(_lineStarts.length, (_) => GlobalKey());
+      _lastRevealedFocusLine = null;
     }
 
     final safeCurrentIndex =
         widget.currentIndex.clamp(0, widget.tokens.length - 1).toInt();
-    final activeBlockIndex = _findActiveFocusBlock(safeCurrentIndex);
+    final activeLineIndex = _findActiveFocusLine(safeCurrentIndex);
     // Reserve enough scrollable space before the first and after the last
     // focus block so either boundary can reach the configured reading lane.
     final anchorPosition = _resolveFocusAnchorPosition(constraints.maxHeight);
 
-    if (_lastRevealedFocusBlock != activeBlockIndex) {
-      _lastRevealedFocusBlock = activeBlockIndex;
+    if (_lastRevealedFocusLine != activeLineIndex) {
+      _lastRevealedFocusLine = activeLineIndex;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _revealFocusBlock(activeBlockIndex);
+        if (mounted) _revealFocusLine(activeLineIndex);
       });
     }
 
@@ -733,7 +692,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
     }
 
     if (widget.settings.focusLineMode ||
-        widget.highlightStyle != ScrollingHighlightStyle.standard) {
+        widget.settings.highlightStyle != ScrollingHighlightStyle.standard) {
       return LayoutBuilder(
         builder: (context, constraints) => _buildFocusMode(constraints),
       );
