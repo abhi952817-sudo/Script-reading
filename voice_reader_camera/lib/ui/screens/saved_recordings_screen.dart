@@ -723,7 +723,7 @@ class SavedPhotoPreviewScreen extends StatelessWidget {
         child: InteractiveViewer(
           minScale: 0.8,
           maxScale: 5,
-          child: widget.imageBuilder?.call(context, file) ??
+          child: imageBuilder?.call(context, file) ??
               Image.file(
                 file,
                 fit: BoxFit.contain,
