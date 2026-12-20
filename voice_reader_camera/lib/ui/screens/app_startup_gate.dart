@@ -8,9 +8,16 @@ import '../../services/app_ads_service.dart';
 /// Shows a one-time notice, then runs UMP on every Android app launch.
 /// The checkbox records that the notice was read; it is not ad consent.
 class AppStartupGate extends StatefulWidget {
-  const AppStartupGate({super.key, required this.child});
+  const AppStartupGate({
+    super.key,
+    required this.child,
+    this.initializeServices,
+  });
 
   final Widget child;
+
+  /// Injectable only for deterministic startup tests.
+  final Future<void> Function()? initializeServices;
 
   @override
   State<AppStartupGate> createState() => _AppStartupGateState();
@@ -25,6 +32,7 @@ class _AppStartupGateState extends State<AppStartupGate> {
   bool _noticeChecked = false;
   bool _starting = false;
   bool _ready = false;
+  bool _servicesStarted = false;
 
   @override
   void initState() {
@@ -54,7 +62,7 @@ class _AppStartupGateState extends State<AppStartupGate> {
   }
 
   Future<void> _acknowledgeAndContinue() async {
-    if (!_noticeChecked || _starting) return;
+    if (!_noticeChecked || _starting || _ready) return;
     setState(() {
       _starting = true;
       _showNotice = false;
@@ -69,26 +77,26 @@ class _AppStartupGateState extends State<AppStartupGate> {
   }
 
   Future<void> _startAppServices() async {
-    if (!_starting && mounted) setState(() => _starting = true);
+    if (_servicesStarted || !mounted) return;
+    _servicesStarted = true;
+
+    // UMP and Google Mobile Ads remain consent-gated, but their native or
+    // network callbacks must never hold Splash/Home behind a startup spinner.
+    // No App Open ad is shown at startup.
     try {
-      await AppAdsService.instance.initializeForAppLaunch();
+      final initialization = widget.initializeServices?.call() ??
+          AppAdsService.instance.initializeForAppLaunch();
+      unawaited(
+        initialization.then((_) async {
+          // Keep launch counting without waiting for consent services on-screen.
+          await AppAdsService.instance.markAppLaunchSuccessful();
+        }).catchError((Object error) {
+          debugPrint('Ad services stayed disabled after startup error: $error');
+        }),
+      );
     } catch (error) {
       debugPrint('Ad services stayed disabled after startup error: $error');
     }
-
-    // Count and show an eligible app-open ad only after the first-run
-    // information notice has been acknowledged and ad services initialized.
-    unawaited(
-      AppAdsService.instance.markAppLaunchSuccessful().catchError((Object error) {
-        debugPrint('Could not persist successful launch count: $error');
-      }),
-    );
-    unawaited(
-      AppAdsService.instance.showAppOpenOnStartup().catchError((Object error) {
-        debugPrint('Startup ad was skipped safely: $error');
-        return false;
-      }),
-    );
 
     if (!mounted) return;
     setState(() {
