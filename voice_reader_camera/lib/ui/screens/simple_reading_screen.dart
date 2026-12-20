@@ -77,6 +77,10 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     await _session.updateSettings(
       _session.settings.copyWith(highlightStyle: style),
     );
+    // The shared session notifies its readers, but this screen also owns the
+    // selected-state styling for the two style buttons. Rebuild this widget
+    // after the persisted setting changes so the selected button stays in sync.
+    if (mounted) setState(() {});
   }
 
   FontWeight _fontWeightFor(ReaderFontWeight weight) => switch (weight) {
