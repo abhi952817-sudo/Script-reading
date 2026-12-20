@@ -98,7 +98,7 @@ void main() {
     expect(find.byType(Image), findsWidgets);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byTooltip('Back'));
+    await tester.pageBack();
     await pumpUi(tester);
     expect(find.byType(InteractiveViewer), findsNothing);
   });
