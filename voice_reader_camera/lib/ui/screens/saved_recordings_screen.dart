@@ -11,17 +11,25 @@ class SavedRecordingsScreen extends StatefulWidget {
     super.key,
     this.library,
     this.showBannerAd = true,
+    this.showFileMetadata = true,
+    this.photoImageBuilder,
   });
 
-  final RecordingLibraryService? library;
+  final RecordingLibraryStore? library;
   final bool showBannerAd;
+
+  /// Disables disk-backed stat lookups in UI tests; service tests cover real files.
+  final bool showFileMetadata;
+
+  /// Overrides the photo source in widget tests without reading a real file.
+  final Widget Function(BuildContext context, File file)? photoImageBuilder;
 
   @override
   State<SavedRecordingsScreen> createState() => _SavedRecordingsScreenState();
 }
 
 class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
-  late final RecordingLibraryService _library;
+  late final RecordingLibraryStore _library;
   List<File> _recordings = const [];
   List<File> _photos = const [];
   List<File> _audioRecordings = const [];
@@ -138,107 +146,112 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
     required bool isAudio,
     required bool isVoice,
   }) {
+    ListTile buildTile(FileStat? stat) {
+      final modified = stat?.modified;
+      final details = stat == null
+          ? 'Loading details...'
+          : '${_formatSize(stat.size)} • '
+              '${modified?.toLocal().toString().substring(0, 16) ?? ''}';
+      return ListTile(
+        leading: CircleAvatar(
+          child: Icon(isAudio ? Icons.audio_file_outlined : Icons.play_arrow),
+        ),
+        title: Text(
+          file.uri.pathSegments.last,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        subtitle: widget.showFileMetadata ? Text(details) : null,
+        onTap: isAudio
+            ? () => _playAudio(
+                  file,
+                  title: isVoice ? 'Voice Recording' : 'Clean Audio',
+                )
+            : () => _playRecording(file),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.share_outlined),
+              tooltip: isAudio ? 'Share audio' : 'Share recording',
+              onPressed: () => _shareRecording(file),
+            ),
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              tooltip: 'Delete recording',
+              onPressed: () => _deleteRecording(file),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (!widget.showFileMetadata) return buildTile(null);
     return FutureBuilder<FileStat>(
       future: file.stat(),
-      builder: (context, snapshot) {
-        final stat = snapshot.data;
-        final modified = stat?.modified;
-        final details = stat == null
-            ? 'Loading details...'
-            : '${_formatSize(stat.size)} • '
-                '${modified?.toLocal().toString().substring(0, 16) ?? ''}';
-        return ListTile(
-          leading: CircleAvatar(
-            child: Icon(isAudio ? Icons.audio_file_outlined : Icons.play_arrow),
-          ),
-          title: Text(
-            file.uri.pathSegments.last,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          subtitle: Text(details),
-          onTap: isAudio
-              ? () => _playAudio(
-                    file,
-                    title: isVoice ? 'Voice Recording' : 'Clean Audio',
-                  )
-              : () => _playRecording(file),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                icon: const Icon(Icons.share_outlined),
-                tooltip: isAudio ? 'Share audio' : 'Share recording',
-                onPressed: () => _shareRecording(file),
-              ),
-              IconButton(
-                icon: const Icon(Icons.delete_outline),
-                tooltip: 'Delete recording',
-                onPressed: () => _deleteRecording(file),
-              ),
-            ],
-          ),
-        );
-      },
+      builder: (context, snapshot) => buildTile(snapshot.data),
     );
   }
 
   Future<void> _viewPhoto(File file) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => SavedPhotoPreviewScreen(file: file),
+        builder: (_) => SavedPhotoPreviewScreen(\n          file: file,\n          imageBuilder: widget.photoImageBuilder,\n        ),
       ),
     );
     if (mounted) await _loadRecordings();
   }
 
   Widget _photoTile(File file) {
+    ListTile buildTile(FileStat? stat) {
+      final details = stat == null
+          ? 'Loading details…'
+          : '${_formatSize(stat.size)} · '
+              '${stat.modified.toLocal().toString().substring(0, 16)}';
+      return ListTile(
+        leading: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: SizedBox(
+            width: 52,
+            height: 52,
+            child: widget.photoImageBuilder?.call(context, file) ??
+                Image.file(
+                  file,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) =>
+                      const Icon(Icons.broken_image_outlined),
+                ),
+          ),
+        ),
+        title: Text(
+          file.uri.pathSegments.last,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        subtitle: widget.showFileMetadata ? Text(details) : null,
+        onTap: () => _viewPhoto(file),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: 'Share photo',
+              onPressed: () => _shareRecording(file),
+              icon: const Icon(Icons.share_outlined),
+            ),
+            IconButton(
+              tooltip: 'Delete photo',
+              onPressed: () => _deleteRecording(file),
+              icon: const Icon(Icons.delete_outline),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (!widget.showFileMetadata) return buildTile(null);
     return FutureBuilder<FileStat>(
       future: file.stat(),
-      builder: (context, snapshot) {
-        final stat = snapshot.data;
-        final details = stat == null
-            ? 'Loading details…'
-            : '${_formatSize(stat.size)} · '
-                '${stat.modified.toLocal().toString().substring(0, 16)}';
-        return ListTile(
-          leading: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: SizedBox(
-              width: 52,
-              height: 52,
-              child: Image.file(
-                file,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) =>
-                    const Icon(Icons.broken_image_outlined),
-              ),
-            ),
-          ),
-          title: Text(
-            file.uri.pathSegments.last,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          subtitle: Text(details),
-          onTap: () => _viewPhoto(file),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                tooltip: 'Share photo',
-                onPressed: () => _shareRecording(file),
-                icon: const Icon(Icons.share_outlined),
-              ),
-              IconButton(
-                tooltip: 'Delete photo',
-                onPressed: () => _deleteRecording(file),
-                icon: const Icon(Icons.delete_outline),
-              ),
-            ],
-          ),
-        );
-      },
+      builder: (context, snapshot) => buildTile(snapshot.data),
     );
   }
 
@@ -660,9 +673,14 @@ class _RecordingPlaybackScreenState extends State<RecordingPlaybackScreen> with 
 }
 
 class SavedPhotoPreviewScreen extends StatelessWidget {
-  const SavedPhotoPreviewScreen({super.key, required this.file});
+  const SavedPhotoPreviewScreen({
+    super.key,
+    required this.file,
+    this.imageBuilder,
+  });
 
   final File file;
+  final Widget Function(BuildContext context, File file)? imageBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -702,14 +720,15 @@ class SavedPhotoPreviewScreen extends StatelessWidget {
         child: InteractiveViewer(
           minScale: 0.8,
           maxScale: 5,
-          child: Image.file(
-            file,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => const Text(
-              'This photo could not be opened.',
-              style: TextStyle(color: Colors.white),
-            ),
-          ),
+          child: widget.imageBuilder?.call(context, file) ??
+              Image.file(
+                file,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const Text(
+                  'This photo could not be opened.',
+                  style: TextStyle(color: Colors.white),
+                ),
+              ),
         ),
       ),
     );
