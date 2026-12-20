@@ -98,7 +98,12 @@ void main() {
     expect(find.byType(Image), findsWidgets);
     expect(tester.takeException(), isNull);
 
-    await tester.pageBack();
+    final previewBackButton = find.descendant(
+      of: find.byType(SavedPhotoPreviewScreen),
+      matching: find.byTooltip('Back'),
+    );
+    expect(previewBackButton, findsOneWidget);
+    await tester.tap(previewBackButton);
     await pumpUi(tester);
     expect(find.byType(InteractiveViewer), findsNothing);
   });
