@@ -48,6 +48,16 @@ Future<void> pumpUi(WidgetTester tester) async {
   await tester.pump();
 }
 
+class _RecordingNavigatorObserver extends NavigatorObserver {
+  int didPopCount = 0;
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    didPopCount++;
+    super.didPop(route, previousRoute);
+  }
+}
+
 void main() {
   late _InMemoryRecordingLibrary library;
 
@@ -60,8 +70,11 @@ void main() {
     final photo = File('photo_123.png');
     library.photos.add(photo);
 
+    final navigatorObserver = _RecordingNavigatorObserver();
+
     await tester.pumpWidget(
       MaterialApp(
+        navigatorObservers: [navigatorObserver],
         home: SavedRecordingsScreen(
           library: library,
           showBannerAd: false,
@@ -104,7 +117,11 @@ void main() {
     );
     expect(previewBackButton, findsOneWidget);
     await tester.tap(previewBackButton);
-    await pumpUi(tester);
+    await tester.pumpAndSettle();
+
+    // Verify that the explicit close action removes the preview route.
+    expect(navigatorObserver.didPopCount, 1);
+    expect(find.byType(SavedPhotoPreviewScreen), findsNothing);
     expect(find.byType(InteractiveViewer), findsNothing);
   });
 
