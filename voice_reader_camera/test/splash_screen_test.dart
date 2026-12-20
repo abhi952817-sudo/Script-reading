@@ -25,6 +25,8 @@ void main() {
     );
 
     await tester.pump(const Duration(milliseconds: 1600));
+    // Finish the route transition and AppStartupGate's async preference read.
+    await tester.pumpAndSettle();
 
     expect(
       find.byKey(const ValueKey<String>('home-title')),
