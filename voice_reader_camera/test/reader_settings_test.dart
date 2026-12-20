@@ -25,6 +25,22 @@ void main() {
     expect(safe.focusAnchorAuto, isTrue);
   });
 
+  test('highlight style copies and survives sanitizing independently', () {
+    const original = ReaderSettings(
+      fontSize: 31,
+      autoScrollSpeed: 54,
+      highlightStyle: ScrollingHighlightStyle.fadeLine,
+    );
+    final changed = original.copyWith(
+      highlightStyle: ScrollingHighlightStyle.wordHighlight,
+    );
+    expect(changed.highlightStyle, ScrollingHighlightStyle.wordHighlight);
+    expect(changed.sanitized().highlightStyle,
+        ScrollingHighlightStyle.wordHighlight);
+    expect(changed.fontSize, 31);
+    expect(changed.autoScrollSpeed, 54);
+  });
+
   test('uses automatic script language selection by default', () {
     expect(const ReaderSettings().localeId, 'auto');
     expect(
@@ -227,6 +243,15 @@ void main() {
     expect(updated.maximumRecordingDurationMinutes, 30);
     expect(updated.fontSize, 33);
     expect(updated.autoScrollSpeed, 51);
+  });
+
+
+  test('Simple Reading WPM defaults to 140 and clamps to 80–190', () {
+    expect(const ReaderSettings().readingSpeedWpm, 140);
+    expect(const ReaderSettings(readingSpeedWpm: 70).sanitized().readingSpeedWpm, 80);
+    expect(const ReaderSettings(readingSpeedWpm: 210).sanitized().readingSpeedWpm, 190);
+    expect(const ReaderSettings(readingSpeedWpm: 145)
+        .copyWith(readingSpeedWpm: 150).readingSpeedWpm, 150);
   });
 
 }
