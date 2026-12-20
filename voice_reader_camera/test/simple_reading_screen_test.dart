@@ -114,7 +114,15 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(const MaterialApp(home: SimpleReadingScreen(showBannerAd: false)));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SimpleReadingScreen(
+          session: session,
+          showBannerAd: false,
+          voiceRecorder: _FakeSimpleVoiceRecorder(),
+        ),
+      ),
+    );
     await tester.pump();
 
     expect(find.byKey(const ValueKey('simple-reading-recording-timer')), findsOneWidget);
