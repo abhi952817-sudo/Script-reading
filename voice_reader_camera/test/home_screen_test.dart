@@ -54,7 +54,7 @@ class _InMemoryScriptLibrary implements ScriptLibraryStore {
     final effectiveId = id ?? 'script_123456_${_sequence++}';
     final now = DateTime.utc(2026).add(Duration(microseconds: _sequence));
     final firstLine = text
-        .split(RegExp(r'\\r?\\n'))
+        .split(RegExp(r'\r?\n'))
         .map((line) => line.trim())
         .firstWhere((line) => line.isNotEmpty, orElse: () => 'Untitled Script');
     final requestedTitle = title?.trim();
@@ -69,9 +69,9 @@ class _InMemoryScriptLibrary implements ScriptLibraryStore {
       title: effectiveTitle,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
-      wordCount: RegExp(r'\\S+').allMatches(text).length,
+      wordCount: RegExp(r'\S+').allMatches(text).length,
       lineCount: text
-          .split(RegExp(r'\\r?\\n'))
+          .split(RegExp(r'\r?\n'))
           .where((line) => line.trim().isNotEmpty)
           .length,
     );
