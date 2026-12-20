@@ -1,10 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:voice_reader_camera/ui/screens/splash_screen.dart';
 
 void main() {
   testWidgets('splash animates logo effects then opens home with all cards',
       (tester) async {
+    // The splash-to-home test validates the normal returning-user route.
+    // First-launch privacy acknowledgement is covered by AppStartupGate tests.
+    SharedPreferences.setMockInitialValues({
+      'privacy.advisory_acknowledged.v1': true,
+    });
     await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
 
     expect(find.byKey(const ValueKey<String>('splash-brand-logo')), findsOneWidget);
