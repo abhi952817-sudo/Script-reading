@@ -300,7 +300,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('simple-reading-auto-play')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('simple-reading-settings')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
     final slider = find.byKey(const ValueKey('simple-reading-settings-wpm'));
     expect(slider, findsOneWidget);
     tester.widget<Slider>(slider).onChanged!(160);
