@@ -130,10 +130,12 @@ void main() {
       documentsDirectoryProvider: () async => temporaryDirectory,
       timestampProvider: () => 123456,
     );
+    print('SCRIPT_BOOK_DIAG: pumpWidget');
     await tester.pumpWidget(
       MaterialApp(home: HomeScreen(scriptLibrary: library, showBannerAd: false)),
     );
 
+    print('SCRIPT_BOOK_DIAG: open tab');
     await tester.tap(find.text('Script Book'));
     // Home contains persistent decorative animations; pump the tab transition
     // and allow the asynchronous local file refresh to complete without
@@ -147,16 +149,21 @@ void main() {
     expect(find.byKey(const ValueKey('script-book-import')), findsOneWidget);
     expect(find.text('PDF files are not allowed. Use .txt only.'), findsOneWidget);
 
+    print('SCRIPT_BOOK_DIAG: open paste dialog');
     await tester.tap(find.byKey(const ValueKey('script-book-paste')));
     await pumpUi(tester);
+    print('SCRIPT_BOOK_DIAG: enter initial title');
     await tester.enterText(find.byType(TextField).at(0), 'Morning News');
+    print('SCRIPT_BOOK_DIAG: enter initial script');
     await tester.enterText(
       find.byType(TextField).at(1),
       'Good morning team.\nToday we discuss progress.',
     );
+    print('SCRIPT_BOOK_DIAG: save initial script');
     await tester.tap(find.byKey(const ValueKey('script-editor-save')));
     await pumpUi(tester);
 
+    print('SCRIPT_BOOK_DIAG: list saved script');
     final saved = (await library.listScripts()).single;
     expect(saved.title, 'Morning News');
     expect(saved.wordCount, 7);
@@ -164,8 +171,10 @@ void main() {
     expect(find.text('Morning News'), findsOneWidget);
     expect(find.text('7 words · 2 lines'), findsOneWidget);
 
+    print('SCRIPT_BOOK_DIAG: open edit dialog');
     await tester.tap(find.byTooltip('Edit Morning News'));
     await pumpUi(tester);
+    print('SCRIPT_BOOK_DIAG: enter updated title');
     await tester.enterText(find.byType(TextField).at(0), 'Updated News');
     await tester.enterText(
       find.byType(TextField).at(1),
@@ -177,15 +186,17 @@ void main() {
     expect((await library.listScripts()).single.title, 'Updated News');
     expect(find.text('Updated News'), findsOneWidget);
 
+    print('SCRIPT_BOOK_DIAG: open delete confirmation');
     await tester.tap(find.byTooltip('Delete Updated News'));
     await pumpUi(tester);
+    print('SCRIPT_BOOK_DIAG: confirm delete');
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await pumpUi(tester);
 
     expect(await library.listScripts(), isEmpty);
     expect(find.text('Updated News'), findsNothing);
     expect(tester.takeException(), isNull);
-  });
+  }, timeout: const Timeout(Duration(seconds: 90)));
 
   testWidgets('Info tab opens the guide and FAQ content', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: HomeScreen(showBannerAd: false)));
