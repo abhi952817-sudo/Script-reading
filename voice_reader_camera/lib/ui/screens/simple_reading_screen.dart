@@ -963,7 +963,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       }
       if (mounted) {
         setState(() => _allowPop = true);
-        await Navigator.of(context).maybePop();
+        await WidgetsBinding.instance.endOfFrame;
+        if (mounted) await Navigator.of(context).maybePop();
       }
     } catch (error) {
       if (mounted) {
