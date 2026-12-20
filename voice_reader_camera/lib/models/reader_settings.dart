@@ -95,8 +95,11 @@ extension PresenterProfileLabels on PresenterProfile {
       };
 }
 
+enum ScrollingHighlightStyle { standard, fadeLine, wordHighlight }
+
 class ReaderSettings {
   final double fontSize, lineHeight, readFadeOpacity, autoScrollSpeed;
+  final int readingSpeedWpm;
   final double focusAnchorPosition;
   final bool focusAnchorAuto;
   final int lookAheadWindow;
@@ -114,6 +117,7 @@ class ReaderSettings {
   final FocusContentMode focusContentMode;
   final bool isFrontCamera, allowNetworkRecognition, autoScrollEnabled;
   final bool focusLineMode;
+  final ScrollingHighlightStyle highlightStyle;
   final CameraVideoQuality videoQuality;
   final CameraFrameRate frameRate;
   final CameraStabilizationMode stabilizationMode;
@@ -130,10 +134,12 @@ class ReaderSettings {
     this.lineHeight = 1.6,
     this.readFadeOpacity = 0.14,
     this.autoScrollSpeed = 32.0,
+    this.readingSpeedWpm = 140,
     this.focusAnchorPosition = 0.5,
     this.focusAnchorAuto = true,
     this.autoScrollEnabled = true,
     this.focusLineMode = false,
+    this.highlightStyle = ScrollingHighlightStyle.fadeLine,
     this.focusContentMode = FocusContentMode.automatic,
     this.focusWordCount = 3,
     this.focusLineCount = 1,
@@ -213,10 +219,12 @@ class ReaderSettings {
       lineHeight: bounded(lineHeight, 1.6, 1.1, 2.2),
       readFadeOpacity: bounded(readFadeOpacity, 0.14, 0, 1),
       autoScrollSpeed: bounded(autoScrollSpeed, 32, 5, 100),
+      readingSpeedWpm: readingSpeedWpm.clamp(80, 190).toInt(),
       focusAnchorPosition: bounded(focusAnchorPosition, 0.5, 0.15, 0.80),
       focusAnchorAuto: focusAnchorAuto,
       autoScrollEnabled: autoScrollEnabled,
       focusLineMode: focusLineMode,
+      highlightStyle: highlightStyle,
       focusContentMode: focusContentMode,
       focusWordCount: focusWordCount.clamp(1, 10),
       focusLineCount: focusLineCount.clamp(1, 3),
@@ -256,6 +264,7 @@ class ReaderSettings {
     double? lineHeight,
     double? readFadeOpacity,
     double? autoScrollSpeed,
+    int? readingSpeedWpm,
     double? focusAnchorPosition,
     bool? focusAnchorAuto,
     int? lookAheadWindow,
@@ -276,6 +285,7 @@ class ReaderSettings {
     bool? allowNetworkRecognition,
     bool? autoScrollEnabled,
     bool? focusLineMode,
+    ScrollingHighlightStyle? highlightStyle,
     CameraVideoQuality? videoQuality,
     CameraFrameRate? frameRate,
     CameraStabilizationMode? stabilizationMode,
@@ -293,10 +303,12 @@ class ReaderSettings {
     lineHeight: lineHeight ?? this.lineHeight,
     readFadeOpacity: readFadeOpacity ?? this.readFadeOpacity,
     autoScrollSpeed: autoScrollSpeed ?? this.autoScrollSpeed,
+    readingSpeedWpm: readingSpeedWpm ?? this.readingSpeedWpm,
     focusAnchorPosition: focusAnchorPosition ?? this.focusAnchorPosition,
     focusAnchorAuto: focusAnchorAuto ?? this.focusAnchorAuto,
     autoScrollEnabled: autoScrollEnabled ?? this.autoScrollEnabled,
     focusLineMode: focusLineMode ?? this.focusLineMode,
+    highlightStyle: highlightStyle ?? this.highlightStyle,
     focusContentMode: focusContentMode ?? this.focusContentMode,
     focusWordCount: focusWordCount ?? this.focusWordCount,
     focusLineCount: focusLineCount ?? this.focusLineCount,

@@ -21,7 +21,7 @@ class SimpleReadingScreen extends StatefulWidget {
   const SimpleReadingScreen({
     super.key,
     this.session,
-    this.showBannerAd = true,
+    this.showBannerAd = false,
     this.voiceRecorder,
   });
 
@@ -47,6 +47,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   bool _running = false;
   bool _resumeAfterBackground = false;
   bool _hasStartedCurrentScript = false;
+  bool _isScriptEditorExpanded = true;
   late final SimpleVoiceRecordingClient _voiceRecorder;
   final SpeechControllerService _speechService = SpeechControllerService();
   final SpeechSessionRecoveryTracker _speechRecovery =
@@ -57,29 +58,24 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   bool _voiceStarting = false;
   bool _voiceStopping = false;
   bool _appIsActive = true;
+  bool _backHandling = false;
   int _lastRemoteCommandRevision = 0;
   Timer? _voiceTicker;
   Stopwatch? _voiceStopwatch;
   Duration _voiceElapsed = Duration.zero;
   Completer<void>? _voiceStartCompleter;
   Future<bool>? _voiceStopFuture;
-  ScrollingHighlightStyle _highlightStyle = ScrollingHighlightStyle.fadeLine;
-  double _styleDragDistance = 0;
-
   bool get _usesTimedFocus =>
       _session.settings.focusLineMode ||
-      _highlightStyle != ScrollingHighlightStyle.standard;
+      _session.settings.highlightStyle != ScrollingHighlightStyle.standard;
 
-  void _selectHighlightStyle(ScrollingHighlightStyle style) {
-    if (_highlightStyle == style || !mounted) return;
-    final shouldResume = _running;
-    if (shouldResume) _pause();
-    setState(() => _highlightStyle = style);
-    if (shouldResume) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _session.settings.autoScrollEnabled) _start();
-      });
-    }
+  Future<void> _selectHighlightStyle(ScrollingHighlightStyle style) async {
+    if (_session.settings.highlightStyle == style || !mounted) return;
+    // This is a visual-only preference. Persist it without pausing the reader,
+    // changing the cursor, or resetting the active word timer.
+    await _session.updateSettings(
+      _session.settings.copyWith(highlightStyle: style),
+    );
   }
 
   FontWeight _fontWeightFor(ReaderFontWeight weight) => switch (weight) {
@@ -324,11 +320,10 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     _timer?.cancel();
 
     final duration = _remainingWordDuration ??
-        SpeechTimingProfileService.durationForWord(
+        SpeechTimingProfileService.durationForWpm(
           tokens: _session.tokens,
           index: _session.currentIndex,
-          profileId: _session.settings.timingProfileId,
-          fallbackSpeed: _session.settings.autoScrollSpeed,
+          wordsPerMinute: _session.settings.readingSpeedWpm,
         );
     _remainingWordDuration = null;
     _activeWordDuration = duration;
@@ -716,12 +711,13 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     final restart = _running &&
         (previous.focusLineMode != nextSettings.focusLineMode ||
             previous.progressionMode != nextSettings.progressionMode ||
+            previous.readingSpeedWpm != nextSettings.readingSpeedWpm ||
             previous.autoScrollSpeed != nextSettings.autoScrollSpeed ||
-            previous.timingProfileId != nextSettings.timingProfileId ||
-            previous.autoScrollEnabled != nextSettings.autoScrollEnabled);
+            previous.timingProfileId != nextSettings.timingProfileId);
     if (restart) {
       _pause();
-      if (previous.autoScrollSpeed != nextSettings.autoScrollSpeed ||
+      if (previous.readingSpeedWpm != nextSettings.readingSpeedWpm ||
+          previous.autoScrollSpeed != nextSettings.autoScrollSpeed ||
           previous.timingProfileId != nextSettings.timingProfileId ||
           previous.focusLineMode != nextSettings.focusLineMode) {
         _remainingWordDuration = null;
@@ -735,10 +731,244 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       _session.setListeningState(true, status: 'Restarting Voice Match…');
       await _startVoiceMatchListening();
     }
-    if (restart && nextSettings.autoScrollEnabled) {
+    if (restart) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _start();
       });
+    }
+  }
+
+
+  Widget _buildDPadArrow({
+    required String controlKey,
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback onPressed,
+  }) => SizedBox(
+        width: 48,
+        height: 48,
+        child: IconButton(
+          key: ValueKey(controlKey),
+          tooltip: tooltip,
+          onPressed: onPressed,
+          constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+          padding: EdgeInsets.zero,
+          icon: Icon(icon, color: Colors.white),
+        ),
+      );
+
+  Widget _buildDPad() => SizedBox(
+        key: const ValueKey('simple-reading-dpad'),
+        width: 136,
+        height: 136,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0xFF1B1B20),
+            border: Border.all(color: const Color(0xFF55555D), width: 1.4),
+          ),
+          child: Stack(
+            children: [
+              Positioned(
+                top: 0,
+                left: 44,
+                child: _buildDPadArrow(
+                  controlKey: 'simple-reading-dpad-up',
+                  tooltip: 'Increase speed · \${_session.settings.readingSpeedWpm} WPM',
+                  icon: Icons.keyboard_arrow_up_rounded,
+                  onPressed: () => _onSettingsChanged(
+                    _session.settings.copyWith(
+                      readingSpeedWpm: (_session.settings.readingSpeedWpm + 5).clamp(80, 190),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 0,
+                left: 44,
+                child: _buildDPadArrow(
+                  controlKey: 'simple-reading-dpad-down',
+                  tooltip: 'Decrease speed · \${_session.settings.readingSpeedWpm} WPM',
+                  icon: Icons.keyboard_arrow_down_rounded,
+                  onPressed: () => _onSettingsChanged(
+                    _session.settings.copyWith(
+                      readingSpeedWpm: (_session.settings.readingSpeedWpm - 5).clamp(80, 190),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                top: 44,
+                child: _buildDPadArrow(
+                  controlKey: 'simple-reading-dpad-left',
+                  tooltip: 'Decrease font size · \${_session.settings.fontSize.toStringAsFixed(0)}',
+                  icon: Icons.keyboard_arrow_left_rounded,
+                  onPressed: () => _onSettingsChanged(
+                    _session.settings.copyWith(
+                      fontSize: (_session.settings.fontSize - 1).clamp(16.0, 42.0),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                right: 0,
+                top: 44,
+                child: _buildDPadArrow(
+                  controlKey: 'simple-reading-dpad-right',
+                  tooltip: 'Increase font size · \${_session.settings.fontSize.toStringAsFixed(0)}',
+                  icon: Icons.keyboard_arrow_right_rounded,
+                  onPressed: () => _onSettingsChanged(
+                    _session.settings.copyWith(
+                      fontSize: (_session.settings.fontSize + 1).clamp(16.0, 42.0),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 48,
+                top: 48,
+                child: SizedBox(
+                  key: const ValueKey('simple-reading-auto-play'),
+                  width: 40,
+                  height: 40,
+                  child: Tooltip(
+                    message: _running ? 'Pause Auto Play' : 'Start Auto Play',
+                    child: Material(
+                      color: const Color(0xFF3B321C),
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: _session.tokens.isEmpty || _session.isListening || _voiceMatchStarting
+                            ? null
+                            : _running ? _pause : _start,
+                        child: Icon(
+                          _running ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                          color: const Color(0xFFFFD779),
+                          size: 24,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  Widget _buildRecordAction() => SizedBox(
+        key: const ValueKey('simple-reading-record-button'),
+        width: 64,
+        height: 64,
+        child: Tooltip(
+          message: _voiceStarting
+              ? 'Starting voice recording…'
+              : _voiceStopping
+                  ? 'Saving voice recording…'
+                  : _voiceRecording ? 'Stop and save recording' : 'Start voice recording',
+          child: Material(
+            color: const Color(0xFFE83F43),
+            shape: const CircleBorder(),
+            elevation: 6,
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: _session.tokens.isEmpty || _voiceStarting || _voiceStopping ||
+                      _session.isListening || _voiceMatchStarting
+                  ? null
+                  : _voiceRecording ? () => _stopVoiceRecording() : _startVoiceRecording,
+              child: Center(
+                child: _voiceStarting || _voiceStopping
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        ),
+                      )
+                    : _voiceRecording
+                        ? Container(
+                            width: 19,
+                            height: 19,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          )
+                        : Container(
+                            width: 17,
+                            height: 17,
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  Widget _buildFooter() => Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '\${_session.settings.readingSpeedWpm} WPM',
+              key: const ValueKey('simple-reading-wpm-label'),
+              style: Theme.of(context).textTheme.labelMedium,
+            ),
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _buildRecordAction(),
+                const SizedBox(width: 14),
+                _buildDPad(),
+              ],
+            ),
+            if (_session.isListening)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  _session.liveTranscript.isEmpty
+                      ? 'Voice Match active · Listening…'
+                      : 'Voice Match · \${_session.liveTranscript}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+          ],
+        ),
+      );
+
+  Future<void> _handleBack() async {
+    if (_backHandling) return;
+    _backHandling = true;
+    try {
+      final start = _voiceStartCompleter;
+      if (start != null) await start.future;
+      if (!mounted) return;
+      _pause();
+      final stop = _voiceStopFuture;
+      if (stop != null && !await stop) return;
+      if (_voiceRecording && !await _stopVoiceRecording(showSavedMessage: false)) return;
+      if (_session.isListening) {
+        _session.setListeningState(false, status: 'Voice Match stopped');
+        await _speechService.stopListening();
+      }
+      if (mounted) await Navigator.of(context).maybePop();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not close Simple Reading: \$error')),
+        );
+      }
+    } finally {
+      if (mounted) _backHandling = false;
     }
   }
 
@@ -751,7 +981,8 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         settings: _session.settings,
         onChanged: _onSettingsChanged,
         showCameraSettings: false,
-        showVoiceSettings: false,
+        showVoiceSettings: true,
+        simpleReadingMode: true,
       ),
     ),
   );
@@ -785,15 +1016,72 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     animation: _session,
     builder: (context, _) => Scaffold(
       appBar: AppBar(
-        title: const Text('Simple Reading'),
+        leading: IconButton(
+          key: const ValueKey('simple-reading-back'),
+          tooltip: 'Back',
+          onPressed: _handleBack,
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: const Text('Teleprompter\nRecorder'),
         actions: [
-          IconButton(onPressed: _settings, icon: const Icon(Icons.tune)),
+          IconButton(
+            key: const ValueKey('simple-reading-voice-match'),
+            tooltip: _session.isListening ? 'Pause Voice Match' : 'Start Voice Match',
+            onPressed: _voiceRecording || _voiceStarting || _voiceStopping ||
+                    _voiceMatchStarting || _session.tokens.isEmpty
+                ? null
+                : _toggleVoiceMatch,
+            icon: Icon(
+              _session.isListening ? Icons.mic_rounded : Icons.mic_none_rounded,
+              color: _session.isListening ? const Color(0xFFFF6B6B) : null,
+            ),
+          ),
+          IconButton(
+            key: const ValueKey('simple-reading-settings'),
+            onPressed: _settings,
+            icon: const Icon(Icons.tune),
+          ),
         ],
       ),
       body: SafeArea(
         child: Column(
           children: [
-            SizedBox(
+            Padding(
+              padding: const EdgeInsets.only(top: 2, bottom: 0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(color: _voiceRecording ? Colors.redAccent : Colors.white54, shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 7),
+                  Text(
+                    _voiceRecording ? _formatVoiceDuration(_voiceElapsed) : '00:00',
+                    key: const ValueKey('simple-reading-recording-timer'),
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              key: const ValueKey('simple-reading-editor-toggle'),
+              tooltip: _isScriptEditorExpanded ? 'Collapse script editor' : 'Expand script editor',
+              onPressed: () => setState(() => _isScriptEditorExpanded = !_isScriptEditorExpanded),
+              icon: AnimatedRotation(
+                turns: _isScriptEditorExpanded ? 0.5 : 0,
+                duration: const Duration(milliseconds: 200),
+                child: const Icon(Icons.keyboard_arrow_down_rounded, size: 30),
+              ),
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeInOut,
+              alignment: Alignment.topCenter,
+              child: _isScriptEditorExpanded
+                  ?
+              SizedBox(
               // Keep the editor and highlight selector reachable on short
               // phone screens; their area scrolls instead of pushing the
               // reading viewport and bottom controls off-screen.
@@ -806,6 +1094,13 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
               padding: const EdgeInsets.all(12),
               child: Column(
                 children: [
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: EdgeInsets.only(bottom: 6),
+                      child: Text('Script Editor / स्क्रिप्ट करें', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white70)),
+                    ),
+                  ),
                   TextField(
                     readOnly: _voiceRecording || _voiceStarting ||
                         _voiceMatchStarting || _session.isListening,
@@ -827,24 +1122,26 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   Row(
                     children: [
                       Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _voiceRecording || _voiceStarting ||
-                                  _voiceMatchStarting || _session.isListening
-                              ? null
-                              : _pick,
-                          icon: const Icon(Icons.file_open),
-                          label: const Text('Gallery Text'),
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 46), padding: const EdgeInsets.symmetric(horizontal: 3)),
+                          onPressed: _voiceRecording || _voiceStarting || _voiceMatchStarting || _session.isListening ? null : _pick,
+                          child: const Text('Gallery Text', maxLines: 1, overflow: TextOverflow.ellipsis),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       Expanded(
-                        child: FilledButton.icon(
-                          onPressed: _voiceRecording || _voiceStarting ||
-                                  _voiceMatchStarting || _session.isListening
-                              ? null
-                              : _load,
-                          icon: const Icon(Icons.menu_book),
-                          label: const Text('Load to Screen'),
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 46), padding: const EdgeInsets.symmetric(horizontal: 3)),
+                          onPressed: _editor.text.trim().isEmpty || _voiceRecording || _voiceStarting || _voiceMatchStarting || _session.isListening ? null : _formatScriptForSpeaking,
+                          child: const Text('Ag Format', maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(minimumSize: const Size(0, 46), padding: const EdgeInsets.symmetric(horizontal: 3)),
+                          onPressed: _voiceRecording || _voiceStarting || _voiceMatchStarting || _session.isListening ? null : _load,
+                          child: const Text('Load to Screen', maxLines: 1, overflow: TextOverflow.ellipsis),
                         ),
                       ),
                     ],
@@ -859,20 +1156,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                       label: const Text('Clear script'),
                     ),
                   ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: _editor.text.trim().isEmpty ||
-                              _voiceRecording ||
-                              _voiceStarting ||
-                              _voiceMatchStarting ||
-                              _session.isListening
-                          ? null
-                          : _formatScriptForSpeaking,
-                      icon: const Icon(Icons.auto_fix_high),
-                      label: const Text('Ag Format'),
-                    ),
-                  ),
+
                 ],
               ),
             ),
@@ -882,21 +1166,13 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                 child: GestureDetector(
                   key: const ValueKey('simple-reading-style-selector'),
                   behavior: HitTestBehavior.opaque,
-                  onHorizontalDragStart: (_) {
-                    _styleDragDistance = 0;
-                  },
-                  onHorizontalDragUpdate: (details) {
-                    _styleDragDistance += details.delta.dx;
-                  },
                   onHorizontalDragEnd: (details) {
-                    final distance = _styleDragDistance;
-                    _styleDragDistance = 0;
                     final velocity = details.primaryVelocity ?? 0;
-                    if (distance < -40 || velocity < -80) {
+                    if (velocity < -80) {
                       _selectHighlightStyle(
                         ScrollingHighlightStyle.wordHighlight,
                       );
-                    } else if (distance > 40 || velocity > 80) {
+                    } else if (velocity > 80) {
                       _selectHighlightStyle(
                         ScrollingHighlightStyle.fadeLine,
                       );
@@ -919,13 +1195,13 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                               ),
                               style: ButtonStyle(
                                 backgroundColor: WidgetStatePropertyAll<Color?>(
-                                  _highlightStyle == ScrollingHighlightStyle.fadeLine
+                                  _session.settings.highlightStyle == ScrollingHighlightStyle.fadeLine
                                       ? const Color(0x334A3B22)
                                       : null,
                                 ),
                                 side: WidgetStatePropertyAll<BorderSide>(
                                   BorderSide(
-                                  color: _highlightStyle ==
+                                  color: _session.settings.highlightStyle ==
                                           ScrollingHighlightStyle.fadeLine
                                       ? const Color(0xFFE8C36E)
                                       : Theme.of(context).colorScheme.outline,
@@ -944,13 +1220,13 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                               ),
                               style: ButtonStyle(
                                 backgroundColor: WidgetStatePropertyAll<Color?>(
-                                  _highlightStyle == ScrollingHighlightStyle.wordHighlight
+                                  _session.settings.highlightStyle == ScrollingHighlightStyle.wordHighlight
                                       ? const Color(0x334A3B22)
                                       : null,
                                 ),
                                 side: WidgetStatePropertyAll<BorderSide>(
                                   BorderSide(
-                                  color: _highlightStyle ==
+                                  color: _session.settings.highlightStyle ==
                                           ScrollingHighlightStyle.wordHighlight
                                       ? const Color(0xFFE8C36E)
                                       : Theme.of(context).colorScheme.outline,
@@ -971,160 +1247,45 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                 ),
               ),
             ),
-            Expanded(
-              child: _session.tokens.isEmpty
-                  ? const Center(child: Text('Paste text or open a supported text file to begin'))
-                  : _usesTimedFocus
-                      ? ScrollingScriptView(
-                          tokens: _session.tokens,
-                          currentIndex: _session.currentIndex,
-                          settings: _session.settings.copyWith(focusLineMode: true),
-                          highlightStyle: _highlightStyle,
-                          onTapWord: _jumpToWord,
-                        )
-                      : SingleChildScrollView(
-                          controller: _scroll,
-                          padding: const EdgeInsets.all(22),
-                          child: SelectableText(
-                            _session.lastScriptText,
-                            style: TextStyle(
-                              fontFamily: 'sans-serif',
-                              fontSize: _session.settings.fontSize,
-                              height: _session.settings.lineHeight,
-                              fontWeight: _fontWeightFor(_session.settings.fontWeight),
-                            ),
-                          ),
-                        ),
+                  : const SizedBox.shrink(),
             ),
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height < 650 ? 190 : 240,
-              ),
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Speed: ${_session.settings.autoScrollSpeed.toStringAsFixed(0)}',
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => _onSettingsChanged(
-                          _session.settings.copyWith(
-                            autoScrollSpeed: (_session.settings.autoScrollSpeed - 5)
-                                .clamp(5, 100).toDouble(),
-                          ),
-                        ),
-                        icon: const Icon(Icons.remove),
-                      ),
-                      IconButton(
-                        onPressed: () => _onSettingsChanged(
-                          _session.settings.copyWith(
-                            autoScrollSpeed: (_session.settings.autoScrollSpeed + 5)
-                                .clamp(5, 100).toDouble(),
-                          ),
-                        ),
-                        icon: const Icon(Icons.add),
-                      ),
-                    ],
-                  ),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: _session.isListening || _voiceMatchStarting
-                              ? null
-                              : _running
-                                  ? _pause
-                                  : _start,
-                          icon: Icon(_running ? Icons.pause : Icons.play_arrow),
-                          label: Text(_running ? 'Pause' : 'Auto Play'),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: FilledButton.tonalIcon(
-                          onPressed: _voiceRecording || _voiceStarting || _voiceStopping
-                              ? null
-                              : _toggleVoiceMatch,
-                          icon: Icon(
-                            _session.isListening ? Icons.mic : Icons.mic_none,
-                            color: _session.isListening ? Colors.red : null,
-                          ),
-                          label: Text(
-                            _voiceMatchStarting
-                                ? 'Starting…'
-                                : _session.isListening
-                                    ? 'Pause Match'
-                                    : 'Voice Match',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _session.isListening ||
-                                  _voiceMatchStarting ||
-                                  _session.tokens.isEmpty ||
-                                  _voiceStarting ||
-                                  _voiceStopping
-                              ? null
-                              : _voiceRecording
-                                  ? () => _stopVoiceRecording()
-                                  : _startVoiceRecording,
-                          icon: Icon(
-                            _voiceRecording ? Icons.stop_circle : Icons.mic,
-                            color: _voiceRecording ? Colors.red : null,
-                          ),
-                          label: Text(
-                            _voiceStarting
-                                ? 'Starting…'
-                                : _voiceStopping
-                                    ? 'Saving…'
-                                    : _voiceRecording
-                                        ? 'Stop & Save'
-                                        : 'Record',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (_session.tokens.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        _session.isListening
-                            ? 'Voice Match active · ${_session.liveTranscript.isEmpty ? 'Listening for your next words' : _session.liveTranscript}'
-                            : 'Voice recordings are saved on this device',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ),
-                  if (_voiceRecording)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.fiber_manual_record, color: Colors.red, size: 12),
-                          const SizedBox(width: 6),
-                          Text('Recording • ${_formatVoiceDuration(_voiceElapsed)}'),
-                        ],
-                      ),
-                    ),
-                    ],
+            Expanded(
+              child: Container(
+                key: const ValueKey('simple-reading-viewport-panel'),
+                margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF151515),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.14),
                   ),
                 ),
+                child: _session.tokens.isEmpty
+                    ? const Center(child: Text('Paste text or open a supported text file to begin'))
+                    : _usesTimedFocus
+                        ? ScrollingScriptView(
+                            tokens: _session.tokens,
+                            currentIndex: _session.currentIndex,
+                            settings: _session.settings.copyWith(focusLineMode: true),
+                            onTapWord: _jumpToWord,
+                          )
+                        : SingleChildScrollView(
+                            controller: _scroll,
+                            padding: const EdgeInsets.all(22),
+                            child: SelectableText(
+                              _session.lastScriptText,
+                              style: TextStyle(
+                                fontFamily: 'sans-serif',
+                                fontSize: _session.settings.fontSize,
+                                height: _session.settings.lineHeight,
+                                fontWeight: _fontWeightFor(_session.settings.fontWeight),
+                              ),
+                            ),
+                          ),
               ),
             ),
+            _buildFooter(),
           ],
         ),
       ),

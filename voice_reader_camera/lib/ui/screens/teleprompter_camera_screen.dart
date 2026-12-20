@@ -2767,7 +2767,11 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         ),
                       ),
                     ),
-                  const SizedBox(height: 76),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeInOut,
+                    height: _isScriptLoaderExpanded ? 76 : 0,
+                  ),
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -3053,7 +3057,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                       currentIndex: _sessionController.currentIndex,
                       settings: _sessionController.settings,
                       onTapWord: _jumpToTimingWord,
-                      cameraWordHighlightStyle: true,
                     ),
                   ),
                   AudioLevelMeter(
