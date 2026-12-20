@@ -193,7 +193,12 @@ void main() {
       const ValueKey('simple-reading-style-selector'),
     );
     await tester.ensureVisible(styleSelector);
-    await tester.drag(styleSelector, const Offset(180, 0));
+    final swipeHint = find.text('← Swipe to Switch →');
+    await tester.flingFrom(
+      tester.getCenter(swipeHint),
+      const Offset(120, 0),
+      1000,
+    );
     await tester.pump();
     expect(styleOf(fadeFinder).backgroundColor?.resolve({}), selectedColor);
     expect(styleOf(wordFinder).backgroundColor?.resolve({}), isNull);
