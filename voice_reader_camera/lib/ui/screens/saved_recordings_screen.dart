@@ -196,7 +196,10 @@ class _SavedRecordingsScreenState extends State<SavedRecordingsScreen> {
   Future<void> _viewPhoto(File file) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => SavedPhotoPreviewScreen(\n          file: file,\n          imageBuilder: widget.photoImageBuilder,\n        ),
+        builder: (_) => SavedPhotoPreviewScreen(
+          file: file,
+          imageBuilder: widget.photoImageBuilder,
+        ),
       ),
     );
     if (mounted) await _loadRecordings();
