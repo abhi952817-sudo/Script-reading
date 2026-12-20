@@ -176,7 +176,7 @@ void main() {
     expect(session.currentIndex, cursorBeforeStyleChange);
     expect(session.settings.autoScrollSpeed, speedBeforeStyleChange);
     expect(session.settings.timingProfileId, timingProfileBeforeStyleChange);
-    expect(find.text('Pause'), findsOneWidget,
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget,
         reason: 'changing highlight style must not pause auto scroll');
     final persisted = await LocalAppStorage().loadSettings();
     expect(persisted.highlightStyle, ScrollingHighlightStyle.wordHighlight);
@@ -227,7 +227,7 @@ void main() {
     expect(find.text('Load to Screen'), findsOneWidget);
     expect(find.byKey(const ValueKey('simple-reading-style-selector')),
         findsOneWidget);
-    expect(find.text('Voice Match'), findsOneWidget);
+    expect(find.byKey(const ValueKey('simple-reading-voice-match')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

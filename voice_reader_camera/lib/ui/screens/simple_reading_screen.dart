@@ -59,6 +59,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   bool _voiceStopping = false;
   bool _appIsActive = true;
   bool _backHandling = false;
+  bool _allowPop = false;
   int _lastRemoteCommandRevision = 0;
   Timer? _voiceTicker;
   Stopwatch? _voiceStopwatch;
@@ -960,7 +961,10 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         _session.setListeningState(false, status: 'Voice Match stopped');
         await _speechService.stopListening();
       }
-      if (mounted) await Navigator.of(context).maybePop();
+      if (mounted) {
+        setState(() => _allowPop = true);
+        await Navigator.of(context).maybePop();
+      }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1014,7 +1018,12 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: _session,
-    builder: (context, _) => Scaffold(
+    builder: (context, _) => PopScope<void>(
+      canPop: _allowPop,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && !_backHandling) unawaited(_handleBack());
+      },
+      child: Scaffold(
       appBar: AppBar(
         leading: IconButton(
           key: const ValueKey('simple-reading-back'),
@@ -1246,7 +1255,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                   ],
                 ),
               ),
-            ),
+            )
                   : const SizedBox.shrink(),
             ),
             Expanded(
@@ -1292,6 +1301,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       bottomNavigationBar: _hasStartedCurrentScript || !widget.showBannerAd
           ? null
           : const ConsentedBannerAd(),
+      ),
     ),
   );
 }
