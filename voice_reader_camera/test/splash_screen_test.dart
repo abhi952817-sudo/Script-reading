@@ -25,8 +25,11 @@ void main() {
     );
 
     await tester.pump(const Duration(milliseconds: 1600));
-    // Finish the route transition and AppStartupGate's async preference read.
-    await tester.pumpAndSettle();
+    // Home has decorative animations that intentionally remain active.
+    // Pump bounded frames to finish navigation and the startup preference read.
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
 
     expect(
       find.byKey(const ValueKey<String>('home-title')),
