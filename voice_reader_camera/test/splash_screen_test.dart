@@ -11,7 +11,11 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'privacy.advisory_acknowledged.v1': true,
     });
-    await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SplashScreen(initializeServices: () async {}),
+      ),
+    );
 
     expect(find.byKey(const ValueKey<String>('splash-brand-logo')), findsOneWidget);
     expect(find.text('Your reading studio'), findsNothing);
