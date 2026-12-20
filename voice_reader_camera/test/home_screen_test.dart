@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -23,23 +21,78 @@ Future<void> pumpDialogExit(WidgetTester tester) async {
   await tester.pump();
 }
 
+class _InMemoryScriptLibrary implements ScriptLibraryStore {
+  final Map<String, SavedScript> _scripts = {};
+  final Map<String, String> _texts = {};
+  int _sequence = 0;
+
+  @override
+  Future<List<SavedScript>> listScripts() async {
+    final scripts = _scripts.values.toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return List.unmodifiable(scripts);
+  }
+
+  @override
+  Future<String> loadScript(String id) async {
+    final text = _texts[id];
+    if (text == null) throw StateError('Saved script not found: $id');
+    return text;
+  }
+
+  @override
+  Future<SavedScript> saveScript(
+    String text, {
+    String? title,
+    String? id,
+  }) async {
+    if (text.trim().isEmpty) throw ArgumentError('Script text cannot be empty.');
+    final existing = id == null ? null : _scripts[id];
+    if (id != null && existing == null) {
+      throw ArgumentError('Saved script does not exist.');
+    }
+    final effectiveId = id ?? 'script_123456_${_sequence++}';
+    final now = DateTime.utc(2026).add(Duration(microseconds: _sequence));
+    final firstLine = text
+        .split(RegExp(r'\\r?\\n'))
+        .map((line) => line.trim())
+        .firstWhere((line) => line.isNotEmpty, orElse: () => 'Untitled Script');
+    final requestedTitle = title?.trim();
+    final rawTitle = requestedTitle == null || requestedTitle.isEmpty
+        ? (existing?.title ?? firstLine)
+        : requestedTitle;
+    final effectiveTitle = rawTitle.length <= 48
+        ? rawTitle
+        : '${rawTitle.substring(0, 45).trimRight()}…';
+    final saved = SavedScript(
+      id: effectiveId,
+      title: effectiveTitle,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+      wordCount: RegExp(r'\\S+').allMatches(text).length,
+      lineCount: text
+          .split(RegExp(r'\\r?\\n'))
+          .where((line) => line.trim().isNotEmpty)
+          .length,
+    );
+    _scripts[effectiveId] = saved;
+    _texts[effectiveId] = text;
+    return saved;
+  }
+
+  @override
+  Future<bool> deleteScript(String id) async {
+    _texts.remove(id);
+    return _scripts.remove(id) != null;
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late Directory temporaryDirectory;
-
   setUp(() async {
-    temporaryDirectory = await Directory.systemTemp.createTemp(
-      'ak_home_script_book_test_',
-    );
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
-  });
-
-  tearDown(() async {
-    if (await temporaryDirectory.exists()) {
-      await temporaryDirectory.delete(recursive: true);
-    }
   });
 
   testWidgets('home renders the PDF page-one content and navigation',
@@ -126,16 +179,11 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   testWidgets('Script Book saves, edits and deletes local scripts', (tester) async {
-    final library = ScriptLibraryService(
-      documentsDirectoryProvider: () async => temporaryDirectory,
-      timestampProvider: () => 123456,
-    );
-    print('SCRIPT_BOOK_DIAG: pumpWidget');
+    final library = _InMemoryScriptLibrary();
     await tester.pumpWidget(
       MaterialApp(home: HomeScreen(scriptLibrary: library, showBannerAd: false)),
     );
 
-    print('SCRIPT_BOOK_DIAG: open tab');
     await tester.tap(find.text('Script Book'));
     // Home contains persistent decorative animations; pump the tab transition
     // and allow the asynchronous local file refresh to complete without
@@ -149,21 +197,16 @@ void main() {
     expect(find.byKey(const ValueKey('script-book-import')), findsOneWidget);
     expect(find.text('PDF files are not allowed. Use .txt only.'), findsOneWidget);
 
-    print('SCRIPT_BOOK_DIAG: open paste dialog');
     await tester.tap(find.byKey(const ValueKey('script-book-paste')));
     await pumpUi(tester);
-    print('SCRIPT_BOOK_DIAG: enter initial title');
     await tester.enterText(find.byType(TextField).at(0), 'Morning News');
-    print('SCRIPT_BOOK_DIAG: enter initial script');
     await tester.enterText(
       find.byType(TextField).at(1),
       'Good morning team.\nToday we discuss progress.',
     );
-    print('SCRIPT_BOOK_DIAG: save initial script');
     await tester.tap(find.byKey(const ValueKey('script-editor-save')));
     await pumpUi(tester);
 
-    print('SCRIPT_BOOK_DIAG: list saved script');
     final saved = (await library.listScripts()).single;
     expect(saved.title, 'Morning News');
     expect(saved.wordCount, 7);
@@ -171,10 +214,8 @@ void main() {
     expect(find.text('Morning News'), findsOneWidget);
     expect(find.text('7 words · 2 lines'), findsOneWidget);
 
-    print('SCRIPT_BOOK_DIAG: open edit dialog');
     await tester.tap(find.byTooltip('Edit Morning News'));
     await pumpUi(tester);
-    print('SCRIPT_BOOK_DIAG: enter updated title');
     await tester.enterText(find.byType(TextField).at(0), 'Updated News');
     await tester.enterText(
       find.byType(TextField).at(1),
@@ -186,17 +227,15 @@ void main() {
     expect((await library.listScripts()).single.title, 'Updated News');
     expect(find.text('Updated News'), findsOneWidget);
 
-    print('SCRIPT_BOOK_DIAG: open delete confirmation');
     await tester.tap(find.byTooltip('Delete Updated News'));
     await pumpUi(tester);
-    print('SCRIPT_BOOK_DIAG: confirm delete');
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await pumpUi(tester);
 
     expect(await library.listScripts(), isEmpty);
     expect(find.text('Updated News'), findsNothing);
     expect(tester.takeException(), isNull);
-  }, timeout: const Timeout(Duration(seconds: 90)));
+  });
 
   testWidgets('Info tab opens the guide and FAQ content', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: HomeScreen(showBannerAd: false)));
@@ -242,10 +281,7 @@ void main() {
     await storage.saveLastScript(
       'Legacy one-time script migration text.',
     );
-    final library = ScriptLibraryService(
-      documentsDirectoryProvider: () async => temporaryDirectory,
-      timestampProvider: () => 654321,
-    );
+    final library = _InMemoryScriptLibrary();
 
     await tester.pumpWidget(
       MaterialApp(home: HomeScreen(scriptLibrary: library, showBannerAd: false)),
