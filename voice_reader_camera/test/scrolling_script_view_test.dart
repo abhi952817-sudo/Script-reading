@@ -783,7 +783,11 @@ void main() {
     expect(
       previousLineStyles.every((style) => style.style.fontSize == 24),
       isTrue,
-      reason: 'Style 2 keeps previously read text at the same font size',
+      reason: 'Style 2 keeps previously read text at the same font size; '
+          'actual font sizes=${previousLineStyles.map((style) => style.style.fontSize).toList()}, '
+          'configured size=${tester.widget<ScrollingScriptView>(find.byType(ScrollingScriptView)).settings.fontSize}, '
+          'configured style=${tester.widget<ScrollingScriptView>(find.byType(ScrollingScriptView)).settings.highlightStyle}, '
+          'matching text nodes=${find.text('पहला').evaluate().length}',
     );
     expect(
       [...activeWordStyles, ...inactiveWordStyles, ...previousLineStyles]
