@@ -775,7 +775,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                 left: 44,
                 child: _buildDPadArrow(
                   controlKey: 'simple-reading-dpad-up',
-                  tooltip: 'Increase speed · \${_session.settings.readingSpeedWpm} WPM',
+                  tooltip: 'Increase speed · ${_session.settings.readingSpeedWpm} WPM',
                   icon: Icons.keyboard_arrow_up_rounded,
                   onPressed: () => _onSettingsChanged(
                     _session.settings.copyWith(
@@ -789,7 +789,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                 left: 44,
                 child: _buildDPadArrow(
                   controlKey: 'simple-reading-dpad-down',
-                  tooltip: 'Decrease speed · \${_session.settings.readingSpeedWpm} WPM',
+                  tooltip: 'Decrease speed · ${_session.settings.readingSpeedWpm} WPM',
                   icon: Icons.keyboard_arrow_down_rounded,
                   onPressed: () => _onSettingsChanged(
                     _session.settings.copyWith(
@@ -803,7 +803,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                 top: 44,
                 child: _buildDPadArrow(
                   controlKey: 'simple-reading-dpad-left',
-                  tooltip: 'Decrease font size · \${_session.settings.fontSize.toStringAsFixed(0)}',
+                  tooltip: 'Decrease font size · ${_session.settings.fontSize.toStringAsFixed(0)}',
                   icon: Icons.keyboard_arrow_left_rounded,
                   onPressed: () => _onSettingsChanged(
                     _session.settings.copyWith(
@@ -817,7 +817,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                 top: 44,
                 child: _buildDPadArrow(
                   controlKey: 'simple-reading-dpad-right',
-                  tooltip: 'Increase font size · \${_session.settings.fontSize.toStringAsFixed(0)}',
+                  tooltip: 'Increase font size · ${_session.settings.fontSize.toStringAsFixed(0)}',
                   icon: Icons.keyboard_arrow_right_rounded,
                   onPressed: () => _onSettingsChanged(
                     _session.settings.copyWith(
@@ -917,7 +917,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              '\${_session.settings.readingSpeedWpm} WPM',
+              '${_session.settings.readingSpeedWpm} WPM',
               key: const ValueKey('simple-reading-wpm-label'),
               style: Theme.of(context).textTheme.labelMedium,
             ),
@@ -936,7 +936,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                 child: Text(
                   _session.liveTranscript.isEmpty
                       ? 'Voice Match active · Listening…'
-                      : 'Voice Match · \${_session.liveTranscript}',
+                      : 'Voice Match · ${_session.liveTranscript}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall,
@@ -969,7 +969,7 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not close Simple Reading: \$error')),
+          SnackBar(content: Text('Could not close Simple Reading: $error')),
         );
       }
     } finally {
