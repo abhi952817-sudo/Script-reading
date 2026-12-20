@@ -692,6 +692,12 @@ class SavedPhotoPreviewScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
+        automaticallyImplyLeading: false,
+        leading: IconButton(
+          tooltip: 'Close photo preview',
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const Icon(Icons.arrow_back),
+        ),
         title: Text(
           file.uri.pathSegments.last,
           maxLines: 1,
