@@ -88,7 +88,13 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.byTooltip('Share photo'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(SavedPhotoPreviewScreen),
+        matching: find.byTooltip('Share photo'),
+      ),
+      findsOneWidget,
+    );
     expect(find.byType(Image), findsWidgets);
     expect(tester.takeException(), isNull);
 
