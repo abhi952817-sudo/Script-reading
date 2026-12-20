@@ -695,7 +695,7 @@ class SavedPhotoPreviewScreen extends StatelessWidget {
         automaticallyImplyLeading: false,
         leading: IconButton(
           tooltip: 'Close photo preview',
-          onPressed: () => Navigator.of(context).maybePop(),
+          onPressed: () => Navigator.of(context).pop(),
           icon: const Icon(Icons.arrow_back),
         ),
         title: Text(
