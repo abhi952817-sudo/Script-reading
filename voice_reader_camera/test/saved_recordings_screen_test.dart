@@ -100,7 +100,7 @@ void main() {
 
     final previewBackButton = find.descendant(
       of: find.byType(SavedPhotoPreviewScreen),
-      matching: find.byTooltip('Back'),
+      matching: find.byTooltip('Close photo preview'),
     );
     expect(previewBackButton, findsOneWidget);
     await tester.tap(previewBackButton);
