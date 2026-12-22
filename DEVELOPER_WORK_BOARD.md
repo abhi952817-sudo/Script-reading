@@ -1,8 +1,8 @@
 # Developer Work Board — Script Reading
 
-Last updated: 2026-12-07
+Last updated: 2026-12-22
 Active development branch: `integration/merge-readiness-fixes`
-Latest known Integration HEAD before this board update: `aea7a2f37ef39cd9d683da1fd188461d88c1f0e3`
+Latest known Integration HEAD before this board update: `1c0cb5ee8270e4cf96959c5b4bc672f793e8dc60`
 Protected-by-process main baseline: `773cd175b8aa70dd055c72556808c5de3c894eb7`
 
 ## Permanent branch policy
@@ -147,3 +147,44 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Additional issues:** CAM-17 small blue/dot-like center control changes filters on tap; this is an incorrect interaction mapping. Trace the exact widget and callback before changing it; filter selection should remain in the dedicated Effects/Settings area. CAM-18 left/right swipe should switch Word/Line reading display style; the inspected Camera screen and ScrollingScriptView have no horizontal drag handler. SettingsFilterSheet's 1/2/3-line focus count and filter ChoiceChips are separate controls; preserve existing focusLineMode/focusLineCount/progression/timing behavior.
 - **Acceptance:** blue dot control no longer changes filter; filters change only through designated Effects control. Horizontal swipes switch Word/Line style with visible state, without conflicting with camera focus, vertical scroll, script position or recording. Confirm swipe direction mapping against the approved reference/user intent.
 - **UI concept requested:** provide a colorful in-chat (not image) Camera Reading mockup for review; show overflow, visible loader arrow, Word/Line switch, dedicated filter access, compact controls, no black bottom panel and responsive layout. Concept only; no app source implementation until approval.
+
+
+## 2026-12-22 — Camera Reading source audit and revised UX direction
+
+- **Verified Integration HEAD before this documentation update:** `1c0cb5ee8270e4cf96959c5b4bc672f793e8dc60`. The earlier audit note's `27e3491...` is stale; this section supersedes it.
+- **References inspected:** V3 Glass PDF pages 5–11; all 8 image references under `docs/ui-references/` on `docs/ui-reference-gallery-2026-12-10` (plus the app logo asset); current Camera Reading Dart source and related tests.
+- **No application source changes made.** This update records verified findings and the design boundary only.
+
+### Confirmed current implementation
+
+- `teleprompter_camera_screen.dart` currently uses a standard AppBar titled **Voice Reader**, with conditional Dual Camera, rear torch, lens switch, Share and a standalone Settings icon. It does not have the Gallery's compact camera toolbar or a top overflow menu.
+- The body is a full-screen camera preview under a vertical Column: recording status, expandable script editor, loader arrow, status/permission messages, horizontal Zoom and Exposure sliders, expanded `ScrollingScriptView`, then `SessionControlBar`.
+- `session_control_bar.dart` renders a black 65%-opacity full-width Container and a labeled `Wrap` of 6–8 actions. This is the direct source of the bulky bottom panel and wrap/reflow behavior; replace its presentation, not the recording/session services.
+- The loader arrow already exists and toggles `_isScriptLoaderExpanded`; loading a script already collapses it. The issue is its visual hierarchy/placement and the large expanded editor footprint, not missing toggle logic.
+- Pause is conditionally passed through `canPause = _dualCameraService.isActive || _cameraService.isRecordingVideo`. The existing widget test tests only `canPause=true`; it does not assert the idle hidden state or the full camera-screen composition. The APK's idle Pause report therefore remains a runtime/build-provenance discrepancy, not a confirmed defect in this exact source path.
+- `ScrollingScriptView` supports normal fading mode and fixed-highlight mode (`focusLineMode`), but neither it nor the Camera screen implements horizontal drag style switching. The 1/2/3-line focus count is a separate setting and must remain independent.
+- Color filters are exactly None, Vivid, Warm, Cool and Mono, selected in `SettingsFilterSheet`. The camera tap-focus feedback is a temporary 46px amber ring for 1.1 seconds; it is not a filter selector. No central blue filter button exists in the inspected Integration source.
+- Current camera controls/services support video recording, pause/resume, front/rear lens, rear torch, capability-based zoom/exposure, supported FPS/quality/stabilization, aspect ratio and optional Dual Camera. The Camera screen/service contains no still-photo capture path.
+- The current branch's camera feature document explicitly excludes HDR/Ultra-HDR photo capture, audio-amplitude visualization, low-light boost and several advanced photo functions. Gallery/PDF visuals for Photo, HDR, Audio Meter and Background Blur are references only; do not present them as working controls unless separately implemented and tested.
+- Quick Reader Controls already provide Voice Match vs Auto-scroll, text size, speed and highlight-word count. Camera settings separately provide color filters, capture and advanced settings.
+
+### Revised UX proposal — pending user approval
+
+1. Full-bleed camera preview with safe-area-aware floating controls; no full-width black bottom panel.
+2. Compact top glass toolbar: conditional rear torch, Voice Match state, recording timer only while active, and one top-right three-dot menu containing Settings, Quick Reader Controls, Share Script and capability-gated Dual Camera.
+3. Visible collapsible Script Loader pill with a clear arrow; expanded editor offers Paste, Import TXT, Format and Load to Screen. Preserve auto-collapse after successful load.
+4. Centered readable script overlay with a compact Style selector: **Line/Fade** and **Word Highlight**. Swipe left selects Word Highlight; swipe right selects Line/Fade, following the PDF's left/right switch cue. Keep vertical scrolling and camera tap-to-focus independent.
+5. Slim vertical Zoom rail only when the active camera supports zoom; move Exposure adjustment into the camera settings sheet to reduce vertical crowding.
+6. Dedicated Effects entry opens the existing five color presets. No center-dot filter cycling. Tap-to-focus remains a short-lived focus indicator.
+7. Floating, individually separated bottom actions: Saved Videos, Record, camera switch; Pause/Resume appears only during a successfully active recording. Do not show a Photo/Video selector until still-photo capture exists.
+8. Use responsive constraints, SafeArea/system insets, compact touch targets and adaptive spacing for short/tall displays and orientation changes. Keep camera/recording services and persisted settings intact.
+
+### Implementation gates / missing tests
+
+- Add a camera-screen widget test for idle/starting/recording/paused/saving states; specifically assert Pause absent while idle and visible only after recording starts.
+- Add tests for both swipe directions, selector state, and preservation of focusLineCount/progression settings; ensure vertical scroll and tap-to-focus remain unaffected.
+- Add layout tests at narrow width, short height, large text scale and landscape, including system navigation insets.
+- Verify Photo, Audio Meter, Background Blur, HDR and other Gallery-only controls remain absent/disabled until real implementations exist.
+- Build and test the exact Integration HEAD on the target handset. CI/widget tests cannot confirm camera hardware, preview overlays or actual APK provenance.
+
+- **Status:** source/reference audit complete; revised in-chat concept prepared; implementation remains NOT STARTED pending approval.
