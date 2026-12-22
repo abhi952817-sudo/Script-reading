@@ -12,6 +12,17 @@ void main() {
         InMemorySharedPreferencesAsync.empty();
   });
 
+  test('recording countdown preferences survive local persistence', () async {
+    final storage = LocalAppStorage();
+    const settings = ReaderSettings(recordingCountdownSeconds: 5);
+    await storage.saveSettings(settings);
+
+    expect(
+      (await storage.loadSettings()).recordingCountdownSeconds,
+      5,
+    );
+  });
+
   test('new installs default to automatic focus positioning', () async {
     final settings = await LocalAppStorage().loadSettings();
 
