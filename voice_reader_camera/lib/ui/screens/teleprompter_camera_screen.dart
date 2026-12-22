@@ -75,6 +75,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   bool _isDpadExpanded = false;
   bool _gridEnabled = false;
   bool _immersiveCamera = false;
+  Timer? _recordingCountdownTimer;
+  Completer<bool>? _recordingCountdownCompleter;
+  int? _recordingCountdownValue;
   bool _cameraInitializing = false;
   bool _torchEnabled = false;
   double _zoomLevel = 1.0;
@@ -269,6 +272,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   Future<void> _handleAppBackgrounded() async {
+    _cancelRecordingCountdown();
     _resumeTimingOnForeground = _timingScrollRunning;
     _pauseTimingScroll();
     if (_sessionController.isListening) {
@@ -1023,6 +1027,104 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     _recordingDurationStopwatch..stop()..reset();
   }
 
+  Future<bool> _runRecordingCountdown() async {
+    if (!mounted || !_foregroundState.isForeground) return false;
+    final seconds = _sessionController.settings.recordingCountdownSeconds;
+    if (seconds == 0) return true;
+    final completer = Completer<bool>();
+    _recordingCountdownCompleter = completer;
+    setState(() => _recordingCountdownValue = seconds);
+    _recordingCountdownTimer?.cancel();
+    _recordingCountdownTimer = Timer.periodic(
+      const Duration(seconds: 1),
+      (timer) {
+        if (!mounted || !_foregroundState.isForeground) {
+          timer.cancel();
+          _recordingCountdownTimer = null;
+          _recordingCountdownValue = null;
+          _recordingCountdownCompleter = null;
+          if (!completer.isCompleted) completer.complete(false);
+          return;
+        }
+        final next = (_recordingCountdownValue ?? 1) - 1;
+        if (next <= 0) {
+          timer.cancel();
+          _recordingCountdownTimer = null;
+          _recordingCountdownValue = null;
+          _recordingCountdownCompleter = null;
+          if (mounted) setState(() {});
+          if (!completer.isCompleted) completer.complete(true);
+        } else {
+          setState(() => _recordingCountdownValue = next);
+        }
+      },
+    );
+    return completer.future;
+  }
+
+  void _cancelRecordingCountdown() {
+    _recordingCountdownTimer?.cancel();
+    _recordingCountdownTimer = null;
+    _recordingCountdownValue = null;
+    final completer = _recordingCountdownCompleter;
+    _recordingCountdownCompleter = null;
+    if (completer != null && !completer.isCompleted) {
+      completer.complete(false);
+    }
+    if (mounted) setState(() {});
+  }
+
+  void _openRecordingTimerSettings() {
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Recording Countdown',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Set a short delay before video recording starts.',
+                style: TextStyle(fontSize: 12),
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [0, 3, 5, 10].map((seconds) {
+                  final selected = _sessionController
+                          .settings.recordingCountdownSeconds ==
+                      seconds;
+                  return ChoiceChip(
+                    label: Text(seconds == 0 ? 'Off' : '${seconds}s'),
+                    selected: selected,
+                    onSelected: (_) async {
+                      await _sessionController.updateSettings(
+                        _sessionController.settings.copyWith(
+                          recordingCountdownSeconds: seconds,
+                        ),
+                      );
+                      if (sheetContext.mounted) {
+                        Navigator.of(sheetContext).pop();
+                      }
+                    },
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _toggleRecord() async {
     if (_isCameraSwitching) {
       _sessionController.setStatusMessage('Wait for the camera switch to finish before stopping or restarting recording.');
@@ -1044,6 +1146,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
     if (_sessionController.isRecording) {
       await _stopAndFinalizeRecording(backgrounded: false);
+      return;
+    }
+
+    if (_recordingCountdownCompleter != null) return;
+    final countdownCompleted = await _runRecordingCountdown();
+    if (!countdownCompleted || !mounted || !_foregroundState.isForeground) {
       return;
     }
 
@@ -2503,6 +2611,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _focusIndicatorTimer?.cancel();
+    _recordingCountdownTimer?.cancel();
+    final countdownCompleter = _recordingCountdownCompleter;
+    _recordingCountdownCompleter = null;
+    if (countdownCompleter != null && !countdownCompleter.isCompleted) {
+      countdownCompleter.complete(false);
+    }
     _timingWordTimer?.cancel();
     _timingWordStopwatch?.stop();
     unawaited(_liveMatchedRecordingService.dispose());
@@ -2733,15 +2847,20 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                 ),
                               ),
                               const Spacer(),
-                              Text(
-                                recordingTimeLabel,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w700,
-                                  shadows: [
-                                    Shadow(color: Colors.black87, blurRadius: 6),
-                                  ],
+                              InkWell(
+                                onTap: _openRecordingTimerSettings,
+                                borderRadius: BorderRadius.circular(8),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                                  child: Text(
+                                    recordingTimeLabel,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.w700,
+                                      shadows: [Shadow(color: Colors.black87, blurRadius: 6)],
+                                    ),
+                                  ),
                                 ),
                               ),
                               const Spacer(),
@@ -3065,32 +3184,34 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                               Row(
                                 children: [
                                   IconButton(
-                                    tooltip: 'Camera Filters',
-                                    onPressed: _openCameraFilterSheet,
+                                    tooltip: 'Background Blur unavailable',
+                                    onPressed: () => _showCameraFeatureNotice(
+                                      'Background Blur requires a person-segmentation camera pipeline, which is not implemented in this build yet.',
+                                    ),
                                     padding: EdgeInsets.zero,
                                     constraints: const BoxConstraints.tightFor(
                                       width: 42,
                                       height: 36,
                                     ),
-                                    color: Colors.white,
-                                    icon: const Icon(
-                                      Icons.camera_outlined,
-                                      size: 21,
-                                    ),
+                                    color: Colors.white70,
+                                    icon: const Icon(Icons.blur_on_rounded, size: 21),
                                   ),
-                                  const Expanded(
+                                  Expanded(
                                     child: Center(
-                                      child: Text(
-                                        'Background Blur',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 13,
-                                          shadows: [
-                                            Shadow(
-                                              color: Colors.black87,
-                                              blurRadius: 5,
+                                      child: InkWell(
+                                        onTap: () => _showCameraFeatureNotice(
+                                          'Background Blur is unavailable until person segmentation is implemented.',
+                                        ),
+                                        child: const Padding(
+                                          padding: EdgeInsets.symmetric(vertical: 6),
+                                          child: Text(
+                                            'Background Blur',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 13,
+                                              shadows: [Shadow(color: Colors.black87, blurRadius: 5)],
                                             ),
-                                          ],
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -3158,7 +3279,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                           onOpenRecordings: _openRecordings,
                           onOpenQuickControls: _openCameraQuickSettings,
                           onToggleCameraLens: _toggleCameraLens,
-                          onExit: () => Navigator.of(context).maybePop(),
+                          onOpenFilters: _openCameraFilterSheet,
                           onToggleDpad: () => setState(
                             () => _isDpadExpanded = !_isDpadExpanded,
                           ),
@@ -3178,6 +3299,47 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                   },
                 ),
               ),
+              if (_recordingCountdownValue != null)
+                Positioned.fill(
+                  child: ColoredBox(
+                    color: Colors.black.withValues(alpha: 0.42),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text(
+                            'RECORDING STARTS IN',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 1.4,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            '$_recordingCountdownValue',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 78,
+                              height: 1,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          TextButton(
+                            onPressed: _cancelRecordingCountdown,
+                            style: TextButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              overlayColor: Colors.white12,
+                            ),
+                            child: const Text('CANCEL'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         );
