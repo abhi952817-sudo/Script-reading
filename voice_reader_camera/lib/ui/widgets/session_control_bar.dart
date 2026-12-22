@@ -54,6 +54,15 @@ class SessionControlBar extends StatelessWidget {
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       );
 
+  ButtonStyle get _dpadStyle => IconButton.styleFrom(
+        foregroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
+        overlayColor: Colors.white12,
+        padding: EdgeInsets.zero,
+        minimumSize: const Size(40, 26),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      );
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -79,39 +88,66 @@ class SessionControlBar extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Spacer(),
-                  InkWell(
-                    onTap: onPhotoUnavailable,
-                    borderRadius: BorderRadius.circular(8),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 5, vertical: 5),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.photo_camera_outlined,
-                              color: Colors.white54, size: 17),
-                          SizedBox(width: 4),
-                          Text('PHOTO',
-                              style: TextStyle(
-                                  color: Colors.white70, fontSize: 13)),
-                        ],
+                  Expanded(
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            InkWell(
+                              onTap: onPhotoUnavailable,
+                              borderRadius: BorderRadius.circular(8),
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                  vertical: 5,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.photo_camera_outlined,
+                                      color: Colors.white54,
+                                      size: 17,
+                                    ),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'PHOTO',
+                                      style: TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.videocam_outlined,
+                                  color: Colors.white,
+                                  size: 17,
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  'VIDEO',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.videocam_outlined,
-                          color: Colors.white, size: 17),
-                      SizedBox(width: 4),
-                      Text('VIDEO',
-                          style: TextStyle(
-                              color: Colors.white, fontSize: 13,
-                              fontWeight: FontWeight.w600)),
-                    ],
-                  ),
-                  const Spacer(),
                   SizedBox(
                     width: 42,
                     child: IconButton(
@@ -133,7 +169,7 @@ class SessionControlBar extends StatelessWidget {
                   IconButton(
                     tooltip: 'Increase reading speed',
                     onPressed: onIncreaseSpeed,
-                    style: _iconStyle,
+                    style: _dpadStyle,
                     icon: const Icon(Icons.keyboard_arrow_up_rounded, size: 25),
                   ),
                   Row(
@@ -142,7 +178,7 @@ class SessionControlBar extends StatelessWidget {
                       IconButton(
                         tooltip: 'Previous word',
                         onPressed: onMovePrevious,
-                        style: _iconStyle,
+                        style: _dpadStyle,
                         icon: const Icon(Icons.keyboard_arrow_left_rounded,
                             size: 25),
                       ),
@@ -151,7 +187,7 @@ class SessionControlBar extends StatelessWidget {
                             ? 'Pause teleprompter'
                             : 'Start teleprompter',
                         onPressed: onToggleTimingScroll,
-                        style: _iconStyle,
+                        style: _dpadStyle,
                         icon: Icon(
                           isTimingScrollRunning
                               ? Icons.pause_rounded
@@ -162,7 +198,7 @@ class SessionControlBar extends StatelessWidget {
                       IconButton(
                         tooltip: 'Next word',
                         onPressed: onMoveNext,
-                        style: _iconStyle,
+                        style: _dpadStyle,
                         icon: const Icon(Icons.keyboard_arrow_right_rounded,
                             size: 25),
                       ),
@@ -171,7 +207,7 @@ class SessionControlBar extends StatelessWidget {
                   IconButton(
                     tooltip: 'Decrease reading speed',
                     onPressed: onDecreaseSpeed,
-                    style: _iconStyle,
+                    style: _dpadStyle,
                     icon: const Icon(Icons.keyboard_arrow_down_rounded,
                         size: 25),
                   ),
