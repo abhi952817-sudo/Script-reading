@@ -35,6 +35,7 @@ void main() {
                 onOpenRecordings: () {},
                 onOpenQuickControls: () {},
                 onToggleCameraLens: () {},
+                onOpenFilters: () {},
                 onToggleDpad: () {},
                 onToggleTimingScroll: () {},
                 onMovePrevious: () {},
