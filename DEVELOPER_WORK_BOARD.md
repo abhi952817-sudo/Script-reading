@@ -217,4 +217,4 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Acceptance:** Flutter Analyze + full tests + ARM64 APK CI PASS; verify Photo capture/save/preview/share/delete, Photo/Video mode lock during recording, countdown, front/rear switching during video, Dual Camera compatibility and orientation on target handset.
 - **Status:** implementation committed to task branch; NOT merged. `main` and Integration remain unchanged.
 
-- **Review:** Draft PR [#35](https://github.com/abhi952817-sudo/Script-reading/pull/35) opened against Integration; head checkpoint `8da11a2834fbe8761f7fb7da82dd1cf49d0be6d2`. PR is OPEN / DRAFT / NOT MERGED. Exact-head CI run has not yet appeared; do not call tests or APK verified until it does.
+- **Review:** PR [#35](https://github.com/abhi952817-sudo/Script-reading/pull/35) opened against Integration and is OPEN / READY FOR REVIEW / NOT MERGED. Latest documentation commit will trigger exact-head CI. Exact-head CI run has not yet appeared; do not call tests or APK verified until it does.
