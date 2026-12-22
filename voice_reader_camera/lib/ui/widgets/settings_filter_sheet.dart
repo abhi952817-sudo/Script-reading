@@ -11,6 +11,7 @@ class SettingsFilterSheet extends StatelessWidget {
     required this.onChanged,
     this.showCameraSettings = true,
     this.showVoiceSettings = true,
+    this.showReadingSettings = true,
     this.dualCameraCapabilityFuture,
     this.supportedFrameRates = const [],
     this.supportedStabilizationModes = const [CameraStabilizationMode.off],
@@ -25,6 +26,7 @@ class SettingsFilterSheet extends StatelessWidget {
   final ValueChanged<ReaderSettings> onChanged;
   final bool showCameraSettings;
   final bool showVoiceSettings;
+  final bool showReadingSettings;
   final Future<DualCameraCapability>? dualCameraCapabilityFuture;
 
   String _progressionModeLabel(ReaderProgressionMode mode) => switch (mode) {
@@ -65,8 +67,9 @@ class SettingsFilterSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Reading Settings',
+              if (showReadingSettings) ...[
+              Text(
+                showReadingSettings ? 'Reading Settings' : 'Camera Quick Settings',
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
@@ -348,25 +351,18 @@ class SettingsFilterSheet extends StatelessWidget {
                   ),
                 ),
               ],
+              ],
               if (showCameraSettings) ...[
                 const Divider(height: 28),
                 ExpansionTile(
                   initiallyExpanded: false,
                   leading: const Icon(Icons.camera_alt_outlined),
-                  title: const Text(
-                    'Camera & Effects',
+                  initiallyExpanded: !showReadingSettings,
+                  title: Text(
+                    showReadingSettings ? 'Camera & Effects' : 'Capture & Camera',
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                   children: [
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  secondary: const Icon(Icons.cameraswitch_outlined),
-                  title: const Text('Use front camera'),
-                  value: settings.isFrontCamera,
-                  onChanged: (value) => onChanged(
-                    settings.copyWith(isFrontCamera: value),
-                  ),
-                ),
                 DropdownButtonFormField<CameraVideoQuality>(
                   initialValue: settings.videoQuality,
                   isExpanded: true,
@@ -505,6 +501,7 @@ class SettingsFilterSheet extends StatelessWidget {
                   const Text('Position is measured from the top-left of the video. Controls affect the next Dual Camera recording.', style: TextStyle(fontSize: 12)),
                 ],
                 const SizedBox(height: 8),
+                if (showReadingSettings) ...[
                 const _SettingLabel(icon: Icons.filter_vintage_outlined, label: 'Camera effect'),
                 const SizedBox(height: 8),
                 Wrap(
@@ -525,6 +522,7 @@ class SettingsFilterSheet extends StatelessWidget {
                   'The selected effect is shown in the live camera preview and applied to the saved video after Stop. If export fails, the original recording is kept.',
                   style: TextStyle(fontSize: 12),
                 ),
+                ],
                 const SizedBox(height: 12),
                 FutureBuilder<DualCameraCapability>(
                   future: dualCameraCapabilityFuture,

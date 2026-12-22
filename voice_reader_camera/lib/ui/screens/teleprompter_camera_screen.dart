@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:ui' show Offset;
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/services.dart' show Clipboard;
+import 'package:flutter/services.dart' show Clipboard, SystemChrome, SystemUiMode;
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
@@ -27,7 +27,6 @@ import '../widgets/camera_background_view.dart';
 import '../widgets/scrolling_script_view.dart';
 import '../widgets/session_control_bar.dart';
 import '../widgets/settings_filter_sheet.dart';
-import '../widgets/quick_reader_controls_sheet.dart';
 import '../widgets/script_format_dialog.dart';
 import 'saved_recordings_screen.dart';
 
@@ -73,6 +72,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   Future<void> _liveCameraWindowQueue = Future<void>.value();
   final TextEditingController _pasteController = TextEditingController();
   bool _isScriptLoaderExpanded = false;
+  bool _isDpadExpanded = false;
+  bool _gridEnabled = false;
+  bool _immersiveCamera = false;
   bool _cameraInitializing = false;
   bool _torchEnabled = false;
   double _zoomLevel = 1.0;
@@ -2104,30 +2106,305 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
-  void _openQuickControls() {
+  Future<void> _setCameraHighlightMode(bool lineMode) async {
+    final current = _sessionController.settings;
+    if (current.focusLineMode == lineMode) return;
+    if (!lineMode && _timingScrollRunning) {
+      _pauseTimingScroll(clearRemaining: true);
+    }
+    await _sessionController.updateSettings(
+      current.copyWith(focusLineMode: lineMode),
+    );
+  }
+
+  void _moveCameraScriptCursor(int offset) {
+    final count = _sessionController.tokens.length;
+    if (count == 0) return;
+    if (_timingScrollRunning) _pauseTimingScroll(clearRemaining: true);
+    final next = (_sessionController.currentIndex + offset)
+        .clamp(0, count - 1)
+        .toInt();
+    _sessionController.jumpToIndex(next);
+  }
+
+  Future<void> _adjustCameraReadingSpeed(double offset) async {
+    final current = _sessionController.settings;
+    final nextSpeed =
+        (current.autoScrollSpeed + offset).clamp(5.0, 100.0).toDouble();
+    await _sessionController.updateSettings(
+      current.copyWith(
+        autoScrollSpeed: nextSpeed,
+        autoScrollEnabled: true,
+      ),
+    );
+  }
+
+  Future<void> _toggleCameraDpadPlayback() async {
+    final current = _sessionController.settings;
+    if (!current.focusLineMode ||
+        current.progressionMode != ReaderProgressionMode.speedAutoScroll) {
+      await _sessionController.updateSettings(
+        current.copyWith(
+          focusLineMode: true,
+          progressionMode: ReaderProgressionMode.speedAutoScroll,
+          autoScrollEnabled: true,
+        ),
+      );
+      if (!mounted) return;
+    }
+    await _toggleTimingScroll();
+  }
+
+  void _showCameraFeatureNotice(String message) {
+    _sessionController.setStatusMessage(message);
+  }
+
+  void _openCameraFilterSheet() {
     showModalBottomSheet<void>(
       context: context,
-      isScrollControlled: true,
-      builder: (_) => AnimatedBuilder(
-        animation: _sessionController,
-        builder: (context, _) => QuickReaderControlsSheet(
-          settings: _sessionController.settings,
-          isRecording: _sessionController.isRecording ||
-              _isStartingRecording || _isFinalizingRecording ||
-              _liveCamera2Service.isActive || _cameraService.isRecordingVideo,
-          onChanged: _applyQuickReaderSettings,
+      useSafeArea: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Camera Filters',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: CameraFilterPreset.values.map((preset) {
+                  return ChoiceChip(
+                    label: Text(preset.name.toUpperCase()),
+                    selected:
+                        _sessionController.settings.filterPreset == preset,
+                    onSelected: (_) async {
+                      final recordingActive = _sessionController.isRecording ||
+                          _isStartingRecording ||
+                          _isFinalizingRecording ||
+                          _liveCamera2Service.isActive ||
+                          _cameraService.isRecordingVideo;
+                      if (recordingActive) {
+                        _showCameraFeatureNotice(
+                          'Stop recording before changing the camera filter.',
+                        );
+                        return;
+                      }
+                      await _sessionController.updateSettings(
+                        _sessionController.settings.copyWith(
+                          filterPreset: preset,
+                        ),
+                      );
+                      if (sheetContext.mounted) {
+                        Navigator.of(sheetContext).pop();
+                      }
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'The selected preset is applied to the live preview and processed recording.',
+                style: TextStyle(fontSize: 12),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  void _openSettingsSheet() {
+  Future<void> _setImmersiveCamera(bool enabled) async {
+    try {
+      await SystemChrome.setEnabledSystemUIMode(
+        enabled ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+      );
+      if (mounted) setState(() => _immersiveCamera = enabled);
+    } catch (error) {
+      if (mounted) {
+        _showCameraFeatureNotice('Full-screen mode could not be changed: $error');
+      }
+    }
+  }
+
+  void _openCameraQuickSettings() {
+    final camera2 = _liveCamera2Capabilities;
+    final minimumZoom = camera2?.minimumZoom ?? _cameraService.minimumZoomLevel;
+    final maximumZoom = camera2?.maximumZoom ?? _cameraService.maximumZoomLevel;
+    final minimumExposure =
+        camera2?.minimumExposure ?? _cameraService.exposureRange.min;
+    final maximumExposure =
+        camera2?.maximumExposure ?? _cameraService.exposureRange.max;
+    final hasZoom = _dualCameraPreview == null && maximumZoom > minimumZoom;
+    final hasExposure = _dualCameraPreview == null &&
+        maximumExposure > minimumExposure;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) => SafeArea(
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                18,
+                18,
+                18,
+                MediaQuery.of(context).viewInsets.bottom + 22,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Camera Quick Settings',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Close',
+                        onPressed: () => Navigator.of(sheetContext).pop(),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
+                  ),
+                  if (hasZoom) ...[
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 27,
+                          backgroundColor:
+                              Theme.of(context).colorScheme.surfaceContainerHighest,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.zoom_in_rounded, size: 19),
+                              Text(
+                                _zoomLevel.toStringAsFixed(1) + '×',
+                                style: const TextStyle(fontSize: 10),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Text(
+                            'Zoom',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Slider(
+                      min: minimumZoom,
+                      max: maximumZoom,
+                      value: _zoomLevel
+                          .clamp(minimumZoom, maximumZoom)
+                          .toDouble(),
+                      onChanged: (value) =>
+                          setSheetState(() => _zoomLevel = value),
+                      onChangeEnd: _applyZoomLevel,
+                    ),
+                  ],
+                  if (hasExposure) ...[
+                    Row(
+                      children: [
+                        const Icon(Icons.exposure_rounded, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Exposure · ' +
+                                (_exposureOffset >= 0 ? '+' : '') +
+                                _exposureOffset.toStringAsFixed(1) +
+                                ' EV',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Slider(
+                      min: minimumExposure,
+                      max: maximumExposure,
+                      value: _exposureOffset
+                          .clamp(minimumExposure, maximumExposure)
+                          .toDouble(),
+                      onChanged: (value) =>
+                          setSheetState(() => _exposureOffset = value),
+                      onChangeEnd: _applyExposureOffset,
+                    ),
+                  ],
+                  const ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.center_focus_strong),
+                    title: Text('Focus'),
+                    subtitle: Text(
+                      'Tap any point on the live preview to focus and meter exposure where supported.',
+                    ),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(Icons.grid_3x3_rounded),
+                    title: const Text('Composition grid'),
+                    value: _gridEnabled,
+                    onChanged: (value) {
+                      setState(() => _gridEnabled = value);
+                      setSheetState(() {});
+                    },
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(Icons.fullscreen_rounded),
+                    title: const Text('Full-screen preview'),
+                    value: _immersiveCamera,
+                    onChanged: (value) async {
+                      await _setImmersiveCamera(value);
+                      setSheetState(() {});
+                    },
+                  ),
+                  const Divider(height: 20),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.tune_rounded),
+                    title: const Text('More Camera Settings'),
+                    subtitle: const Text(
+                      'Quality, resolution, aspect ratio, FPS and stabilization',
+                    ),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      _openSettingsSheet(cameraSettings: true);
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openSettingsSheet({bool cameraSettings = false}) {
     showModalBottomSheet(
       context: context,
       builder: (context) => AnimatedBuilder(
         animation: _sessionController,
         builder: (context, _) => SettingsFilterSheet(
           settings: _sessionController.settings,
+          showReadingSettings: !cameraSettings,
+          showCameraSettings: cameraSettings,
+          showVoiceSettings: !cameraSettings,
           dualCameraCapabilityFuture: _dualCameraCapabilityFuture,
           supportedFrameRates: _cameraService.supportedFrameRates,
           supportedStabilizationModes: _cameraService.supportedStabilizationModes,
@@ -2236,9 +2513,25 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     unawaited(_cameraService.dispose(
       filterPreset: _sessionController.settings.filterPreset,
     ));
+    if (_immersiveCamera) {
+      unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+    }
     _pasteController.dispose();
     _sessionController.dispose();
     super.dispose();
+  }
+
+  Widget _highlightDot({required bool selected}) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      width: selected ? 10 : 8,
+      height: selected ? 10 : 8,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: selected ? Colors.white : Colors.white24,
+        border: Border.all(color: Colors.white, width: 0.8),
+      ),
+    );
   }
 
   @override
@@ -2283,72 +2576,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
             '${elapsed.inSeconds.remainder(60).toString().padLeft(2, '0')}';
         return Scaffold(
           backgroundColor: Colors.black,
-          appBar: AppBar(
-            title: Row(
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: Colors.teal.shade700,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.record_voice_over_rounded,
-                    color: Colors.white,
-                    size: 21,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                const Text('Voice Reader'),
-              ],
-            ),
-            backgroundColor: Colors.black54,
-            foregroundColor: Colors.white,
-            actions: [
-              if (_dualCameraCapability?.canOfferDualCameraCapture == true &&
-                  _sessionController.settings.matchedRecordingMode == MatchedRecordingMode.normalVideo)
-                IconButton(
-                  onPressed: (_sessionController.isRecording || _isStartingRecording || _isFinalizingRecording)
-                      ? null
-                      : () {
-                          setState(() => _dualCameraModeEnabled = !_dualCameraModeEnabled);
-                          _sessionController.setStatusMessage(
-                            _dualCameraModeEnabled
-                                ? 'Dual Camera selected. Start Record to capture both cameras; if the actual device session fails, Normal Video starts automatically.'
-                                : 'Normal Video selected.',
-                          );
-                        },
-                  icon: Icon(
-                    Icons.picture_in_picture_alt_outlined,
-                    color: _dualCameraModeEnabled ? Colors.tealAccent : null,
-                  ),
-                  tooltip: _dualCameraModeEnabled ? 'Dual Camera selected' : 'Use Dual Camera',
-                ),
-              if (!_sessionController.settings.isFrontCamera && _dualCameraPreview == null)
-                IconButton(
-                  onPressed: _toggleTorch,
-                  icon: Icon(_torchEnabled ? Icons.flash_on : Icons.flash_off),
-                  tooltip: _torchEnabled ? 'Turn torch off' : 'Turn torch on',
-                ),
-              IconButton(
-                onPressed: _toggleCameraLens,
-                icon: const Icon(Icons.cameraswitch_outlined),
-                tooltip: 'Switch front / back camera',
-              ),
-              IconButton(
-                onPressed: _shareCurrentScript,
-                icon: const Icon(Icons.share_outlined),
-                tooltip: 'Share script',
-              ),
-              IconButton(
-                onPressed: _openSettingsSheet,
-                icon: const Icon(Icons.settings_outlined),
-                tooltip: 'Settings',
-              ),
-            ],
-          ),
           body: Stack(
+            fit: StackFit.expand,
             children: [
               if (_dualCameraPreview != null)
                 Positioned.fill(
@@ -2435,348 +2664,529 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                   onTapFocus: _focusCameraAt,
                   focusIndicator: _focusIndicator,
                 ),
-              Column(
-                children: [
-                  if (_sessionController.isRecording ||
-                      _isStartingRecording ||
-                      _isFinalizingRecording)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4, bottom: 0),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              color: Colors.redAccent,
-                              shape: BoxShape.circle,
-                            ),
+              if (_gridEnabled)
+                const Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(painter: CameraGridPainter()),
+                  ),
+                ),
+              SafeArea(
+                minimum: const EdgeInsets.symmetric(horizontal: 12),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compact = constraints.maxHeight < 620;
+                    final busy = _sessionController.isListening ||
+                        _timingScrollRunning ||
+                        _sessionController.isRecording ||
+                        _isStartingRecording ||
+                        _isFinalizingRecording;
+                    final qualityLabel =
+                        _sessionController.settings.videoQuality ==
+                                CameraVideoQuality.p480
+                            ? 'SD'
+                            : _sessionController.settings.videoQuality ==
+                                    CameraVideoQuality.p720
+                                ? 'HD'
+                                : _sessionController.settings.videoQuality ==
+                                        CameraVideoQuality.p1080
+                                    ? 'FHD'
+                                    : _sessionController.settings.videoQuality ==
+                                            CameraVideoQuality.p2160
+                                        ? '4K'
+                                        : 'MAX';
+                    return Column(
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.only(top: compact ? 0 : 4),
+                          child: Row(
+                            children: [
+                              IconButton(
+                                tooltip: _torchEnabled
+                                    ? 'Turn flash off'
+                                    : 'Turn flash on',
+                                onPressed: _sessionController.settings.isFrontCamera ||
+                                        _dualCameraPreview != null
+                                    ? null
+                                    : _toggleTorch,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints.tightFor(
+                                  width: 42,
+                                  height: 42,
+                                ),
+                                color: _torchEnabled
+                                    ? Colors.amberAccent
+                                    : Colors.white,
+                                icon: Icon(
+                                  _torchEnabled
+                                      ? Icons.flash_on_rounded
+                                      : Icons.flash_off_rounded,
+                                  size: 22,
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: _sessionController.isListening
+                                    ? 'Stop Voice Match'
+                                    : 'Start Voice Match',
+                                onPressed: _toggleListen,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints.tightFor(
+                                  width: 42,
+                                  height: 42,
+                                ),
+                                color: _sessionController.isListening
+                                    ? Colors.amberAccent
+                                    : Colors.white,
+                                icon: Icon(
+                                  _sessionController.isListening
+                                      ? Icons.mic_rounded
+                                      : Icons.mic_none_rounded,
+                                  size: 22,
+                                ),
+                              ),
+                              const Spacer(),
+                              Text(
+                                recordingTimeLabel,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w700,
+                                  shadows: [
+                                    Shadow(color: Colors.black87, blurRadius: 6),
+                                  ],
+                                ),
+                              ),
+                              const Spacer(),
+                              TextButton(
+                                onPressed: () =>
+                                    _openSettingsSheet(cameraSettings: true),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  minimumSize: const Size(34, 40),
+                                ),
+                                child: Text(
+                                  qualityLabel,
+                                  style: const TextStyle(fontSize: 13),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Teleprompter Settings',
+                                onPressed: _openSettingsSheet,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints.tightFor(
+                                  width: 40,
+                                  height: 42,
+                                ),
+                                color: Colors.white,
+                                icon: const Icon(Icons.settings_outlined,
+                                    size: 22),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 7),
-                          Text(
-                            _isFinalizingRecording
-                                ? 'Saving…'
-                                : recordingTimeLabel,
-                            style: const TextStyle(
-                              color: Colors.redAccent,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              shadows: [
-                                Shadow(color: Colors.black87, blurRadius: 5),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AnimatedSize(
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeInOut,
-                        alignment: Alignment.topCenter,
-                        child: _isScriptLoaderExpanded
-                            ? Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 16),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    TextField(
-                                      controller: _pasteController,
-                                      minLines: 1,
-                                      maxLines: 4,
-                                      readOnly: _sessionController.isListening ||
-                                          _timingScrollRunning ||
-                                          _sessionController.isRecording ||
-                                          _isStartingRecording ||
-                                          _isFinalizingRecording,
-                                      style: TextStyle(
-                                        fontFamily: 'sans-serif',
-                                        fontSize: _sessionController.settings.fontSize,
-                                        height: _sessionController.settings.lineHeight,
-                                        fontWeight: switch (_sessionController.settings.fontWeight) {
-                                          ReaderFontWeight.light => FontWeight.w300,
-                                          ReaderFontWeight.normal => FontWeight.w400,
-                                          ReaderFontWeight.medium => FontWeight.w500,
-                                          ReaderFontWeight.bold => FontWeight.w700,
-                                        },
-                                        color: Colors.white,
-                                        shadows: const [
-                                          Shadow(color: Colors.black87, blurRadius: 5),
-                                        ],
-                                      ),
-                                      cursorColor: Colors.white,
-                                      decoration: const InputDecoration(
-                                        hintText: 'Paste or type your script…',
-                                        hintStyle: TextStyle(color: Colors.white70),
-                                        border: InputBorder.none,
-                                        enabledBorder: InputBorder.none,
-                                        focusedBorder: InputBorder.none,
-                                        filled: false,
-                                        contentPadding: EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 10,
-                                        ),
-                                      ),
-                                      onChanged: (_) => setState(() {}),
-                                    ),
-                                    Wrap(
-                                      alignment: WrapAlignment.center,
-                                      spacing: 8,
-                                      runSpacing: 2,
-                                      children: [
-                                        TextButton.icon(
-                                          style: TextButton.styleFrom(
-                                            foregroundColor: Colors.white,
-                                            backgroundColor: Colors.transparent,
-                                            overlayColor: Colors.white12,
-                                          ),
-                                          onPressed: _pasteFromClipboard,
-                                          icon: const Icon(Icons.content_paste_rounded),
-                                          label: const Text('Paste'),
-                                        ),
-                                        TextButton.icon(
-                                          style: TextButton.styleFrom(
-                                            foregroundColor: Colors.white,
-                                            backgroundColor: Colors.transparent,
-                                            overlayColor: Colors.white12,
-                                          ),
-                                          onPressed: _pickTxtFile,
-                                          icon: const Icon(Icons.description_outlined),
-                                          label: const Text('Open text file'),
-                                        ),
-                                        TextButton.icon(
-                                          style: TextButton.styleFrom(
-                                            foregroundColor: Colors.white,
-                                            backgroundColor: Colors.transparent,
-                                            overlayColor: Colors.white12,
-                                          ),
-                                          onPressed: _loadScriptOnScreen,
-                                          icon: const Icon(Icons.subtitles_outlined),
-                                          label: const Text('Load on Screen'),
-                                        ),
-                                      ],
-                                    ),
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        IconButton(
-                                          tooltip: 'Save script',
-                                          color: Colors.white,
-                                          onPressed: (_sessionController.isRecording ||
-                                                  _isStartingRecording ||
-                                                  _isFinalizingRecording)
-                                              ? null
-                                              : _saveCurrentScript,
-                                          icon: const Icon(Icons.save_outlined),
-                                        ),
-                                        IconButton(
-                                          tooltip: 'Format for speaking',
-                                          color: Colors.white,
-                                          onPressed: (_sessionController.isRecording ||
-                                                  _isStartingRecording ||
-                                                  _isFinalizingRecording ||
-                                                  _pasteController.text.trim().isEmpty)
-                                              ? null
-                                              : _formatCurrentScriptForSpeaking,
-                                          icon: const Icon(Icons.auto_fix_high),
-                                        ),
-                                        IconButton(
-                                          tooltip: 'Clear script',
-                                          color: Colors.white,
-                                          onPressed: (_sessionController.isRecording ||
-                                                  _isStartingRecording ||
-                                                  _isFinalizingRecording)
-                                              ? null
-                                              : () {
-                                                  _pauseTimingScroll(clearRemaining: true);
-                                                  _pasteController.clear();
-                                                  _sessionController.loadScriptFromText('');
-                                                  setState(() {});
-                                                },
-                                          icon: const Icon(Icons.clear_rounded),
-                                        ),
-                                      ],
+                        ),
+                        SizedBox(
+                          height: 32,
+                          child: Center(
+                            child: IconButton(
+                              tooltip: _isScriptLoaderExpanded
+                                  ? 'Close Script Loader'
+                                  : 'Open Script Loader',
+                              onPressed: () {
+                                FocusScope.of(context).unfocus();
+                                setState(() {
+                                  _isScriptLoaderExpanded =
+                                      !_isScriptLoaderExpanded;
+                                });
+                              },
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints.tightFor(
+                                width: 42,
+                                height: 32,
+                              ),
+                              color: Colors.white,
+                              icon: AnimatedRotation(
+                                turns: _isScriptLoaderExpanded ? 0.5 : 0,
+                                duration: const Duration(milliseconds: 200),
+                                child: const Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  size: 28,
+                                  shadows: [
+                                    Shadow(
+                                      color: Colors.black87,
+                                      blurRadius: 5,
                                     ),
                                   ],
                                 ),
-                              )
-                            : const SizedBox.shrink(),
-                      ),
-                      Center(
-                        child: IconButton(
-                          tooltip: _isScriptLoaderExpanded
-                              ? 'Close Script Loader'
-                              : 'Open Script Loader',
-                          onPressed: () {
-                            FocusScope.of(context).unfocus();
-                            setState(() {
-                              _isScriptLoaderExpanded = !_isScriptLoaderExpanded;
-                            });
-                          },
-                          style: IconButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            backgroundColor: Colors.transparent,
-                            overlayColor: Colors.white12,
-                            padding: const EdgeInsets.all(4),
-                            minimumSize: const Size(40, 36),
-                          ),
-                          icon: AnimatedRotation(
-                            turns: _isScriptLoaderExpanded ? 0.5 : 0,
-                            duration: const Duration(milliseconds: 220),
-                            child: const Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              size: 34,
-                              shadows: [
-                                Shadow(color: Colors.black87, blurRadius: 6),
-                              ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  Text(
-                    _sessionController.statusMessage,
-                    style: const TextStyle(color: Colors.amberAccent, fontSize: 12),
-                  ),
-                  if (_cameraPermissionDenied || _microphonePermissionDenied)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: [
-                          if (_cameraPermissionDenied)
-                            TextButton.icon(
-                              onPressed: _cameraPermissionNeedsSettings
-                                  ? () => _openPermissionSettings('camera')
-                                  : () => _initCamera(),
-                              icon: const Icon(Icons.camera_alt_outlined),
-                              label: Text(
-                                _cameraPermissionNeedsSettings
-                                    ? 'Open camera settings'
-                                    : 'Grant camera access',
-                              ),
+                        AnimatedSize(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeInOut,
+                          alignment: Alignment.topCenter,
+                          child: _isScriptLoaderExpanded
+                              ? ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxHeight: constraints.maxHeight * 0.30,
+                                  ),
+                                  child: SingleChildScrollView(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        TextField(
+                                          controller: _pasteController,
+                                          minLines: 1,
+                                          maxLines: 4,
+                                          readOnly: busy,
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: _sessionController
+                                                .settings.fontSize,
+                                            height: _sessionController
+                                                .settings.lineHeight,
+                                          ),
+                                          cursorColor: Colors.white,
+                                          decoration: const InputDecoration(
+                                            hintText: 'Paste or type your script…',
+                                            hintStyle: TextStyle(
+                                              color: Colors.white70,
+                                            ),
+                                            border: InputBorder.none,
+                                            enabledBorder: InputBorder.none,
+                                            focusedBorder: InputBorder.none,
+                                            filled: false,
+                                            contentPadding:
+                                                EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 8,
+                                            ),
+                                          ),
+                                          onChanged: (_) => setState(() {}),
+                                        ),
+                                        Wrap(
+                                          alignment: WrapAlignment.center,
+                                          spacing: 6,
+                                          runSpacing: 0,
+                                          children: [
+                                            TextButton.icon(
+                                              onPressed: _pasteFromClipboard,
+                                              style: TextButton.styleFrom(
+                                                foregroundColor: Colors.white,
+                                              ),
+                                              icon: const Icon(
+                                                Icons.content_paste_rounded,
+                                                size: 17,
+                                              ),
+                                              label: const Text('Paste'),
+                                            ),
+                                            TextButton.icon(
+                                              onPressed: _pickTxtFile,
+                                              style: TextButton.styleFrom(
+                                                foregroundColor: Colors.white,
+                                              ),
+                                              icon: const Icon(
+                                                Icons.description_outlined,
+                                                size: 17,
+                                              ),
+                                              label: const Text('Import TXT'),
+                                            ),
+                                            TextButton.icon(
+                                              onPressed: _loadScriptOnScreen,
+                                              style: TextButton.styleFrom(
+                                                foregroundColor: Colors.white,
+                                              ),
+                                              icon: const Icon(
+                                                Icons.check_rounded,
+                                                size: 17,
+                                              ),
+                                              label: const Text('Load'),
+                                            ),
+                                          ],
+                                        ),
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            IconButton(
+                                              tooltip: 'Save script',
+                                              onPressed: busy
+                                                  ? null
+                                                  : _saveCurrentScript,
+                                              color: Colors.white,
+                                              icon: const Icon(
+                                                Icons.save_outlined,
+                                              ),
+                                            ),
+                                            IconButton(
+                                              tooltip: 'Format for speaking',
+                                              onPressed: busy ||
+                                                      _pasteController.text
+                                                          .trim()
+                                                          .isEmpty
+                                                  ? null
+                                                  : _formatCurrentScriptForSpeaking,
+                                              color: Colors.white,
+                                              icon: const Icon(
+                                                Icons.auto_fix_high,
+                                              ),
+                                            ),
+                                            IconButton(
+                                              tooltip: 'Clear script',
+                                              onPressed: busy
+                                                  ? null
+                                                  : () {
+                                                      _pauseTimingScroll(
+                                                        clearRemaining: true,
+                                                      );
+                                                      _pasteController.clear();
+                                                      _sessionController
+                                                          .loadScriptFromText('');
+                                                      setState(() {});
+                                                    },
+                                              color: Colors.white,
+                                              icon: const Icon(
+                                                Icons.clear_rounded,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                        if (_cameraPermissionDenied ||
+                            _microphonePermissionDenied)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 2),
+                            child: Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: 6,
+                              runSpacing: 0,
+                              children: [
+                                if (_cameraPermissionDenied)
+                                  TextButton.icon(
+                                    onPressed: _cameraPermissionNeedsSettings
+                                        ? () => _openPermissionSettings('camera')
+                                        : () => _initCamera(),
+                                    icon: const Icon(
+                                      Icons.camera_alt_outlined,
+                                      size: 16,
+                                    ),
+                                    label: Text(
+                                      _cameraPermissionNeedsSettings
+                                          ? 'Camera settings'
+                                          : 'Allow camera',
+                                    ),
+                                  ),
+                                if (_microphonePermissionDenied)
+                                  TextButton.icon(
+                                    onPressed: _microphonePermissionNeedsSettings
+                                        ? () => _openPermissionSettings(
+                                              'microphone',
+                                            )
+                                        : () => _requestMicrophonePermission(),
+                                    icon: const Icon(
+                                      Icons.mic_none_rounded,
+                                      size: 16,
+                                    ),
+                                    label: Text(
+                                      _microphonePermissionNeedsSettings
+                                          ? 'Microphone settings'
+                                          : 'Allow microphone',
+                                    ),
+                                  ),
+                              ],
                             ),
-                          if (_microphonePermissionDenied)
-                            TextButton.icon(
-                              onPressed: _microphonePermissionNeedsSettings
-                                  ? () => _openPermissionSettings('microphone')
-                                  : () => _requestMicrophonePermission(),
-                              icon: const Icon(Icons.mic_none_rounded),
-                              label: Text(
-                                _microphonePermissionNeedsSettings
-                                    ? 'Open microphone settings'
-                                    : 'Grant microphone access',
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  if (hasZoom)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.zoom_in,
-                            color: Colors.white,
-                            size: 18,
                           ),
-                          Expanded(
-                            child: Slider(
-                              value: _zoomLevel.clamp(minimumZoom, maximumZoom).toDouble(),
-                              min: minimumZoom,
-                              max: maximumZoom,
-                              onChanged: (value) =>
-                                  setState(() => _zoomLevel = value),
-                              onChangeEnd: _applyZoomLevel,
+                        Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: compact ? 2 : 8,
+                            ),
+                            child: ScrollingScriptView(
+                              tokens: _sessionController.tokens,
+                              currentIndex: _sessionController.currentIndex,
+                              settings: _sessionController.settings,
+                              onTapWord: _jumpToTimingWord,
                             ),
                           ),
-                          SizedBox(
-                            width: 42,
+                        ),
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                            vertical: compact ? 1 : 5,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onHorizontalDragEnd: (details) {
+                                  final velocity = details.primaryVelocity ?? 0;
+                                  if (velocity < -80) {
+                                    _setCameraHighlightMode(false);
+                                  } else if (velocity > 80) {
+                                    _setCameraHighlightMode(true);
+                                  }
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 3,
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          _highlightDot(
+                                            selected: !_sessionController
+                                                .settings.focusLineMode,
+                                          ),
+                                          const SizedBox(width: 9),
+                                          _highlightDot(
+                                            selected: _sessionController
+                                                .settings.focusLineMode,
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
+                                      const Text(
+                                        'Word / Line Highlight',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 13,
+                                          shadows: [
+                                            Shadow(
+                                              color: Colors.black87,
+                                              blurRadius: 5,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              Row(
+                                children: [
+                                  IconButton(
+                                    tooltip: 'Camera Filters',
+                                    onPressed: _openCameraFilterSheet,
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints.tightFor(
+                                      width: 42,
+                                      height: 36,
+                                    ),
+                                    color: Colors.white,
+                                    icon: const Icon(
+                                      Icons.camera_outlined,
+                                      size: 21,
+                                    ),
+                                  ),
+                                  const Expanded(
+                                    child: Center(
+                                      child: Text(
+                                        'Background Blur',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 13,
+                                          shadows: [
+                                            Shadow(
+                                              color: Colors.black87,
+                                              blurRadius: 5,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Color Grading unavailable',
+                                    onPressed: () => _showCameraFeatureNotice(
+                                      'Real-time Auto/Manual Color Grading is not implemented in this Android build yet.',
+                                    ),
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints.tightFor(
+                                      width: 42,
+                                      height: 36,
+                                    ),
+                                    color: Colors.white70,
+                                    icon: const Icon(
+                                      Icons.tune_rounded,
+                                      size: 21,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              SizedBox(
+                                height: compact ? 1 : 4,
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (_sessionController.statusMessage.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 2),
                             child: Text(
-                              '${_zoomLevel.toStringAsFixed(1)}×',
-                              textAlign: TextAlign.end,
+                              _sessionController.statusMessage,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
                               style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
+                                color: Colors.amberAccent,
+                                fontSize: 10,
+                                shadows: [
+                                  Shadow(
+                                    color: Colors.black87,
+                                    blurRadius: 4,
+                                  ),
+                                ],
                               ),
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                  if (hasExposure)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.exposure,
-                            color: Colors.white,
-                            size: 18,
+                        SessionControlBar(
+                          isRecording: _sessionController.isRecording ||
+                              _dualCameraService.isActive ||
+                              _cameraService.isRecordingVideo,
+                          recordButtonEnabled: !_isStartingRecording &&
+                              !_isFinalizingRecording &&
+                              !_isCameraSwitching,
+                          canPause: _dualCameraService.isActive ||
+                              _cameraService.isRecordingVideo,
+                          isPaused: _dualCameraService.isActive
+                              ? _dualCameraPaused
+                              : _cameraService.isRecordingPaused,
+                          isDpadExpanded: _isDpadExpanded,
+                          isTimingScrollRunning: _timingScrollRunning,
+                          onToggleRecord: _toggleRecord,
+                          onTogglePause: _toggleRecordingPause,
+                          onOpenRecordings: _openRecordings,
+                          onOpenQuickControls: _openCameraQuickSettings,
+                          onToggleCameraLens: _toggleCameraLens,
+                          onToggleDpad: () => setState(
+                            () => _isDpadExpanded = !_isDpadExpanded,
                           ),
-                          Expanded(
-                            child: Slider(
-                              min: minimumExposure,
-                              max: maximumExposure,
-                              divisions: exposureDivisions != null && exposureDivisions > 0 &&
-                                      exposureDivisions <= 1000
-                                  ? exposureDivisions
-                                  : null,
-                              value: _exposureOffset.clamp(minimumExposure, maximumExposure).toDouble(),
-                              onChanged: (value) =>
-                                  setState(() => _exposureOffset = value),
-                              onChangeEnd: _applyExposureOffset,
-                            ),
+                          onToggleTimingScroll: _toggleCameraDpadPlayback,
+                          onMovePrevious: () => _moveCameraScriptCursor(-1),
+                          onMoveNext: () => _moveCameraScriptCursor(1),
+                          onIncreaseSpeed: () =>
+                              _adjustCameraReadingSpeed(5),
+                          onDecreaseSpeed: () =>
+                              _adjustCameraReadingSpeed(-5),
+                          onPhotoUnavailable: () => _showCameraFeatureNotice(
+                            'Still-photo capture is not implemented in the current Android build. Video recording is available.',
                           ),
-                          SizedBox(
-                            width: 54,
-                            child: Text(
-                              '${_exposureOffset >= 0 ? '+' : ''}${_exposureOffset.toStringAsFixed(1)} EV',
-                              textAlign: TextAlign.end,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  Expanded(
-                    child: ScrollingScriptView(
-                      tokens: _sessionController.tokens,
-                      currentIndex: _sessionController.currentIndex,
-                      settings: _sessionController.settings,
-                      onTapWord: _jumpToTimingWord,
-                    ),
-                  ),
-                  SessionControlBar(
-                    isListening: _sessionController.isListening,
-                    isRecording: _sessionController.isRecording,
-                    onPickFile: _pickTxtFile,
-                    onToggleListen: _toggleListen,
-                    onToggleTimingScroll: _sessionController.settings.focusLineMode
-                        ? _toggleTimingScroll
-                        : null,
-                    isTimingScrollRunning: _timingScrollRunning,
-                    onToggleRecord: _toggleRecord,
-                    onOpenSettings: _openSettingsSheet,
-                    onOpenQuickControls: _openQuickControls,
-                    onOpenRecordings: _openRecordings,
-                    canPause: _dualCameraService.isActive ||
-                        _cameraService.isRecordingVideo,
-                    isPaused: _dualCameraService.isActive
-                        ? _dualCameraPaused
-                        : _cameraService.isRecordingPaused,
-                    onTogglePause: _toggleRecordingPause,
-                  ),
-                ],
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
             ],
           ),

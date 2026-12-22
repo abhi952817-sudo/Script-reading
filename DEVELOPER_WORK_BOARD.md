@@ -188,3 +188,14 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - Build and test the exact Integration HEAD on the target handset. CI/widget tests cannot confirm camera hardware, preview overlays or actual APK provenance.
 
 - **Status:** source/reference audit complete; revised in-chat concept prepared; implementation remains NOT STARTED pending approval.
+
+
+## Task SR-2026-12-22-CAMERA-UI-IMPLEMENT-01 — Approved Camera Reading UI
+
+- **Owner:** Coordinator / current assistant session.
+- **Branch:** `integration/merge-readiness-fixes`; base HEAD `4775f6f9067190d1ad19a85e9fe55a0b4ae17064`.
+- **Scope:** implement the user's final 1028×1803 Camera Reading reference in the existing Camera screen, session toolbar, camera settings sheet and focused tests. No new report files or new feature branch.
+- **Writable paths:** `teleprompter_camera_screen.dart`, `session_control_bar.dart`, `camera_background_view.dart`, `settings_filter_sheet.dart`, their existing focused tests, `PROJECT_MASTER.md`, and this board.
+- **Acceptance:** full-bleed preview; no AppBar or opaque bottom panel; fixed top Flash/Mic/Timer/HD/Settings; loader arrow directly under timer; centered script; Word/Line dots with left/right swipe; Filter and Color Grading/Blur positions kept on the lower shared row; Photo/Video row replaced by D-pad when expanded; Three Dots opens camera Quick Settings; Gallery/Record/Pause/Resume/Front-Rear bottom controls; responsive safe-area layout; no duplicate front/rear control; unsupported actions clearly unavailable.
+- **Capability boundary:** existing video recording, pause/resume, lens switch, filters, tap-focus, zoom/exposure, quality/FPS/stabilization and saved recordings are reused. Still-photo capture, segmentation-based Background Blur and real-time Auto/Manual Color Grading are not present in the Android source and must not be represented as working.
+- **Status:** source change set prepared on the existing integration branch; automated checks and exact-head APK CI are the remaining gates. Physical-device acceptance remains separate.

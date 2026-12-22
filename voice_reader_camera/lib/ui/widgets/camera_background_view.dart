@@ -134,3 +134,27 @@ class CameraBackgroundView extends StatelessWidget {
     );
   }
 }
+
+
+class CameraGridPainter extends CustomPainter {
+  const CameraGridPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.34)
+      ..strokeWidth = 0.8
+      ..style = PaintingStyle.stroke;
+    final oneThirdX = size.width / 3;
+    final twoThirdsX = oneThirdX * 2;
+    final oneThirdY = size.height / 3;
+    final twoThirdsY = oneThirdY * 2;
+    canvas.drawLine(Offset(oneThirdX, 0), Offset(oneThirdX, size.height), paint);
+    canvas.drawLine(Offset(twoThirdsX, 0), Offset(twoThirdsX, size.height), paint);
+    canvas.drawLine(Offset(0, oneThirdY), Offset(size.width, oneThirdY), paint);
+    canvas.drawLine(Offset(0, twoThirdsY), Offset(size.width, twoThirdsY), paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CameraGridPainter oldDelegate) => false;
+}

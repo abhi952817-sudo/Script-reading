@@ -26,8 +26,8 @@ Last updated: 2026-12-07
 - No merge to `main` is recorded here.
 
 ## Next development target
-- Resume the previously identified landscape recording aspect-ratio issue on this same branch. First inspect the current camera preview/recording orientation and export paths, then reproduce the issue with tests before changing implementation.
-- After the landscape issue, continue the remaining ordered feature/audit backlog; inspect the icon branch separately and do not merge it blindly.
+- Complete Task SR-2026-12-22-CAMERA-UI-IMPLEMENT-01: implement and verify the user's approved Camera Reading UI on the existing integration branch while preserving camera/recording services.
+- After UI acceptance, return to landscape recording aspect-ratio and remaining device checks. Keep `main` untouched until a narrow release is approved.
 
 ## Open verification
 - Physical-device verification on the target POCO M6 5G / Android 15 / HyperOS 2 remains pending unless the user supplies new test results.
@@ -1046,3 +1046,12 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - **Additional user findings (2026-12-22, second pass):** CAM-17 the small blue/blue-dot-like center control changes camera filters when tapped; this is the wrong action mapping/affordance for the user's intended interaction. Identify the exact visible control from the device screenshot before editing; do not change filters from that control. Filter selection belongs in the dedicated Settings/Effects area. CAM-18 horizontal left/right swipe on the reading surface should switch the reading display style between Word and Line; this interaction is currently reported missing/not wired in Camera Reading. The inspected `teleprompter_camera_screen.dart` and `scrolling_script_view.dart` show no horizontal drag handler; `settings_filter_sheet.dart` exposes focus line count (1/2/3) and filter ChoiceChips, which are separate settings and must not be conflated with Word/Line display style. Preserve existing focusLineMode, focusLineCount, progressionMode and timing contracts when implementing.
 - **Interaction acceptance:** tapping the blue dot-like control must not cycle camera filters; filters change only through the designated filter/effects control. A left swipe and right swipe switch Word/Line style predictably, with visible current-style feedback, no accidental camera focus/scroll or script movement, and no interference with vertical scroll or recording. Confirm direction mapping with the user/reference before finalizing if not already specified.
 - **Design request:** prepare a colorful in-chat Camera Reading UI concept (not an image) showing top actions/overflow, visible script-loader chevron, preview/reading area, Word/Line style switch, dedicated filter access, compact controls, no black bottom panel, and adaptive layout. Concept is for review only; do not treat as implementation or alter source until user approves.
+
+
+## 2026-12-22 — Camera Reading UI implementation checkpoint
+
+- Approved reference: the user's final Camera Reading screenshot; controls keep their relative order and lower filter/effect controls share one horizontal level.
+- Task: `SR-2026-12-22-CAMERA-UI-IMPLEMENT-01` on `integration/merge-readiness-fixes`.
+- Preserve recording/session services; make top reading settings and Three-Dots camera settings separate; add responsive transparent controls, D-pad, Word/Line swipe, camera grid and immersive preview toggle.
+- Still Photo, segmentation Background Blur and Auto/Manual Color Grading remain unavailable until their real Android implementations are added and verified.
+- Exact-head CI/APK and physical-handset checks are tracked separately in `DEVELOPER_WORK_BOARD.md`.
