@@ -1374,3 +1374,56 @@ This is a dated snapshot, not a statement that all 32 branches have been fully f
 ### Branch 22 disposition
 
 **Do not merge PR #16 as-is.** It is a draft, GitHub reports it is not mergeable, its head is 794 commits behind the intended integration base, and its two-file patch does not implement the speech-recognition improvements implied by its title. Its settings icons/launcher-icon additions can be considered separately after the current UI requirements are checked. No source code was changed by this audit.
+
+
+## 16. Camera UI finalization and advanced camera settings plan (2026-12-22)
+
+**Scope:** Camera Reading UI only. Do not add extra text/teleprompter settings to the camera menus. Existing direct-preview controls remain directly accessible and must not be duplicated in either settings list.
+
+### Delivery order (mandatory)
+1. **Finalize the approved transparent fullscreen Camera Reading UI first.** Preserve the agreed icon positions, thin-line transparent treatment, script preview, two highlight dots, photo/video switch, D-pad toggle, gallery, record/pause/resume and front/rear switch. Make layout responsive to screen size, aspect ratio, safe areas and orientation.
+2. **Audit and repair existing repository functionality before adding features.** Reuse the existing camera, recording, gallery, four filters, D-pad and Simple Reading script/loading/scrolling integrations. Do not rewrite working systems unnecessarily. Verify each feature and fix regressions.
+3. **Only then add advanced camera features** from open-source libraries/models where suitable. Do not write a replacement model/algorithm from scratch. Before adoption, verify repository activity/compatibility, exact license and obligations, Android support, model size, runtime/RAM/CPU/GPU cost, offline behavior and commercial-use constraints. Record source URL, version, license and attribution in the project documentation. If license or device feasibility is unclear, do not include it.
+4. Keep the advanced pipeline lightweight; target low-memory devices (approximately 500 MB available RAM for the feature workload) as a test target, not a guaranteed capability. Benchmark on representative devices before enabling by default.
+
+### Settings menu A — bottom Three Dots: Camera only
+
+**Quick controls (top of panel):** Zoom; Focus/Tap-to-focus; Exposure; Grid; Countdown; Aspect Ratio; Photo/Video Resolution; FPS; Stabilization.
+
+**More Settings (below Quick Controls):**
+- Photo: resolution, aspect ratio, supported image format, self-timer, supported HDR-photo mode.
+- Video: resolution, frame rate, aspect ratio, quality/bitrate where supported, stabilization, audio capture.
+- Camera hardware: actual available front/rear lenses, lens capability, focus/exposure controls, supported white-balance presets, flash/torch capability.
+- Recording: audio source where supported, audio-level monitor, save location, storage status/warning, auto-save and recording format.
+- Multi-camera: split-screen or picture-in-picture only if the device and current camera stack support it.
+- Device/advanced: orientation behavior, camera capability information, performance/thermal warnings and reset camera settings.
+
+Do not expose unsupported controls as working features. RAW/DNG, night modes, manual controls and dual-camera modes require explicit device/API verification before appearing.
+
+### Settings menu B — top red Settings: Teleprompter/scrolling only
+
+This menu retains the existing Simple Reading scrolling/settings system and its current behavior. It may contain scrolling speed/WPM, auto-play and playback behavior, scroll direction/start/end/loop behavior, reading/highlight mode configuration, voice-match configuration, D-pad configuration, reading profiles and script layout controls already belonging to the reading system. Do not put camera hardware, photo/video, resolution, FPS, zoom, focus, exposure, flash or recording-storage settings here. Do not duplicate controls that are already directly available in the preview.
+
+### Direct-preview controls (not duplicated in either list)
+Flash/torch; microphone/Voice Match entry; timer; HD quality selector (HD, not HDR label); script-panel arrow; background blur; color-grading entry; four existing filters; photo/video mode icons; D-pad toggle; Three Dots; gallery; record/capture; pause/resume state control; front/rear camera switch; Word/Line two-dot highlight selector.
+
+### Open-source feature intake gates
+- Background blur: evaluate open-source person/object segmentation and tracking options (for example MediaPipe Tasks / compatible segmentation models). Detection alone is insufficient; the pipeline must produce a usable segmentation mask and real-time preview. Verify the exact model and SDK license separately.
+- Automatic/manual real-time color grading: evaluate lightweight open-source image/video processing libraries and compatible models. Prefer deterministic image-processing controls for manual grading; use ML only where it provides a measurable automatic scene/colour benefit. Verify model weights and code licenses separately.
+- Existing four filters: retain the repository implementation; audit provenance and license before further reuse/distribution.
+
+No third-party model/library is approved by this plan alone. License, attribution, model-weight terms, Android compatibility and performance must be recorded before integration.
+
+### Acceptance checklist
+- [ ] Approved fullscreen transparent UI matches the final agreed layout; no icon relocation or unintended black panel.
+- [ ] Responsive layout passes small/large screens, safe-area, portrait/landscape and text-scaling checks.
+- [ ] Existing camera, photo/video capture, recording, pause/resume, gallery, camera switch, filters and D-pad pass focused tests.
+- [ ] Simple Reading script loading and scrolling are reused without behavior drift.
+- [ ] Preview-direct controls are absent from the two settings lists (no duplicates).
+- [ ] Three Dots contains camera-only Quick Controls followed by camera-only More Settings.
+- [ ] Red Settings contains reading/scrolling controls only.
+- [ ] Every new open-source dependency/model has verified license, version, attribution and compatibility recorded.
+- [ ] Background blur and color grading meet measured low-memory performance targets before being enabled by default.
+- [ ] Analyze, focused tests, full relevant test suite and Android build pass on the exact implementation commit.
+
+**Implementation status:** Planning/specification only. This section does not claim that the UI or advanced features have been implemented. UI finalization and repair of existing code take precedence over advanced-feature integration.
