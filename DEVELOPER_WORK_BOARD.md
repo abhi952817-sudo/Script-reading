@@ -127,3 +127,16 @@ Both are two commits behind the current Integration and have no report commits v
 ## GitHub protection note
 
 Current branch metadata reports `main.protected=false`; repository rulesets query returned an empty list. The classic branch-protection endpoint was inaccessible to this connector (403), so verify settings in GitHub UI and enable PR-only protection, required CI checks and review requirements before release merges.
+
+
+## Task SR-2026-12-22-CAMERA-UI-AUDIT — Camera Reading reference and source audit
+
+- **Owner:** Coordinator / current assistant session.
+- **Status:** AUDIT RECORDED; implementation not started.
+- **Audited source:** `integration/merge-readiness-fixes`, starting HEAD `27e3491001da36f8d2794dab9317767bd1d81d81`.
+- **Reference inputs:** user's APK screenshot; 11-page V3 Glass PDF; all 9 Gallery images on `docs/ui-reference-gallery-2026-12-10`.
+- **Observed issues:** CAM-01 bottom controls mix/overlap; CAM-02 idle Pause icon in APK screenshot; CAM-03 bottom action spacing/order; CAM-04 Photo/Video selector placement; CAM-05 Quick menu hierarchy; CAM-06 zoom placement/orientation; CAM-07 top toolbar mismatch; CAM-08 script preview presentation; CAM-09 Script Loader presentation; CAM-10 Android navigation-area clearance; CAM-11 filter/audio-meter/advanced-settings presentation; CAM-12 responsive layout validation.
+- **Files to inspect next (no edits yet):** `voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart`, `voice_reader_camera/lib/ui/widgets/session_control_bar.dart`, `voice_reader_camera/lib/ui/widgets/camera_background_view.dart`, `voice_reader_camera/lib/ui/widgets/settings_filter_sheet.dart`, plus camera service/state and focused widget tests.
+- **Source evidence:** current `SessionControlBar` uses `Wrap` with labeled actions, unlike the Gallery's compact bottom camera panel. Pause visibility is gated by active Dual Camera or `_cameraService.isRecordingVideo`; source snapshot alone does not explain the idle Pause glyph seen in the APK screenshot. Resolve APK provenance and runtime state before altering pause logic.
+- **Acceptance:** controls do not overlap or sit under system navigation; Photo/Video and Quick controls match approved placement; Pause hidden before active recording, Pause shown during active recording, Resume shown while paused, hidden after stop; script loader/preview and zoom placement match approved references; unsupported camera features remain hidden/disabled; verify on target handset as well as CI.
+- **Guardrail:** no app source changes, branch merges, branch deletion or APK claims in this audit. Keep findings in existing Markdown files; next step is source/service/test inspection and an implementation plan.
