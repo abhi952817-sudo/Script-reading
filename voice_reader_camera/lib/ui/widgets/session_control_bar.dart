@@ -14,7 +14,7 @@ class SessionControlBar extends StatelessWidget {
     required this.onOpenRecordings,
     required this.onOpenQuickControls,
     required this.onToggleCameraLens,
-    required this.onExit,
+    required this.onOpenFilters,
     required this.onToggleDpad,
     required this.onToggleTimingScroll,
     required this.onMovePrevious,
@@ -36,7 +36,7 @@ class SessionControlBar extends StatelessWidget {
   final VoidCallback onOpenRecordings;
   final VoidCallback onOpenQuickControls;
   final VoidCallback onToggleCameraLens;
-  final VoidCallback onExit;
+  final VoidCallback onOpenFilters;
   final VoidCallback onToggleDpad;
   final VoidCallback onToggleTimingScroll;
   final VoidCallback onMovePrevious;
@@ -69,8 +69,8 @@ class SessionControlBar extends StatelessWidget {
                   SizedBox(
                     width: 42,
                     child: IconButton(
-                      tooltip: 'Back',
-                      onPressed: onExit,
+                      tooltip: 'Camera Filters',
+                      onPressed: onOpenFilters,
                       style: _iconStyle,
                       icon: const Icon(
                         Icons.keyboard_double_arrow_left_rounded,
