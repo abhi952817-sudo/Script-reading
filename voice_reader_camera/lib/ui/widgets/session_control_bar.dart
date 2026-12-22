@@ -22,6 +22,10 @@ class SessionControlBar extends StatelessWidget {
     required this.onIncreaseSpeed,
     required this.onDecreaseSpeed,
     required this.onPhotoUnavailable,
+    this.isPhotoMode = false,
+    this.canTakePhoto = false,
+    this.onCaptureModeChanged,
+    this.onTakePhoto,
   });
 
   final bool isRecording;
@@ -44,6 +48,10 @@ class SessionControlBar extends StatelessWidget {
   final VoidCallback onIncreaseSpeed;
   final VoidCallback onDecreaseSpeed;
   final VoidCallback onPhotoUnavailable;
+  final bool isPhotoMode;
+  final bool canTakePhoto;
+  final ValueChanged<bool>? onCaptureModeChanged;
+  final VoidCallback? onTakePhoto;
 
   ButtonStyle get _iconStyle => IconButton.styleFrom(
         foregroundColor: Colors.white,
@@ -96,52 +104,45 @@ class SessionControlBar extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             InkWell(
-                              onTap: onPhotoUnavailable,
+                              onTap: isRecording ? null : () => onCaptureModeChanged?.call(true),
                               borderRadius: BorderRadius.circular(8),
-                              child: const Padding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 5,
-                                  vertical: 5,
-                                ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(
-                                      Icons.photo_camera_outlined,
-                                      color: Colors.white54,
-                                      size: 17,
-                                    ),
-                                    SizedBox(width: 4),
-                                    Text(
-                                      'PHOTO',
-                                      style: TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 13,
-                                      ),
-                                    ),
+                                    Icon(Icons.photo_camera_outlined,
+                                      color: isPhotoMode ? Colors.white : Colors.white54, size: 17),
+                                    const SizedBox(width: 4),
+                                    Text('PHOTO', style: TextStyle(
+                                      color: isPhotoMode ? Colors.white : Colors.white70,
+                                      fontSize: 13,
+                                      fontWeight: isPhotoMode ? FontWeight.w600 : FontWeight.normal,
+                                    )),
                                   ],
                                 ),
                               ),
                             ),
                             const SizedBox(width: 10),
-                            const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.videocam_outlined,
-                                  color: Colors.white,
-                                  size: 17,
+                            InkWell(
+                              onTap: isRecording ? null : () => onCaptureModeChanged?.call(false),
+                              borderRadius: BorderRadius.circular(8),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.videocam_outlined,
+                                      color: isPhotoMode ? Colors.white54 : Colors.white, size: 17),
+                                    const SizedBox(width: 4),
+                                    Text('VIDEO', style: TextStyle(
+                                      color: isPhotoMode ? Colors.white70 : Colors.white,
+                                      fontSize: 13,
+                                      fontWeight: isPhotoMode ? FontWeight.normal : FontWeight.w600,
+                                    )),
+                                  ],
                                 ),
-                                SizedBox(width: 4),
-                                Text(
-                                  'VIDEO',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
                           ],
                         ),
@@ -253,8 +254,8 @@ class SessionControlBar extends StatelessWidget {
               else
                 const SizedBox(width: 42),
               IconButton(
-                tooltip: isRecording ? 'Stop recording' : 'Start recording',
-                onPressed: recordButtonEnabled ? onToggleRecord : null,
+                tooltip: isPhotoMode ? 'Take photo' : (isRecording ? 'Stop recording' : 'Start recording'),
+                onPressed: !recordButtonEnabled ? null : (isPhotoMode ? (canTakePhoto ? onTakePhoto : null) : onToggleRecord),
                 style: IconButton.styleFrom(
                   foregroundColor: Colors.white,
                   backgroundColor: Colors.transparent,
@@ -270,9 +271,9 @@ class SessionControlBar extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    isRecording ? Icons.stop_rounded : Icons.circle,
+                    isPhotoMode ? Icons.camera_alt_rounded : (isRecording ? Icons.stop_rounded : Icons.circle),
                     color: Colors.white,
-                    size: isRecording ? 21 : 25,
+                    size: isPhotoMode ? 23 : (isRecording ? 21 : 25),
                   ),
                 ),
               ),

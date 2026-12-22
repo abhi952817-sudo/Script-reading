@@ -9,6 +9,10 @@ void main() {
     bool canPause = false,
     bool paused = false,
     VoidCallback? onPause,
+    bool photoMode = false,
+    bool canTakePhoto = false,
+    ValueChanged<bool>? onCaptureModeChanged,
+    VoidCallback? onTakePhoto,
   }) async {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -43,6 +47,10 @@ void main() {
                 onIncreaseSpeed: () {},
                 onDecreaseSpeed: () {},
                 onPhotoUnavailable: () {},
+                isPhotoMode: photoMode,
+                canTakePhoto: canTakePhoto,
+                onCaptureModeChanged: onCaptureModeChanged,
+                onTakePhoto: onTakePhoto,
               ),
             ),
           ),
@@ -75,6 +83,48 @@ void main() {
     expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
     expect(find.byIcon(Icons.keyboard_arrow_up_rounded), findsOneWidget);
     expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Photo and Video selectors switch mode and photo shutter is actionable', (tester) async {
+    var selectedPhotoMode = false;
+    var captured = false;
+    await pumpBar(tester,
+      canTakePhoto: true,
+      onCaptureModeChanged: (value) => selectedPhotoMode = value,
+      onTakePhoto: () => captured = true,
+    );
+    await tester.tap(find.text('PHOTO'));
+    expect(selectedPhotoMode, isTrue);
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: SessionControlBar(
+        isRecording: false,
+        recordButtonEnabled: true,
+        canPause: false,
+        isPaused: false,
+        isDpadExpanded: false,
+        isTimingScrollRunning: false,
+        onToggleRecord: () {},
+        onTogglePause: null,
+        onOpenRecordings: () {},
+        onOpenQuickControls: () {},
+        onToggleCameraLens: () {},
+        onOpenFilters: () {},
+        onToggleDpad: () {},
+        onToggleTimingScroll: () {},
+        onMovePrevious: () {},
+        onMoveNext: () {},
+        onIncreaseSpeed: () {},
+        onDecreaseSpeed: () {},
+        onPhotoUnavailable: () {},
+        isPhotoMode: true,
+        canTakePhoto: true,
+        onTakePhoto: () => captured = true,
+      )),
+    ));
+    await tester.tap(find.byTooltip('Take photo'));
+    expect(captured, isTrue);
     expect(tester.takeException(), isNull);
   });
 

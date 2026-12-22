@@ -1060,3 +1060,10 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - **APK artifact:** `voice-reader-camera-arm64-apk`; SHA-256 `6e7a3db639c727c28a9b38dfd4e7d23dcdf130663f90cd56be6adc723254c280`.
 - **UI implementation:** final camera toolbar, loader, Word/Line gesture, effects row, Photo/Video + overflow, D-pad replacement, quick settings, bottom recording/gallery/lens controls, countdown persistence and responsive control sizing now implemented in existing source files.
 - **Remaining product/device gates:** Photo capture, segmentation Blur, real-time Color Grading and multi-script Script Book require additional backends; target-handset UI/rotation/touch acceptance remains NOT RUN. `main` was not changed.
+
+## 2026-12-23 — Camera Photo Capture restoration
+
+- Task `SR-2026-12-23-CAMERA-PHOTO-RESTORE-01`; branch `fix/restore-camera-photo-capture-2026-12-23`, based on Integration.
+- Historical comparison confirmed still-photo capture existed on `integration/unified-app-2026-12-14` and was removed later. Restored CameraX `takePicture`, verified private-file persistence, photo indexing, Final Library preview/share/delete, and Photo/Video mode selection in existing source files.
+- Existing recording-time Front/Rear switching (CameraX segment rollover) and Strict Live Camera2 switching were verified in current source and left intact. Dual Camera service also retained. Word/Line UI unchanged; no Background Blur, Color Grading, Audio Meter or additional filters introduced.
+- Focused tests added for photo persistence, library indexing and Photo/Video shutter controls. CI/device acceptance pending; task branch is not merged and `main` is unchanged.

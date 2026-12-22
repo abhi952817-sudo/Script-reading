@@ -205,3 +205,16 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Final source checks:** Three Dots opens Camera Quick Settings; bottom-left `«` opens the existing filter selector; D-pad replaces the Photo/Video/Three-Dots row; Word/Line swipe, saved countdown and local persistence are wired. All changes are in existing files.
 - **Capability limits:** Photo capture, segmentation Background Blur, Auto/Manual Color Grading and multi-script Script Book are not implemented in this branch. Their UI entry points must remain unavailable/informative until their backends exist.
 - **Device QA:** not yet run on the target Android handset; CI verifies code/tests/build, not camera hardware or touch feel.
+
+## Task SR-2026-12-23-CAMERA-PHOTO-RESTORE-01 — Restore existing Photo Capture
+
+- **Branch:** `fix/restore-camera-photo-capture-2026-12-23`; based on `integration/merge-readiness-fixes`.
+- **Finding:** Photo capture was present on `integration/unified-app-2026-12-14` (`CameraRecorderService.takePhoto`, photo persistence/indexing and Final Library preview), then disappeared from current Integration. Selectively restoring this vertical slice; no wholesale branch merge.
+- **Changed existing files:** Camera recorder, recording file store/library, Camera Reading screen/control bar, Saved Recordings screen; focused existing tests.
+- **Behavior:** Photo/Video selector; Photo shutter calls CameraX `takePicture`, applies the existing countdown, persists JPEG/PNG in app-private `recordings/`, and exposes preview/share/delete in Final Library. Video remains the default mode.
+- **Preserved:** current in-recording Front/Rear switch via segmented CameraX recording and the separate Strict Live Camera2 lens-switch path; current Dual Camera service; current Word/Line UI. No Blur, Color Grading or Audio Meter added. Existing filter implementation retained; no new filters added.
+- **Tests added:** collision-safe photo persistence/empty-file rejection; photo-library indexing; Photo/Video selector and shutter action. CI and physical-device verification are pending.
+- **Acceptance:** Flutter Analyze + full tests + ARM64 APK CI PASS; verify Photo capture/save/preview/share/delete, Photo/Video mode lock during recording, countdown, front/rear switching during video, Dual Camera compatibility and orientation on target handset.
+- **Status:** implementation committed to task branch; NOT merged. `main` and Integration remain unchanged.
+
+- **Review:** PR [#35](https://github.com/abhi952817-sudo/Script-reading/pull/35) opened against Integration and is OPEN / READY FOR REVIEW / NOT MERGED. Latest documentation commit will trigger exact-head CI. Exact-head CI run has not yet appeared; do not call tests or APK verified until it does.
