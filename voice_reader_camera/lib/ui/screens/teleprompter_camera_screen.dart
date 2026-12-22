@@ -2172,48 +2172,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     );
   }
 
-  Future<void> _applyQuickReaderSettings(ReaderSettings updated) async {
-    final previous = _sessionController.settings;
-    final recordingActive = _sessionController.isRecording ||
-        _isStartingRecording || _isFinalizingRecording ||
-        _liveCamera2Service.isActive || _cameraService.isRecordingVideo;
-    final speechConfigurationChanged =
-        previous.localeId != updated.localeId ||
-        previous.allowNetworkRecognition != updated.allowNetworkRecognition;
-    if (recordingActive && speechConfigurationChanged) {
-      _sessionController.setStatusMessage(
-        'Stop recording before changing speech language or network recognition.',
-      );
-      return;
-    }
-
-    final restartSpeech = _sessionController.isListening &&
-        speechConfigurationChanged;
-    if (restartSpeech) {
-      _sessionController.setListeningState(
-        false,
-        status: 'Updating voice recognition settings…',
-      );
-      await _speechService.stopListening();
-    }
-    await _sessionController.updateSettings(updated);
-
-    if (restartSpeech && mounted) {
-      _speechRecovery.reset();
-      _sessionController.setListeningState(
-        true,
-        status: 'Restarting voice recognition…',
-      );
-      final started = await _startSpeechListening();
-      if (!started && mounted) {
-        _sessionController.setListeningState(
-          false,
-          status: 'Voice recognition could not restart. Check the selected speech service and language.',
-        );
-      }
-    }
-  }
-
   Future<void> _setCameraHighlightMode(bool lineMode) async {
     final current = _sessionController.settings;
     if (current.focusLineMode == lineMode) return;
@@ -2453,13 +2411,14 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                       onChangeEnd: _applyExposureOffset,
                     ),
                   ],
-                  const ListTile(
+                  ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.center_focus_strong),
-                    title: Text('Focus'),
-                    subtitle: Text(
-                      'Tap any point on the live preview to focus and meter exposure where supported.',
+                    leading: const Icon(Icons.center_focus_strong),
+                    title: const Text('Focus'),
+                    subtitle: const Text(
+                      'Tap the preview to focus at a point, or tap here to focus at the centre.',
                     ),
+                    onTap: () => _focusCameraAt(const Offset(0.5, 0.5)),
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
@@ -3026,6 +2985,16 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                               color: Colors.white,
                                               icon: const Icon(
                                                 Icons.save_outlined,
+                                              ),
+                                            ),
+                                            IconButton(
+                                              tooltip: 'Share script',
+                                              onPressed: busy
+                                                  ? null
+                                                  : _shareCurrentScript,
+                                              color: Colors.white,
+                                              icon: const Icon(
+                                                Icons.share_outlined,
                                               ),
                                             ),
                                             IconButton(
