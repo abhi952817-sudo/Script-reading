@@ -1055,3 +1055,8 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Preserve recording/session services; make top reading settings and Three-Dots camera settings separate; add responsive transparent controls, D-pad, Word/Line swipe, camera grid and immersive preview toggle.
 - Still Photo, segmentation Background Blur and Auto/Manual Color Grading remain unavailable until their real Android implementations are added and verified.
 - Exact-head CI/APK and physical-handset checks are tracked separately in `DEVELOPER_WORK_BOARD.md`.
+
+- **CI verified:** Run [#2266](https://github.com/abhi952817-sudo/Script-reading/actions/runs/51093867576), source SHA `09ca2787ec5189df2d11f971256e097b309bcfca`; Flutter Analyze, full Flutter tests, 4 native JVM tests, ARM64 APK build, manifest permission audit and artifact upload all PASS.
+- **APK artifact:** `voice-reader-camera-arm64-apk`; SHA-256 `6e7a3db639c727c28a9b38dfd4e7d23dcdf130663f90cd56be6adc723254c280`.
+- **UI implementation:** final camera toolbar, loader, Word/Line gesture, effects row, Photo/Video + overflow, D-pad replacement, quick settings, bottom recording/gallery/lens controls, countdown persistence and responsive control sizing now implemented in existing source files.
+- **Remaining product/device gates:** Photo capture, segmentation Blur, real-time Color Grading and multi-script Script Book require additional backends; target-handset UI/rotation/touch acceptance remains NOT RUN. `main` was not changed.
