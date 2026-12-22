@@ -74,7 +74,7 @@ void main() {
     expect(find.byIcon(Icons.keyboard_arrow_left_rounded), findsOneWidget);
     expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
     expect(find.byIcon(Icons.keyboard_arrow_up_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 
