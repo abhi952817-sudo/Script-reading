@@ -2559,17 +2559,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       child: AnimatedBuilder(
         animation: _sessionController,
       builder: (context, _) {
-        final camera2 = _liveCamera2Capabilities;
-        final minimumZoom = camera2?.minimumZoom ?? _cameraService.minimumZoomLevel;
-        final maximumZoom = camera2?.maximumZoom ?? _cameraService.maximumZoomLevel;
-        final minimumExposure = camera2?.minimumExposure ?? _cameraService.exposureRange.min;
-        final maximumExposure = camera2?.maximumExposure ?? _cameraService.exposureRange.max;
-        final exposureStep = camera2?.exposureStep ?? _cameraService.exposureRange.step;
-        final hasZoom = _dualCameraPreview == null && maximumZoom > minimumZoom;
-        final hasExposure = _dualCameraPreview == null && maximumExposure > minimumExposure && exposureStep > 0;
-        final exposureDivisions = hasExposure
-            ? ((maximumExposure - minimumExposure) / exposureStep).round()
-            : null;
         final elapsed = _recordingDurationStopwatch.elapsed;
         final recordingTimeLabel =
             '${elapsed.inMinutes.toString().padLeft(2, '0')}:'
@@ -3169,6 +3158,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                           onOpenRecordings: _openRecordings,
                           onOpenQuickControls: _openCameraQuickSettings,
                           onToggleCameraLens: _toggleCameraLens,
+                          onExit: () => Navigator.of(context).maybePop(),
                           onToggleDpad: () => setState(
                             () => _isDpadExpanded = !_isDpadExpanded,
                           ),

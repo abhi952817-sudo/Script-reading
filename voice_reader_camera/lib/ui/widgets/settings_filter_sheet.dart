@@ -67,12 +67,12 @@ class SettingsFilterSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (showReadingSettings) ...[
               Text(
                 showReadingSettings ? 'Reading Settings' : 'Camera Quick Settings',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
+              if (showReadingSettings) ...[
               DropdownButtonFormField<PresenterProfile>(
                 initialValue: settings.presenterProfile,
                 isExpanded: true,
@@ -355,9 +355,8 @@ class SettingsFilterSheet extends StatelessWidget {
               if (showCameraSettings) ...[
                 const Divider(height: 28),
                 ExpansionTile(
-                  initiallyExpanded: false,
-                  leading: const Icon(Icons.camera_alt_outlined),
                   initiallyExpanded: !showReadingSettings,
+                  leading: const Icon(Icons.camera_alt_outlined),
                   title: Text(
                     showReadingSettings ? 'Camera & Effects' : 'Capture & Camera',
                     style: TextStyle(fontWeight: FontWeight.w700),

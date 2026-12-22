@@ -197,4 +197,31 @@ testWidgets('Camera Quick Settings omit Reading controls and the duplicate lens/
   expect(find.text('Camera effect'), findsNothing);
   expect(find.text('Video quality (Normal Video)'), findsOneWidget);
   expect(tester.takeException(), isNull);
+
+  testWidgets(
+      'Camera Quick Settings heading is visible while reading controls and duplicate effect/lens controls stay hidden',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SettingsFilterSheet(
+            settings: const ReaderSettings(),
+            onChanged: (_) {},
+            showReadingSettings: false,
+            showCameraSettings: true,
+            showVoiceSettings: false,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Camera Quick Settings'), findsOneWidget);
+    expect(find.text('Presenter profile'), findsNothing);
+    expect(find.text('Use front camera'), findsNothing);
+    expect(find.text('Camera effect'), findsNothing);
+    expect(find.text('Video quality (Normal Video)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
 });
