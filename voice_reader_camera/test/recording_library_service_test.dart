@@ -20,6 +20,23 @@ void main() {
     }
   });
 
+  test('lists saved camera photos and ignores unrelated image files', () async {
+    final directory = await service.getRecordingsDirectory();
+    final first = File('${directory.path}/photo_001.jpg');
+    final second = File('${directory.path}/photo_002.png');
+    final unrelated = File('${directory.path}/wallpaper.jpg');
+    final text = File('${directory.path}/photo_003.txt');
+    await first.writeAsBytes([1, 2, 3]);
+    await second.writeAsBytes([4, 5, 6]);
+    await unrelated.writeAsBytes([7, 8, 9]);
+    await text.writeAsString('not a photo');
+
+    final photos = await service.listPhotos();
+
+    expect(photos.map((file) => file.uri.pathSegments.last).toSet(),
+        {'photo_001.jpg', 'photo_002.png'});
+  });
+
   test('lists supported video files and ignores unrelated files', () async {
     final directory = await service.getRecordingsDirectory();
     final first = File('${directory.path}/first.mp4');
