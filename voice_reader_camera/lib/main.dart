@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'ui/screens/teleprompter_camera_screen.dart';
+
+import 'ui/route_observer.dart';
+import 'ui/screens/app_startup_gate.dart';
+import 'ui/screens/splash_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -10,12 +13,11 @@ class VoiceReaderCameraApp extends StatelessWidget {
   const VoiceReaderCameraApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Voice Reader & Camera',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark(useMaterial3: true),
-      home: const TeleprompterCameraScreen(),
-    );
-  }
+  Widget build(BuildContext context) => MaterialApp(
+        title: 'Voice Reader',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData.dark(useMaterial3: true),
+        navigatorObservers: [appRouteObserver],
+        home: const AppStartupGate(child: SplashScreen()),
+      );
 }

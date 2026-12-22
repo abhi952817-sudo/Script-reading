@@ -1,61 +1,288 @@
 import 'package:material_ui/material_ui.dart';
 
 class SessionControlBar extends StatelessWidget {
-  final bool isListening;
-  final bool isRecording;
-  final VoidCallback onPickFile;
-  final VoidCallback onToggleListen;
-  final VoidCallback onToggleRecord;
-  final VoidCallback onOpenSettings;
-  final VoidCallback onOpenRecordings;
-
   const SessionControlBar({
     super.key,
-    required this.isListening,
     required this.isRecording,
-    required this.onPickFile,
-    required this.onToggleListen,
+    required this.recordButtonEnabled,
+    required this.canPause,
+    required this.isPaused,
+    required this.isDpadExpanded,
+    required this.isTimingScrollRunning,
     required this.onToggleRecord,
-    required this.onOpenSettings,
+    required this.onTogglePause,
     required this.onOpenRecordings,
+    required this.onOpenQuickControls,
+    required this.onToggleCameraLens,
+    required this.onOpenFilters,
+    required this.onToggleDpad,
+    required this.onToggleTimingScroll,
+    required this.onMovePrevious,
+    required this.onMoveNext,
+    required this.onIncreaseSpeed,
+    required this.onDecreaseSpeed,
+    required this.onPhotoUnavailable,
   });
+
+  final bool isRecording;
+  final bool recordButtonEnabled;
+  final bool canPause;
+  final bool isPaused;
+  final bool isDpadExpanded;
+  final bool isTimingScrollRunning;
+
+  final VoidCallback onToggleRecord;
+  final VoidCallback? onTogglePause;
+  final VoidCallback onOpenRecordings;
+  final VoidCallback onOpenQuickControls;
+  final VoidCallback onToggleCameraLens;
+  final VoidCallback onOpenFilters;
+  final VoidCallback onToggleDpad;
+  final VoidCallback onToggleTimingScroll;
+  final VoidCallback onMovePrevious;
+  final VoidCallback onMoveNext;
+  final VoidCallback onIncreaseSpeed;
+  final VoidCallback onDecreaseSpeed;
+  final VoidCallback onPhotoUnavailable;
+
+  ButtonStyle get _iconStyle => IconButton.styleFrom(
+        foregroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
+        overlayColor: Colors.white12,
+        padding: EdgeInsets.zero,
+        minimumSize: const Size(42, 42),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      );
+
+  ButtonStyle get _dpadStyle => IconButton.styleFrom(
+        foregroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
+        overlayColor: Colors.white12,
+        padding: EdgeInsets.zero,
+        minimumSize: const Size(40, 26),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      );
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      color: Colors.black.withValues(alpha: 0.65),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
+    return Padding(
+      padding: const EdgeInsets.only(top: 2, bottom: 4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton(
-            onPressed: onPickFile,
-            icon: const Icon(Icons.file_open, color: Colors.white),
-            tooltip: 'Load .txt',
-          ),
-          ElevatedButton.icon(
-            onPressed: onToggleListen,
-            icon: Icon(isListening ? Icons.mic_off : Icons.mic),
-            label: Text(isListening ? 'Stop Voice' : 'Voice Sync'),
-          ),
-          ElevatedButton.icon(
-            onPressed: onToggleRecord,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: isRecording ? Colors.red : Colors.blueGrey,
-              foregroundColor: Colors.white,
+          if (!isDpadExpanded)
+            SizedBox(
+              height: 38,
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 42,
+                    child: IconButton(
+                      tooltip: 'Camera Filters',
+                      onPressed: onOpenFilters,
+                      style: _iconStyle,
+                      icon: const Icon(
+                        Icons.keyboard_double_arrow_left_rounded,
+                        color: Colors.white,
+                        size: 21,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            InkWell(
+                              onTap: onPhotoUnavailable,
+                              borderRadius: BorderRadius.circular(8),
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                  vertical: 5,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.photo_camera_outlined,
+                                      color: Colors.white54,
+                                      size: 17,
+                                    ),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'PHOTO',
+                                      style: TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.videocam_outlined,
+                                  color: Colors.white,
+                                  size: 17,
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  'VIDEO',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 42,
+                    child: IconButton(
+                      tooltip: 'Camera Quick Settings',
+                      onPressed: onOpenQuickControls,
+                      style: _iconStyle,
+                      icon: const Icon(Icons.more_vert_rounded, size: 22),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            SizedBox(
+              height: 84,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton(
+                    tooltip: 'Increase reading speed',
+                    onPressed: onIncreaseSpeed,
+                    style: _dpadStyle,
+                    icon: const Icon(Icons.keyboard_arrow_up_rounded, size: 25),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      IconButton(
+                        tooltip: 'Previous word',
+                        onPressed: onMovePrevious,
+                        style: _dpadStyle,
+                        icon: const Icon(Icons.keyboard_arrow_left_rounded,
+                            size: 25),
+                      ),
+                      IconButton(
+                        tooltip: isTimingScrollRunning
+                            ? 'Pause teleprompter'
+                            : 'Start teleprompter',
+                        onPressed: onToggleTimingScroll,
+                        style: _dpadStyle,
+                        icon: Icon(
+                          isTimingScrollRunning
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
+                          size: 25,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Next word',
+                        onPressed: onMoveNext,
+                        style: _dpadStyle,
+                        icon: const Icon(Icons.keyboard_arrow_right_rounded,
+                            size: 25),
+                      ),
+                    ],
+                  ),
+                  IconButton(
+                    tooltip: 'Decrease reading speed',
+                    onPressed: onDecreaseSpeed,
+                    style: _dpadStyle,
+                    icon: const Icon(Icons.keyboard_arrow_down_rounded,
+                        size: 25),
+                  ),
+                ],
+              ),
             ),
-            icon: Icon(isRecording ? Icons.stop : Icons.videocam),
-            label: Text(isRecording ? 'Stop Rec' : 'Record'),
+          SizedBox(
+            height: 34,
+            child: Center(
+              child: IconButton(
+                tooltip: isDpadExpanded ? 'Close D-pad' : 'Open D-pad',
+                onPressed: onToggleDpad,
+                style: _iconStyle,
+                icon: Icon(
+                  isDpadExpanded
+                      ? Icons.keyboard_arrow_down_rounded
+                      : Icons.keyboard_arrow_up_rounded,
+                  size: 27,
+                ),
+              ),
+            ),
           ),
-          IconButton(
-            onPressed: onOpenRecordings,
-            icon: const Icon(Icons.video_library_outlined, color: Colors.white),
-            tooltip: 'Saved recordings',
-          ),
-          IconButton(
-            onPressed: onOpenSettings,
-            icon: const Icon(Icons.tune, color: Colors.white),
-            tooltip: 'Settings & Filters',
+          const SizedBox(height: 2),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              IconButton(
+                tooltip: 'Saved recordings',
+                onPressed: onOpenRecordings,
+                style: _iconStyle,
+                icon: const Icon(Icons.photo_library_outlined, size: 25),
+              ),
+              if (canPause && onTogglePause != null)
+                IconButton(
+                  tooltip: isPaused ? 'Resume recording' : 'Pause recording',
+                  onPressed: onTogglePause,
+                  style: _iconStyle,
+                  icon: Icon(
+                    isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                    size: 24,
+                  ),
+                )
+              else
+                const SizedBox(width: 42),
+              IconButton(
+                tooltip: isRecording ? 'Stop recording' : 'Start recording',
+                onPressed: recordButtonEnabled ? onToggleRecord : null,
+                style: IconButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  backgroundColor: Colors.transparent,
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(54, 54),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                icon: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: const BoxDecoration(
+                    color: Colors.redAccent,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    isRecording ? Icons.stop_rounded : Icons.circle,
+                    color: Colors.white,
+                    size: isRecording ? 21 : 25,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Switch front / rear camera',
+                onPressed: onToggleCameraLens,
+                style: _iconStyle,
+                icon: const Icon(Icons.cameraswitch_outlined, size: 25),
+              ),
+            ],
           ),
         ],
       ),

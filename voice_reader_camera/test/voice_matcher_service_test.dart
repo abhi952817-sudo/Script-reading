@@ -79,14 +79,66 @@ void main() {
     expect(nextIndex, 0);
   });
 
+  test('does not match a longer spoken word to a shorter script token', () {
+    final tokens = tokensFor('cat');
+    final nextIndex = matcher.matchTranscript(
+      transcript: 'catalog',
+      tokens: tokens,
+      currentIndex: 0,
+    );
+    expect(nextIndex, 0);
+  });
+
   test('matches a partial word only from its beginning', () {
     final tokens = tokensFor('नमस्ते दुनिया');
     final nextIndex = matcher.matchTranscript(
       transcript: 'नमस्',
       tokens: tokens,
       currentIndex: 0,
+      allowPartial: true,
     );
     expect(nextIndex, 1);
   });
 
+  test('does not match a one-character partial token even in preview mode', () {
+    final tokens = tokensFor('hello');
+    final nextIndex = matcher.matchTranscript(
+      transcript: 'h',
+      tokens: tokens,
+      currentIndex: 0,
+      allowPartial: true,
+    );
+    expect(nextIndex, 0);
+  });
+
+  test('defaults to exact matching unless preview mode is requested', () {
+    final tokens = tokensFor('presentation');
+    final nextIndex = matcher.matchTranscript(
+      transcript: 'pre',
+      tokens: tokens,
+      currentIndex: 0,
+    );
+    expect(nextIndex, 0);
+  });
+
+  test('reports only the script positions that actually matched', () {
+    final tokens = tokensFor('alpha beta gamma delta');
+    final matched = matcher.matchTranscriptIndices(
+      transcript: 'alpha gamma',
+      tokens: tokens,
+      currentIndex: 0,
+    );
+    expect(matched, [0, 2]);
+  });
+
+  test('can disable partial matching for final speech results', () {
+    final tokens = tokensFor('presentation');
+    final nextIndex = matcher.matchTranscript(
+      transcript: 'pre',
+      tokens: tokens,
+      currentIndex: 0,
+      allowPartial: false,
+    );
+    expect(nextIndex, 0);
+  });
 }

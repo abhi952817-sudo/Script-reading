@@ -11,6 +11,14 @@ void main() {
       expect(TextNormalizer.clean('Hello, WORLD! 42'), 'hello world 42');
     });
 
+    test('removes optional Arabic pronunciation marks', () {
+      expect(TextNormalizer.clean('مُحَمَّد'), 'محمد');
+    });
+
+    test('preserves Hindi matras and nukta while cleaning punctuation', () {
+      expect(TextNormalizer.clean('क़िताब, नमस्ते!'), 'क़िताब नमस्ते');
+    });
+
     test('removes punctuation without deleting Hindi matras', () {
       expect(TextNormalizer.clean('भारत। मेरा देश।'), 'भारत मेरा देश');
     });
