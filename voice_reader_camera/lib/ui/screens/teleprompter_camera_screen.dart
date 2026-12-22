@@ -72,6 +72,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   Future<void> _liveCameraWindowQueue = Future<void>.value();
   final TextEditingController _pasteController = TextEditingController();
   bool _isScriptLoaderExpanded = false;
+  bool _photoModeSelected = false;
+  bool _isTakingPhoto = false;
   bool _isDpadExpanded = false;
   bool _gridEnabled = false;
   bool _immersiveCamera = false;
@@ -1123,6 +1125,36 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         ),
       ),
     );
+  }
+
+  Future<void> _takePhoto() async {
+    if (!mounted || !_foregroundState.isForeground || _isTakingPhoto) return;
+    if (_sessionController.isRecording || _isStartingRecording ||
+        _isFinalizingRecording || _cameraService.isRecordingVideo ||
+        _liveCamera2Service.isActive || _dualCameraService.isActive) {
+      _sessionController.setStatusMessage('Stop recording and return to the standard camera preview before taking a photo.');
+      return;
+    }
+    if (!_cameraService.canTakePhoto || _recordingCountdownCompleter != null) {
+      _sessionController.setStatusMessage('Photo capture is not available in the active camera state.');
+      return;
+    }
+    final countdownCompleted = await _runRecordingCountdown();
+    if (!countdownCompleted || !mounted || !_foregroundState.isForeground ||
+        !_cameraService.canTakePhoto || _liveCamera2Service.isActive ||
+        _dualCameraService.isActive) return;
+    setState(() => _isTakingPhoto = true);
+    _sessionController.setStatusMessage('Capturing photo…');
+    try {
+      final savedPath = await _cameraService.takePhoto();
+      if (mounted) _sessionController.setStatusMessage(
+        'Photo saved to Final Library: ${savedPath.split(Platform.pathSeparator).last}',
+      );
+    } catch (error) {
+      if (mounted) _sessionController.setStatusMessage('Photo could not be saved: $error');
+    } finally {
+      if (mounted) setState(() => _isTakingPhoto = false);
+    }
   }
 
   Future<void> _toggleRecord() async {
@@ -3230,6 +3262,19 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                             ),
                           ),
                         SessionControlBar(
+                          isPhotoMode: _photoModeSelected,
+                          canTakePhoto: _cameraService.canTakePhoto && !_isTakingPhoto &&
+                              _recordingCountdownCompleter == null &&
+                              !_sessionController.isRecording && !_isStartingRecording &&
+                              !_isFinalizingRecording && !_liveCamera2Service.isActive &&
+                              !_dualCameraService.isActive,
+                          onCaptureModeChanged: (photoMode) {
+                            if (_sessionController.isRecording || _isStartingRecording ||
+                                _isFinalizingRecording || _isTakingPhoto) return;
+                            setState(() => _photoModeSelected = photoMode);
+                            _sessionController.setStatusMessage(photoMode ? 'Photo mode' : 'Video mode');
+                          },
+                          onTakePhoto: _takePhoto,
                           isRecording: _sessionController.isRecording ||
                               _dualCameraService.isActive ||
                               _cameraService.isRecordingVideo,
@@ -3259,9 +3304,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                               _adjustCameraReadingSpeed(5),
                           onDecreaseSpeed: () =>
                               _adjustCameraReadingSpeed(-5),
-                          onPhotoUnavailable: () => _showCameraFeatureNotice(
-                            'Still-photo capture is not implemented in the current Android build. Video recording is available.',
-                          ),
+                          onPhotoUnavailable: _takePhoto,
                         ),
                       ],
                     );
