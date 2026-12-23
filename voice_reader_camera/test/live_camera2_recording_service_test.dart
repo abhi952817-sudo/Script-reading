@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_reader_camera/services/live_camera2_recording_service.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('retries Camera2 start until deferred native cleanup completes', () async {
     const channel = MethodChannel('com.voicereader/live_camera2');
     final messenger =
