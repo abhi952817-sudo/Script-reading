@@ -73,6 +73,43 @@ void main() {
     expect(result.segments, hasLength(1));
   });
 
+  test('does not retry permanent Camera2 start errors', () async {
+    const channel = MethodChannel('com.voicereader/live_camera2');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    var startAttempts = 0;
+
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'startRecording') {
+        startAttempts += 1;
+        throw PlatformException(code: 'CAMERA_PERMISSION_REQUIRED');
+      }
+      throw PlatformException(
+        code: 'UNEXPECTED_METHOD',
+        message: call.method,
+      );
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    final service = LiveCamera2RecordingService();
+    await expectLater(
+      service.startRecording(
+        useFrontCamera: false,
+        segmentsDirectory: '/private/segments',
+        retainOriginal: true,
+      ),
+      throwsA(
+        isA<PlatformException>().having(
+          (error) => error.code,
+          'code',
+          'CAMERA_PERMISSION_REQUIRED',
+        ),
+      ),
+    );
+    expect(startAttempts, 1);
+    expect(service.isActive, isFalse);
+  });
+
   group('LiveVideoSegment', () {
     test('parses a valid pinned segment', () {
       final segment = LiveVideoSegment.fromMap({
