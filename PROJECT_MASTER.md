@@ -10,6 +10,8 @@ Last updated: 2026-12-23
 - Treat CI success, automated tests, and physical-device verification as separate evidence.
 
 ## Product decisions
+- Current AI scope (2026-12-23): do not add text LLMs (Qwen3 0.6B/1.7B), speech-recognition/Voice Match models (Vosk, sherpa-onnx or SpeechRecognizer fallback), or Text-to-Speech. These are excluded from the current product plan, not merely disabled by RAM. Keep normal manual reading/speaking workflows simple.
+- The only planned AI features are optional camera Face Tracking and Background Blur. Evaluate MediaPipe Face Landmarker and Image Segmenter; use LiteRT only where the selected model/runtime requires it. CPU support is the baseline; GPU/NPU are optional accelerators. Gate each feature by real device capability, available memory, thermal state and measured performance. Do not add model/runtime dependencies until Phase 1 defects are closed and the prototype passes device tests.
 - Android baseline: features should remain practical on 4GB RAM devices; avoid always-on heavy processing and cloud dependencies.
 - Cloud AI / external AI APIs are not part of the Android first-version camera plan.
 - Custom hand-gesture training/control and AI/ML object tracking are **PENDING** for a future iOS / higher-capability-platform evaluation. Do not implement them in the Android 4GB baseline. No ML Kit or MediaPipe dependency is approved for the Android first version.
@@ -1085,3 +1087,10 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 
 
 - Repository integration note (verified 2026-12-23): voice_reader_camera/tool/bootstrap_android.sh regenerates Android and sets minSdk 24 / compileSdk 36. New native Kotlin sources and Android dependency/manifest changes must be added through the existing tool/android + bootstrap path, not generated android/ files. Current camera capability services are partial probes only; the detailed gaps and implementation locations are recorded in DEVELOPER_WORK_BOARD.md.
+
+
+## 2026-12-23 — AI scope narrowed
+
+- Excluded Qwen3 text models, all live speech-recognition/Voice Match model options (including Vosk and sherpa-onnx), and Text-to-Speech from the current plan.
+- Retained only optional Face Tracking and Background Blur as future AI camera features. Evaluate MediaPipe tasks and LiteRT only where required; CPU-first, device-gated, no new dependency before Phase 1 bug closure.
+- Users can continue speaking/reading naturally; no voice-follow or spoken-text output is required for the current scope.
