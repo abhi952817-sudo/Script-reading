@@ -1,5 +1,87 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Compact Word/Line selector. The visible dots stay small while each tap
+/// target remains 48dp and exposes the selected state to accessibility.
+class WordLineHighlightToggle extends StatelessWidget {
+  const WordLineHighlightToggle({
+    super.key,
+    required this.lineMode,
+    required this.onChanged,
+  });
+
+  final bool lineMode;
+  final ValueChanged<bool> onChanged;
+
+  Widget _dot({
+    required bool selected,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Center(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                width: selected ? 10 : 8,
+                height: selected ? 10 : 8,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: selected ? Colors.white : Colors.white24,
+                  border: Border.all(color: Colors.white, width: 0.8),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _dot(
+              selected: !lineMode,
+              label: 'Word highlight',
+              onTap: () => onChanged(false),
+            ),
+            _dot(
+              selected: lineMode,
+              label: 'Line highlight',
+              onTap: () => onChanged(true),
+            ),
+          ],
+        ),
+        const Text(
+          'Word / Line Highlight',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 13,
+            shadows: [
+              Shadow(color: Colors.black87, blurRadius: 5),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class SessionControlBar extends StatelessWidget {
   const SessionControlBar({
     super.key,
