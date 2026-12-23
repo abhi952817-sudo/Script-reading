@@ -186,4 +186,16 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+
+  test('camera top toolbar uses larger tap areas when width allows', () {
+    expect(CameraToolbarMetrics.actionExtentForWidth(393), 48);
+    expect(CameraToolbarMetrics.actionExtentForWidth(360), 48);
+  });
+
+  test('camera top toolbar preserves compact sizing on narrow widths', () {
+    expect(CameraToolbarMetrics.actionExtentForWidth(320), 42);
+    expect(CameraToolbarMetrics.actionExtentForWidth(240), 42);
+    expect(CameraToolbarMetrics.actionExtentForWidth(double.nan), 42);
+  });
+
 }
