@@ -2626,7 +2626,11 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     );
   }
 
-  void _openSettingsSheet() {
+  void _openSettingsSheet({bool cameraSettings = false}) {
+    if (!cameraSettings) {
+      _openQuickControls();
+      return;
+    }
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -3400,7 +3404,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                           const Spacer(),
                           if (!compactWidth)
                             TextButton(
-                              onPressed: _openSettingsSheet,
+                              onPressed: () =>
+                                  _openSettingsSheet(cameraSettings: true),
                               style: TextButton.styleFrom(
                                 foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(horizontal: 4),
