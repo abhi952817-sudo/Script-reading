@@ -1203,6 +1203,57 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     );
   }
 
+  void _openRecordingTimerSettings() {
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Capture Countdown',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Set a short delay before photo capture or video recording starts.',
+                style: TextStyle(fontSize: 12),
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [0, 3, 5, 10].map((seconds) {
+                  final selected = _sessionController
+                          .settings.recordingCountdownSeconds ==
+                      seconds;
+                  return ChoiceChip(
+                    label: Text(seconds == 0 ? 'Off' : '${seconds}s'),
+                    selected: selected,
+                    onSelected: (_) async {
+                      await _sessionController.updateSettings(
+                        _sessionController.settings.copyWith(
+                          recordingCountdownSeconds: seconds,
+                        ),
+                      );
+                      if (sheetContext.mounted) {
+                        Navigator.of(sheetContext).pop();
+                      }
+                    },
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _takePhoto() async {
     if (!mounted || ! _foregroundState.isForeground) return;
     if (_isTakingPhoto) return;
@@ -3257,49 +3308,115 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                 right: 14,
                 child: Container(
                   height: 54,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                   decoration: BoxDecoration(
                     color: Colors.black.withValues(alpha: 0.58),
                     borderRadius: BorderRadius.circular(30),
                     border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      IconButton(
-                        tooltip: _dualCameraService.isActive
-                            ? 'Flash unavailable in Dual Camera mode'
-                            : _sessionController.settings.isFrontCamera
-                                ? 'Flash unavailable on front camera'
-                                : _torchEnabled
-                                    ? 'Turn torch off'
-                                    : 'Turn torch on',
-                        onPressed: (_sessionController.settings.isFrontCamera ||
-                                _dualCameraService.isActive)
-                            ? null
-                            : _toggleTorch,
-                        color: Colors.white,
-                        icon: Icon(
-                          _torchEnabled ? Icons.flash_on_rounded : Icons.flash_off_rounded,
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: _sessionController.isListening ? 'Stop Voice Matching' : 'Start Voice Matching',
-                        onPressed: _toggleListen,
-                        color: _sessionController.isListening ? Colors.amberAccent : Colors.white,
-                        icon: Icon(_sessionController.isListening ? Icons.mic_rounded : Icons.mic_none_rounded),
-                      ),
-                      Text(
-                        _isFinalizingRecording ? 'SAVING' : recordingTimeLabel,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
-                      ),
-                      IconButton(
-                        tooltip: 'Camera settings',
-                        onPressed: _openSettingsSheet,
-                        color: Colors.redAccent.shade100,
-                        icon: const Icon(Icons.settings_outlined),
-                      ),
-                    ],
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final actionSize =
+                          CameraToolbarMetrics.actionExtentForWidth(constraints.maxWidth);
+                      final quality = _sessionController.settings.videoQuality;
+                      final qualityLabel = quality == CameraVideoQuality.p480
+                          ? 'SD'
+                          : quality == CameraVideoQuality.p720
+                              ? 'HD'
+                              : quality == CameraVideoQuality.p1080
+                                  ? 'FHD'
+                                  : quality == CameraVideoQuality.p2160
+                                      ? '4K'
+                                      : 'MAX';
+                      return Row(
+                        children: [
+                          IconButton(
+                            tooltip: _torchEnabled ? 'Turn flash off' : 'Turn flash on',
+                            onPressed: (_sessionController.settings.isFrontCamera ||
+                                    _dualCameraService.isActive)
+                                ? null
+                                : _toggleTorch,
+                            padding: EdgeInsets.zero,
+                            constraints: BoxConstraints.tightFor(
+                              width: actionSize,
+                              height: actionSize,
+                            ),
+                            color: _torchEnabled ? Colors.amberAccent : Colors.white,
+                            icon: Icon(
+                              _torchEnabled ? Icons.flash_on_rounded : Icons.flash_off_rounded,
+                              size: 22,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: _sessionController.isListening
+                                ? 'Stop Voice Match'
+                                : 'Start Voice Match',
+                            onPressed: _toggleListen,
+                            padding: EdgeInsets.zero,
+                            constraints: BoxConstraints.tightFor(
+                              width: actionSize,
+                              height: actionSize,
+                            ),
+                            color: _sessionController.isListening
+                                ? Colors.amberAccent
+                                : Colors.white,
+                            icon: Icon(
+                              _sessionController.isListening
+                                  ? Icons.mic_rounded
+                                  : Icons.mic_none_rounded,
+                              size: 22,
+                            ),
+                          ),
+                          const Spacer(),
+                          InkWell(
+                            onTap: _openRecordingTimerSettings,
+                            borderRadius: BorderRadius.circular(8),
+                            child: SizedBox(
+                              height: actionSize,
+                              child: Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                                  child: Text(
+                                    _isFinalizingRecording ? 'SAVING' : recordingTimeLabel,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      shadows: [Shadow(color: Colors.black87, blurRadius: 6)],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          TextButton(
+                            onPressed: _openSettingsSheet,
+                            style: TextButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              minimumSize: Size(actionSize, actionSize),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: Text(
+                              qualityLabel,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Teleprompter Settings',
+                            onPressed: _openSettingsSheet,
+                            padding: EdgeInsets.zero,
+                            constraints: BoxConstraints.tightFor(
+                              width: actionSize,
+                              height: actionSize,
+                            ),
+                            color: Colors.white,
+                            icon: const Icon(Icons.settings_outlined, size: 22),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),
