@@ -1122,3 +1122,10 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Fixed camera preview stretching/cropping geometry and tap-focus coordinate mapping; added regression tests for portrait/landscape crop and focus indicator alignment.
 - Zoom overlay now dismisses on outside tap and Android Back without leaving Camera Reading.
 - Combined exact-head CI is required; physical POCO M6 verification is still pending. No AI dependencies or model weights added; no merge performed.
+
+
+## 2026-12-23 — Camera/UI correction progress
+- PR #38 consolidates still-photo capture/library, hardware-clamped zoom, preview aspect-ratio/focus mapping, tappable Word/Line selector and compact Quick Settings wrapping.
+- Camera2 abort and Activity teardown now perform native engine cleanup on a serialized background worker; encoder drain ends before codec/muxer release.
+- Flutter Analyze and the full Flutter suite passed on intermediate head `adfdb7aa`; native JVM/APK/manifest gates remain unverified on the current head. Physical POCO M6 QA remains NOT RUN.
+- No new AI runtime/model added; no Integration/main merge.
