@@ -434,7 +434,7 @@ if "MatchedRecordingProcessor(applicationContext)" not in content:
         property_anchor
         + "\n    private val matchedRecordingProcessor by lazy { MatchedRecordingProcessor(applicationContext) }"
         + "\n    private var liveAudioEventSink: io.flutter.plugin.common.EventChannel.EventSink? = null"
-        + "\n    private val liveAudioEngine by lazy { LiveMatchedAudioEngine(applicationContext) { event -> runOnUiThread { liveAudioEventSink?.success(event) } } }"
+        + "\n    private val liveAudioEngineDelegate = lazy { LiveMatchedAudioEngine(applicationContext) { event -> runOnUiThread { liveAudioEventSink?.success(event) } } }"\n    private val liveAudioEngine by liveAudioEngineDelegate
         + "\n    private var liveCamera2EventSink: io.flutter.plugin.common.EventChannel.EventSink? = null"
         + "\n    private var liveCamera2Engine: LiveCamera2SegmentEngine? = null"
         + "\n    private var dualCameraEventSink: io.flutter.plugin.common.EventChannel.EventSink? = null"
@@ -686,7 +686,7 @@ content = content.replace(channel_anchor, channel_replacement, 1)
 if "override fun onDestroy()" not in content:
     content = content.replace(
         "    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {",
-        "    override fun onDestroy() {\n        try { liveAudioEngine.close() } catch (_: Exception) {}\n        try { liveCamera2Engine?.close() } catch (_: Exception) {}\n        liveCamera2Engine = null\n        try { dualCameraRecordingEngine?.close() } catch (_: Exception) {}\n        dualCameraRecordingEngine = null\n        super.onDestroy()\n    }\n\n    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {",
+        "    override fun onDestroy() {\n        val audioToClose = if (liveAudioEngineDelegate.isInitialized()) liveAudioEngine else null\n        val cameraToClose = liveCamera2Engine\n        val dualCameraToClose = dualCameraRecordingEngine\n        liveAudioEventSink = null\n        liveCamera2EventSink = null\n        dualCameraEventSink = null\n        liveCamera2Engine = null\n        dualCameraRecordingEngine = null\n        Thread({\n            try { audioToClose?.close() } catch (_: Exception) {}\n            try { cameraToClose?.close() } catch (_: Exception) {}\n            try { dualCameraToClose?.close() } catch (_: Exception) {}\n        }, \"teleprompter-native-cleanup\").start()\n        super.onDestroy()\n    }\n\n    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {",
         1,
     )
     main_activity.write_text(content)
