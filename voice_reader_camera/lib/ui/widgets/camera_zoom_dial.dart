@@ -39,11 +39,13 @@ class _CameraZoomDialState extends State<CameraZoomDial> {
     // The dial is a left-to-right zoom scale drawn as a semicircle. Mapping
     // against the full width makes the control predictable for both slow
     // drags and short taps, including touch points near the arc endpoints.
+    final minimum = widget.minimumZoom;
+    final maximum = widget.supportedMaximumZoom;
+    if (!minimum.isFinite || !maximum.isFinite || maximum <= minimum) {
+      return minimum.isFinite ? minimum : 1.0;
+    }
     final fraction = (point.dx / size.width).clamp(0.0, 1.0).toDouble();
-    final requested = 1.0 + fraction * 9.0;
-    return requested
-        .clamp(widget.minimumZoom, widget.supportedMaximumZoom)
-        .toDouble();
+    return minimum + fraction * (maximum - minimum);
   }
 
   void _update(Offset point, Size size) {
@@ -108,7 +110,8 @@ class _CameraZoomDialPainter extends CustomPainter {
     );
 
     for (var i = 0; i <= 90; i++) {
-      final level = 1.0 + i / 10.0;
+      final zoomRange = (supportedMaximumZoom - minimumZoom).clamp(0.0, double.infinity);
+      final level = minimumZoom + (i / 90.0) * zoomRange;
       final major = i % 10 == 0;
       final angle = math.pi - (i / 90.0) * math.pi;
       final innerRadius = radius - (major ? 17.0 : 8.0);
@@ -120,8 +123,7 @@ class _CameraZoomDialPainter extends CustomPainter {
         center.dx + radius * math.cos(angle),
         center.dy - radius * math.sin(angle),
       );
-      final enabled = level >= minimumZoom - 0.001 &&
-          level <= supportedMaximumZoom + 0.001;
+      final enabled = zoomRange > 0;
       final selected = level <= value + 0.001;
       final tickPaint = Paint()
         ..color = !enabled
@@ -140,7 +142,7 @@ class _CameraZoomDialPainter extends CustomPainter {
         );
         final label = TextPainter(
           text: TextSpan(
-            text: '${(i ~/ 10) + 1}×',
+            text: '${level.roundToDouble() == level ? level.toStringAsFixed(0) : level.toStringAsFixed(1)}×',
             style: TextStyle(
               color: enabled ? const Color(0xFFF4F7FA) : const Color(0xFF71808C),
               fontSize: 11,
@@ -156,7 +158,10 @@ class _CameraZoomDialPainter extends CustomPainter {
       }
     }
 
-    final pointerFraction = ((value - 1.0) / 9.0).clamp(0.0, 1.0);
+    final zoomRange = supportedMaximumZoom - minimumZoom;
+    final pointerFraction = zoomRange <= 0
+        ? 0.0
+        : ((value - minimumZoom) / zoomRange).clamp(0.0, 1.0);
     final pointerAngle = math.pi - pointerFraction * math.pi;
     final pointer = Offset(
       center.dx + (radius + 1) * math.cos(pointerAngle),
