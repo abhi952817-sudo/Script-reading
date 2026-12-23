@@ -3403,26 +3403,15 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               ),
               if (_isZoomDialOpen)
                 Positioned.fill(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: _closeZoomDial,
-                    child: ColoredBox(
-                      color: Colors.transparent,
-                      child: Align(
-                        alignment: Alignment.bottomCenter,
-                        child: Padding(
-                          padding: EdgeInsets.only(
-                            bottom: MediaQuery.of(context).padding.bottom + 12,
-                          ),
-                          child: CameraZoomDial(
-                            value: _zoomLevel,
-                            minimumZoom: _zoomDialMinimum,
-                            supportedMaximumZoom: _zoomDialMaximum,
-                            onChanged: _onZoomDialChanged,
-                            onChangeEnd: _finishZoomDialChange,
-                          ),
-                        ),
-                      ),
+                  child: CameraZoomOverlay(
+                    bottomPadding: MediaQuery.of(context).padding.bottom + 12,
+                    onDismiss: _closeZoomDial,
+                    dial: CameraZoomDial(
+                      value: _zoomLevel,
+                      minimumZoom: _zoomDialMinimum,
+                      supportedMaximumZoom: _zoomDialMaximum,
+                      onChanged: _onZoomDialChanged,
+                      onChangeEnd: _finishZoomDialChange,
                     ),
                   ),
                 ),
