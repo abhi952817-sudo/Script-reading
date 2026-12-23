@@ -1,5 +1,3 @@
-import 'dart:ui' show Offset, Size;
-
 import 'package:camera/camera.dart';
 import 'package:flutter/services.dart' show DeviceOrientation;
 import 'package:material_ui/material_ui.dart';
