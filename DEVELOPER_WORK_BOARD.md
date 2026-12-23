@@ -394,3 +394,14 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Recommended smart solution:** retain the current native engines; introduce explicit lifecycle states (IDLE, STARTING, RECORDING, PAUSED, STOPPING, FINALIZED, FAILED), one serialized owner thread per engine, exactly-once result delivery, idempotent close/release, bounded waits only off-main, and injectable ports around camera/codec/muxer/audio/GL boundaries for deterministic failure tests. Do not replace the engines with a second camera stack.
 - **Acceptance:** inject camera open/disconnect/configure failure, first-frame timeout, encoder configure/drain/EOS timeout, muxer start/write/stop failure, audio read/stop failure, GL init/render/release failure, duplicate commands, Activity destroy/background, permission revocation and storage exhaustion. Assert no main-thread blocking, no double callback/release, no leaked thread/resource, no corrupt file presented as complete, and source segments/partial audio remain recoverable.
 - **Disposition:** lifecycle risks and test strategy recorded; no implementation started. Physical-device stress and Android instrumentation remain mandatory before declaring native camera/recording lifecycle stable.
+
+
+## Task SR-2026-12-23-CAMERA-UI-CORRECTIONS-01 — Camera corrections
+
+- **Branch / PR:** `task/SR-2026-12-23-CAMERA-UI-CORRECTIONS-01` → [PR #38](https://github.com/abhi952817-sudo/Script-reading/pull/38), Draft, Integration base; no merge.
+- **Includes:** PR #35 still-photo capture/library restore and PR #36 clamped semicircular zoom control, selectively carried forward from their task branches.
+- **Implemented in this task:** preserve CameraPreview's orientation-aware aspect ratio with center-crop instead of tight-constraint stretching; map tap-to-focus coordinates through the crop and map the focus marker back to the visible viewport; dismiss the zoom overlay by outside tap or Android Back without popping Camera Reading.
+- **Regression tests:** portrait/landscape crop geometry, focus coordinate round trip, zoom outside-tap and Back dismissal. Existing photo/library and zoom dial tests remain in the combined branch.
+- **CI:** initial combined run [#2285](https://github.com/abhi952817-sudo/Script-reading/actions/runs/51225615495) exposed one test-only analyzer error (using Finder.center); corrected to `tester.getCenter(...)` in head `1ae7c7e`. Re-run status must be checked for this exact head before PASS.
+- **Physical QA:** NOT RUN. POCO M6 must still verify preview aspect/rotation, focus alignment, zoom overlay dismissal, photo capture, lens switching and recording coexistence.
+- **Boundary:** no AI model/dependency, new runtime or visual redesign added; no Integration/main merge. Keep Phase 1 defects first.
