@@ -522,18 +522,21 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - Remaining widget usage check: shared format/privacy/camera/reader/settings widgets are referenced by required flows. No further safe old-UI-only deletion found; keep generic unreferenced helpers pending broader dependency proof.
 
 
-## SR-2026-12-18-07 follow-up — shared Line/Word swipe selector
-- **Decision:** Simple Reading and Camera Reading share one two-way horizontal swipe interaction. Swipe right selects **Style 1 · Line**; swipe left selects **Style 2 · Word Highlight**. Keep the active style visible and preserve the current script/reading position.
-- **Source findings:** Simple Reading already handles horizontal drag but still displays two separate style buttons (simple_reading_screen.dart, approx. 890–953). Camera Reading uses ReadingHighlightStyleSelector, currently a tap-only SegmentedButton (reading_highlight_style_selector.dart), around camera screen line 3080.
-- **Implementation pending:** add swipe support to the shared selector, use it in both screens, retain tap accessibility, and test both directions, taps, selected state and reading-position continuity. This update changes documentation only; no code/tests have been changed and task remains OPEN.
+## SR-2026-12-18-07 — shared Line/Word swipe selector
+- **Contract:** swipe right = Style 1 · Line; swipe left = Style 2 · Word. Keep tap selection and visible active state; preserve script and reading position.
+- **07A source implemented:** shared `ReadingHighlightStyleSelector` now handles both swipe directions and taps. Existing camera and Voice Reading integrations reuse it.
+- **07B source implemented:** Simple Reading now uses the shared selector; removed its duplicated buttons and local swipe handler. Existing pause/update/resume path is retained.
+- **07C source:** Camera Reading already used the shared selector; the new shared gesture behavior applies without changing its camera/session callback.
+- **Code/test commits:** `4ef4aa3` shared swipe; `8d1b0db` swipe tests; `f36f85e` Simple Reading integration; `670e4c2` position-preservation test; `33f474c` deterministic swipe test gestures.
+- **Not yet verified:** tests have been added but not executed. No CI, APK build or device check is being run in this feature phase, per user direction.
 
-### Execution breakdown for SR-2026-12-18-07 (finish before next Home card)
-- [ ] **07A — Shared selector:** add horizontal swipe to `ReadingHighlightStyleSelector`; retain tap support and visible active label. Right swipe = Style 1 / Line; left swipe = Style 2 / Word Highlight.
-- [ ] **07B — Simple Reading:** replace duplicated Line/Word controls and local gesture handling with the shared selector; preserve script and reading offset when switching.
-- [ ] **07C — Camera Reading:** use the same selector and gesture mapping; preserve camera preview, script overlay and reader state.
-- [ ] **07D — Tests:** verify both swipe directions, tap selection, active label, and reading-position continuity in both screens.
-- [ ] **07E — Validation/APK:** format, focused tests, full Flutter analyze/tests, Android build and CI; install/test the resulting APK before marking complete.
-- **Sequence:** complete 07A–07E and confirm the first card's UI on device; only then start the next Home card. No new feature/card work is included in this task.
+### Execution breakdown for SR-2026-12-18-07
+- [ ] **07A — Test execution:** run existing shared-selector tests locally when an approved local test environment is available; confirm both swipe directions, taps and active state.
+- [ ] **07B — Simple Reading:** confirm screen test passes and script/current index remain unchanged after style switching.
+- [ ] **07C — Camera Reading:** add/confirm focused screen-level coverage for style switching while camera preview/session remain intact.
+- [ ] **07D — Review:** inspect Voice Reading side-effect from shared selector reuse; retain only if behavior is consistent.
+- [ ] **07E — Deferred validation:** CI/APK/device verification is paused until user explicitly resumes that phase.
+- **Sequence:** finish feature implementation and focused source/test review before moving to the next Home-card task. Do not start unrelated features or duplicate selector widgets.
 
 ## SR-2026-12-23-CAMERA-PORT-01 — Selective camera changes from successful APK
 - **Target:** `task/SR-2026-12-16-new-ui-feature-completion`; also verified as repository default branch. `main` remains intact.
