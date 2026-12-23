@@ -2819,6 +2819,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final compact = constraints.maxHeight < 620;
+                    final compactWidth = constraints.maxWidth < 340;
+                    final topActionSize = compactWidth ? 42.0 : 48.0;
                     final busy = _sessionController.isListening ||
                         _timingScrollRunning ||
                         _sessionController.isRecording ||
@@ -2853,9 +2855,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                     ? null
                                     : _toggleTorch,
                                 padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints.tightFor(
-                                  width: 42,
-                                  height: 42,
+                                constraints: BoxConstraints.tightFor(
+                                  width: topActionSize,
+                                  height: topActionSize,
                                 ),
                                 color: _torchEnabled
                                     ? Colors.amberAccent
@@ -2873,9 +2875,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                     : 'Start Voice Match',
                                 onPressed: _toggleListen,
                                 padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints.tightFor(
-                                  width: 42,
-                                  height: 42,
+                                constraints: BoxConstraints.tightFor(
+                                  width: topActionSize,
+                                  height: topActionSize,
                                 ),
                                 color: _sessionController.isListening
                                     ? Colors.amberAccent
@@ -2891,15 +2893,20 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                               InkWell(
                                 onTap: _openRecordingTimerSettings,
                                 borderRadius: BorderRadius.circular(8),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                                  child: Text(
-                                    recordingTimeLabel,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 19,
-                                      fontWeight: FontWeight.w700,
-                                      shadows: [Shadow(color: Colors.black87, blurRadius: 6)],
+                                child: SizedBox(
+                                  height: topActionSize,
+                                  child: Center(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                                      child: Text(
+                                        recordingTimeLabel,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 19,
+                                          fontWeight: FontWeight.w700,
+                                          shadows: [Shadow(color: Colors.black87, blurRadius: 6)],
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -2913,7 +2920,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8,
                                   ),
-                                  minimumSize: const Size(34, 40),
+                                  minimumSize: Size(topActionSize, topActionSize),
                                 ),
                                 child: Text(
                                   qualityLabel,
@@ -2924,9 +2931,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                 tooltip: 'Teleprompter Settings',
                                 onPressed: _openSettingsSheet,
                                 padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints.tightFor(
-                                  width: 40,
-                                  height: 42,
+                                constraints: BoxConstraints.tightFor(
+                                  width: topActionSize,
+                                  height: topActionSize,
                                 ),
                                 color: Colors.white,
                                 icon: const Icon(Icons.settings_outlined,
@@ -2936,7 +2943,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                           ),
                         ),
                         SizedBox(
-                          height: 32,
+                          height: topActionSize,
                           child: Center(
                             child: IconButton(
                               tooltip: _isScriptLoaderExpanded
@@ -2950,9 +2957,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                 });
                               },
                               padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints.tightFor(
-                                width: 42,
-                                height: 32,
+                              constraints: BoxConstraints.tightFor(
+                                width: topActionSize,
+                                height: topActionSize,
                               ),
                               color: Colors.white,
                               icon: AnimatedRotation(
