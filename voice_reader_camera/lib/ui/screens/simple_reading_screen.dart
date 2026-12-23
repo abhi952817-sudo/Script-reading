@@ -47,7 +47,6 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
   Duration? _remainingWordDuration;
   bool _running = false;
   bool _resumeAfterBackground = false;
-  bool _hasStartedCurrentScript = false;
   late final SimpleVoiceRecordingClient _voiceRecorder;
   final SpeechControllerService _speechService = SpeechControllerService();
   final SpeechSessionRecoveryTracker _speechRecovery =
@@ -222,7 +221,6 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     await _session.loadScriptFromPath(path);
     if (!mounted) return;
     _editor.text = _session.lastScriptText;
-    setState(() => _hasStartedCurrentScript = false);
     if (_session.settings.autoScrollEnabled &&
         _session.settings.progressionMode != ReaderProgressionMode.voiceMatching) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _start());
@@ -259,7 +257,6 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     await _session.loadScriptFromText(_editor.text);
     if (!mounted) return;
     _editor.text = _session.lastScriptText;
-    setState(() => _hasStartedCurrentScript = false);
     if (_scroll.hasClients) _scroll.jumpTo(0);
     if (_session.settings.autoScrollEnabled &&
         _session.settings.progressionMode != ReaderProgressionMode.voiceMatching) {
@@ -277,7 +274,6 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     _editor.clear();
     await _session.clearScript();
     if (!mounted) return;
-    setState(() => _hasStartedCurrentScript = false);
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
@@ -286,7 +282,6 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     if (!_usesTimedFocus && !_scroll.hasClients) return;
     setState(() {
       _running = true;
-      _hasStartedCurrentScript = true;
     });
 
     if (_usesTimedFocus) {
@@ -380,7 +375,6 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
     if (mounted) {
       setState(() {
         _running = false;
-        // Keep _hasStartedCurrentScript true: no banner after reading begins.
       });
     }
     if (_voiceRecording) {
@@ -597,7 +591,6 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
       });
       setState(() {
         _voiceRecording = true;
-        _hasStartedCurrentScript = true;
       });
       if (!_appIsActive) {
         await _stopVoiceRecording(showSavedMessage: false);
