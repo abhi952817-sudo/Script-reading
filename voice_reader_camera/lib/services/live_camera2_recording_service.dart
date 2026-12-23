@@ -139,6 +139,35 @@ class LiveCamera2RecordingService {
   LiveCamera2Capabilities? get capabilities => _capabilities;
   int? get textureId => _capabilities?.textureId;
 
+  Future<Map<String, dynamic>?> _startNativeRecordingWithCleanupRetry({
+    required bool useFrontCamera,
+    required String segmentsDirectory,
+    required bool retainOriginal,
+    required int ringBufferMs,
+  }) async {
+    const maxAttempts = 100;
+    for (var attempt = 0; attempt < maxAttempts; attempt++) {
+      try {
+        return await _methodChannel.invokeMapMethod<String, dynamic>(
+          'startRecording',
+          <String, Object>{
+            'useFrontCamera': useFrontCamera,
+            'segmentsDirectory': segmentsDirectory,
+            'retainOriginal': retainOriginal,
+            'ringBufferMs': ringBufferMs,
+          },
+        );
+      } on PlatformException catch (error) {
+        if (error.code != 'CAMERA2_CLEANUP_PENDING' ||
+            attempt == maxAttempts - 1) {
+          rethrow;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+    }
+    throw StateError('Camera2 cleanup did not finish in time to restart.');
+  }
+
   Future<LiveCamera2Capabilities> startRecording({
     required bool useFrontCamera,
     required String segmentsDirectory,
@@ -164,14 +193,11 @@ class LiveCamera2RecordingService {
     );
 
     try {
-      final data = await _methodChannel.invokeMapMethod<String, dynamic>(
-        'startRecording',
-        <String, Object>{
-          'useFrontCamera': useFrontCamera,
-          'segmentsDirectory': segmentsDirectory,
-          'retainOriginal': retainOriginal,
-          'ringBufferMs': ringBufferMs,
-        },
+      final data = await _startNativeRecordingWithCleanupRetry(
+        useFrontCamera: useFrontCamera,
+        segmentsDirectory: segmentsDirectory,
+        retainOriginal: retainOriginal,
+        ringBufferMs: ringBufferMs,
       );
       if (data == null) {
         throw StateError('Android did not return Camera2 recording capabilities.');
