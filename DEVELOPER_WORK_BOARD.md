@@ -557,3 +557,5 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Validation status:** Run #2320 failed on the now-removed unused Simple Reading flag; current exact-head CI must be checked again. No PASS/APK claim until latest HEAD finishes all jobs.
 
 - **Further review fixes:** zoom dial now maps the entire semicircle to the device's actual min/max zoom (not a fixed 1x–10x range); added a 1x–4x midpoint regression test. HD/FHD/4K shortcut now opens Camera Settings, not the general teleprompter sheet. Consolidated duplicate toolbar metric tests.
+
+- **Final logic review:** Auto Scroll's shared toggle also forced Line highlight; corrected the underlying toggle so both D-pad and other Play actions preserve the selected Word/Line style. This closes the earlier partial fix.
