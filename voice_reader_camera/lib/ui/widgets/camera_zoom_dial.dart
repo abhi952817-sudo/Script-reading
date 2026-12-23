@@ -186,3 +186,46 @@ class _CameraZoomDialPainter extends CustomPainter {
       oldDelegate.minimumZoom != minimumZoom ||
       oldDelegate.supportedMaximumZoom != supportedMaximumZoom;
 }
+
+
+/// Full-screen zoom overlay. Touches outside the dial and system Back dismiss
+/// only the overlay; the camera route and its reading/recording state stay put.
+class CameraZoomOverlay extends StatelessWidget {
+  const CameraZoomOverlay({
+    super.key,
+    required this.dial,
+    required this.bottomPadding,
+    required this.onDismiss,
+  });
+
+  final Widget dial;
+  final double bottomPadding;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) onDismiss();
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onDismiss,
+            child: const SizedBox.expand(),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+              padding: EdgeInsets.only(bottom: bottomPadding),
+              child: dial,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
