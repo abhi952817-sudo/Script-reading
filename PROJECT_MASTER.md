@@ -1283,3 +1283,11 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Complete task SR-2026-12-18-07 in stages 07A–07E: shared swipe selector, Simple Reading integration, Camera Reading integration, tests, then full validation and APK/device check.
 - Mapping: swipe right = Style 1 / Line; swipe left = Style 2 / Word Highlight. Tap selection remains available. Preserve script and current reading position.
 - Do not begin the next Home card until the Simple Reading task passes code/tests/build and the APK has been checked on the target phone. Documentation task breakdown only; implementation remains pending.
+
+## 2026-12-23 — Canonical branch and camera selective port
+- Repository default is `task/SR-2026-12-16-new-ui-feature-completion`; `main` is preserved.
+- Continue all implementation on this branch. Do not switch or create development branches.
+- Today's successful camera APK source was audited at Run #2314. Only missing, compatible behavior was ported; existing photo/library/countdown/settings functionality was retained.
+- Crop-aware preview/focus mapping and the semicircular zoom dial are now integrated with tests. Native bootstrap teardown was made lazy/serialized/off-UI-thread.
+- PR #39 remains Draft/Audit Only because the source and target diverged; do not merge it wholesale.
+- Exact-head CI and physical-device QA are still pending; the port is not release-complete.
