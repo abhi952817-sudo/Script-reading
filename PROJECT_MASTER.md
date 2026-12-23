@@ -1092,3 +1092,10 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Audited CameraX, Strict Camera2, photo persistence, video export, zoom dial and current tests on PR #36 task ref. No app source changed.
 - Findings: zoom is clamped to hardware range but not quality-aware; Strict Camera2 uses digital crop; no explicit telephoto selection or Super Resolution/photo enhancement found; still-photo capture shares a CameraController configured from the video-quality preset; JPEG/PNG is copied unchanged; preview retains a 20% dark overlay and filters are preview-only.
 - 5× quality, actual still dimensions and CameraX logical multi-lens switching need handset evidence. No image-quality regression suite exists. Full findings and staged audit plan: DEVELOPER_WORK_BOARD.md, task SR-2026-12-23-ZOOM-IMAGE-QUALITY-AUDIT-01.
+
+
+## 2026-12-23 — Camera filter / face-detail audit
+- Existing presets: None, Vivid, Warm, Cool, Mono. Flutter preview uses RGB ColorFilter matrices; saved video uses Media3 RgbMatrix. They are global color effects, not face-aware processing.
+- Still photos are saved unchanged; selected filters do not apply to photos. No face/skin segmentation, smoothing, skin-specific grading or photo filter export exists. Background Blur and Auto/Manual Color Grading remain unavailable notices.
+- No pixel-level tests for clipping, banding, color-space parity, facial detail or filter output resolution. Vivid can clip bright channels; no geometry stretch was found in the filter matrices themselves.
+- Product direction: neutral adjustable color correction and creative looks that preserve natural skin tone and texture; no skin-lightening/race-altering preset. Detailed findings in DEVELOPER_WORK_BOARD.md, task SR-2026-12-23-CAMERA-FILTER-QUALITY-AUDIT-01.
