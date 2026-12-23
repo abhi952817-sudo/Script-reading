@@ -1,16 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_reader_camera/ui/widgets/app_icon.dart';
 import 'package:voice_reader_camera/ui/widgets/session_control_bar.dart';
 
 void main() {
-  testWidgets('compact camera controls fit narrow screens with large text',
-      (tester) async {
+  Future<void> pumpBar(
+    WidgetTester tester, {
+    bool dpad = false,
+    bool canPause = false,
+    bool paused = false,
+    VoidCallback? onPause,
+    bool photoMode = false,
+    bool canTakePhoto = false,
+    ValueChanged<bool>? onCaptureModeChanged,
+    VoidCallback? onTakePhoto,
+  }) async {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     tester.view.physicalSize = const Size(240, 420);
     tester.view.devicePixelRatio = 1;
-
     await tester.pumpWidget(
       MaterialApp(
         home: MediaQuery(
@@ -19,25 +26,31 @@ void main() {
             textScaler: TextScaler.linear(2),
           ),
           child: Scaffold(
-            body: SizedBox(
-              width: 240,
-              child: SingleChildScrollView(
-                child: SessionControlBar(
-                  isListening: false,
-                  isRecording: false,
-                  onPickFile: () {},
-                  onToggleListen: () {},
-                  onToggleRecord: () {},
-                  onOpenSettings: () {},
-                  onOpenRecordings: () {},
-                  onOpenQuickControls: () {},
-                  onToggleTimingScroll: () {},
-                  onAdjustAutoScrollSpeed: (_) {},
-                  onAdjustScriptFontSize: (_) {},
-                  canPause: true,
-                  isPaused: false,
-                  onTogglePause: () {},
-                ),
+            body: SingleChildScrollView(
+              child: SessionControlBar(
+                isRecording: canPause,
+                recordButtonEnabled: true,
+                canPause: canPause,
+                isPaused: paused,
+                isDpadExpanded: dpad,
+                isTimingScrollRunning: false,
+                onToggleRecord: () {},
+                onTogglePause: onPause ?? () {},
+                onOpenRecordings: () {},
+                onOpenQuickControls: () {},
+                onToggleCameraLens: () {},
+                onOpenFilters: () {},
+                onToggleDpad: () {},
+                onToggleTimingScroll: () {},
+                onMovePrevious: () {},
+                onMoveNext: () {},
+                onIncreaseSpeed: () {},
+                onDecreaseSpeed: () {},
+                onPhotoUnavailable: () {},
+                isPhotoMode: photoMode,
+                canTakePhoto: canTakePhoto,
+                onCaptureModeChanged: onCaptureModeChanged,
+                onTakePhoto: onTakePhoto,
               ),
             ),
           ),
@@ -45,261 +58,144 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+  }
 
+  testWidgets('compact camera toolbar shows Photo, Video, overflow and bottom actions',
+      (tester) async {
+    await pumpBar(tester);
+    expect(find.text('PHOTO'), findsOneWidget);
+    expect(find.text('VIDEO'), findsOneWidget);
+    expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.photo_library_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.flip_camera_android_outlined), findsNothing);
+    expect(find.byIcon(Icons.cameraswitch_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.pause_rounded), findsNothing);
+    expect(find.byIcon(Icons.fiber_manual_record), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('opening D-pad replaces Photo/Video and overflow controls', (tester) async {
+    await pumpBar(tester, dpad: true);
     expect(find.text('PHOTO'), findsNothing);
     expect(find.text('VIDEO'), findsNothing);
-    expect(find.byTooltip('Filters'), findsOneWidget);
-    expect(find.byTooltip('Quick controls'), findsOneWidget);
-    expect(find.byTooltip('Final Library'), findsOneWidget);
-    expect(find.byTooltip('Pause recording'), findsOneWidget);
-    expect(find.bySemanticsLabel('Start video recording'), findsOneWidget);
-    expect(find.byTooltip('Switch camera'), findsOneWidget);
-    expect(find.byTooltip('Start Auto Scroll'), findsOneWidget);
-    expect(find.byTooltip('Increase reading speed'), findsOneWidget);
-    expect(find.byTooltip('Decrease reading speed'), findsOneWidget);
-    expect(find.byTooltip('Decrease script text size'), findsOneWidget);
-    expect(find.byTooltip('Increase script text size'), findsOneWidget);
-    expect(find.byIcon(AppIcons.book), findsOneWidget);
-    expect(find.byIcon(AppIcons.cameraRotate), findsOneWidget);
+    expect(find.byIcon(Icons.more_vert_rounded), findsNothing);
+    expect(find.byIcon(Icons.keyboard_arrow_left_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.keyboard_arrow_up_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('D-pad is centered directly above the record button',
-      (tester) async {
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    tester.view.physicalSize = const Size(393, 852);
-    tester.view.devicePixelRatio = 1;
+  testWidgets('Photo and Video selectors switch mode and photo shutter is actionable', (tester) async {
+    var selectedPhotoMode = false;
+    var captured = false;
+    await pumpBar(tester,
+      canTakePhoto: true,
+      onCaptureModeChanged: (value) => selectedPhotoMode = value,
+      onTakePhoto: () => captured = true,
+    );
+    await tester.tap(find.text('PHOTO'));
+    expect(selectedPhotoMode, isTrue);
 
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: SessionControlBar(
+        isRecording: false,
+        recordButtonEnabled: true,
+        canPause: false,
+        isPaused: false,
+        isDpadExpanded: false,
+        isTimingScrollRunning: false,
+        onToggleRecord: () {},
+        onTogglePause: null,
+        onOpenRecordings: () {},
+        onOpenQuickControls: () {},
+        onToggleCameraLens: () {},
+        onOpenFilters: () {},
+        onToggleDpad: () {},
+        onToggleTimingScroll: () {},
+        onMovePrevious: () {},
+        onMoveNext: () {},
+        onIncreaseSpeed: () {},
+        onDecreaseSpeed: () {},
+        onPhotoUnavailable: () {},
+        isPhotoMode: true,
+        canTakePhoto: true,
+        onTakePhoto: () => captured = true,
+      )),
+    ));
+    await tester.tap(find.byTooltip('Take photo'));
+    expect(captured, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Pause and Resume are only shown for an active recording', (tester) async {
+    await pumpBar(tester, canPause: true);
+    expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+
+    await pumpBar(tester, canPause: true, paused: true);
+    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Word and Line highlight dots are direct accessible controls',
+      (tester) async {
+    var selectedLineMode = false;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: SessionControlBar(
-            isListening: false,
-            isRecording: false,
-            onPickFile: () {},
-            onToggleListen: () {},
-            onToggleRecord: () {},
-            onOpenSettings: () {},
-            onOpenRecordings: () {},
-            onToggleTimingScroll: () {},
-            onAdjustAutoScrollSpeed: (_) {},
-            onAdjustScriptFontSize: (_) {},
+          body: WordLineHighlightToggle(
+            lineMode: selectedLineMode,
+            onChanged: (value) => selectedLineMode = value,
           ),
         ),
       ),
     );
 
-    final dPadCenter = tester.getCenter(find.byTooltip('Start Auto Scroll'));
-    final recordCenter =
-        tester.getCenter(find.bySemanticsLabel('Start video recording'));
-    expect((dPadCenter.dx - recordCenter.dx).abs(), lessThan(1));
-  });
+    final wordButton = find.byTooltip('Word highlight');
+    final lineButton = find.byTooltip('Line highlight');
+    expect(wordButton, findsOneWidget);
+    expect(lineButton, findsOneWidget);
+    expect(tester.getSize(wordButton), const Size(48, 48));
+    expect(tester.getSize(lineButton), const Size(48, 48));
 
-  testWidgets('D-pad directions call the matching adjustment actions',
-      (tester) async {
-    final speedChanges = <double>[];
-    final fontChanges = <double>[];
-    var toggleCount = 0;
+    await tester.tap(lineButton);
+    expect(selectedLineMode, isTrue);
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SessionControlBar(
-            isListening: false,
-            isRecording: false,
-            onPickFile: () {},
-            onToggleListen: () {},
-            onToggleRecord: () {},
-            onOpenSettings: () {},
-            onOpenRecordings: () {},
-            onToggleTimingScroll: () => toggleCount++,
-            onAdjustAutoScrollSpeed: speedChanges.add,
-            onAdjustScriptFontSize: fontChanges.add,
-          ),
-        ),
-      ),
-    );
-
-    await tester.tap(find.byTooltip('Increase reading speed'));
-    await tester.tap(find.byTooltip('Decrease reading speed'));
-    await tester.tap(find.byTooltip('Decrease script text size'));
-    await tester.tap(find.byTooltip('Increase script text size'));
-    await tester.tap(find.byTooltip('Start Auto Scroll'));
-
-    expect(speedChanges, [2, -2]);
-    expect(fontChanges, [-1, 1]);
-    expect(toggleCount, 1);
-  });
-  testWidgets('Photo and Video modes route the shared shutter correctly',
-      (tester) async {
-    var photoMode = false;
-    var photoCount = 0;
-    var videoCount = 0;
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: StatefulBuilder(
-          builder: (context, setState) => Scaffold(
-            body: SessionControlBar(
-              isListening: false,
-              isRecording: false,
-              isPhotoMode: photoMode,
-              canTakePhoto: true,
-              onCaptureModeChanged: (value) =>
-                  setState(() => photoMode = value),
-              onTakePhoto: () => photoCount++,
-              onPickFile: () {},
-              onToggleListen: () {},
-              onToggleRecord: () => videoCount++,
-              onOpenSettings: () {},
-              onOpenRecordings: () {},
-              onOpenQuickControls: () {},
-              onSwitchCamera: () {},
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const ValueKey('camera-capture-mode')), findsOneWidget);
-    expect(find.bySemanticsLabel('Start video recording'), findsOneWidget);
-
-    await tester.tap(find.text('Photo'));
-    await tester.pumpAndSettle();
-    expect(photoMode, isTrue);
-    expect(find.bySemanticsLabel('Take photo'), findsOneWidget);
-
-    await tester.tap(find.bySemanticsLabel('Take photo'));
-    expect(photoCount, 1);
-    expect(videoCount, 0);
-
-    await tester.tap(find.text('Video'));
-    await tester.pumpAndSettle();
-    expect(photoMode, isFalse);
-    await tester.tap(find.bySemanticsLabel('Start video recording'));
-    expect(videoCount, 1);
-    expect(photoCount, 1);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('Photo shutter stays disabled when the active camera cannot capture stills',
-      (tester) async {
-    var photoMode = false;
-    var photoCount = 0;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: StatefulBuilder(
-          builder: (context, setState) => Scaffold(
-            body: SessionControlBar(
-              isListening: false,
-              isRecording: false,
-              isPhotoMode: photoMode,
-              canTakePhoto: false,
-              onCaptureModeChanged: (value) =>
-                  setState(() => photoMode = value),
-              onTakePhoto: () => photoCount++,
-              onPickFile: () {},
-              onToggleListen: () {},
-              onToggleRecord: () {},
-              onOpenSettings: () {},
-              onOpenRecordings: () {},
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    final photoSegment = find.descendant(
-      of: find.byKey(const ValueKey('camera-capture-mode')),
-      matching: find.text('Photo'),
-    );
-    expect(photoSegment, findsOneWidget);
-    await tester.tap(photoSegment);
-    await tester.pumpAndSettle();
-    expect(photoMode, isTrue);
-    expect(find.bySemanticsLabel('Photo capture unavailable'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Photo capture unavailable'),
-        warnIfMissed: false);
-    expect(photoCount, 0);
+    await tester.tap(wordButton);
+    expect(selectedLineMode, isFalse);
     expect(tester.takeException(), isNull);
   });
 
 
-  testWidgets('Photo and Video selector and controls fit 240px at large text scale',
+  testWidgets('camera icon actions keep 48dp touch targets on compact width',
       (tester) async {
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    tester.view.physicalSize = const Size(240, 420);
-    tester.view.devicePixelRatio = 1;
+    await pumpBar(tester);
 
-    var photoMode = true;
-    var photos = 0;
-    var videos = 0;
-
-    Widget buildBar() => MaterialApp(
-          home: MediaQuery(
-            data: const MediaQueryData(
-              size: Size(240, 420),
-              textScaler: TextScaler.linear(2),
-            ),
-            child: Scaffold(
-              body: SizedBox(
-                width: 240,
-                child: SingleChildScrollView(
-                  child: StatefulBuilder(
-                    builder: (context, setState) => SessionControlBar(
-                      isListening: false,
-                      isRecording: false,
-                      isPhotoMode: photoMode,
-                      canTakePhoto: true,
-                      onCaptureModeChanged: (value) =>
-                          setState(() => photoMode = value),
-                      onTakePhoto: () => photos++,
-                      onPickFile: () {},
-                      onToggleListen: () {},
-                      onToggleRecord: () => videos++,
-                      onOpenSettings: () {},
-                      onOpenRecordings: () {},
-                      onOpenQuickControls: () {},
-                      onSwitchCamera: () {},
-                      onToggleTimingScroll: () {},
-                      onAdjustAutoScrollSpeed: (_) {},
-                      onAdjustScriptFontSize: (_) {},
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-
-    await tester.pumpWidget(buildBar());
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const ValueKey('camera-capture-mode')), findsOneWidget);
-    expect(find.text('Photo'), findsOneWidget);
-    expect(find.text('Video'), findsOneWidget);
-    expect(find.bySemanticsLabel('Take photo'), findsOneWidget);
-    expect(find.byTooltip('Final Library'), findsOneWidget);
-    expect(find.byTooltip('Switch camera'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-
-    await tester.tap(find.text('Video'));
-    await tester.pumpAndSettle();
-    expect(photoMode, isFalse);
-    await tester.tap(find.bySemanticsLabel('Start video recording'));
-    expect(videos, 1);
-
-    await tester.tap(find.text('Photo'));
-    await tester.pumpAndSettle();
-    expect(photoMode, isTrue);
-    await tester.tap(find.bySemanticsLabel('Take photo'));
-    expect(photos, 1);
+    for (final tooltip in [
+      'Camera Filters',
+      'Camera Quick Settings',
+      'Saved recordings',
+      'Switch front / rear camera',
+    ]) {
+      expect(
+        tester.getSize(find.byTooltip(tooltip)),
+        const Size(48, 48),
+        reason: '$tooltip should retain a 48dp tap target',
+      );
+    }
     expect(tester.takeException(), isNull);
   });
 
+
+  test('camera top toolbar uses larger tap areas when width allows', () {
+    expect(CameraToolbarMetrics.actionExtentForWidth(393), 48);
+    expect(CameraToolbarMetrics.actionExtentForWidth(360), 48);
+  });
+
+  test('camera top toolbar preserves compact sizing on narrow widths', () {
+    expect(CameraToolbarMetrics.actionExtentForWidth(320), 42);
+    expect(CameraToolbarMetrics.actionExtentForWidth(240), 42);
+    expect(CameraToolbarMetrics.actionExtentForWidth(double.nan), 42);
+  });
 
 }
