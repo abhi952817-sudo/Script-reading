@@ -1461,7 +1461,37 @@ class LiveCamera2SegmentEngine(
             try { captureSession?.close() } catch (_: Exception) {}
             captureSession = null
             try { encoder?.signalEndOfInputStream() } catch (_: Exception) {}
-            try { drainThread?.join(ENCODER_STOP_TIMEOUT_MS) } catch (_: Exception) {}
+            val threadToJoin = drainThread
+            if (threadToJoin != null && threadToJoin !== Thread.currentThread()) {
+                var interrupted = false
+                try {
+                    threadToJoin.join(ENCODER_STOP_TIMEOUT_MS)
+                    if (threadToJoin.isAlive) {
+                        // Stop polling before waiting again. Never release a codec or
+                        // muxer while its drain worker can still access the resource.
+                        drainRunning.set(false)
+                        while (threadToJoin.isAlive) {
+                            try {
+                                threadToJoin.join()
+                            } catch (_: InterruptedException) {
+                                interrupted = true
+                            }
+                        }
+                    }
+                } catch (_: InterruptedException) {
+                    interrupted = true
+                    drainRunning.set(false)
+                    while (threadToJoin.isAlive) {
+                        try {
+                            threadToJoin.join()
+                        } catch (_: InterruptedException) {
+                            interrupted = true
+                        }
+                    }
+                } finally {
+                    if (interrupted) Thread.currentThread().interrupt()
+                }
+            }
             try {
                 synchronized(segmentLock) {
                     val base = basePresentationTimeUs ?: lastPresentationTimeUs
@@ -1472,6 +1502,7 @@ class LiveCamera2SegmentEngine(
             } catch (_: Exception) {}
         }
         drainRunning.set(false)
+        drainThread = null
         releaseResources(deleteUncommitted = false)
     }
 
