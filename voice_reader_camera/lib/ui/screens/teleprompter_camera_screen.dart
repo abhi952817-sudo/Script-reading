@@ -602,15 +602,15 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       if (!mounted) return;
     }
     final currentSettings = _sessionController.settings;
-    if (!currentSettings.focusLineMode ||
-        currentSettings.progressionMode !=
-            ReaderProgressionMode.speedAutoScroll) {
-      // The focus lane keeps the active word in the reading viewport while
-      // timing advances. Enable it automatically so the D-pad works in one tap.
+    if (currentSettings.progressionMode !=
+            ReaderProgressionMode.speedAutoScroll ||
+        !currentSettings.autoScrollEnabled) {
+      // Timing progression is independent of the selected Word/Line highlight.
+      // Preserve that preference when the user starts Auto Scroll.
       await _sessionController.updateSettings(
         currentSettings.copyWith(
-          focusLineMode: true,
           progressionMode: ReaderProgressionMode.speedAutoScroll,
+          autoScrollEnabled: true,
         ),
       );
       if (!mounted) return;
