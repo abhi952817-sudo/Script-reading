@@ -1086,3 +1086,9 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 ## 2026-12-23 — Camera image geometry audit
 - Confirmed likely CameraX preview stretch: full-screen tight constraints can override CameraPreview's AspectRatio. Also confirmed 20% black preview overlay and preview-only filters (saved photos are copied unchanged); photo full-view preserves ratio, thumbnails crop. Normal video export uses aspect-preserving Presentation; Strict Camera2 has explicit rotation/aspect layout. Dual-camera PiP needs portrait-orientation QA.
 - Findings, exact PR/HEAD, test gaps and acceptance steps are recorded in DEVELOPER_WORK_BOARD.md under SR-2026-12-23-CAMERA-IMAGE-GEOMETRY-AUDIT-01. No app code changed; handset QA remains pending.
+
+
+## 2026-12-23 — Zoom / photo image-quality audit
+- Audited CameraX, Strict Camera2, photo persistence, video export, zoom dial and current tests on PR #36 task ref. No app source changed.
+- Findings: zoom is clamped to hardware range but not quality-aware; Strict Camera2 uses digital crop; no explicit telephoto selection or Super Resolution/photo enhancement found; still-photo capture shares a CameraController configured from the video-quality preset; JPEG/PNG is copied unchanged; preview retains a 20% dark overlay and filters are preview-only.
+- 5× quality, actual still dimensions and CameraX logical multi-lens switching need handset evidence. No image-quality regression suite exists. Full findings and staged audit plan: DEVELOPER_WORK_BOARD.md, task SR-2026-12-23-ZOOM-IMAGE-QUALITY-AUDIT-01.
