@@ -1,5 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Responsive hit-area size for the floating camera top toolbar.
+class CameraToolbarMetrics {
+  const CameraToolbarMetrics._();
+
+  static const double compactWidthThreshold = 340;
+  static const double compactActionExtent = 42;
+  static const double regularActionExtent = 48;
+
+  static double actionExtentForWidth(double availableWidth) {
+    if (!availableWidth.isFinite || availableWidth <= 0) {
+      return compactActionExtent;
+    }
+    return availableWidth < compactWidthThreshold
+        ? compactActionExtent
+        : regularActionExtent;
+  }
+}
+
 /// Compact Word/Line selector. The visible dots stay small while each tap
 /// target remains 48dp and exposes the selected state to accessibility.
 class WordLineHighlightToggle extends StatelessWidget {
