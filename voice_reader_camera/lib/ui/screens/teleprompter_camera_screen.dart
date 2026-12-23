@@ -3266,7 +3266,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     onMoveNext: () => _moveCameraScriptCursor(1),
                     onIncreaseSpeed: () => _adjustCameraReadingSpeed(5),
                     onDecreaseSpeed: () => _adjustCameraReadingSpeed(-5),
-                    onPhotoUnavailable: _takePhoto,
                     isPhotoMode: _photoModeSelected,
                     canTakePhoto: _cameraService.canTakePhoto &&
                         !_isTakingPhoto &&
