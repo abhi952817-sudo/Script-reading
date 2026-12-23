@@ -1,6 +1,6 @@
 # PROJECT MASTER — Script Reading
 
-Last updated: 2026-12-07
+Last updated: 2026-12-23
 
 ## Repository guardrails
 - Repository: `abhi952817-sudo/Script-reading`.
@@ -10,9 +10,11 @@ Last updated: 2026-12-07
 - Treat CI success, automated tests, and physical-device verification as separate evidence.
 
 ## Product decisions
+- Current AI scope (2026-12-23): do not add text LLMs (Qwen3 0.6B/1.7B), speech-recognition/Voice Match models (Vosk, sherpa-onnx or SpeechRecognizer fallback), or Text-to-Speech. These are excluded from the current product plan, not merely disabled by RAM. Keep normal manual reading/speaking workflows simple.
+- Planned optional camera AI: Face Tracking, Background Blur and separate Face/Background Smart Auto Color Grading. Research candidates: MediaPipe Face Landmarker + lightweight SelfieSegmenter; an HDRNet-style low-resolution coefficient model with OpenGL ES shader/LUT for color grading. CPU is the required inference baseline; GPU/NPU are optional. 4GB performance is UNVERIFIED until POCO M6 testing; model file size is not runtime RAM. Add no AI dependency before Phase 1 defect closure, prototype, benchmark and license approval.
 - Android baseline: features should remain practical on 4GB RAM devices; avoid always-on heavy processing and cloud dependencies.
 - Cloud AI / external AI APIs are not part of the Android first-version camera plan.
-- Custom hand-gesture training/control and AI/ML object tracking are **PENDING** for a future iOS / higher-capability-platform evaluation. Do not implement them in the Android 4GB baseline. No ML Kit or MediaPipe dependency is approved for the Android first version.
+- Custom hand-gesture training/control and AI/ML object tracking are **PENDING** for future iOS / higher-capability-platform evaluation. No MediaPipe/LiteRT dependency is approved or added to Android yet; this is research-only.
 - Auto exposure/lighting, autofocus, white balance and Bluetooth remote remain separate lightweight candidate features; they are not cancelled by the gesture/tracking deferral and must be capability-checked before implementation.
 - Previously approved Smart Voice Follow design on `feature/poco-camera-settings` is design-only; do not copy it into this branch without a separate implementation plan and compatibility check.
 
@@ -1053,10 +1055,49 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Approved reference: the user's final Camera Reading screenshot; controls keep their relative order and lower filter/effect controls share one horizontal level.
 - Task: `SR-2026-12-22-CAMERA-UI-IMPLEMENT-01` on `integration/merge-readiness-fixes`.
 - Preserve recording/session services; make top reading settings and Three-Dots camera settings separate; add responsive transparent controls, D-pad, Word/Line swipe, camera grid and immersive preview toggle.
-- Still Photo, segmentation Background Blur and Auto/Manual Color Grading remain unavailable until their real Android implementations are added and verified.
+- Still Photo, Face Tracking, segmentation Background Blur and Smart Auto Color Grading remain unimplemented/unverified until their Android backends pass CI and physical-device tests.
 - Exact-head CI/APK and physical-handset checks are tracked separately in `DEVELOPER_WORK_BOARD.md`.
 
 - **CI verified:** Run [#2266](https://github.com/abhi952817-sudo/Script-reading/actions/runs/51093867576), source SHA `09ca2787ec5189df2d11f971256e097b309bcfca`; Flutter Analyze, full Flutter tests, 4 native JVM tests, ARM64 APK build, manifest permission audit and artifact upload all PASS.
 - **APK artifact:** `voice-reader-camera-arm64-apk`; SHA-256 `6e7a3db639c727c28a9b38dfd4e7d23dcdf130663f90cd56be6adc723254c280`.
 - **UI implementation:** final camera toolbar, loader, Word/Line gesture, effects row, Photo/Video + overflow, D-pad replacement, quick settings, bottom recording/gallery/lens controls, countdown persistence and responsive control sizing now implemented in existing source files.
 - **Remaining product/device gates:** Photo capture, segmentation Blur, real-time Color Grading and multi-script Script Book require additional backends; target-handset UI/rotation/touch acceptance remains NOT RUN. `main` was not changed.
+
+
+## 2026-12-23 — Adaptive Android capability policy
+- Reference handset: POCO M6 (reported 4GB RAM; exact variant/build to be recorded during device QA). Product scope is broad Android compatibility across brands worldwide, using one APK and per-feature runtime checks. No brand lock or app-defined maximum RAM tier.
+- Ship one Android APK that profiles each phone at runtime. Support the 4GB reference and scale optional features upward on 8GB/16GB/32GB+ devices based on actual per-feature support, not RAM labels alone.
+- Profile physical/kernel-visible RAM and current available memory, app memory class/heap, Android API/ABI, Jetpack Media Performance Class, camera/lens/zoom/resolution combinations, MediaCodec size/FPS/codec support, and thermal state.
+- Treat RAM Plus/storage-backed virtual memory as no substitute for physical RAM. Use memory trim callbacks and re-check before expensive tasks; avoid constant polling.
+- CPU-capable processing is mandatory; GPU/NPU/DSP are optional accelerators only. Camera/Flutter display may use system graphics internally.
+- Dynamic policy: keep core reading/audio/standard camera available; gate blur, multi-camera and advanced effects independently; downgrade optional work under memory pressure or thermal throttling without interrupting a recording.
+- No always-on AI. CPU blur must be benchmarked on the 4GB POCO M6 reference before enabling there. High-quality/compressed/AI export stays last.
+- Detailed task, audit order, existing capability-service gaps and acceptance matrix: `DEVELOPER_WORK_BOARD.md`, Task `SR-2026-12-23-CPU-FIRST-ANDROID-01`. No app code or dependency changed in this correction.
+
+
+## 2026-12-23 — universal Android and on-device AI product decision
+
+- Correct reference phone: **POCO M6**, reported 4GB RAM. The prior Samsung mention was a speaking error. POCO M6 is the test baseline, not the supported-device boundary.
+- Ship one APK for the broadest practical Android range across POCO, Xiaomi/Redmi, Motorola, Samsung, realme, OnePlus, vivo, OPPO, Honor, Pixel and other OEMs. Do not cap supported RAM. RAM cohorts are for test coverage only; actual per-feature support depends on APIs, CPU/ABI, memory pressure, camera/codec capabilities and thermals.
+- Product sequence: **(1)** fix existing defects and pass physical-device regression; **(2)** broad-support features plus light smart features; **(3)** optional advanced AI on devices that pass benchmarks; **(4)** high-quality/compressed/AI export last.
+- No single AI model should own all capabilities. Use a shared AI Manager/Model Registry with task-specific speech, vision and language models. CPU is the required inference fallback; GPU/NPU are optional, tested accelerators. Do not bundle large model weights in the base APK; model packs are opt-in and downloaded on demand, then run offline.
+- Current vision research candidate only: MediaPipe Face Landmarker + SelfieSegmenter for tracking/mask; an HDRNet-style compact color-coefficient model + GPU shader/LUT for face/background grading. LiteRT CompiledModel is conditional on conversion/runtime fit. LLM, Voice Match/speech AI and TTS remain excluded. No model/runtime is approved or bundled.
+- Candidate model decision is **not final implementation approval**: Qwen3-0.6B quantized is the first local text-model benchmark candidate (Apache-2.0 model card); Qwen3-1.7B is a higher-capability comparison. Gemini Nano / ML Kit GenAI is optional only on explicitly supported devices; its current support list does not include POCO M6. Each runtime and model-weight license must be checked independently before distribution.
+- Full research, evidence URLs, source/license comparison, task IDs, test matrix and acceptance gates are recorded in the existing DEVELOPER_WORK_BOARD.md research section. No app code, dependencies or model weights were added by this documentation update.
+
+
+- Repository integration note (verified 2026-12-23): voice_reader_camera/tool/bootstrap_android.sh regenerates Android and sets minSdk 24 / compileSdk 36. New native Kotlin sources and Android dependency/manifest changes must be added through the existing tool/android + bootstrap path, not generated android/ files. Current camera capability services are partial probes only; the detailed gaps and implementation locations are recorded in DEVELOPER_WORK_BOARD.md.
+
+
+## 2026-12-23 — AI scope narrowed
+
+- Excluded Qwen3 text models, all live speech-recognition/Voice Match model options (including Vosk and sherpa-onnx), and Text-to-Speech from the current plan.
+- Retained optional Face Tracking, Background Blur and Smart Auto Color Grading as future AI camera features. Current plan is research-only; validate 4GB memory/latency, model and runtime licenses, and physical stability before adding dependencies.
+- Users can continue speaking/reading naturally; no voice-follow or spoken-text output is required for the current scope.
+
+
+## 2026-12-23 — 4GB-first camera AI research checkpoint
+- Planned scope: Face Tracking, Background Blur, and separate face/background Smart Auto Color Grading; no text AI, Voice Match/speech AI or TTS.
+- Initial candidates: MediaPipe Face Landmarker (3.76 MB FP16 model bundle, Apache-2.0 model cards) + landscape SelfieSegmenter (~447 KB model listing, Apache-2.0 model card); HDRNet-style coefficient prediction + OpenGL ES shader/LUT for color grading. Exact model/runtime notices and any color-model weights require separate approval.
+- Google’s Pixel 6 reference for SelfieSegmenter is ~34 ms per inference; this is not POCO M6 evidence. Do not claim 4GB success or per-frame millisecond performance until tested on the exact handset. 4GB test is the minimum gate; 6/8/12GB+ tiers may raise quality dynamically.
+- Research only: no source, dependency, model file, camera behavior or CI result changed. Phase 1 defect closure stays first.
