@@ -37,6 +37,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+
+  testWidgets('right swipe selects Line and left swipe selects Word', (tester) async {
+    var selectedStyle = ReaderHighlightStyle.word;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: Center(
+              child: ReadingHighlightStyleSelector(
+                selectedStyle: selectedStyle,
+                onChanged: (style) => setState(() => selectedStyle = style),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final selector = find.byKey(
+      const ValueKey('camera-highlight-style-selector'),
+    );
+    await tester.drag(selector, const Offset(140, 0));
+    await tester.pump();
+    expect(selectedStyle, ReaderHighlightStyle.line);
+    expect(
+      tester.widget<SegmentedButton<ReaderHighlightStyle>>(selector).selected,
+      {ReaderHighlightStyle.line},
+    );
+
+    await tester.drag(selector, const Offset(-140, 0));
+    await tester.pump();
+    expect(selectedStyle, ReaderHighlightStyle.word);
+    expect(
+      tester.widget<SegmentedButton<ReaderHighlightStyle>>(selector).selected,
+      {ReaderHighlightStyle.word},
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('reading highlight selector fits a narrow phone viewport',
       (tester) async {
     tester.view.devicePixelRatio = 1;
