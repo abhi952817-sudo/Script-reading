@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 /// Compact, gesture-driven semicircular zoom control for the camera preview.
-class CameraZoomDial extends StatelessWidget {
+class CameraZoomDial extends StatefulWidget {
   const CameraZoomDial({
     super.key,
     required this.value,
@@ -19,14 +19,36 @@ class CameraZoomDial extends StatelessWidget {
   final ValueChanged<double> onChanged;
   final ValueChanged<double> onChangeEnd;
 
+  @override
+  State<CameraZoomDial> createState() => _CameraZoomDialState();
+}
+
+class _CameraZoomDialState extends State<CameraZoomDial> {
+  late double _latestValue = widget.value;
+
+  @override
+  void didUpdateWidget(covariant CameraZoomDial oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value) {
+      _latestValue = widget.value;
+    }
+  }
+
   double _valueAt(Offset point, Size size) {
-    final center = Offset(size.width / 2, size.height * 0.91);
-    final angle = math.atan2(center.dy - point.dy, point.dx - center.dx)
-        .clamp(0.0, math.pi)
-        .toDouble();
-    final fraction = 1.0 - angle / math.pi;
+    if (size.width <= 0) return widget.minimumZoom;
+    // The dial is a left-to-right zoom scale drawn as a semicircle. Mapping
+    // against the full width makes the control predictable for both slow
+    // drags and short taps, including touch points near the arc endpoints.
+    final fraction = (point.dx / size.width).clamp(0.0, 1.0).toDouble();
     final requested = 1.0 + fraction * 9.0;
-    return requested.clamp(minimumZoom, supportedMaximumZoom).toDouble();
+    return requested
+        .clamp(widget.minimumZoom, widget.supportedMaximumZoom)
+        .toDouble();
+  }
+
+  void _update(Offset point, Size size) {
+    _latestValue = _valueAt(point, size);
+    widget.onChanged(_latestValue);
   }
 
   @override
@@ -39,15 +61,19 @@ class CameraZoomDial extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () {},
-        onTapDown: (details) => onChanged(_valueAt(details.localPosition, size)),
-        onTapUp: (details) => onChangeEnd(_valueAt(details.localPosition, size)),
-        onPanUpdate: (details) => onChanged(_valueAt(details.localPosition, size)),
-        onPanEnd: (_) => onChangeEnd(value),
+        onTapDown: (details) => _update(details.localPosition, size),
+        onTapUp: (details) {
+          _update(details.localPosition, size);
+          widget.onChangeEnd(_latestValue);
+        },
+        onPanStart: (details) => _update(details.localPosition, size),
+        onPanUpdate: (details) => _update(details.localPosition, size),
+        onPanEnd: (_) => widget.onChangeEnd(_latestValue),
         child: CustomPaint(
           painter: _CameraZoomDialPainter(
-            value: value,
-            minimumZoom: minimumZoom,
-            supportedMaximumZoom: supportedMaximumZoom,
+            value: widget.value,
+            minimumZoom: widget.minimumZoom,
+            supportedMaximumZoom: widget.supportedMaximumZoom,
           ),
         ),
       ),
