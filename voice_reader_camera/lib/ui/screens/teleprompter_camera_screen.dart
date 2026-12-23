@@ -1997,11 +1997,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
 
   Future<void> _toggleCameraDpadPlayback() async {
     final current = _sessionController.settings;
-    if (!current.focusLineMode ||
-        current.progressionMode != ReaderProgressionMode.speedAutoScroll) {
+    if (current.progressionMode != ReaderProgressionMode.speedAutoScroll ||
+        !current.autoScrollEnabled) {
       await _sessionController.updateSettings(
         current.copyWith(
-          focusLineMode: true,
           progressionMode: ReaderProgressionMode.speedAutoScroll,
           autoScrollEnabled: true,
         ),
@@ -3369,28 +3368,35 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                             ),
                           ),
                           const Spacer(),
-                          InkWell(
-                            onTap: _openRecordingTimerSettings,
-                            borderRadius: BorderRadius.circular(8),
-                            child: SizedBox(
-                              height: actionSize,
-                              child: Center(
-                                child: Padding(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: compactWidth ? 2 : 6,
-                                  ),
-                                  child: Text(
-                                    _isFinalizingRecording ? 'SAVING' : recordingTimeLabel,
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: compactWidth ? 13 : 16,
-                                      fontWeight: FontWeight.w700,
-                                      shadows: [Shadow(color: Colors.black87, blurRadius: 6)],
-                                    ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'Capture countdown',
+                                onPressed: _openRecordingTimerSettings,
+                                padding: EdgeInsets.zero,
+                                constraints: BoxConstraints.tightFor(
+                                  width: actionSize,
+                                  height: actionSize,
+                                ),
+                                color: Colors.white,
+                                icon: const Icon(Icons.timer_outlined, size: 21),
+                              ),
+                              Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: compactWidth ? 1 : 4,
+                                ),
+                                child: Text(
+                                  _isFinalizingRecording ? 'SAVING' : recordingTimeLabel,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: compactWidth ? 12 : 15,
+                                    fontWeight: FontWeight.w700,
+                                    shadows: [Shadow(color: Colors.black87, blurRadius: 6)],
                                   ),
                                 ),
                               ),
-                            ),
+                            ],
                           ),
                           const Spacer(),
                           if (!compactWidth)
