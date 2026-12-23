@@ -1,7 +1,18 @@
+## SR-2026-12-23-AUDIT-01 — User-requested feature audit and CI fixes
+- **Branch / code HEAD audited:** `task/SR-2026-12-16-new-ui-feature-completion` / `c665923857ee70eed7cf3fcf228b0b36c101e387`.
+- **CI fixes:** `17b6599` removes the duplicate forwarded selector key; `c665923` keeps the Line/Word selector visible and tappable outside the editor scroll view. Both changes are limited to existing files; no new service/widget/file.
+- **Exact-HEAD CI:** Run [#2383](https://github.com/abhi952817-sudo/Script-reading/actions/runs/51319697926): Analyze + focused UI (35 tests) **PASS**; full Flutter suite **431 PASS**; Android JVM policy tests **30 PASS**. ARM64 APK build + merged-manifest audit were still running at this checkpoint. Do not claim APK/manifest PASS until the run completes.
+- **Source-audit result — present with code/test coverage:** Home four-card routes + three tabs/ad gate; Script Book local Paste/Type/TXT + CRUD/counts; Audio Only VoiceReading route; Final Library photo/video/voice/clean-audio paths; Settings local profile/remote/data-delete actions; Simple Reading editor/TXT/load/Line-Word/Auto Play/Voice Match/local voice-recording; Camera photo/video/countdown/zoom/exposure/torch/grid/lens/filters/loader/Voice Match/audio meter and capability-gated advanced modes.
+- **Confirmed gaps against the user's requested behavior:** Simple Reading still lacks the compact circular D-pad, visible timer and top-position Voice Match control; default speed is internal `32` with no selected 140-WPM profile (not a 140-WPM default); `AG Format` is Automatic/Natural speech/Read code symbols, not the requested YouTube/Blog/Podcast preset cycle. Line/Word are present; a separate Phrase selector is not exposed.
+- **Other partial/unavailable paths:** Audio Only is camera-free Voice Reading, not a dedicated standalone audio-file recorder; Info privacy is an in-app summary, not a full Terms & Conditions/legal destination; Feedback copies text to clipboard rather than sending it; HID pairing is performed in Android system Settings and needs real-remote verification. Camera manual white balance, RAW/DNG, night vision, manual mic-source selection and live background blur are unavailable; still photos save original JPEG, while video filter export has source/native bridge and mocked-channel tests but still needs device export verification.
+- **Device gate:** camera orientation/lifecycle, real video/photo/audio output, Voice Match quality/recognizer timeouts, real Bluetooth HID and Media3 exports remain unverified on the physical phone. CI is not device verification.
+- **Explicit deferrals retained:** Analytics, TTS models, AI face tracking, Background Blur and automatic color grading remain deferred; no implementation started.
+- **Next order:** finish Run #2383 APK + manifest gate → verify/download artifact → implement only the confirmed Simple Reading gaps and other agreed missing controls → test exact head → physical-device pass. No Analytics until existing gaps are closed.
+
 ## SR-2026-12-18-07 — Simple Reading PDF controls alignment
 - **User-approved scope:** Simple Reading uses Camera Reading's expandable Script Loader pattern; add Paste, AG Format, Import TXT, Load and retain Cleanup. Match PDF p.5 lower READING-CONTROL BAR exactly: left Speed 30 with up/down arrows; center red Recording control; Voice Match microphone; right Auto Play control. These are not the Home/Script Book/Info app-navigation tabs. Reuse existing reader/recording services.
 - **Acceptance:** PDF layout comparison; functional callbacks/state for every control; shared highlight/Auto Scroll/speed-analysis behavior; visible Start/Pause/Stop states; 320/360/393dp, text-scale and portrait/landscape widget coverage; analyze/full tests/Android JVM/ARM64 APK + manifest audit. Physical-device check remains separate.
-- **Status:** OPEN — reference confirmed from the existing 11-page PDF; implementation and exact-head validation not yet performed.
+- **Status:** PARTIAL — Simple Reading core controls exist and exact-HEAD tests pass, but the user's compact circular D-pad, visible timer, top Voice Match placement and 140-WPM default are still absent. Run #2383 source/full/native gates pass; ARM64 APK + manifest result pending.
 
 ## SR-CLEANUP-2026-12-18-03 — PDF/Gallery screen-by-screen preservation map
 - Reference PDF inspected: 11 pages; Gallery camera references also inspected. User clarified: keep reference-matching features even if their icon/entry point is missing; connect existing feature code to the correct UI later. Remove only genuinely old/duplicate UI, not feature engines.
@@ -24,7 +35,7 @@
 
 # Developer Work Board — Script Reading
 
-Last updated: 2026-12-18
+Last updated: 2026-12-23
 Active development branch: `task/SR-2026-12-16-new-ui-feature-completion`
 Integration target: `integration/unified-app-2026-12-14`
 Current task branch: `task/SR-2026-12-16-new-ui-feature-completion`
