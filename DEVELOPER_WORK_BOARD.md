@@ -527,7 +527,7 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **07A source implemented:** shared `ReadingHighlightStyleSelector` now handles both swipe directions and taps. Existing camera and Voice Reading integrations reuse it.
 - **07B source implemented:** Simple Reading now uses the shared selector; removed its duplicated buttons and local swipe handler. Existing pause/update/resume path is retained.
 - **07C source:** Camera Reading already used the shared selector; the new shared gesture behavior applies without changing its camera/session callback.
-- **Code/test commits:** `4ef4aa3` shared swipe; `8d1b0db` swipe tests; `f36f85e` Simple Reading integration; `670e4c2` position-preservation test; `33f474c` deterministic swipe test gestures.
+- **Code/test commits:** `4ef4aa3` shared swipe; `8d1b0db` swipe tests; `33f474c` deterministic swipe gestures; `f36f85e` Simple Reading integration; `670e4c2` Simple Reading position test; `04a7f69` shared-session cursor preservation test.
 - **Not yet verified:** tests have been added but not executed. No CI, APK build or device check is being run in this feature phase, per user direction.
 
 ### Execution breakdown for SR-2026-12-18-07
