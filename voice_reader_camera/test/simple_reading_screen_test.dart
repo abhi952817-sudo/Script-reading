@@ -130,7 +130,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Simple Reading style buttons and swipe switch the shared style',
+  testWidgets('Simple Reading uses the shared tap and swipe style selector',
       (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(360, 640);
@@ -148,38 +148,38 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
 
-    final fadeFinder = find.byKey(const ValueKey('simple-reading-style-fade'));
-    final wordFinder = find.byKey(const ValueKey('simple-reading-style-word'));
-    final selectedColor = const Color(0x334A3B22);
-
-    ButtonStyle styleOf(Finder finder) =>
-        tester.widget<OutlinedButton>(finder).style!;
-
-    expect(styleOf(fadeFinder).backgroundColor?.resolve({}), selectedColor);
-    expect(styleOf(wordFinder).backgroundColor?.resolve({}), isNull);
-
-    await tester.ensureVisible(wordFinder);
-    await tester.tap(wordFinder);
-    await tester.pumpAndSettle();
-    expect(styleOf(wordFinder).backgroundColor?.resolve({}), selectedColor);
-    expect(session.settings.highlightStyle, ReaderHighlightStyle.word);
-    expect(styleOf(fadeFinder).backgroundColor?.resolve({}), isNull);
-
-    final styleSelector = find.byKey(
+    final selector = find.byKey(
       const ValueKey('simple-reading-style-selector'),
     );
-    await tester.ensureVisible(styleSelector);
-    // Start on the swipe hint instead of either button; this exercises the
-    // parent horizontal-drag recognizer without competing with button taps.
-    await tester.fling(
-      find.text('← Swipe to Switch →'),
-      const Offset(240, 0),
-      1000,
+    final segmented = find.byKey(
+      const ValueKey('camera-highlight-style-selector'),
     );
+    final scriptBefore = session.lastScriptText;
+    final indexBefore = session.currentIndex;
+
+    expect(
+      tester.widget<SegmentedButton<ReaderHighlightStyle>>(segmented).selected,
+      {ReaderHighlightStyle.line},
+    );
+
+    await tester.tap(find.text('Style 2 · Word'));
     await tester.pumpAndSettle();
-    expect(styleOf(fadeFinder).backgroundColor?.resolve({}), selectedColor);
-    expect(styleOf(wordFinder).backgroundColor?.resolve({}), isNull);
+    expect(session.settings.highlightStyle, ReaderHighlightStyle.word);
+    expect(
+      tester.widget<SegmentedButton<ReaderHighlightStyle>>(segmented).selected,
+      {ReaderHighlightStyle.word},
+    );
+
+    await tester.ensureVisible(selector);
+    await tester.fling(selector, const Offset(240, 0), 1000);
+    await tester.pumpAndSettle();
     expect(session.settings.highlightStyle, ReaderHighlightStyle.line);
+    expect(
+      tester.widget<SegmentedButton<ReaderHighlightStyle>>(segmented).selected,
+      {ReaderHighlightStyle.line},
+    );
+    expect(session.lastScriptText, scriptBefore);
+    expect(session.currentIndex, indexBefore);
     expect(tester.takeException(), isNull);
   });
   testWidgets('Simple Reading remains usable at 240px with large text and long Hindi/English tokens',
