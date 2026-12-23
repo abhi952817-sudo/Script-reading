@@ -86,6 +86,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   bool _torchEnabled = false;
   bool _photoModeSelected = false;
   bool _isTakingPhoto = false;
+  bool _isDpadExpanded = false;
   bool _isZoomDialOpen = false;
   Timer? _zoomApplyTimer;
   double _zoomLevel = 1.0;
@@ -1921,6 +1922,44 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     );
   }
 
+  void _moveCameraScriptCursor(int offset) {
+    final count = _sessionController.tokens.length;
+    if (count == 0) return;
+    if (_timingScrollRunning) _pauseTimingScroll(clearRemaining: true);
+    final next = (_sessionController.currentIndex + offset)
+        .clamp(0, count - 1)
+        .toInt();
+    _sessionController.jumpToIndex(next);
+  }
+
+  Future<void> _adjustCameraReadingSpeed(double offset) async {
+    final current = _sessionController.settings;
+    final nextSpeed =
+        (current.autoScrollSpeed + offset).clamp(5.0, 100.0).toDouble();
+    await _sessionController.updateSettings(
+      current.copyWith(
+        autoScrollSpeed: nextSpeed,
+        autoScrollEnabled: true,
+      ),
+    );
+  }
+
+  Future<void> _toggleCameraDpadPlayback() async {
+    final current = _sessionController.settings;
+    if (!current.focusLineMode ||
+        current.progressionMode != ReaderProgressionMode.speedAutoScroll) {
+      await _sessionController.updateSettings(
+        current.copyWith(
+          focusLineMode: true,
+          progressionMode: ReaderProgressionMode.speedAutoScroll,
+          autoScrollEnabled: true,
+        ),
+      );
+      if (!mounted) return;
+    }
+    await _toggleTimingScroll();
+  }
+
   Future<void> _applyZoomLevel(double value) async {
     try {
       if (_liveCamera2Service.isActive) {
@@ -3150,8 +3189,34 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         !_isFinalizingRecording,
                   ),
                   SessionControlBar(
-                    isListening: _sessionController.isListening,
-                    isRecording: _sessionController.isRecording,
+                    isRecording: _sessionController.isRecording ||
+                        _dualCameraService.isActive ||
+                        _cameraService.isRecordingVideo,
+                    recordButtonEnabled: !_isStartingRecording &&
+                        !_isFinalizingRecording &&
+                        !_isCameraSwitching,
+                    canPause: _dualCameraService.isActive ||
+                        _cameraService.isRecordingVideo,
+                    isPaused: _dualCameraService.isActive
+                        ? _dualCameraPaused
+                        : _cameraService.isRecordingPaused,
+                    isDpadExpanded: _isDpadExpanded,
+                    isTimingScrollRunning: _timingScrollRunning,
+                    onToggleRecord: _toggleRecord,
+                    onTogglePause: _toggleRecordingPause,
+                    onOpenRecordings: _openRecordings,
+                    onOpenQuickControls: _openQuickControls,
+                    onToggleCameraLens: _toggleCameraLens,
+                    onOpenFilters: _openFilterQuickSheet,
+                    onToggleDpad: () => setState(
+                      () => _isDpadExpanded = !_isDpadExpanded,
+                    ),
+                    onToggleTimingScroll: _toggleCameraDpadPlayback,
+                    onMovePrevious: () => _moveCameraScriptCursor(-1),
+                    onMoveNext: () => _moveCameraScriptCursor(1),
+                    onIncreaseSpeed: () => _adjustCameraReadingSpeed(5),
+                    onDecreaseSpeed: () => _adjustCameraReadingSpeed(-5),
+                    onPhotoUnavailable: _takePhoto,
                     isPhotoMode: _photoModeSelected,
                     canTakePhoto: _cameraService.canTakePhoto &&
                         !_isTakingPhoto &&
@@ -3183,23 +3248,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                       }
                     },
                     onTakePhoto: _takePhoto,
-                    onPickFile: _pickTxtFile,
-                    onToggleListen: _toggleListen,
-                    onToggleTimingScroll: _toggleTimingScroll,
-                    isTimingScrollRunning: _timingScrollRunning,
-                    onAdjustAutoScrollSpeed: _adjustAutoScrollSpeed,
-                    onAdjustScriptFontSize: _adjustScriptFontSize,
-                    onToggleRecord: _toggleRecord,
-                    onOpenSettings: _openFilterQuickSheet,
-                    onOpenQuickControls: _openQuickControls,
-                    onOpenRecordings: _openRecordings,
-                    onSwitchCamera: _toggleCameraLens,
-                    canPause: _dualCameraService.isActive ||
-                        _cameraService.isRecordingVideo,
-                    isPaused: _dualCameraService.isActive
-                        ? _dualCameraPaused
-                        : _cameraService.isRecordingPaused,
-                    onTogglePause: _toggleRecordingPause,
                   ),
                 ],
               ),
