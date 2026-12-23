@@ -225,3 +225,5 @@ The table describes distinct implementations retained in the integration branch;
 - Await exact latest-head CI and device validation before treating this port as complete.
 
 - Further corrections: device-range-aware zoom dial mapping (including low-maximum devices); quality shortcut now opens Camera Settings. Regression coverage added for 1x–4x hardware range.
+
+- Shared Auto Scroll toggle also corrected to preserve the current Word/Line highlight mode.
