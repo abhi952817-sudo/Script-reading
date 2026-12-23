@@ -166,4 +166,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+
+  testWidgets('camera icon actions keep 48dp touch targets on compact width',
+      (tester) async {
+    await pumpBar(tester);
+
+    for (final tooltip in [
+      'Camera Filters',
+      'Camera Quick Settings',
+      'Saved recordings',
+      'Switch front / rear camera',
+    ]) {
+      expect(
+        tester.getSize(find.byTooltip(tooltip)),
+        const Size(48, 48),
+        reason: '$tooltip should retain a 48dp tap target',
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
 }
