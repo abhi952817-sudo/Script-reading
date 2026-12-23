@@ -121,7 +121,6 @@ class SessionControlBar extends StatelessWidget {
     required this.onMoveNext,
     required this.onIncreaseSpeed,
     required this.onDecreaseSpeed,
-    required this.onPhotoUnavailable,
     this.isPhotoMode = false,
     this.canTakePhoto = false,
     this.onCaptureModeChanged,
@@ -147,7 +146,6 @@ class SessionControlBar extends StatelessWidget {
   final VoidCallback onMoveNext;
   final VoidCallback onIncreaseSpeed;
   final VoidCallback onDecreaseSpeed;
-  final VoidCallback onPhotoUnavailable;
   final bool isPhotoMode;
   final bool canTakePhoto;
   final ValueChanged<bool>? onCaptureModeChanged;
