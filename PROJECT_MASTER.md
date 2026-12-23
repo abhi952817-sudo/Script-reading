@@ -1115,3 +1115,10 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Zoom/lens research: existing CameraX clamps zoom but does not expose active physical-lens metadata; Strict Camera2 uses digital SCALER_CROP_REGION. Official CameraX 1.4+ supports physical-camera selection and activeIntrinsicZoomRatio; Android 11+ Camera2 CONTROL_ZOOM_RATIO can support logical optical/digital transitions. First verify resolved CameraX version/device support, then extend the existing camera backend without a second session. High-digital-zoom quality and any Super Resolution remain separate device/model feasibility tests. Details in DEVELOPER_WORK_BOARD.md.
 
 - Native lifecycle research: Camera2, Dual Camera and LiveAudio engines have no dedicated native lifecycle/instrumentation tests. LiveCamera2SegmentEngine.close() can synchronously join its encoder drain thread for up to 20 seconds from Activity.onDestroy(), creating a main-thread blocking risk; a timed-out drain thread may also race segment/resource release. LiveAudio failure cleanup may retain resources if capture thread remains alive without a follow-up cleanup. Recommended idempotent state machine, single owner thread, non-blocking Activity teardown and fault-injection tests are recorded in DEVELOPER_WORK_BOARD.md. No code changed.
+
+
+## 2026-12-23 — Camera/UI correction implementation checkpoint
+- PR #38 carries the already-tested still-photo restoration and the zoom dial into one Integration-based validation line.
+- Fixed camera preview stretching/cropping geometry and tap-focus coordinate mapping; added regression tests for portrait/landscape crop and focus indicator alignment.
+- Zoom overlay now dismisses on outside tap and Android Back without leaving Camera Reading.
+- Combined exact-head CI is required; physical POCO M6 verification is still pending. No AI dependencies or model weights added; no merge performed.
