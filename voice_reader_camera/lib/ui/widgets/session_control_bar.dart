@@ -250,7 +250,7 @@ class SessionControlBar extends StatelessWidget {
                     ),
                   ),
                   SizedBox(
-                    width: 42,
+                    width: 48,
                     child: IconButton(
                       tooltip: 'Camera Quick Settings',
                       onPressed: onOpenQuickControls,
