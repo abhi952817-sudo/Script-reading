@@ -23,6 +23,9 @@ void main() {
     bool canTakePhoto = false,
     ValueChanged<bool>? onCaptureModeChanged,
     VoidCallback? onTakePhoto,
+    VoidCallback? onToggleTimingScroll,
+    VoidCallback? onIncreaseSpeed,
+    VoidCallback? onDecreaseSpeed,
   }) async {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -51,11 +54,11 @@ void main() {
                 onToggleCameraLens: () {},
                 onOpenFilters: () {},
                 onToggleDpad: () {},
-                onToggleTimingScroll: () {},
+                onToggleTimingScroll: onToggleTimingScroll ?? () {},
                 onMovePrevious: () {},
                 onMoveNext: () {},
-                onIncreaseSpeed: () {},
-                onDecreaseSpeed: () {},
+                onIncreaseSpeed: onIncreaseSpeed ?? () {},
+                onDecreaseSpeed: onDecreaseSpeed ?? () {},
                 isPhotoMode: photoMode,
                 canTakePhoto: canTakePhoto,
                 onCaptureModeChanged: onCaptureModeChanged,
@@ -80,6 +83,29 @@ void main() {
     expect(find.byIcon(Icons.cameraswitch_outlined), findsOneWidget);
     expect(find.byIcon(Icons.pause_rounded), findsNothing);
     expect(find.byIcon(Icons.fiber_manual_record), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('D-pad Play and speed buttons dispatch their actions', (tester) async {
+    var playCount = 0;
+    var fasterCount = 0;
+    var slowerCount = 0;
+
+    await pumpBar(
+      tester,
+      dpad: true,
+      onToggleTimingScroll: () => playCount++,
+      onIncreaseSpeed: () => fasterCount++,
+      onDecreaseSpeed: () => slowerCount++,
+    );
+
+    await tester.tap(find.byTooltip('Start teleprompter'));
+    await tester.tap(find.byTooltip('Increase reading speed'));
+    await tester.tap(find.byTooltip('Decrease reading speed'));
+
+    expect(playCount, 1);
+    expect(fasterCount, 1);
+    expect(slowerCount, 1);
     expect(tester.takeException(), isNull);
   });
 
