@@ -1,5 +1,105 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Responsive hit-area size for the floating camera top toolbar.
+class CameraToolbarMetrics {
+  const CameraToolbarMetrics._();
+
+  static const double compactWidthThreshold = 340;
+  static const double compactActionExtent = 42;
+  static const double regularActionExtent = 48;
+
+  static double actionExtentForWidth(double availableWidth) {
+    if (!availableWidth.isFinite || availableWidth <= 0) {
+      return compactActionExtent;
+    }
+    return availableWidth < compactWidthThreshold
+        ? compactActionExtent
+        : regularActionExtent;
+  }
+}
+
+/// Compact Word/Line selector. The visible dots stay small while each tap
+/// target remains 48dp and exposes the selected state to accessibility.
+class WordLineHighlightToggle extends StatelessWidget {
+  const WordLineHighlightToggle({
+    super.key,
+    required this.lineMode,
+    required this.onChanged,
+  });
+
+  final bool lineMode;
+  final ValueChanged<bool> onChanged;
+
+  Widget _dot({
+    required bool selected,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Center(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                width: selected ? 10 : 8,
+                height: selected ? 10 : 8,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: selected ? Colors.white : Colors.white24,
+                  border: Border.all(color: Colors.white, width: 0.8),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _dot(
+              selected: !lineMode,
+              label: 'Word highlight',
+              onTap: () => onChanged(false),
+            ),
+            _dot(
+              selected: lineMode,
+              label: 'Line highlight',
+              onTap: () => onChanged(true),
+            ),
+          ],
+        ),
+        const Text(
+          'Word / Line Highlight',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 13,
+            shadows: [
+              Shadow(color: Colors.black87, blurRadius: 5),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class SessionControlBar extends StatelessWidget {
   const SessionControlBar({
     super.key,
@@ -22,6 +122,10 @@ class SessionControlBar extends StatelessWidget {
     required this.onIncreaseSpeed,
     required this.onDecreaseSpeed,
     required this.onPhotoUnavailable,
+    this.isPhotoMode = false,
+    this.canTakePhoto = false,
+    this.onCaptureModeChanged,
+    this.onTakePhoto,
   });
 
   final bool isRecording;
@@ -44,13 +148,17 @@ class SessionControlBar extends StatelessWidget {
   final VoidCallback onIncreaseSpeed;
   final VoidCallback onDecreaseSpeed;
   final VoidCallback onPhotoUnavailable;
+  final bool isPhotoMode;
+  final bool canTakePhoto;
+  final ValueChanged<bool>? onCaptureModeChanged;
+  final VoidCallback? onTakePhoto;
 
   ButtonStyle get _iconStyle => IconButton.styleFrom(
         foregroundColor: Colors.white,
         backgroundColor: Colors.transparent,
         overlayColor: Colors.white12,
         padding: EdgeInsets.zero,
-        minimumSize: const Size(42, 42),
+        minimumSize: const Size(48, 48),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       );
 
@@ -72,11 +180,11 @@ class SessionControlBar extends StatelessWidget {
         children: [
           if (!isDpadExpanded)
             SizedBox(
-              height: 38,
+              height: 48,
               child: Row(
                 children: [
                   SizedBox(
-                    width: 42,
+                    width: 48,
                     child: IconButton(
                       tooltip: 'Camera Filters',
                       onPressed: onOpenFilters,
@@ -96,52 +204,45 @@ class SessionControlBar extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             InkWell(
-                              onTap: onPhotoUnavailable,
+                              onTap: isRecording ? null : () => onCaptureModeChanged?.call(true),
                               borderRadius: BorderRadius.circular(8),
-                              child: const Padding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 5,
-                                  vertical: 5,
-                                ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 7),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(
-                                      Icons.photo_camera_outlined,
-                                      color: Colors.white54,
-                                      size: 17,
-                                    ),
-                                    SizedBox(width: 4),
-                                    Text(
-                                      'PHOTO',
-                                      style: TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 13,
-                                      ),
-                                    ),
+                                    Icon(Icons.photo_camera_outlined,
+                                      color: isPhotoMode ? Colors.white : Colors.white54, size: 17),
+                                    const SizedBox(width: 4),
+                                    Text('PHOTO', style: TextStyle(
+                                      color: isPhotoMode ? Colors.white : Colors.white70,
+                                      fontSize: 13,
+                                      fontWeight: isPhotoMode ? FontWeight.w600 : FontWeight.normal,
+                                    )),
                                   ],
                                 ),
                               ),
                             ),
                             const SizedBox(width: 10),
-                            const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.videocam_outlined,
-                                  color: Colors.white,
-                                  size: 17,
+                            InkWell(
+                              onTap: isRecording ? null : () => onCaptureModeChanged?.call(false),
+                              borderRadius: BorderRadius.circular(8),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.videocam_outlined,
+                                      color: isPhotoMode ? Colors.white54 : Colors.white, size: 17),
+                                    const SizedBox(width: 4),
+                                    Text('VIDEO', style: TextStyle(
+                                      color: isPhotoMode ? Colors.white70 : Colors.white,
+                                      fontSize: 13,
+                                      fontWeight: isPhotoMode ? FontWeight.normal : FontWeight.w600,
+                                    )),
+                                  ],
                                 ),
-                                SizedBox(width: 4),
-                                Text(
-                                  'VIDEO',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
                           ],
                         ),
@@ -149,7 +250,7 @@ class SessionControlBar extends StatelessWidget {
                     ),
                   ),
                   SizedBox(
-                    width: 42,
+                    width: 48,
                     child: IconButton(
                       tooltip: 'Camera Quick Settings',
                       onPressed: onOpenQuickControls,
@@ -251,10 +352,10 @@ class SessionControlBar extends StatelessWidget {
                   ),
                 )
               else
-                const SizedBox(width: 42),
+                const SizedBox(width: 48),
               IconButton(
-                tooltip: isRecording ? 'Stop recording' : 'Start recording',
-                onPressed: recordButtonEnabled ? onToggleRecord : null,
+                tooltip: isPhotoMode ? 'Take photo' : (isRecording ? 'Stop recording' : 'Start recording'),
+                onPressed: !recordButtonEnabled ? null : (isPhotoMode ? (canTakePhoto ? onTakePhoto : null) : onToggleRecord),
                 style: IconButton.styleFrom(
                   foregroundColor: Colors.white,
                   backgroundColor: Colors.transparent,
@@ -270,9 +371,9 @@ class SessionControlBar extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    isRecording ? Icons.stop_rounded : Icons.circle,
+                    isPhotoMode ? Icons.camera_alt_rounded : (isRecording ? Icons.stop_rounded : Icons.circle),
                     color: Colors.white,
-                    size: isRecording ? 21 : 25,
+                    size: isPhotoMode ? 23 : (isRecording ? 21 : 25),
                   ),
                 ),
               ),

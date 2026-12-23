@@ -22,6 +22,26 @@ void main() {
     if (await cache.exists()) await cache.delete(recursive: true);
   });
 
+  test('persists camera photos in the visible library with a collision-safe JPEG name', () async {
+    final source = File('${cache.path}/camera_photo.jpg');
+    final bytes = [0xFF, 0xD8, 0xFF, 0xD9];
+    await source.writeAsBytes(bytes);
+
+    final saved = await store.persistPhoto(source);
+
+    expect(saved.path, '${root.path}/recordings/photo_123456789.jpg');
+    expect(await saved.readAsBytes(), bytes);
+    expect(await source.exists(), isFalse);
+  });
+
+  test('rejects empty camera photos without deleting the source', () async {
+    final source = File('${cache.path}/empty.jpg');
+    await source.writeAsBytes([]);
+
+    await expectLater(store.persistPhoto(source), throwsA(isA<FileSystemException>()));
+    expect(await source.exists(), isTrue);
+  });
+
   test('copies cache recording to durable documents path and verifies bytes', () async {
     final source = File('${cache.path}/camera_temp.mp4');
     final bytes = List<int>.generate(4096, (index) => index % 256);

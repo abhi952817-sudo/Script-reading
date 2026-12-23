@@ -27,6 +27,7 @@ import '../widgets/camera_background_view.dart';
 import '../widgets/scrolling_script_view.dart';
 import '../widgets/session_control_bar.dart';
 import '../widgets/settings_filter_sheet.dart';
+import '../widgets/camera_zoom_dial.dart';
 import '../widgets/script_format_dialog.dart';
 import 'saved_recordings_screen.dart';
 
@@ -72,7 +73,11 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   Future<void> _liveCameraWindowQueue = Future<void>.value();
   final TextEditingController _pasteController = TextEditingController();
   bool _isScriptLoaderExpanded = false;
+  bool _photoModeSelected = false;
+  bool _isTakingPhoto = false;
   bool _isDpadExpanded = false;
+  bool _isZoomDialOpen = false;
+  Timer? _zoomApplyTimer;
   bool _gridEnabled = false;
   bool _immersiveCamera = false;
   Timer? _recordingCountdownTimer;
@@ -104,6 +109,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   Duration? _timingRemainingWordDuration;
   bool _timingScrollRunning = false;
   bool _resumeTimingOnForeground = false;
+  double _highlightSwipeDistance = 0;
 
   @override
   void initState() {
@@ -1086,12 +1092,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Recording Countdown',
+                'Capture Countdown',
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 6),
               const Text(
-                'Set a short delay before video recording starts.',
+                'Set a short delay before photo capture or video recording starts.',
                 style: TextStyle(fontSize: 12),
               ),
               const SizedBox(height: 14),
@@ -1123,6 +1129,36 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         ),
       ),
     );
+  }
+
+  Future<void> _takePhoto() async {
+    if (!mounted || !_foregroundState.isForeground || _isTakingPhoto) return;
+    if (_sessionController.isRecording || _isStartingRecording ||
+        _isFinalizingRecording || _cameraService.isRecordingVideo ||
+        _liveCamera2Service.isActive || _dualCameraService.isActive) {
+      _sessionController.setStatusMessage('Stop recording and return to the standard camera preview before taking a photo.');
+      return;
+    }
+    if (!_cameraService.canTakePhoto || _recordingCountdownCompleter != null) {
+      _sessionController.setStatusMessage('Photo capture is not available in the active camera state.');
+      return;
+    }
+    final countdownCompleted = await _runRecordingCountdown();
+    if (!countdownCompleted || !mounted || !_foregroundState.isForeground ||
+        !_cameraService.canTakePhoto || _liveCamera2Service.isActive ||
+        _dualCameraService.isActive) return;
+    setState(() => _isTakingPhoto = true);
+    _sessionController.setStatusMessage('Capturing photo…');
+    try {
+      final savedPath = await _cameraService.takePhoto();
+      if (mounted) _sessionController.setStatusMessage(
+        'Photo saved to Final Library: ${savedPath.split(Platform.pathSeparator).last}',
+      );
+    } catch (error) {
+      if (mounted) _sessionController.setStatusMessage('Photo could not be saved: $error');
+    } finally {
+      if (mounted) setState(() => _isTakingPhoto = false);
+    }
   }
 
   Future<void> _toggleRecord() async {
@@ -1805,6 +1841,58 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       if (!mounted) return;
       _sessionController.setStatusMessage('Zoom could not be changed: $error');
     }
+  }
+
+  double get _zoomDialMinimum {
+    final minimum = _liveCamera2Service.isActive
+        ? (_liveCamera2Capabilities?.minimumZoom ?? 1.0)
+        : _cameraService.minimumZoomLevel;
+    return minimum < 1.0 ? 1.0 : minimum;
+  }
+
+  double get _zoomDialMaximum {
+    final maximum = _liveCamera2Service.isActive
+        ? (_liveCamera2Capabilities?.maximumZoom ?? 1.0)
+        : _cameraService.maximumZoomLevel;
+    return maximum > 10.0 ? 10.0 : maximum;
+  }
+
+  void _openZoomDial() {
+    if (_dualCameraPreview != null || _dualCameraService.isActive) {
+      _showCameraFeatureNotice('Zoom is unavailable while Dual Camera is active.');
+      return;
+    }
+    if (_zoomDialMaximum <= _zoomDialMinimum) {
+      _showCameraFeatureNotice('Zoom adjustment is not supported by the active camera.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() => _isZoomDialOpen = true);
+  }
+
+  void _onZoomDialChanged(double value) {
+    if (!mounted) return;
+    final bounded = value.clamp(_zoomDialMinimum, _zoomDialMaximum).toDouble();
+    setState(() => _zoomLevel = bounded);
+    _zoomApplyTimer?.cancel();
+    _zoomApplyTimer = Timer(
+      const Duration(milliseconds: 55),
+      () => unawaited(_applyZoomLevel(bounded)),
+    );
+  }
+
+  void _finishZoomDialChange(double value) {
+    _zoomApplyTimer?.cancel();
+    if (!mounted) return;
+    final bounded = value.clamp(_zoomDialMinimum, _zoomDialMaximum).toDouble();
+    unawaited(_applyZoomLevel(bounded));
+  }
+
+  void _closeZoomDial() {
+    if (!_isZoomDialOpen) return;
+    _zoomApplyTimer?.cancel();
+    unawaited(_applyZoomLevel(_zoomLevel));
+    setState(() => _isZoomDialOpen = false);
   }
 
   Future<void> _applyExposureOffset(double value) async {
@@ -2570,6 +2658,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _focusIndicatorTimer?.cancel();
+    _zoomApplyTimer?.cancel();
     _recordingCountdownTimer?.cancel();
     final countdownCompleter = _recordingCountdownCompleter;
     _recordingCountdownCompleter = null;
@@ -2594,29 +2683,21 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     super.dispose();
   }
 
-  Widget _highlightDot({required bool selected}) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      width: selected ? 10 : 8,
-      height: selected ? 10 : 8,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: selected ? Colors.white : Colors.white24,
-        border: Border.all(color: Colors.white, width: 0.8),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return PopScope<Object?>(
-      canPop: !_sessionController.isRecording &&
+      canPop: !_isZoomDialOpen &&
+          !_sessionController.isRecording &&
           !_isStartingRecording &&
           !_isFinalizingRecording &&
           !_liveCamera2Service.isActive &&
           !_dualCameraService.isActive &&
           !_cameraService.isRecordingVideo,
       onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _isZoomDialOpen) {
+          _closeZoomDial();
+          return;
+        }
         if (!didPop &&
             (_sessionController.isRecording ||
                 _isStartingRecording ||
@@ -2732,11 +2813,16 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     child: CustomPaint(painter: CameraGridPainter()),
                   ),
                 ),
-              SafeArea(
+              if (!_isZoomDialOpen)
+                SafeArea(
                 minimum: const EdgeInsets.symmetric(horizontal: 12),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final compact = constraints.maxHeight < 620;
+                    final topActionSize =
+                        CameraToolbarMetrics.actionExtentForWidth(
+                      constraints.maxWidth,
+                    );
                     final busy = _sessionController.isListening ||
                         _timingScrollRunning ||
                         _sessionController.isRecording ||
@@ -2771,9 +2857,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                     ? null
                                     : _toggleTorch,
                                 padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints.tightFor(
-                                  width: 42,
-                                  height: 42,
+                                constraints: BoxConstraints.tightFor(
+                                  width: topActionSize,
+                                  height: topActionSize,
                                 ),
                                 color: _torchEnabled
                                     ? Colors.amberAccent
@@ -2791,9 +2877,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                     : 'Start Voice Match',
                                 onPressed: _toggleListen,
                                 padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints.tightFor(
-                                  width: 42,
-                                  height: 42,
+                                constraints: BoxConstraints.tightFor(
+                                  width: topActionSize,
+                                  height: topActionSize,
                                 ),
                                 color: _sessionController.isListening
                                     ? Colors.amberAccent
@@ -2809,15 +2895,20 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                               InkWell(
                                 onTap: _openRecordingTimerSettings,
                                 borderRadius: BorderRadius.circular(8),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                                  child: Text(
-                                    recordingTimeLabel,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 19,
-                                      fontWeight: FontWeight.w700,
-                                      shadows: [Shadow(color: Colors.black87, blurRadius: 6)],
+                                child: SizedBox(
+                                  height: topActionSize,
+                                  child: Center(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                                      child: Text(
+                                        recordingTimeLabel,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 19,
+                                          fontWeight: FontWeight.w700,
+                                          shadows: [Shadow(color: Colors.black87, blurRadius: 6)],
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -2831,7 +2922,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 8,
                                   ),
-                                  minimumSize: const Size(34, 40),
+                                  minimumSize: Size(topActionSize, topActionSize),
                                 ),
                                 child: Text(
                                   qualityLabel,
@@ -2842,9 +2933,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                 tooltip: 'Teleprompter Settings',
                                 onPressed: _openSettingsSheet,
                                 padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints.tightFor(
-                                  width: 40,
-                                  height: 42,
+                                constraints: BoxConstraints.tightFor(
+                                  width: topActionSize,
+                                  height: topActionSize,
                                 ),
                                 color: Colors.white,
                                 icon: const Icon(Icons.settings_outlined,
@@ -2854,7 +2945,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                           ),
                         ),
                         SizedBox(
-                          height: 32,
+                          height: topActionSize,
                           child: Center(
                             child: IconButton(
                               tooltip: _isScriptLoaderExpanded
@@ -2868,9 +2959,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                 });
                               },
                               padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints.tightFor(
-                                width: 42,
-                                height: 32,
+                              constraints: BoxConstraints.tightFor(
+                                width: topActionSize,
+                                height: topActionSize,
                               ),
                               color: Colors.white,
                               icon: AnimatedRotation(
@@ -3102,13 +3193,23 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                             children: [
                               GestureDetector(
                                 behavior: HitTestBehavior.opaque,
-                                onHorizontalDragEnd: (details) {
-                                  final velocity = details.primaryVelocity ?? 0;
-                                  if (velocity < -80) {
-                                    _setCameraHighlightMode(false);
-                                  } else if (velocity > 80) {
-                                    _setCameraHighlightMode(true);
+                                onHorizontalDragStart: (_) {
+                                  _highlightSwipeDistance = 0;
+                                },
+                                onHorizontalDragUpdate: (details) {
+                                  _highlightSwipeDistance += details.delta.dx;
+                                },
+                                onHorizontalDragEnd: (_) {
+                                  final distance = _highlightSwipeDistance;
+                                  _highlightSwipeDistance = 0;
+                                  if (distance < -28) {
+                                    unawaited(_setCameraHighlightMode(false));
+                                  } else if (distance > 28) {
+                                    unawaited(_setCameraHighlightMode(true));
                                   }
+                                },
+                                onHorizontalDragCancel: () {
+                                  _highlightSwipeDistance = 0;
                                 },
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
@@ -3117,33 +3218,11 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          _highlightDot(
-                                            selected: !_sessionController
-                                                .settings.focusLineMode,
-                                          ),
-                                          const SizedBox(width: 9),
-                                          _highlightDot(
-                                            selected: _sessionController
-                                                .settings.focusLineMode,
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 4),
-                                      const Text(
-                                        'Word / Line Highlight',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 13,
-                                          shadows: [
-                                            Shadow(
-                                              color: Colors.black87,
-                                              blurRadius: 5,
-                                            ),
-                                          ],
+                                      WordLineHighlightToggle(
+                                        lineMode: _sessionController
+                                            .settings.focusLineMode,
+                                        onChanged: (lineMode) => unawaited(
+                                          _setCameraHighlightMode(lineMode),
                                         ),
                                       ),
                                     ],
@@ -3229,7 +3308,48 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                               ),
                             ),
                           ),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: Center(
+                            child: InkWell(
+                              onTap: _openZoomDial,
+                              borderRadius: BorderRadius.circular(18),
+                              child: Container(
+                                constraints: const BoxConstraints(minWidth: 48, minHeight: 28),
+                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.24),
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(color: Colors.white70, width: 0.8),
+                                ),
+                                child: Text(
+                                  '${_zoomLevel.toStringAsFixed(1)}×',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    shadows: [Shadow(color: Colors.black87, blurRadius: 4)],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                         SessionControlBar(
+                          isPhotoMode: _photoModeSelected,
+                          canTakePhoto: _cameraService.canTakePhoto && !_isTakingPhoto &&
+                              _recordingCountdownCompleter == null &&
+                              !_sessionController.isRecording && !_isStartingRecording &&
+                              !_isFinalizingRecording && !_liveCamera2Service.isActive &&
+                              !_dualCameraService.isActive,
+                          onCaptureModeChanged: (photoMode) {
+                            if (_sessionController.isRecording || _isStartingRecording ||
+                                _isFinalizingRecording || _isTakingPhoto) return;
+                            setState(() => _photoModeSelected = photoMode);
+                            _sessionController.setStatusMessage(photoMode ? 'Photo mode' : 'Video mode');
+                          },
+                          onTakePhoto: _takePhoto,
                           isRecording: _sessionController.isRecording ||
                               _dualCameraService.isActive ||
                               _cameraService.isRecordingVideo,
@@ -3259,15 +3379,27 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                               _adjustCameraReadingSpeed(5),
                           onDecreaseSpeed: () =>
                               _adjustCameraReadingSpeed(-5),
-                          onPhotoUnavailable: () => _showCameraFeatureNotice(
-                            'Still-photo capture is not implemented in the current Android build. Video recording is available.',
-                          ),
+                          onPhotoUnavailable: _takePhoto,
                         ),
                       ],
                     );
                   },
                 ),
               ),
+              if (_isZoomDialOpen)
+                Positioned.fill(
+                  child: CameraZoomOverlay(
+                    bottomPadding: MediaQuery.of(context).padding.bottom + 12,
+                    onDismiss: _closeZoomDial,
+                    dial: CameraZoomDial(
+                      value: _zoomLevel,
+                      minimumZoom: _zoomDialMinimum,
+                      supportedMaximumZoom: _zoomDialMaximum,
+                      onChanged: _onZoomDialChanged,
+                      onChangeEnd: _finishZoomDialChange,
+                    ),
+                  ),
+                ),
               if (_recordingCountdownValue != null)
                 Positioned.fill(
                   child: ColoredBox(

@@ -98,6 +98,25 @@ class RecordingFileStore {
     }
   }
 
+  /// Saves a camera still image in the same private library as video files.
+  Future<File> persistPhoto(File source) async {
+    if (!await source.exists()) {
+      throw FileSystemException('Camera photo does not exist', source.path);
+    }
+    if (await source.length() <= 0) {
+      throw FileSystemException('Camera photo is empty', source.path);
+    }
+    final extension = _safeExtension(source.path);
+    if (extension != 'jpg' && extension != 'jpeg' && extension != 'png') {
+      throw ArgumentError.value(source.path, 'source', 'Only JPEG or PNG photos are supported.');
+    }
+    return persistRecordingToDirectory(
+      source,
+      await getRecordingsDirectory(),
+      filePrefix: 'photo',
+    );
+  }
+
   Future<File> persistRecording(File source) async {
     // Preserve the existing final-recording contract: missing/empty cache
     // outputs must not create the visible recordings directory.
