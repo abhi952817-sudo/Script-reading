@@ -1060,3 +1060,11 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - **APK artifact:** `voice-reader-camera-arm64-apk`; SHA-256 `6e7a3db639c727c28a9b38dfd4e7d23dcdf130663f90cd56be6adc723254c280`.
 - **UI implementation:** final camera toolbar, loader, Word/Line gesture, effects row, Photo/Video + overflow, D-pad replacement, quick settings, bottom recording/gallery/lens controls, countdown persistence and responsive control sizing now implemented in existing source files.
 - **Remaining product/device gates:** Photo capture, segmentation Blur, real-time Color Grading and multi-script Script Book require additional backends; target-handset UI/rotation/touch acceptance remains NOT RUN. `main` was not changed.
+
+
+## 2026-12-23 — CPU-first Android compatibility rule
+- Target POCO M6 5G / Android 15 / HyperOS 2 (4GB RAM); design floor 3GB RAM. 5G is connectivity, not compute. Core features remain offline-first.
+- App-side AI/image processing must run on CPU; GPU/NPU/DSP and cloud services are optional, never required. Android/Flutter display and camera pipelines may use system graphics internally, so this is not a zero-GPU-system claim.
+- Keep CameraX/Camera2 and MediaCodec ownership; no second camera session. For any justified CPU analysis use bounded workers, low-resolution frames, `STRATEGY_KEEP_ONLY_LATEST`, close every frame, and never block preview/recording.
+- No always-on AI. Blur is optional and benchmark-gated; color effects must not add a GPU-only dependency. High-quality/compressed/AI video export stays the final phase.
+- Full audit order, 3GB/4GB acceptance matrix and official Android references are recorded in the existing `DEVELOPER_WORK_BOARD.md` under `SR-2026-12-23-CPU-FIRST-ANDROID-01`. No application code/dependency change in this checkpoint.
