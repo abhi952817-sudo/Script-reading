@@ -2683,43 +2683,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     super.dispose();
   }
 
-  Widget _highlightDot({
-    required bool selected,
-    required String tooltip,
-    required VoidCallback onTap,
-  }) {
-    return Tooltip(
-      message: tooltip,
-      child: Semantics(
-        button: true,
-        selected: selected,
-        label: tooltip,
-        child: InkResponse(
-          onTap: onTap,
-          radius: 24,
-          containedInkWell: true,
-          customBorder: const CircleBorder(),
-          child: SizedBox(
-            width: 48,
-            height: 48,
-            child: Center(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                width: selected ? 10 : 8,
-                height: selected ? 10 : 8,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: selected ? Colors.white : Colors.white24,
-                  border: Border.all(color: Colors.white, width: 0.8),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return PopScope<Object?>(
@@ -3246,41 +3209,11 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          _highlightDot(
-                                            selected: !_sessionController
-                                                .settings.focusLineMode,
-                                            tooltip: 'Word highlight',
-                                            onTap: () => unawaited(
-                                              _setCameraHighlightMode(false),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 3),
-                                          _highlightDot(
-                                            selected: _sessionController
-                                                .settings.focusLineMode,
-                                            tooltip: 'Line highlight',
-                                            onTap: () => unawaited(
-                                              _setCameraHighlightMode(true),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 4),
-                                      const Text(
-                                        'Word / Line Highlight',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 13,
-                                          shadows: [
-                                            Shadow(
-                                              color: Colors.black87,
-                                              blurRadius: 5,
-                                            ),
-                                          ],
+                                      WordLineHighlightToggle(
+                                        lineMode: _sessionController
+                                            .settings.focusLineMode,
+                                        onChanged: (lineMode) => unawaited(
+                                          _setCameraHighlightMode(lineMode),
                                         ),
                                       ),
                                     ],
