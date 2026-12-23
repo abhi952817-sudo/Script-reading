@@ -3400,7 +3400,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                           const Spacer(),
                           if (!compactWidth)
                             TextButton(
-                              onPressed: _openSettingsSheet,
+                              onPressed: () =>
+                                  _openSettingsSheet(cameraSettings: true),
                               style: TextButton.styleFrom(
                                 foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(horizontal: 4),
