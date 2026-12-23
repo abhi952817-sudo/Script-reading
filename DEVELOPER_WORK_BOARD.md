@@ -227,4 +227,5 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Files:** existing teleprompter_camera_screen.dart, settings_filter_sheet_test.dart, DEVELOPER_WORK_BOARD.md, PROJECT_MASTER.md; new focused camera_zoom_dial.dart widget and test.
 - **Quick Settings audit:** Encoded video aspect ratio and Fit/Fill are persisted video-output settings applied during video export. They do not currently set still-photo framing or preview dimensions. PR #35 restores still-photo capture but does not add photo-specific aspect-ratio framing.
 - **Acceptance:** drag updates existing bounded camera zoom service; unsupported levels cannot exceed device maximum; outside-tap/Back dismisses dial; existing controls return unchanged; ratio/crop callback tests; formatter, Flutter Analyze, focused/full tests, ARM64 APK CI and physical handset touch/Quick Settings QA.
-- **Status:** implementation in progress; no CI or device result claimed.
+- **Review:** PR #36 is OPEN / DRAFT, stacked on PR #35; not merged. Exact-head CI and handset checks have not yet run.
+- **Status:** implementation committed to task branch; verification pending.

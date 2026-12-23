@@ -2657,6 +2657,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _focusIndicatorTimer?.cancel();
+    _zoomApplyTimer?.cancel();
     _recordingCountdownTimer?.cancel();
     final countdownCompleter = _recordingCountdownCompleter;
     _recordingCountdownCompleter = null;

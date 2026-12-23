@@ -28,7 +28,10 @@ void main() {
     );
 
     final rect = tester.getRect(find.byType(CameraZoomDial));
-    await tester.tapAt(Offset(rect.right - 5, rect.bottom - 18));
+    await tester.dragFrom(
+      Offset(rect.left + 5, rect.bottom - 18),
+      Offset(rect.width - 10, 0),
+    );
     await tester.pump();
     expect(selected, greaterThan(9.5));
     expect(committed, greaterThan(9.5));
@@ -51,7 +54,10 @@ void main() {
       ),
     );
     final limitedRect = tester.getRect(find.byType(CameraZoomDial));
-    await tester.tapAt(Offset(limitedRect.right - 5, limitedRect.bottom - 18));
+    await tester.dragFrom(
+      Offset(limitedRect.left + 5, limitedRect.bottom - 18),
+      Offset(limitedRect.width - 10, 0),
+    );
     await tester.pump();
     expect(selected, lessThanOrEqualTo(4));
     expect(committed, lessThanOrEqualTo(4));
