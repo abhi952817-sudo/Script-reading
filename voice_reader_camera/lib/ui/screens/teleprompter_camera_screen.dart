@@ -1091,12 +1091,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Recording Countdown',
+                'Capture Countdown',
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 6),
               const Text(
-                'Set a short delay before video recording starts.',
+                'Set a short delay before photo capture or video recording starts.',
                 style: TextStyle(fontSize: 12),
               ),
               const SizedBox(height: 14),
