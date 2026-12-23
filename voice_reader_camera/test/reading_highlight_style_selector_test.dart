@@ -59,16 +59,16 @@ void main() {
     final selector = find.byKey(
       const ValueKey('camera-highlight-style-selector'),
     );
-    await tester.drag(selector, const Offset(140, 0));
-    await tester.pump();
+    await tester.fling(selector, const Offset(140, 0), 1000);
+    await tester.pumpAndSettle();
     expect(selectedStyle, ReaderHighlightStyle.line);
     expect(
       tester.widget<SegmentedButton<ReaderHighlightStyle>>(selector).selected,
       {ReaderHighlightStyle.line},
     );
 
-    await tester.drag(selector, const Offset(-140, 0));
-    await tester.pump();
+    await tester.fling(selector, const Offset(-140, 0), 1000);
+    await tester.pumpAndSettle();
     expect(selectedStyle, ReaderHighlightStyle.word);
     expect(
       tester.widget<SegmentedButton<ReaderHighlightStyle>>(selector).selected,
