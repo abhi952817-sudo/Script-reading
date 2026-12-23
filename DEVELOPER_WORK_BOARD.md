@@ -544,3 +544,6 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Merge guard:** PR #39 is Draft/Audit Only; GitHub reports dirty/unmergeable (101 commits, 23 files). Never merge it wholesale.
 - **Validation:** initial analyzer runs failed on pre-existing write-only `_hasStartedCurrentScript` and redundant imports. Removed the unused flag and redundant imports. Exact target-head CI is pending; do not mark PASS until all jobs finish. Device QA remains pending.
 - **No branches were created, renamed, deleted or merged.**
+
+- **Follow-up UI port:** adapted the compact Photo/Video camera control bar and expandable D-pad to the target's shared session callbacks; added previous/next word, play/pause and speed controls. Top toolbar now has responsive Flash/Voice Match/recording-timer/quality/Settings actions; quality shortcut hides on narrow widths to prevent overflow.
+- **Additional tests:** compact toolbar + D-pad interactions, responsive action sizing, recording-countdown settings. Latest code checkpoint: `36582d2668089e16027ae41cdd2c22fcef93dccb`; exact-head CI is queued/pending.
