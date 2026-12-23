@@ -1,6 +1,6 @@
 # Developer Work Board — Script Reading
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 Active development branch: `integration/merge-readiness-fixes`
 Latest known Integration HEAD before this board update: `1c0cb5ee8270e4cf96959c5b4bc672f793e8dc60`
 Protected-by-process main baseline: `773cd175b8aa70dd055c72556808c5de3c894eb7`
@@ -218,3 +218,13 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Status:** implementation committed to task branch; NOT merged. `main` and Integration remain unchanged.
 
 - **Review:** PR [#35](https://github.com/abhi952817-sudo/Script-reading/pull/35) opened against Integration and is OPEN / READY FOR REVIEW / NOT MERGED. Latest documentation commit will trigger exact-head CI. Exact-head CI run has not yet appeared; do not call tests or APK verified until it does.
+
+
+## Task SR-2026-12-23-CIRCULAR-ZOOM-01 — Compact semicircular camera Zoom
+- **Owner:** Coordinator / current assistant session.
+- **Branch:** task/SR-2026-12-23-CIRCULAR-ZOOM-01; stacked on PR #35 head 501605a0ad02de3dc63075d6f05d67d767fc46b5 to avoid overwriting its photo-capture work.
+- **Scope:** add a small Zoom-value button and upward-opening semicircular 1×–10× dial with 0.1× tick intervals; retain every existing camera action and D-pad control; hide surrounding screen controls while open and restore them on outside tap or Back.
+- **Files:** existing teleprompter_camera_screen.dart, settings_filter_sheet_test.dart, DEVELOPER_WORK_BOARD.md, PROJECT_MASTER.md; new focused camera_zoom_dial.dart widget and test.
+- **Quick Settings audit:** Encoded video aspect ratio and Fit/Fill are persisted video-output settings applied during video export. They do not currently set still-photo framing or preview dimensions. PR #35 restores still-photo capture but does not add photo-specific aspect-ratio framing.
+- **Acceptance:** drag updates existing bounded camera zoom service; unsupported levels cannot exceed device maximum; outside-tap/Back dismisses dial; existing controls return unchanged; ratio/crop callback tests; formatter, Flutter Analyze, focused/full tests, ARM64 APK CI and physical handset touch/Quick Settings QA.
+- **Status:** implementation in progress; no CI or device result claimed.

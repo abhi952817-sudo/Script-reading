@@ -27,6 +27,7 @@ import '../widgets/camera_background_view.dart';
 import '../widgets/scrolling_script_view.dart';
 import '../widgets/session_control_bar.dart';
 import '../widgets/settings_filter_sheet.dart';
+import '../widgets/camera_zoom_dial.dart';
 import '../widgets/script_format_dialog.dart';
 import 'saved_recordings_screen.dart';
 
@@ -75,6 +76,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   bool _photoModeSelected = false;
   bool _isTakingPhoto = false;
   bool _isDpadExpanded = false;
+  bool _isZoomDialOpen = false;
+  Timer? _zoomApplyTimer;
   bool _gridEnabled = false;
   bool _immersiveCamera = false;
   Timer? _recordingCountdownTimer;
@@ -1839,6 +1842,58 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
+  double get _zoomDialMinimum {
+    final minimum = _liveCamera2Service.isActive
+        ? (_liveCamera2Capabilities?.minimumZoom ?? 1.0)
+        : _cameraService.minimumZoomLevel;
+    return minimum < 1.0 ? 1.0 : minimum;
+  }
+
+  double get _zoomDialMaximum {
+    final maximum = _liveCamera2Service.isActive
+        ? (_liveCamera2Capabilities?.maximumZoom ?? 1.0)
+        : _cameraService.maximumZoomLevel;
+    return maximum > 10.0 ? 10.0 : maximum;
+  }
+
+  void _openZoomDial() {
+    if (_dualCameraPreview != null || _dualCameraService.isActive) {
+      _showCameraFeatureNotice('Zoom is unavailable while Dual Camera is active.');
+      return;
+    }
+    if (_zoomDialMaximum <= _zoomDialMinimum) {
+      _showCameraFeatureNotice('Zoom adjustment is not supported by the active camera.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() => _isZoomDialOpen = true);
+  }
+
+  void _onZoomDialChanged(double value) {
+    if (!mounted) return;
+    final bounded = value.clamp(_zoomDialMinimum, _zoomDialMaximum).toDouble();
+    setState(() => _zoomLevel = bounded);
+    _zoomApplyTimer?.cancel();
+    _zoomApplyTimer = Timer(
+      const Duration(milliseconds: 55),
+      () => unawaited(_applyZoomLevel(bounded)),
+    );
+  }
+
+  void _finishZoomDialChange(double value) {
+    _zoomApplyTimer?.cancel();
+    if (!mounted) return;
+    final bounded = value.clamp(_zoomDialMinimum, _zoomDialMaximum).toDouble();
+    unawaited(_applyZoomLevel(bounded));
+  }
+
+  void _closeZoomDial() {
+    if (!_isZoomDialOpen) return;
+    _zoomApplyTimer?.cancel();
+    unawaited(_applyZoomLevel(_zoomLevel));
+    setState(() => _isZoomDialOpen = false);
+  }
+
   Future<void> _applyExposureOffset(double value) async {
     try {
       if (_liveCamera2Service.isActive) {
@@ -2642,13 +2697,18 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   @override
   Widget build(BuildContext context) {
     return PopScope<Object?>(
-      canPop: !_sessionController.isRecording &&
+      canPop: !_isZoomDialOpen &&
+          !_sessionController.isRecording &&
           !_isStartingRecording &&
           !_isFinalizingRecording &&
           !_liveCamera2Service.isActive &&
           !_dualCameraService.isActive &&
           !_cameraService.isRecordingVideo,
       onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _isZoomDialOpen) {
+          _closeZoomDial();
+          return;
+        }
         if (!didPop &&
             (_sessionController.isRecording ||
                 _isStartingRecording ||
@@ -2764,7 +2824,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     child: CustomPaint(painter: CameraGridPainter()),
                   ),
                 ),
-              SafeArea(
+              if (!_isZoomDialOpen)
+                SafeArea(
                 minimum: const EdgeInsets.symmetric(horizontal: 12),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
@@ -3261,6 +3322,34 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                               ),
                             ),
                           ),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: Center(
+                            child: InkWell(
+                              onTap: _openZoomDial,
+                              borderRadius: BorderRadius.circular(18),
+                              child: Container(
+                                constraints: const BoxConstraints(minWidth: 48, minHeight: 28),
+                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.24),
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(color: Colors.white70, width: 0.8),
+                                ),
+                                child: Text(
+                                  '${_zoomLevel.toStringAsFixed(1)}×',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    shadows: [Shadow(color: Colors.black87, blurRadius: 4)],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                         SessionControlBar(
                           isPhotoMode: _photoModeSelected,
                           canTakePhoto: _cameraService.canTakePhoto && !_isTakingPhoto &&
@@ -3311,6 +3400,31 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                   },
                 ),
               ),
+              if (_isZoomDialOpen)
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _closeZoomDial,
+                    child: ColoredBox(
+                      color: Colors.transparent,
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            bottom: MediaQuery.of(context).padding.bottom + 12,
+                          ),
+                          child: CameraZoomDial(
+                            value: _zoomLevel,
+                            minimumZoom: _zoomDialMinimum,
+                            supportedMaximumZoom: _zoomDialMaximum,
+                            onChanged: _onZoomDialChanged,
+                            onChangeEnd: _finishZoomDialChange,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               if (_recordingCountdownValue != null)
                 Positioned.fill(
                   child: ColoredBox(

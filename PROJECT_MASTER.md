@@ -1067,3 +1067,10 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Historical comparison confirmed still-photo capture existed on `integration/unified-app-2026-12-14` and was removed later. Restored CameraX `takePicture`, verified private-file persistence, photo indexing, Final Library preview/share/delete, and Photo/Video mode selection in existing source files.
 - Existing recording-time Front/Rear switching (CameraX segment rollover) and Strict Live Camera2 switching were verified in current source and left intact. Dual Camera service also retained. Word/Line UI unchanged; no Background Blur, Color Grading, Audio Meter or additional filters introduced.
 - Focused tests added for photo persistence, library indexing and Photo/Video shutter controls. CI/device acceptance pending; task branch is not merged and `main` is unchanged.
+
+
+## 2026-12-23 — Compact semicircular camera Zoom
+- Task SR-2026-12-23-CIRCULAR-ZOOM-01 is stacked on PR #35's photo-capture branch to avoid conflicting edits to the same Camera screen.
+- Design: compact Zoom-value pill; upward-opening semicircular 1×–10× dial with 0.1× ticks; surrounding camera controls temporarily hide and return after outside tap/Back. Existing camera zoom service and device bounds remain authoritative.
+- Quick Settings clarification: aspect ratio and Fit/Fill currently configure encoded video export, not still-photo framing or live preview dimensions. Photo-specific framing remains a separate gap.
+- CI and physical-device checks remain pending.

@@ -197,5 +197,45 @@ void main() {
     expect(find.text('Video quality (Normal Video)'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('Camera Quick Settings updates encoded video aspect ratio and crop mode', (tester) async {
+    var settings = const ReaderSettings();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: SettingsFilterSheet(
+              settings: settings,
+              onChanged: (next) => setState(() => settings = next),
+              showReadingSettings: false,
+              showCameraSettings: true,
+              showVoiceSettings: false,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final ratioDropdown = find.byWidgetPredicate(
+      (widget) => widget is DropdownButtonFormField<CameraAspectRatio>,
+    );
+    await tester.ensureVisible(ratioDropdown);
+    await tester.tap(ratioDropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('9:16 · Shorts / Reels').last);
+    await tester.pumpAndSettle();
+    expect(settings.cameraAspectRatio, CameraAspectRatio.portrait9x16);
+
+    final cropDropdown = find.byWidgetPredicate(
+      (widget) => widget is DropdownButtonFormField<CameraCropMode>,
+    );
+    await tester.ensureVisible(cropDropdown);
+    await tester.tap(cropDropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fill · crop to frame').last);
+    await tester.pumpAndSettle();
+    expect(settings.cameraCropMode, CameraCropMode.fill);
+    expect(tester.takeException(), isNull);
+  });
 
 }
