@@ -1295,3 +1295,5 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Camera port follow-up: compact Photo/Video controls + expandable D-pad are adapted to the canonical shared session; top toolbar adds capture-countdown and video-quality shortcuts with narrow-width handling. Exact-head CI remains pending.
 
 - Code-review fixes: D-pad Play preserves selected Word/Line mode; timer has a dedicated icon; removed unused photo callback; native Camera2 restart waits/retries while deferred cleanup is active. Zoom value is a read-only dial display, not text input. Latest exact-head CI pending.
+
+- Camera review follow-up: zoom dial uses the actual supported device range and has a low-maximum hardware regression test; quality shortcut routes to Camera Settings. Native cleanup retry and timer/D-pad corrections are in the canonical branch; CI is still pending.
