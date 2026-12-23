@@ -670,8 +670,21 @@ channel_replacement = """                exportCaptureProfile(inputPath, outputP
                     else engine.stopRecording(result)
                 }
                 "abortRecording" -> {
-                    engine?.close()
-                    result.success(null)
+                    val engineToAbort = engine
+                    Thread({
+                        try {
+                            engineToAbort?.close()
+                            runOnUiThread { result.success(null) }
+                        } catch (failure: Exception) {
+                            runOnUiThread {
+                                result.error(
+                                    "CAMERA2_ABORT_FAILED",
+                                    failure.message ?: "Camera2 recording cleanup failed.",
+                                    null,
+                                )
+                            }
+                        }
+                    }, "strict-camera2-abort").start()
                 }
                 else -> result.notImplemented()
             }
