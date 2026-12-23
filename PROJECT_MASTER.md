@@ -1067,3 +1067,51 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Historical comparison confirmed still-photo capture existed on `integration/unified-app-2026-12-14` and was removed later. Restored CameraX `takePicture`, verified private-file persistence, photo indexing, Final Library preview/share/delete, and Photo/Video mode selection in existing source files.
 - Existing recording-time Front/Rear switching (CameraX segment rollover) and Strict Live Camera2 switching were verified in current source and left intact. Dual Camera service also retained. Word/Line UI unchanged; no Background Blur, Color Grading, Audio Meter or additional filters introduced.
 - Focused tests added for photo persistence, library indexing and Photo/Video shutter controls. CI/device acceptance pending; task branch is not merged and `main` is unchanged.
+
+
+## 2026-12-23 — Compact semicircular camera Zoom
+- Task SR-2026-12-23-CIRCULAR-ZOOM-01 is stacked on PR #35's photo-capture branch to avoid conflicting edits to the same Camera screen.
+- Design: compact Zoom-value pill; upward-opening semicircular 1×–10× dial with 0.1× ticks; surrounding camera controls temporarily hide and return after outside tap/Back. Existing camera zoom service and device bounds remain authoritative.
+- Quick Settings clarification: aspect ratio and Fit/Fill currently configure encoded video export, not still-photo framing or live preview dimensions. Photo-specific framing remains a separate gap.
+- PR #36 is OPEN / READY FOR REVIEW, stacked on PR #35 and not merged. The Android workflow does not trigger for the current stacked base (it targets main/Integration only); retarget after PR #35 merges. Physical-device checks remain pending.
+
+
+## 2026-12-23 — Android Settings and responsive audit
+- Verified 16:9/9:16/1:1 and Fit/Fill are applied to encoded video export (normal, lens-switched and matched-video finalization), not photo framing or live preview.
+- Quick Settings source inventory and capability boundaries are recorded in DEVELOPER_WORK_BOARD.md under SR-2026-12-23-ANDROID-RESPONSIVE-SETTINGS-01.
+- Added viewport test coverage for camera settings at 240×420, 320×568, 360×800 and 800×480 with scaled text. Test execution and handset validation remain pending.
+- Current UI uses SafeArea/scrolling and a height-based compact branch, but all Android devices cannot be certified from source alone. Physical checks for display cutouts, system bars, rotation and varied screen sizes remain release gates.
+
+
+## 2026-12-23 — Camera image geometry audit
+- Confirmed likely CameraX preview stretch: full-screen tight constraints can override CameraPreview's AspectRatio. Also confirmed 20% black preview overlay and preview-only filters (saved photos are copied unchanged); photo full-view preserves ratio, thumbnails crop. Normal video export uses aspect-preserving Presentation; Strict Camera2 has explicit rotation/aspect layout. Dual-camera PiP needs portrait-orientation QA.
+- Findings, exact PR/HEAD, test gaps and acceptance steps are recorded in DEVELOPER_WORK_BOARD.md under SR-2026-12-23-CAMERA-IMAGE-GEOMETRY-AUDIT-01. No app code changed; handset QA remains pending.
+
+
+## 2026-12-23 — Zoom / photo image-quality audit
+- Audited CameraX, Strict Camera2, photo persistence, video export, zoom dial and current tests on PR #36 task ref. No app source changed.
+- Findings: zoom is clamped to hardware range but not quality-aware; Strict Camera2 uses digital crop; no explicit telephoto selection or Super Resolution/photo enhancement found; still-photo capture shares a CameraController configured from the video-quality preset; JPEG/PNG is copied unchanged; preview retains a 20% dark overlay and filters are preview-only.
+- 5× quality, actual still dimensions and CameraX logical multi-lens switching need handset evidence. No image-quality regression suite exists. Full findings and staged audit plan: DEVELOPER_WORK_BOARD.md, task SR-2026-12-23-ZOOM-IMAGE-QUALITY-AUDIT-01.
+
+
+## 2026-12-23 — Camera filter / face-detail audit
+- Existing presets: None, Vivid, Warm, Cool, Mono. Flutter preview uses RGB ColorFilter matrices; saved video uses Media3 RgbMatrix. They are global color effects, not face-aware processing.
+- Still photos are saved unchanged; selected filters do not apply to photos. No face/skin segmentation, smoothing, skin-specific grading or photo filter export exists. Background Blur and Auto/Manual Color Grading remain unavailable notices.
+- No pixel-level tests for clipping, banding, color-space parity, facial detail or filter output resolution. Vivid can clip bright channels; no geometry stretch was found in the filter matrices themselves.
+- Product direction: neutral adjustable color correction and creative looks that preserve natural skin tone and texture; no skin-lightening/race-altering preset. Detailed findings in DEVELOPER_WORK_BOARD.md, task SR-2026-12-23-CAMERA-FILTER-QUALITY-AUDIT-01.
+
+- Camera Preview solution research addendum: CameraX Flutter preview has a tight-constraint/AspectRatio conflict in `CameraBackgroundView`; focus-tap mapping must account for FIT letterbox/FILL crop. Preferred fix uses existing Flutter camera package and aspect-preserving layout (no new dependency); detailed solution, test matrix and CameraX/Flutter official references are recorded under the existing camera geometry audit in `DEVELOPER_WORK_BOARD.md`. No app code changed.
+
+- Still-photo research: Integration lacks photo capture; PR #35/#36 task branch restores CameraController.takePicture and private-library save. Photo resolution is coupled to the video preset; official Flutter CameraX upstream has a max-preset high-resolution JPEG improvement, while independent photo/video quality needs an isolated ImageCapture configuration extension. Real output dimensions/EXIF/device QA are missing. Detailed solution and test plan are in the existing camera audit section of DEVELOPER_WORK_BOARD.md. No app code changed.
+
+- Effects research: existing preview/export support only None/Vivid/Warm/Cool/Mono global RGB transforms; Background Blur and Auto/Manual Color Grading are still unavailable. Smart reuse path: existing Media3 1.8.0 effects for HSL/RGB/LUT grading, plus official MediaPipe Image Segmenter for a person mask and GPU foreground/background compositing. Integration must extend the current CameraX owner, not start a second camera session. Full implementation and device test plan recorded in the existing filter audit section of DEVELOPER_WORK_BOARD.md. No code/dependencies changed.
+
+- Video quality research: Normal CameraX passes resolution preset and FPS but not the CameraController videoBitrate/audioBitrate parameters. Strict Camera2 is fixed at 30 FPS with pixel-tiered 8/12/24 Mbps AVC; Dual Camera is capped at 720p-class, 30 FPS, 6 Mbps AVC + 48 kHz mono AAC. Smart path is one shared quality-profile resolver using existing Flutter CameraController bitrate options, CameraX QualitySelector fallback and mode-specific native caps; actual output metadata/device tests are missing. Details recorded in DEVELOPER_WORK_BOARD.md. AI video export remains last phase.
+
+- Processing recovery research: current inventory is read-only, symlink-aware and bounded per item; automatic Strict Live resume is correctly unavailable because accepted transcript/timing state is not persisted. Two gaps: no global cap on top-level processing entries, and final media cleanup relies mainly on file existence/non-zero size rather than MP4 track/duration/decode validation. Recommended path: global scan budget, durable versioned session manifest/checkpoints, MediaExtractor/Media3 output validation, and retain raw inputs until all outputs pass. Full recovery plan in DEVELOPER_WORK_BOARD.md. No code changed.
+
+- Responsive/testing research: existing SafeArea/LayoutBuilder compact layout and PR #36 Quick Settings viewport tests do not cover the full live-camera screen; no CameraBackgroundView or TeleprompterCameraScreen widget test and no integration_test directory were found. Use Flutter built-ins and add unit/widget/integration/device layers. Android host is regenerated by tool/bootstrap_android.sh; native dependencies and Kotlin source must be added through that script and tool/android, not generated android/ files. PR #36 current head f36bcaaf6d7daaad3fba5694b64a694fb28f7082 has no reported CI status and remains stacked/open; PR #35 earlier exact-head CI passed, handset QA pending. Full test strategy recorded in DEVELOPER_WORK_BOARD.md.
+
+- Zoom/lens research: existing CameraX clamps zoom but does not expose active physical-lens metadata; Strict Camera2 uses digital SCALER_CROP_REGION. Official CameraX 1.4+ supports physical-camera selection and activeIntrinsicZoomRatio; Android 11+ Camera2 CONTROL_ZOOM_RATIO can support logical optical/digital transitions. First verify resolved CameraX version/device support, then extend the existing camera backend without a second session. High-digital-zoom quality and any Super Resolution remain separate device/model feasibility tests. Details in DEVELOPER_WORK_BOARD.md.
+
+- Native lifecycle research: Camera2, Dual Camera and LiveAudio engines have no dedicated native lifecycle/instrumentation tests. LiveCamera2SegmentEngine.close() can synchronously join its encoder drain thread for up to 20 seconds from Activity.onDestroy(), creating a main-thread blocking risk; a timed-out drain thread may also race segment/resource release. LiveAudio failure cleanup may retain resources if capture thread remains alive without a follow-up cleanup. Recommended idempotent state machine, single owner thread, non-blocking Activity teardown and fault-injection tests are recorded in DEVELOPER_WORK_BOARD.md. No code changed.

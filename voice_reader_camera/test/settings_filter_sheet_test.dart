@@ -197,5 +197,87 @@ void main() {
     expect(find.text('Video quality (Normal Video)'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('Camera Quick Settings updates encoded video aspect ratio and crop mode', (tester) async {
+    var settings = const ReaderSettings();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: SettingsFilterSheet(
+              settings: settings,
+              onChanged: (next) => setState(() => settings = next),
+              showReadingSettings: false,
+              showCameraSettings: true,
+              showVoiceSettings: false,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final ratioDropdown = find.byWidgetPredicate(
+      (widget) => widget is DropdownButtonFormField<CameraAspectRatio>,
+    );
+    await tester.ensureVisible(ratioDropdown);
+    await tester.tap(ratioDropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('9:16 · Shorts / Reels').last);
+    await tester.pumpAndSettle();
+    expect(settings.cameraAspectRatio, CameraAspectRatio.portrait9x16);
+
+    final cropDropdown = find.byWidgetPredicate(
+      (widget) => widget is DropdownButtonFormField<CameraCropMode>,
+    );
+    await tester.ensureVisible(cropDropdown);
+    await tester.tap(cropDropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fill · crop to frame').last);
+    await tester.pumpAndSettle();
+    expect(settings.cameraCropMode, CameraCropMode.fill);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Camera Quick Settings remain scrollable across compact and landscape viewports', (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const viewports = [
+      (size: Size(240, 420), scale: 1.0),
+      (size: Size(320, 568), scale: 1.3),
+      (size: Size(360, 800), scale: 1.0),
+      (size: Size(800, 480), scale: 1.2),
+    ];
+    for (final viewport in viewports) {
+      tester.view.physicalSize = viewport.size;
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: viewport.size,
+              textScaler: TextScaler.linear(viewport.scale),
+            ),
+            child: Scaffold(
+              body: SettingsFilterSheet(
+                settings: const ReaderSettings(
+                  dualCameraLayout: DualCameraLayoutPreference.pictureInPicture,
+                ),
+                onChanged: (_) {},
+                showReadingSettings: false,
+                showCameraSettings: true,
+                showVoiceSettings: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Camera Quick Settings'), findsOneWidget);
+      expect(find.text('Video quality (Normal Video)'), findsOneWidget);
+      expect(find.text('Encoded video aspect ratio'), findsOneWidget);
+      expect(find.text('Composition'), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: 'viewport=\${viewport.size}, textScale=\${viewport.scale}');
+    }
+  });
 
 }
