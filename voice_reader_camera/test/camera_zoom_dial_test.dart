@@ -62,4 +62,71 @@ void main() {
     expect(selected, lessThanOrEqualTo(4));
     expect(committed, lessThanOrEqualTo(4));
   });
+
+  testWidgets('outside tap dismisses zoom overlay without dismissing on dial tap',
+      (tester) async {
+    var dismissCount = 0;
+    var selected = 1.0;
+    await tester.view.resetPhysicalSize();
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CameraZoomOverlay(
+            bottomPadding: 0,
+            onDismiss: () => dismissCount++,
+            dial: CameraZoomDial(
+              value: selected,
+              minimumZoom: 1,
+              supportedMaximumZoom: 10,
+              onChanged: (value) => selected = value,
+              onChangeEnd: (value) => selected = value,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byType(CameraZoomDial).center);
+    await tester.pump();
+    expect(dismissCount, 0);
+
+    await tester.tapAt(const Offset(12, 12));
+    await tester.pump();
+    expect(dismissCount, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('system Back closes zoom overlay and keeps camera route open',
+      (tester) async {
+    var dismissCount = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CameraZoomOverlay(
+            bottomPadding: 0,
+            onDismiss: () => dismissCount++,
+            dial: const SizedBox(
+              width: 200,
+              height: 120,
+              child: Center(child: Text('Zoom dial')),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+
+    expect(dismissCount, 1);
+    expect(find.text('Zoom dial'), findsOneWidget);
+    expect(find.byType(Scaffold), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
 }
