@@ -75,11 +75,21 @@ class CameraBackgroundView extends StatelessWidget {
         value.previewPauseOrientation ??
         value.lockedCaptureOrientation ??
         value.deviceOrientation;
+    return orientedAspectRatioFor(
+      sensorAspectRatio: value.aspectRatio,
+      orientation: orientation,
+    );
+  }
+
+  @visibleForTesting
+  static double orientedAspectRatioFor({
+    required double sensorAspectRatio,
+    required DeviceOrientation orientation,
+  }) {
+    if (!sensorAspectRatio.isFinite || sensorAspectRatio <= 0) return 1.0;
     final landscape = orientation == DeviceOrientation.landscapeLeft ||
         orientation == DeviceOrientation.landscapeRight;
-    final sensorRatio = value.aspectRatio;
-    if (!sensorRatio.isFinite || sensorRatio <= 0) return 1.0;
-    return landscape ? sensorRatio : 1 / sensorRatio;
+    return landscape ? sensorAspectRatio : 1 / sensorAspectRatio;
   }
 
   /// The natural preview size after applying BoxFit.cover to [viewportSize].
