@@ -1124,8 +1124,9 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Combined exact-head CI is required; physical POCO M6 verification is still pending. No AI dependencies or model weights added; no merge performed.
 
 
-## 2026-12-23 — Camera/UI correction progress
-- PR #38 consolidates still-photo capture/library, hardware-clamped zoom, preview aspect-ratio/focus mapping, tappable Word/Line selector and compact Quick Settings wrapping.
-- Camera2 abort and Activity teardown now perform native engine cleanup on a serialized background worker; encoder drain ends before codec/muxer release.
-- Flutter Analyze and the full Flutter suite passed on intermediate head `adfdb7aa`; native JVM/APK/manifest gates remain unverified on the current head. Physical POCO M6 QA remains NOT RUN.
-- No new AI runtime/model added; no Integration/main merge.
+## 2026-12-23 — Camera/UI correction progress (updated)
+- PR #38 includes still-photo capture/library, hardware-clamped zoom, center-cropped preview, orientation-aware focus mapping, outside-tap/Back zoom dismissal, tappable Word/Line selector and narrow-screen Quick Settings wrapping.
+- Camera top/bottom toolbar controls use 48dp touch targets while keeping icon drawings compact; D-pad remains compact.
+- Camera2 abort/Activity teardown use serialized background cleanup; encoder drain is joined before codec/muxer release.
+- Intermediate head `adfdb7aa`: Flutter Analyze, Flutter unit/widget tests and native Android JVM tests PASS; ARM64 APK build was in progress and merged-manifest audit/artifact upload not yet confirmed. Latest exact-head CI remains pending.
+- Physical POCO M6 4GB validation remains NOT RUN. No AI runtime/model added; no Integration/main merge.
