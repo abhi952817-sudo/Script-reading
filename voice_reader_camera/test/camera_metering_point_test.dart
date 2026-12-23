@@ -1,4 +1,3 @@
-import 'dart:ui' show Offset, Size;
 import 'package:flutter/services.dart' show DeviceOrientation;
 
 import 'package:flutter_test/flutter_test.dart';
