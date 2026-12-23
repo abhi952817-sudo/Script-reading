@@ -208,6 +208,23 @@ void main() {
     expect(settings.pipScale, 0.34);
   });
 
+  test('recording countdown accepts supported presets and copies independently', () {
+    const original = ReaderSettings(recordingCountdownSeconds: 5);
+    expect(original.sanitized().recordingCountdownSeconds, 5);
+    expect(
+      const ReaderSettings(recordingCountdownSeconds: 6)
+          .copyWith(recordingCountdownSeconds: 10)
+          .recordingCountdownSeconds,
+      10,
+    );
+    expect(
+      const ReaderSettings(recordingCountdownSeconds: 42)
+          .sanitized()
+          .recordingCountdownSeconds,
+      0,
+    );
+  });
+
   test('camera capture settings sanitize PiP bounds and recording duration', () {
     const unsafe = ReaderSettings(
       pipScale: 0.9,
