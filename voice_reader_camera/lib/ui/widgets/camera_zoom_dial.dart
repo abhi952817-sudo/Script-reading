@@ -241,7 +241,10 @@ class CameraZoomOverlay extends StatelessWidget {
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: onDismiss,
-            child: const SizedBox.expand(),
+            child: ColoredBox(
+              color: Colors.black.withValues(alpha: 0.78),
+              child: const SizedBox.expand(),
+            ),
           ),
           Align(
             alignment: Alignment.bottomCenter,
