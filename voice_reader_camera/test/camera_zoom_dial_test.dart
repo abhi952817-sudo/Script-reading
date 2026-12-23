@@ -90,7 +90,7 @@ void main() {
       ),
     );
 
-    await tester.tap(tester.getCenter(find.byType(CameraZoomDial)));
+    await tester.tapAt(tester.getCenter(find.byType(CameraZoomDial)));
     await tester.pump();
     expect(dismissCount, 0);
 
