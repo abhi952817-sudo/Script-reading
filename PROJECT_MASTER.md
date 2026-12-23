@@ -1,6 +1,6 @@
 # PROJECT MASTER — Script Reading
 
-Last updated: 2026-12-07
+Last updated: 2026-12-23
 
 ## Repository guardrails
 - Repository: `abhi952817-sudo/Script-reading`.
@@ -1063,11 +1063,22 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 
 
 ## 2026-12-23 — Adaptive Android capability policy
-- Reference handset: Samsung 5G with 4GB RAM; exact model remains to be confirmed. The earlier POCO M6 assumption is withdrawn.
+- Reference handset: POCO M6 (reported 4GB RAM; exact variant/build to be recorded during device QA). Product scope is broad Android compatibility across brands worldwide, using one APK and per-feature runtime checks. No brand lock or app-defined maximum RAM tier.
 - Ship one Android APK that profiles each phone at runtime. Support the 4GB reference and scale optional features upward on 8GB/16GB/32GB+ devices based on actual per-feature support, not RAM labels alone.
 - Profile physical/kernel-visible RAM and current available memory, app memory class/heap, Android API/ABI, Jetpack Media Performance Class, camera/lens/zoom/resolution combinations, MediaCodec size/FPS/codec support, and thermal state.
 - Treat RAM Plus/storage-backed virtual memory as no substitute for physical RAM. Use memory trim callbacks and re-check before expensive tasks; avoid constant polling.
 - CPU-capable processing is mandatory; GPU/NPU/DSP are optional accelerators only. Camera/Flutter display may use system graphics internally.
 - Dynamic policy: keep core reading/audio/standard camera available; gate blur, multi-camera and advanced effects independently; downgrade optional work under memory pressure or thermal throttling without interrupting a recording.
-- No always-on AI. CPU blur must be benchmarked on the 4GB Samsung before enabling there. High-quality/compressed/AI export stays last.
+- No always-on AI. CPU blur must be benchmarked on the 4GB POCO M6 reference before enabling there. High-quality/compressed/AI export stays last.
 - Detailed task, audit order, existing capability-service gaps and acceptance matrix: `DEVELOPER_WORK_BOARD.md`, Task `SR-2026-12-23-CPU-FIRST-ANDROID-01`. No app code or dependency changed in this correction.
+
+
+## 2026-12-23 — universal Android and on-device AI product decision
+
+- Correct reference phone: **POCO M6**, reported 4GB RAM. The prior Samsung mention was a speaking error. POCO M6 is the test baseline, not the supported-device boundary.
+- Ship one APK for the broadest practical Android range across POCO, Xiaomi/Redmi, Motorola, Samsung, realme, OnePlus, vivo, OPPO, Honor, Pixel and other OEMs. Do not cap supported RAM. RAM cohorts are for test coverage only; actual per-feature support depends on APIs, CPU/ABI, memory pressure, camera/codec capabilities and thermals.
+- Product sequence: **(1)** fix existing defects and pass physical-device regression; **(2)** broad-support features plus light smart features; **(3)** optional advanced AI on devices that pass benchmarks; **(4)** high-quality/compressed/AI export last.
+- No single AI model should own all capabilities. Use a shared AI Manager/Model Registry with task-specific speech, vision and language models. CPU is the required inference fallback; GPU/NPU are optional, tested accelerators. Do not bundle large model weights in the base APK; model packs are opt-in and downloaded on demand, then run offline.
+- Candidate stack: LiteRT CompiledModel for small vision models; LiteRT-LM for optional local text LLM; MediaPipe Face Landmarker/Image Segmenter for optional vision tasks; Vosk Hindi small or sherpa-onnx for offline streaming speech-follow; Android TextToSpeech for baseline TTS. Use Android SpeechRecognizer only when on-device recognition is positively available; the ordinary recognizer may send audio to remote services.
+- Candidate model decision is **not final implementation approval**: Qwen3-0.6B quantized is the first local text-model benchmark candidate (Apache-2.0 model card); Qwen3-1.7B is a higher-capability comparison. Gemini Nano / ML Kit GenAI is optional only on explicitly supported devices; its current support list does not include POCO M6. Each runtime and model-weight license must be checked independently before distribution.
+- Full research, evidence URLs, source/license comparison, task IDs, test matrix and acceptance gates are recorded in the existing DEVELOPER_WORK_BOARD.md research section. No app code, dependencies or model weights were added by this documentation update.
