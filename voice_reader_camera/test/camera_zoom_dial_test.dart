@@ -63,6 +63,39 @@ void main() {
     expect(committed, lessThanOrEqualTo(4));
   });
 
+  testWidgets('uses the full dial width for the device supported zoom range',
+      (tester) async {
+    var selected = 1.0;
+    var committed = 1.0;
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: CameraZoomDial(
+              value: selected,
+              minimumZoom: 1,
+              supportedMaximumZoom: 4,
+              onChanged: (value) => selected = value,
+              onChangeEnd: (value) => committed = value,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final rect = tester.getRect(find.byType(CameraZoomDial));
+    await tester.tapAt(Offset(rect.left + rect.width / 2, rect.center.dy));
+    await tester.pump();
+
+    expect(selected, closeTo(2.5, 0.01));
+    expect(committed, closeTo(2.5, 0.01));
+  });
+
   testWidgets('outside tap dismisses zoom overlay without dismissing on dial tap',
       (tester) async {
     var dismissCount = 0;
