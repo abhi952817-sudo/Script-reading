@@ -3,6 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_reader_camera/ui/widgets/session_control_bar.dart';
 
 void main() {
+  test('camera toolbar action targets adapt to compact and regular widths', () {
+    expect(CameraToolbarMetrics.actionExtentForWidth(320), 42);
+    expect(CameraToolbarMetrics.actionExtentForWidth(340), 48);
+    expect(CameraToolbarMetrics.actionExtentForWidth(400), 48);
+    expect(CameraToolbarMetrics.actionExtentForWidth(double.nan), 42);
+  });
+
   Future<void> pumpBar(
     WidgetTester tester, {
     bool dpad = false,
