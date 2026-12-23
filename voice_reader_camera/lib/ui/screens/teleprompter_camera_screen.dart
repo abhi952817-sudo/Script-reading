@@ -109,6 +109,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   Duration? _timingRemainingWordDuration;
   bool _timingScrollRunning = false;
   bool _resumeTimingOnForeground = false;
+  double _highlightSwipeDistance = 0;
 
   @override
   void initState() {
@@ -3196,13 +3197,23 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                             children: [
                               GestureDetector(
                                 behavior: HitTestBehavior.opaque,
-                                onHorizontalDragEnd: (details) {
-                                  final velocity = details.primaryVelocity ?? 0;
-                                  if (velocity < -80) {
-                                    _setCameraHighlightMode(false);
-                                  } else if (velocity > 80) {
-                                    _setCameraHighlightMode(true);
+                                onHorizontalDragStart: (_) {
+                                  _highlightSwipeDistance = 0;
+                                },
+                                onHorizontalDragUpdate: (details) {
+                                  _highlightSwipeDistance += details.delta.dx;
+                                },
+                                onHorizontalDragEnd: (_) {
+                                  final distance = _highlightSwipeDistance;
+                                  _highlightSwipeDistance = 0;
+                                  if (distance < -28) {
+                                    unawaited(_setCameraHighlightMode(false));
+                                  } else if (distance > 28) {
+                                    unawaited(_setCameraHighlightMode(true));
                                   }
+                                },
+                                onHorizontalDragCancel: () {
+                                  _highlightSwipeDistance = 0;
                                 },
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
