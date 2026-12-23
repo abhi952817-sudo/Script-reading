@@ -534,3 +534,13 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - [ ] **07D — Tests:** verify both swipe directions, tap selection, active label, and reading-position continuity in both screens.
 - [ ] **07E — Validation/APK:** format, focused tests, full Flutter analyze/tests, Android build and CI; install/test the resulting APK before marking complete.
 - **Sequence:** complete 07A–07E and confirm the first card's UI on device; only then start the next Home card. No new feature/card work is included in this task.
+
+## SR-2026-12-23-CAMERA-PORT-01 — Selective camera changes from successful APK
+- **Target:** `task/SR-2026-12-16-new-ui-feature-completion`; also verified as repository default branch. `main` remains intact.
+- **Source evidence:** camera branch HEAD `9ee31f19acb54edb591b2b1334a593c9e18499e8`; Run #2314 SUCCESS; APK artifact `17619457479`.
+- **Ported on target:** crop-aware preview geometry/focus mapping; semicircular zoom dial + compact zoom entry; outside-tap/Back dismissal with other controls concealed; focus/zoom regression tests; native bootstrap lazy audio-engine initialization and serialized off-UI-thread cleanup.
+- **Already present; not duplicated:** still-photo capture/private Final Library persistence, photo listing, recording countdown, encoded aspect/crop settings and shared reader session.
+- **Not copied:** source `SessionControlBar` replacement (incompatible constructor/interaction contract); source synchronous Camera2 close rewrite (target already has deferred async drain cleanup).
+- **Merge guard:** PR #39 is Draft/Audit Only; GitHub reports dirty/unmergeable (101 commits, 23 files). Never merge it wholesale.
+- **Validation:** initial analyzer runs failed on pre-existing write-only `_hasStartedCurrentScript` and redundant imports. Removed the unused flag and redundant imports. Exact target-head CI is pending; do not mark PASS until all jobs finish. Device QA remains pending.
+- **No branches were created, renamed, deleted or merged.**
