@@ -215,3 +215,11 @@ The table describes distinct implementations retained in the integration branch;
 - PR #39 is audit-only and dirty/unmergeable (101 commits / 23 files). Keep source branch until target exact-head CI and device QA pass; no deletion.
 
 - Follow-up UI adaptation on canonical target: compact Photo/Video toolbar, expandable D-pad, timer/quality shortcuts and responsive touch targets are integrated with the target controller. Source component was adapted, not wholesale merged. Exact-head CI pending.
+
+## Camera port code-review corrections
+- D-pad Play no longer forces Line highlight; preserves current Word/Line setting.
+- Dedicated timer icon opens Capture Countdown; elapsed recording duration remains visible.
+- Removed unused photo callback.
+- Guarded Camera2 start against deferred cleanup races; Dart retries the transient cleanup-pending response.
+- Zoom dial has a read-only numeric display, not editable text entry.
+- Await exact latest-head CI and device validation before treating this port as complete.
