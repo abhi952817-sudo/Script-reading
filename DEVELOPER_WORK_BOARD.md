@@ -238,33 +238,23 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 3. **Phase 3 — optional advanced smart/AI features.** Add local LLM assistance, face tracking, segmentation blur, advanced audio and other compute-heavy options only on devices that pass a per-feature benchmark. Download model packs on demand; do not bundle large weights in the base APK.
 4. **Phase 4 — final export (last).** High-quality, compressed and AI-assisted video export follows capture, lifecycle, storage and device-profile stability. Preserve originals until output verification succeeds.
 
-### AI architecture decision
+### AI architecture decision — narrowed scope (2026-12-23)
 
-There is no single lightweight model that is best for every task. A general LLM is not a substitute for streaming speech recognition, face landmarks, image segmentation or video codecs. Use one shared **AI Manager / Model Registry** that routes each task to a specialist backend:
+Only two optional AI camera features remain in the current plan:
+- Face Tracking / framing: evaluate MediaPipe Face Landmarker.
+- Background Blur: evaluate MediaPipe Image Segmenter; use LiteRT only if required by the selected model/runtime.
 
-- Text/script reasoning: optional local LLM.
-- Live speech-follow: streaming ASR + voice activity detection + script alignment; do not use an LLM in the real-time loop.
-- Face tracking/framing: face detector/landmarker.
-- Background separation: image segmentation mask.
-- TTS: Android TextToSpeech first; check locale and whether the chosen voice requires network.
-- Basic exposure, focus, white balance, timer, zoom and color presets: platform camera controls / deterministic processing, not an LLM.
+Explicitly excluded for this product phase: Qwen3 0.6B/1.7B or any text LLM; SpeechRecognizer/Vosk/sherpa-onnx and all Voice Match/live speech-follow; Android TextToSpeech or other TTS. Do not add these dependencies or model packs. Normal manual reading and natural speaking remain the primary workflow.
 
-Every model record must include task, exact model/version, source URL, code license, separate weight license, model-card URL, attribution, file size, quantization, ABI/API requirements, input shape, CPU/GPU/NPU backends, measured peak RAM/latency/thermal cost, SHA-256 and update policy. Never assume the runtime's license also licenses model weights.
+No AI runtime is approved for implementation yet. First close Phase 1 defects. Then prototype Face Tracking and Background Blur independently. CPU is the required baseline; GPU/NPU are optional accelerators. Measure actual memory, latency, dropped frames, battery and thermal behavior on reference and representative devices. Disable only the unsupported optional effect; never block camera capture/recording.
 
 ### Candidate stack and license review
 
-| Area | Candidate / evidence | License and use decision |
+| Area | Candidate | Decision / gate |
 |---|---|---|
-| General on-device LLM | Google LiteRT-LM Kotlin API; Android/JVM API is marked stable and runtime supports Gemma, Llama, Phi and Qwen families. CPU/GPU paths are documented. | LiteRT-LM runtime Apache-2.0. Model license is separate. Evaluate an Apache-2.0 Qwen3-0.6B quantized artifact first; Qwen3-1.7B is a higher-capability comparison, not a default. Verify a distributable, tested .litertlm artifact and its model card before shipping. Download on demand; model files may be hundreds of MB or more. |
-| LLM weight candidate | Official Qwen3 model cards list 0.6B and 1.7B models under Apache-2.0; Qwen3 family includes multilingual text models. | Open-weight model candidate, not a promise of good Hindi/Hinglish output or acceptable 4GB latency. Benchmark prompt quality, memory, cold start, battery and thermal behavior on POCO M6 and stronger phones. Use only short script tasks, never camera-frame processing. |
-| Vendor on-device GenAI | ML Kit GenAI uses Gemini Nano through Android AICore. Its supported-device list is curated and does not include POCO M6. APIs have additional terms. | Useful optional integration when runtime support is reported by the device; not the universal baseline and not the chosen open-weight fallback. Always detect support and fall back. |
-| Vision runtime | LiteRT CompiledModel; official segmentation sample documents CPU/GPU/NPU inference. LiteRT Android 2.5.0 lists API 24 as minimum. | LiteRT Apache-2.0 runtime. CPU path is mandatory; accelerator is optional and must be tested on each supported backend. Keep core app available below an AI runtime's minimum API, even if AI is disabled. |
-| Face tracking | MediaPipe Face Landmarker Android task; 478 3D landmarks and optional 52 blendshape scores; live-stream mode is asynchronous and drops frames when busy. | MediaPipe repository code Apache-2.0. Verify the exact downloaded task/model bundle's license and model card separately. Phase 3 only; one face, reduced input size/rate, CPU benchmark and graceful disable. |
-| Background blur | MediaPipe Image Segmenter Android task to create category/confidence masks; LiteRT CPU-capable segmentation path. | Code/runtime license does not automatically settle model-file rights. Audit model card and redistribution terms. Phase 3, opt-in, low-resolution mask and temporal smoothing; never block or corrupt recording if inference falls behind. |
-| Live Hindi speech-follow | Prototype Android on-device SpeechRecognizer only after API 31's isOnDeviceRecognitionAvailable check. Offline fallback candidates: Vosk Hindi small model or a sherpa-onnx streaming model. | Android system recognizer is system/vendor supplied; ordinary SpeechRecognizer may stream audio remotely, so never treat it as offline. Vosk API is Apache-2.0; listed Hindi small model is 42MB / Apache-2.0. Vosk's published Hindi benchmark WER is 20.89 (IITM) / 24.72 (MUCS), so real-script accuracy must be tested before selection. sherpa-onnx code is Apache-2.0 and supports Android/offline streaming ASR, VAD, TTS and alignment; each downloaded model needs its own license check. |
-| Recorded-file transcription | OpenAI Whisper multilingual speech-recognition model. | Code and model weights MIT per official repository. Better treated as optional post-recording transcription/translation; its default pipeline processes audio in sliding 30-second windows and is not the first choice for low-latency live-follow on a 4GB handset. |
-| TTS | Android TextToSpeech API. Check isLanguageAvailable and Voice.isNetworkConnectionRequired for the selected voice. | No bundled model required for the baseline; actual voices and offline availability depend on installed TTS engine/data. Do not claim all languages work offline. |
-| Alternative runtimes | ONNX Runtime Mobile; ExecuTorch. | ONNX Runtime MIT; ExecuTorch BSD 3-Clause. Keep as evaluated alternatives, not automatic extra dependencies. ExecuTorch Android Java/Kotlin task APIs are documented as experimental; stable C++ runtime requires more native integration. Avoid shipping multiple overlapping runtimes unless a measured model need justifies the APK/RAM cost. |
+| Face Tracking | MediaPipe Face Landmarker | Future optional camera feature. Verify exact model bundle license separately; one-face, reduced input rate/resolution, CPU benchmark and graceful disable. |
+| Background Blur | MediaPipe Image Segmenter; LiteRT only if required by the chosen model | Future optional camera feature. Audit model-file rights separately; test mask quality, motion, CPU cost, memory, battery and heat. Never block recording. |
+| Runtime | MediaPipe task runtime and/or LiteRT | Select the minimum required runtime after a working prototype. CPU path required; GPU/NPU optional. Avoid overlapping runtimes and unnecessary APK/RAM cost. |
 
 ### Runtime capability architecture
 
@@ -294,25 +284,21 @@ Avoid constant memory polling. Use callbacks plus bounded re-checks at startup, 
 | SR-2026-12-23-RESPONSIVE-QA-01 | Camera/Home/Reader controls at narrow, short, large text, landscape, gesture navigation and different aspect ratios. | No clipping/overlap/touch conflicts; POCO M6 plus representative small/large Android devices; exact APK hash recorded. |
 | SR-2026-12-23-BASELINE-CI-01 | Full regression after each defect batch. | Flutter format/analyze/tests, native JVM/instrumentation tests, release APK, manifest/dependency audit and exact-head CI all PASS; device QA recorded separately. |
 
-### Phase 2 — broad-support features + lightweight intelligence
+### Phase 2 — broad-support camera features (no speech/LLM/TTS)
 
 | Task ID | Scope / implementation boundary |
 |---|---|
 | SR-2026-12-23-DEVICE-PROFILE-02 | Native capability report + Dart model, feature registry, reasons, dynamic downgrade and policy unit tests. Build this before optional feature backends. |
 | SR-2026-12-23-CAMERA-BASE-02 | Reliable single-camera still/video, flash, front/back, exposure/focus/white balance, zoom, timer, supported resolutions/FPS/bitrate/stabilization; never advertise unproven hardware support. |
-| SR-2026-12-23-VOICE-MATCH-LITE-02 | System on-device recognizer when available; otherwise an explicitly downloaded/installed offline model. Add VAD, Unicode/script normalization, partial-result smoothing and monotonic fuzzy script alignment. Compare Vosk Hindi small vs sherpa-onnx before selecting one. |
 | SR-2026-12-23-SCRIPT-TOOLS-LITE-02 | Rule-based script formatting, text cleanup, line/word counts, reusable scripts and local search without an LLM. |
-| SR-2026-12-23-TTS-BASE-02 | TextToSpeech locale/voice checks, expose offline status, and keep unavailable languages clear. |
 | SR-2026-12-23-EFFECTS-BASE-02 | Deterministic lightweight color presets and camera auto controls; ensure preview and saved media are consistent. No AI claim. |
 
 ### Phase 3 — opt-in advanced AI, device-gated
 
 | Task ID | Scope / gate |
 |---|---|
-| SR-2026-12-23-LLM-LOCAL-03 | LiteRT-LM Android Kotlin prototype with quantized Qwen3-0.6B; compare 1.7B on stronger devices. Script rewrite/summary/outline only. Download on demand, show size, verify hash/license, allow delete, offline after download. POCO M6 test must pass memory/latency/thermal/battery gates or feature stays off there. |
 | SR-2026-12-23-FACE-LANDMARK-03 | MediaPipe Face Landmarker for optional framing/face tracking; CPU path, lower input rate/resolution, single face, no blocking. Model license and sustained 4GB behavior required. |
 | SR-2026-12-23-BACKGROUND-SEGMENT-03 | MediaPipe Image Segmenter for optional background mask/blur; test mask edges, hair/lighting, motion, dropped frames, CPU time, memory, battery and heat. Do not promise support until physical tests pass. |
-| SR-2026-12-23-AUDIO-SMART-03 | Optional offline enhancement/VAD/alignment using a licensed sherpa-onnx model; keep live capture stable and allow disabling each effect. |
 | SR-2026-12-23-MODEL-LEGAL-QA-03 | Third-party notice per runtime and per weight file, model cards, attribution, redistribution/commercial-use rights, version/hash, update and removal. No model ships until legal review is complete. |
 
 ### Phase 4 — export last
@@ -341,20 +327,15 @@ Avoid constant memory polling. Use callbacks plus bounded re-checks at startup, 
 - CameraX resolution and concurrent use cases: https://developer.android.com/media/camera/camerax/configuration
 - Camera2 logical/physical camera capability: https://developer.android.com/reference/android/hardware/camera2/CameraCharacteristics
 - MediaCodec size/FPS support: https://developer.android.com/reference/android/media/MediaCodecInfo.VideoCapabilities#areSizeAndRateSupported(int,int,double)
-- Android on-device speech support: https://developer.android.com/reference/android/speech/SpeechRecognizer#isOnDeviceRecognitionAvailable(android.content.Context)
-- Android TTS voice/network support: https://developer.android.com/reference/android/speech/tts/Voice#isNetworkConnectionRequired()
 - LiteRT Android API/version and CPU/GPU/NPU: https://developers.google.com/edge/litert/android
 - LiteRT-LM source / Apache-2.0 / Kotlin API: https://github.com/google-ai-edge/LiteRT-LM and https://github.com/google-ai-edge/LiteRT-LM/blob/main/docs/api/kotlin/getting_started.md
-- Qwen3 0.6B / 1.7B model cards: https://huggingface.co/Qwen/Qwen3-0.6B and https://huggingface.co/Qwen/Qwen3-1.7B
 - ML Kit GenAI support and AICore terms: https://developers.google.com/ml-kit/genai
 - MediaPipe Face Landmarker / Image Segmenter: https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker and https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter
-- Vosk Hindi model size/accuracy/license: https://alphacephei.com/vosk/models
-- sherpa-onnx Android/offline tasks and Apache-2.0: https://github.com/k2-fsa/sherpa-onnx
 - Whisper MIT code+weights: https://github.com/openai/whisper
 - ONNX Runtime Mobile / MIT: https://onnxruntime.ai/docs/get-started/with-mobile.html and https://github.com/microsoft/onnxruntime/blob/main/LICENSE
 - ExecuTorch Android and BSD license: https://github.com/pytorch/executorch/blob/main/docs/source/using-executorch-android.md and https://github.com/pytorch/executorch/blob/main/LICENSE
 
-**Status:** research and phased plan documented only. No app source, dependency, model weight, camera behavior, runtime or branch merge changed. Next action after plan review: execute Phase 1 defect tasks only.
+**Status:** research and phased plan documented only. Current AI scope is Face Tracking + Background Blur only; text LLMs, Voice Match/speech-recognition models and TTS are excluded. No app source, dependency, model weight, camera behavior, runtime or branch merge changed. Next action: execute Phase 1 defect tasks only.
 
 
 ### Repository integration points verified against current task branch
@@ -367,3 +348,10 @@ Avoid constant memory polling. Use callbacks plus bounded re-checks at startup, 
 - Current Dart DualCameraCapabilityService requires both advertised support and captureImplemented. This pattern is useful, but there is no unified report for RAM, app heap, ABI, Media Performance Class, thermal state, codecs and per-feature dynamic decisions.
 - The ordinary speech_to_text package is already in the app, but the Android provider may not be offline on every handset. Offline behavior must be positively established with API/provider checks and tested without network before the app advertises offline Voice Match.
 - Current native probes are bootstrapped through tool/android/ConcurrentCameraCapabilityProbe.kt and embedded platform-channel registration in bootstrap_android.sh. New capability classes must follow the same source-of-truth/bootstrap path and receive native JVM tests.
+
+
+### AI scope update — 2026-12-23
+
+- Removed Qwen3/text LLM, Vosk, sherpa-onnx, Android SpeechRecognizer fallback, Voice Match/live speech-follow and TextToSpeech from the current plan.
+- Keep only Face Tracking and Background Blur as future optional AI camera features. Choose MediaPipe/LiteRT runtime only after prototype and license review; CPU-first, accelerators optional.
+- No voice-follow or TTS implementation; prioritize the natural manual speaking/reading workflow. Phase 1 bug fixes remain first.
