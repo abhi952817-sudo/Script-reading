@@ -109,8 +109,9 @@ class _CameraZoomDialPainter extends CustomPainter {
         ..strokeWidth = 1.4,
     );
 
+    final zoomRange =
+        (supportedMaximumZoom - minimumZoom).clamp(0.0, double.infinity);
     for (var i = 0; i <= 90; i++) {
-      final zoomRange = (supportedMaximumZoom - minimumZoom).clamp(0.0, double.infinity);
       final level = minimumZoom + (i / 90.0) * zoomRange;
       final major = i % 10 == 0;
       final angle = math.pi - (i / 90.0) * math.pi;
@@ -158,7 +159,6 @@ class _CameraZoomDialPainter extends CustomPainter {
       }
     }
 
-    final zoomRange = supportedMaximumZoom - minimumZoom;
     final pointerFraction = zoomRange <= 0
         ? 0.0
         : ((value - minimumZoom) / zoomRange).clamp(0.0, 1.0);
