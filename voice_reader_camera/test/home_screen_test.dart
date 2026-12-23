@@ -122,6 +122,14 @@ Future<void> pumpUi(WidgetTester tester) async {
   await tester.pump();
 }
 
+Future<void> pumpRouteReturn(WidgetTester tester) async {
+  // Let the route's reverse transition and any pending Script Book refresh
+  // finish before interacting with the restored IndexedStack tab.
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 600));
+  await tester.pump();
+}
+
 Future<void> pumpDialogExit(WidgetTester tester) async {
   // Allow the dialog reverse transition and overlay removal to finish before
   // starting a second scroll gesture on the underlying Home Info ListView.
@@ -209,11 +217,14 @@ void main() {
     expect(find.byType(SimpleReadingScreen), findsOneWidget);
     expect(ReaderSessionController.shared.lastScriptText, scriptText);
     Navigator.of(tester.element(find.byType(SimpleReadingScreen))).pop();
-    await pumpUi(tester);
+    await pumpRouteReturn(tester);
 
     expect(find.text('My Scripts'), findsOneWidget);
     expect(find.text('Back and Reopen Script'), findsOneWidget);
-    await tester.tap(find.byKey(ValueKey('script-play-${saved.id}')));
+    final reopenButton = find.byKey(ValueKey('script-play-${saved.id}'));
+    expect(tester.widget<IconButton>(reopenButton).onPressed, isNotNull);
+    await tester.ensureVisible(reopenButton);
+    await tester.tap(reopenButton);
     await pumpUi(tester);
     expect(find.byType(SimpleReadingScreen), findsOneWidget);
     expect(ReaderSessionController.shared.lastScriptText, scriptText);
