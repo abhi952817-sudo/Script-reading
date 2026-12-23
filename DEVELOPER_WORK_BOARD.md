@@ -238,23 +238,38 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 3. **Phase 3 — optional advanced smart/AI features.** Add local LLM assistance, face tracking, segmentation blur, advanced audio and other compute-heavy options only on devices that pass a per-feature benchmark. Download model packs on demand; do not bundle large weights in the base APK.
 4. **Phase 4 — final export (last).** High-quality, compressed and AI-assisted video export follows capture, lifecycle, storage and device-profile stability. Preserve originals until output verification succeeds.
 
-### AI architecture decision — narrowed scope (2026-12-23)
+### AI architecture decision — 4GB-first camera vision (2026-12-23)
 
-Only two optional AI camera features remain in the current plan:
-- Face Tracking / framing: evaluate MediaPipe Face Landmarker.
-- Background Blur: evaluate MediaPipe Image Segmenter; use LiteRT only if required by the selected model/runtime.
+Only these three optional camera features are in scope: **Face Tracking, Background Blur, Smart Auto Color Grading** (face and background independently). Explicitly excluded: text LLMs, Voice Match/live speech recognition, Vosk/sherpa/SpeechRecognizer fallback and all TTS. Natural manual speaking/reading stays primary.
 
-Explicitly excluded for this product phase: Qwen3 0.6B/1.7B or any text LLM; SpeechRecognizer/Vosk/sherpa-onnx and all Voice Match/live speech-follow; Android TextToSpeech or other TTS. Do not add these dependencies or model packs. Normal manual reading and natural speaking remain the primary workflow.
+**Initial low-memory candidate pipeline**
+- **Face Tracking:** MediaPipe Face Landmarker, one face, landmark/pose output; use LIVE_STREAM + detectAsync so inference is asynchronous and stale frames are dropped while busy. Candidate bundle: 3.76 MB FP16; upstream model cards list Apache-2.0. Model size is not runtime RAM.
+- **Background Blur:** MediaPipe SelfieSegmenter landscape, 144×256 person/background mask; model listing ~447 KB, Apache-2.0. Pixel 6 whole-task reference: 34.19 ms CPU / 33.55 ms GPU. This is not a POCO M6/4GB measurement.
+- **Face + background Color Grading:** do not run a large style-transfer model on every full-resolution frame. Research an **HDRNet / Deep Bilateral Learning-style** compact predictor: process a downscaled frame (initial experiment 256×256), predict locally varying color coefficients for face and background zones, then apply them to the full-resolution preview using an app-owned OpenGL ES shader/LUT. Reuse the Face Landmarker mesh as an approximate face region and the segmenter mask for foreground/background. Face mesh is not a semantic skin mask; accurate hair/skin separation would need a heavier segmentation model.
+- **Stronger-device comparison only:** MediaPipe SelfieMulticlass is 16.4 MB FP32 and separates background, hair, body-skin, face-skin, clothes and accessories. Pixel 6 reference is 217.76 ms CPU / 71.24 ms GPU; do not use it as always-on 4GB baseline.
+- **Runtime:** MediaPipe Tasks for its supported vision tasks; LiteRT CompiledModel only if a custom color model needs it and conversion/runtime tests pass. Do not add both runtimes by assumption. CPU inference is mandatory; GPU/NPU are optional measured accelerators.
 
-No AI runtime is approved for implementation yet. First close Phase 1 defects. Then prototype Face Tracking and Background Blur independently. CPU is the required baseline; GPU/NPU are optional accelerators. Measure actual memory, latency, dropped frames, battery and thermal behavior on reference and representative devices. Disable only the unsupported optional effect; never block camera capture/recording.
+### Candidate, latency and license review
 
-### Candidate stack and license review
-
-| Area | Candidate | Decision / gate |
+| Component | Published evidence | License / decision |
 |---|---|---|
-| Face Tracking | MediaPipe Face Landmarker | Future optional camera feature. Verify exact model bundle license separately; one-face, reduced input rate/resolution, CPU benchmark and graceful disable. |
-| Background Blur | MediaPipe Image Segmenter; LiteRT only if required by the chosen model | Future optional camera feature. Audit model-file rights separately; test mask quality, motion, CPU cost, memory, battery and heat. Never block recording. |
-| Runtime | MediaPipe task runtime and/or LiteRT | Select the minimum required runtime after a working prototype. CPU path required; GPU/NPU optional. Avoid overlapping runtimes and unnecessary APK/RAM cost. |
+| MediaPipe Face Landmarker | 478 3D landmarks + optional 52 blendshapes; 3.76 MB FP16 model bundle | MediaPipe source Apache-2.0; upstream model cards list Apache-2.0. Pin exact artifact/hash and ship required notices. One face; blendshapes off unless needed. |
+| MediaPipe SelfieSegmenter landscape | 144×256; ~447 KB model listing; Pixel 6 pipeline 34.19 ms CPU / 33.55 ms GPU | Model card Apache-2.0. Best first blur candidate, not yet proven on 4GB POCO. |
+| SelfieMulticlass | 16.4 MB FP32; Pixel 6 217.76 ms CPU / 71.24 ms GPU | Apache-2.0 model card; reject for 4GB live baseline. Retain only as optional higher-tier experiment. |
+| LiteRT | New inference path should use CompiledModel; benchmark tool measures init, warm/steady latency and memory | Runtime Apache-2.0. Conditional only; benchmark exact model and device, CPU first. |
+| HDRNet-style color predictor | 2017 paper reported 1080p viewfinder 40–50 Hz on original Google Pixel; model input 256×256, ~14 ms CPU inference with GPU rendering in the paper | Reference code Apache-2.0 but old/archived research code and custom operator. Existing pretrained checkpoint redistribution terms are not independently established: do not ship those weights. Prefer a small model trained from properly licensed/owned data; record dataset and weight license. |
+
+**Do not promise “millisecond AI” on 4GB from model file size or another phone’s benchmark.** The 34 ms segmentation result is a Pixel 6 reference; Face Landmarker’s full-pipeline POCO latency and all three features’ combined memory/thermal cost are unknown until physical testing. The HDRNet paper’s sub-20 ms pipeline is historical evidence only, not a POCO M6 target result.
+
+### 4GB-first runtime profile and acceptance gates
+
+- **4GB reference profile:** one face; 144×256 binary person mask; no SelfieMulticlass; no full-resolution neural inference. Start with asynchronous 5–10 updates/second per vision task as a test setting, one bounded latest-frame worker where possible; shader/LUT can composite at the camera preview rate. These rates are prototype targets, not measured guarantees.
+- **6GB / 8GB / 12GB / 16GB / 24GB / 32GB+ cohorts:** raise mask resolution/update rate or trial multiclass only when measured free memory, CPU/GPU/ABI, thermal state and p95 latency allow. No hard-coded maximum RAM or fixed RAM-only feature switch; all effects can independently downgrade/disable.
+- Reuse camera/model buffers; no per-frame allocation or unbounded queue. Never wait for AI on camera/recording callbacks. Retain the last valid mask/grade briefly; if stale or confidence is poor, fall back to clean camera image. Low-memory/thermal pressure disables optional effects only, never active recording.
+- **POCO M6 physical gate:** first record exact hardware variant, SoC, Android/API/build, ABI, physical RAM, memoryClass and baseline free memory. Measure cold start, model init, warm p50/p95 latency, app PSS/native heap peak, mask quality, dropped frames, preview FPS, battery and thermal rise during at least a sustained 10-minute preview/recording test. Test normal/low light, motion, hair/edges, face turns and varied skin tones.
+- Initial acceptance target (not a benchmark claim): preserve 30 fps camera/recording independently; model updates stay asynchronous; full-resolution shader/composite stays within a 33 ms frame budget. If 4GB fails, reduce input/rate or disable the failing optional effect. No unsupported effect is silently enabled.
+- A model weight’s MB size is only disk footprint. Runtime memory also includes interpreter/delegate, tensors, masks, camera buffers and concurrent app state; record measured peak PSS/heap, not a guessed RAM figure.
+- License gate for every shipped artifact: source/runtime license, each model card and weight-file license, training dataset rights/consent, attribution/NOTICE, exact version + SHA-256, commercial/redistribution terms and removal/update path. No ambiguous pretrained weights are bundled.
 
 ### Runtime capability architecture
 
@@ -293,13 +308,15 @@ Avoid constant memory polling. Use callbacks plus bounded re-checks at startup, 
 | SR-2026-12-23-SCRIPT-TOOLS-LITE-02 | Rule-based script formatting, text cleanup, line/word counts, reusable scripts and local search without an LLM. |
 | SR-2026-12-23-EFFECTS-BASE-02 | Deterministic lightweight color presets and camera auto controls; ensure preview and saved media are consistent. No AI claim. |
 
-### Phase 3 — opt-in advanced AI, device-gated
+### Phase 3 — opt-in advanced camera AI, after Phase 1
 
 | Task ID | Scope / gate |
 |---|---|
-| SR-2026-12-23-FACE-LANDMARK-03 | MediaPipe Face Landmarker for optional framing/face tracking; CPU path, lower input rate/resolution, single face, no blocking. Model license and sustained 4GB behavior required. |
-| SR-2026-12-23-BACKGROUND-SEGMENT-03 | MediaPipe Image Segmenter for optional background mask/blur; test mask edges, hair/lighting, motion, dropped frames, CPU time, memory, battery and heat. Do not promise support until physical tests pass. |
-| SR-2026-12-23-MODEL-LEGAL-QA-03 | Third-party notice per runtime and per weight file, model cards, attribution, redistribution/commercial-use rights, version/hash, update and removal. No model ships until legal review is complete. |
+| SR-2026-12-23-VISION-4GB-BENCH-03 | Prototype the three effects on the exact POCO M6 4GB; log model/runtime versions, input sizes, p50/p95 latency, peak PSS/heap, dropped frames, FPS, battery and thermal results. No pass claim without physical evidence. |
+| SR-2026-12-23-FACE-LANDMARK-03 | MediaPipe Face Landmarker; one face, async latest-frame mode, lower input rate/resolution; verify tracking stability and approximate face mask. |
+| SR-2026-12-23-BACKGROUND-SEGMENT-03 | Start with 144×256 SelfieSegmenter; evaluate mask quality, edge/hair motion, CPU cost, memory, battery and heat. SelfieMulticlass is not the 4GB default. |
+| SR-2026-12-23-COLOR-GRADING-AI-03 | HDRNet-style compact coefficient predictor for separate face/background grading + OpenGL ES shader/LUT; custom/cleared model weights only. Compare preview vs saved video and low-light/skin-tone consistency. |
+| SR-2026-12-23-MODEL-LEGAL-QA-03 | Verify runtime + every model/weight + training-data license, attribution/NOTICE, SHA-256, commercial redistribution and update/removal. No artifact ships with unresolved rights. |
 
 ### Phase 4 — export last
 
@@ -327,15 +344,21 @@ Avoid constant memory polling. Use callbacks plus bounded re-checks at startup, 
 - CameraX resolution and concurrent use cases: https://developer.android.com/media/camera/camerax/configuration
 - Camera2 logical/physical camera capability: https://developer.android.com/reference/android/hardware/camera2/CameraCharacteristics
 - MediaCodec size/FPS support: https://developer.android.com/reference/android/media/MediaCodecInfo.VideoCapabilities#areSizeAndRateSupported(int,int,double)
-- LiteRT Android API/version and CPU/GPU/NPU: https://developers.google.com/edge/litert/android
-- LiteRT-LM source / Apache-2.0 / Kotlin API: https://github.com/google-ai-edge/LiteRT-LM and https://github.com/google-ai-edge/LiteRT-LM/blob/main/docs/api/kotlin/getting_started.md
-- ML Kit GenAI support and AICore terms: https://developers.google.com/ml-kit/genai
-- MediaPipe Face Landmarker / Image Segmenter: https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker and https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter
-- Whisper MIT code+weights: https://github.com/openai/whisper
-- ONNX Runtime Mobile / MIT: https://onnxruntime.ai/docs/get-started/with-mobile.html and https://github.com/microsoft/onnxruntime/blob/main/LICENSE
-- ExecuTorch Android and BSD license: https://github.com/pytorch/executorch/blob/main/docs/source/using-executorch-android.md and https://github.com/pytorch/executorch/blob/main/LICENSE
+- MediaPipe Face Landmarker Android API / LIVE_STREAM: https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker
+- MediaPipe Image Segmenter models and Pixel 6 benchmark table: https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter
+- Face Landmarker exact model bundle, model cards, size, SHA-256 and Apache-2.0 listing: https://huggingface.co/litert-community/MediaPipe-FaceLandmarker
+- SelfieSegmenter landscape model card/provenance: https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Selfie-Landscape
+- SelfieSegmenter size/resolution/license listing: https://aihub.qualcomm.com/compute/models/mediapipe_selfie
+- SelfieMulticlass model card, 16.4 MB and Apache-2.0: https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Selfie-Multiclass
+- MediaPipe source / Apache-2.0: https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE
+- LiteRT source / CompiledModel / Apache-2.0: https://github.com/google-ai-edge/LiteRT and https://github.com/google-ai-edge/LiteRT/blob/main/LICENSE
+- LiteRT CompiledModel benchmark (initialization, warm/steady latency, memory): https://developers.google.com/edge/litert/next/benchmark
+- LiteRT CPU/GPU delegates: https://developers.google.com/edge/litert/performance/delegates
+- HDRNet / Deep Bilateral Learning paper and reference performance: https://arxiv.org/abs/1707.02880
+- HDRNet reference implementation / Apache-2.0 / legacy custom operator: https://github.com/ml-lab/hdrnet
+- Older Google HDRNet repository archive record: https://github.com/google/hdrnet
 
-**Status:** research and phased plan documented only. Current AI scope is Face Tracking + Background Blur only; text LLMs, Voice Match/speech-recognition models and TTS are excluded. No app source, dependency, model weight, camera behavior, runtime or branch merge changed. Next action: execute Phase 1 defect tasks only.
+**Status:** research and phased plan only. Current AI scope is Face Tracking + Background Blur + separate Face/Background Smart Auto Color Grading; text LLMs, Voice Match/speech AI and TTS are excluded. 4GB hardware proof and selected color-model weights remain pending. No app source, dependency or model was added; Phase 1 defect tasks remain first.
 
 
 ### Repository integration points verified against current task branch
