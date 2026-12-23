@@ -4,8 +4,11 @@ import 'package:voice_reader_camera/ui/widgets/session_control_bar.dart';
 
 void main() {
   test('camera toolbar action targets adapt to compact and regular widths', () {
+    expect(CameraToolbarMetrics.actionExtentForWidth(240), 42);
     expect(CameraToolbarMetrics.actionExtentForWidth(320), 42);
     expect(CameraToolbarMetrics.actionExtentForWidth(340), 48);
+    expect(CameraToolbarMetrics.actionExtentForWidth(360), 48);
+    expect(CameraToolbarMetrics.actionExtentForWidth(393), 48);
     expect(CameraToolbarMetrics.actionExtentForWidth(400), 48);
     expect(CameraToolbarMetrics.actionExtentForWidth(double.nan), 42);
   });
@@ -191,16 +194,5 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-
-  test('camera top toolbar uses larger tap areas when width allows', () {
-    expect(CameraToolbarMetrics.actionExtentForWidth(393), 48);
-    expect(CameraToolbarMetrics.actionExtentForWidth(360), 48);
-  });
-
-  test('camera top toolbar preserves compact sizing on narrow widths', () {
-    expect(CameraToolbarMetrics.actionExtentForWidth(320), 42);
-    expect(CameraToolbarMetrics.actionExtentForWidth(240), 42);
-    expect(CameraToolbarMetrics.actionExtentForWidth(double.nan), 42);
-  });
 
 }
