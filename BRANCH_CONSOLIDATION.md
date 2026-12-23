@@ -206,3 +206,10 @@ The table describes distinct implementations retained in the integration branch;
 5. Check camera/microphone ownership in modes that request both Normal Video audio and speech recognition concurrently.
 6. Keep all UI branch work separate until the user explicitly starts the UI pass.
 7. Do not merge this branch into `main` until the user explicitly approves after all gates are satisfied.
+
+## 2026-12-23 camera source disposition
+- `task/SR-2026-12-23-CAMERA-UI-CORRECTIONS-01` @ `9ee31f19`: selective source only; Run #2314 passed and produced APK artifact `17619457479`.
+- Ported to canonical target: crop/focus geometry, zoom dial/overlay and related tests; native bootstrap lazy/serialized cleanup.
+- Already represented on target: photo capture/library persistence, countdown, aspect/crop settings. Do not duplicate.
+- Rejected as whole-file ports: SessionControlBar (contract mismatch) and synchronous Camera2 close (target's deferred cleanup is safer).
+- PR #39 is audit-only and dirty/unmergeable (101 commits / 23 files). Keep source branch until target exact-head CI and device QA pass; no deletion.
