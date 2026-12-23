@@ -1291,3 +1291,5 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Crop-aware preview/focus mapping and the semicircular zoom dial are now integrated with tests. Native bootstrap teardown was made lazy/serialized/off-UI-thread.
 - PR #39 remains Draft/Audit Only because the source and target diverged; do not merge it wholesale.
 - Exact-head CI and physical-device QA are still pending; the port is not release-complete.
+
+- Camera port follow-up: compact Photo/Video controls + expandable D-pad are adapted to the canonical shared session; top toolbar adds capture-countdown and video-quality shortcuts with narrow-width handling. Exact-head CI remains pending.
