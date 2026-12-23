@@ -2696,19 +2696,22 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         label: tooltip,
         child: InkResponse(
           onTap: onTap,
-          radius: 18,
+          radius: 24,
           containedInkWell: true,
           customBorder: const CircleBorder(),
-          child: Padding(
-            padding: const EdgeInsets.all(7),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              width: selected ? 10 : 8,
-              height: selected ? 10 : 8,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: selected ? Colors.white : Colors.white24,
-                border: Border.all(color: Colors.white, width: 0.8),
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Center(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                width: selected ? 10 : 8,
+                height: selected ? 10 : 8,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: selected ? Colors.white : Colors.white24,
+                  border: Border.all(color: Colors.white, width: 0.8),
+                ),
               ),
             ),
           ),
