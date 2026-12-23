@@ -140,6 +140,14 @@ class LiveCamera2SegmentEngine(
             result.error("CAMERA2_ALREADY_ACTIVE", "A native Camera2 capture is already active.", null)
             return
         }
+        if (cleanupPending.get()) {
+            result.error(
+                "CAMERA2_CLEANUP_PENDING",
+                "The previous Camera2 session is still releasing resources.",
+                null,
+            )
+            return
+        }
         if (Build.VERSION.SDK_INT < 26) {
             result.error(
                 "CAMERA2_SEGMENT_ROTATION_UNAVAILABLE",
