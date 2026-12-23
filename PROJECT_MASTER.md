@@ -1081,3 +1081,8 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Quick Settings source inventory and capability boundaries are recorded in DEVELOPER_WORK_BOARD.md under SR-2026-12-23-ANDROID-RESPONSIVE-SETTINGS-01.
 - Added viewport test coverage for camera settings at 240×420, 320×568, 360×800 and 800×480 with scaled text. Test execution and handset validation remain pending.
 - Current UI uses SafeArea/scrolling and a height-based compact branch, but all Android devices cannot be certified from source alone. Physical checks for display cutouts, system bars, rotation and varied screen sizes remain release gates.
+
+
+## 2026-12-23 — Camera image geometry audit
+- Confirmed likely CameraX preview stretch: full-screen tight constraints can override CameraPreview's AspectRatio. Also confirmed 20% black preview overlay and preview-only filters (saved photos are copied unchanged); photo full-view preserves ratio, thumbnails crop. Normal video export uses aspect-preserving Presentation; Strict Camera2 has explicit rotation/aspect layout. Dual-camera PiP needs portrait-orientation QA.
+- Findings, exact PR/HEAD, test gaps and acceptance steps are recorded in DEVELOPER_WORK_BOARD.md under SR-2026-12-23-CAMERA-IMAGE-GEOMETRY-AUDIT-01. No app code changed; handset QA remains pending.
