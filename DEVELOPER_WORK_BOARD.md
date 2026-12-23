@@ -1,6 +1,6 @@
 # Developer Work Board — Script Reading
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 Active development branch: `integration/merge-readiness-fixes`
 Latest known Integration HEAD before this board update: `1c0cb5ee8270e4cf96959c5b4bc672f793e8dc60`
 Protected-by-process main baseline: `773cd175b8aa70dd055c72556808c5de3c894eb7`
@@ -208,7 +208,7 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 
 
 ## Task SR-2026-12-23-CPU-FIRST-ANDROID-01 — Adaptive Android device capabilities
-- **Reference device:** Samsung 5G phone with 4GB RAM (exact model not yet confirmed). This replaces the earlier incorrect POCO M6 assumption. Do not infer chipset, camera sensors or Android build from “Samsung 5G” alone.
+- **Reference device:** POCO M6 (reported 4GB RAM; exact variant, chipset, Android/API and firmware must be read from the handset during QA). The product target is one APK for supported Android devices worldwide, across POCO, Xiaomi/Redmi, Motorola, Samsung, realme, OnePlus, vivo, OPPO, Honor, Pixel and other brands. Do not infer hardware from brand. RAM values are test cohorts, never hard feature cutoffs; no app-defined maximum RAM tier.
 - **Product target:** one APK across Android phones, from the 4GB reference device to 8GB, 16GB and higher-memory models. The app inspects each device and enables only the features that its actual hardware, OS, current resource state and tested app backend support.
 - **No fixed RAM-only tiers:** 4/8/16/32GB labels are coarse hints, not feature guarantees. Use per-feature capability decisions. A fast 4GB phone may support a camera mode that a slower 8GB phone cannot; a 16GB phone still cannot use a missing camera lens or unsupported encoder profile.
 - **RAM evidence:** native Android `ActivityManager.MemoryInfo.totalMem/availMem/lowMemory/threshold`, `ActivityManager.getMemoryClass()`, app heap limits and `ComponentCallbacks2.onTrimMemory`. Treat `totalMem` as kernel-accessible physical memory; do not count storage-backed virtual RAM/RAM Plus as equivalent physical RAM. Re-check available memory before expensive work and react to trim callbacks rather than frequent polling.
@@ -218,10 +218,140 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Runtime state:** monitor available RAM/low-memory callbacks and Android thermal status. If memory pressure or thermal throttling rises, reduce optional analysis frame rate/resolution, pause optional effects, and preserve core preview/recording/reading. Do not terminate a user's recording abruptly.
 - **Feature policy:** baseline reading, scripts, audio and standard camera capture remain available wherever the underlying Android feature exists. Higher-cost effects, concurrent cameras, advanced capture modes and background blur are enabled independently only after capability + implementation + stability checks. Unsupported items are hidden/disabled with a short reason; never fake support.
 - **CPU-first:** app-side inference and image processing must have a CPU-capable path. GPU/NPU/DSP acceleration may be an optional backend only. The ordinary Android camera/Flutter display pipeline may internally use system graphics; this policy does not claim zero GPU activity.
-- **AI/blur:** no always-on AI. CPU segmentation/background blur remains optional and must pass sustained CPU, RAM, latency, battery and thermal tests on the 4GB Samsung reference before being enabled there. On stronger devices, enable only after their own feature checks.
+- **AI/blur:** no always-on AI. CPU segmentation/background blur remains optional and must pass sustained CPU, RAM, latency, battery and thermal tests on the 4GB POCO M6 reference before being enabled there. On stronger devices, enable only after their own feature checks.
 - **Export:** high-quality / compressed / AI video export is the final phase, with CPU-aware scheduling, disk-space preflight, progress/cancel, original preservation and thermal/memory safeguards.
 - **Audit sequence:** (1) capability inventory service + test matrix; (2) preview geometry/focus; (3) photo resolution/orientation/EXIF; (4) video encoder/resolution/FPS/bitrate; (5) zoom/physical lens; (6) filters/photo parity/CPU cost; (7) blur feasibility; (8) camera/audio lifecycle; (9) processing recovery/storage; (10) responsive UI; (11) multi-device performance; (12) export last.
-- **Acceptance devices:** Samsung 5G / 4GB reference first (exact model to be confirmed), then representative Android devices with 8GB and 16GB+ RAM, including different chipsets and Android versions. Record device model, OS/API, RAM, ABI, Media Performance Class, camera IDs/characteristics, encoder profiles, thermal behavior, test duration and PASS/FAIL/BLOCKED.
+- **Acceptance devices:** POCO M6 / reported 4GB reference first (exact model to be confirmed), then representative Android devices with 8GB and 16GB+ RAM, including different chipsets and Android versions. Record device model, OS/API, RAM, ABI, Media Performance Class, camera IDs/characteristics, encoder profiles, thermal behavior, test duration and PASS/FAIL/BLOCKED.
 - **Official evidence:** Android memory APIs; Jetpack Media Performance Class; CameraX resolution/use-case negotiation; MediaCodec video size/rate/performance points; Android thermal status; Flutter platform channels. Sources are linked in the task research notes and this conversation.
 - **Current repo gap:** existing code has a Camera2 frame-rate probe and concurrent-camera capability service, but no unified device capability profile for physical RAM/available RAM, performance class, thermal state, per-feature decisions and dynamic downgrade. Existing frame-rate probe only checks AE FPS ranges, not the full encoder size/FPS combination.
 - **Status:** adaptive policy and audit sequence documented. No app source/dependency changed in this correction. Next implementation is a small native capability-report bridge plus Dart feature-decision tests; do not add feature backends before capability inventory is proven.
+
+
+## 2026-12-23 — Universal Android + on-device AI research plan
+
+**Product scope correction:** the previous Samsung reference was a speech error. POCO M6 is the user's test handset, not the product's device limit. Ship one Android APK for the broadest practical range of supported Android phones worldwide. Do not impose a maximum RAM tier. 4GB, 6GB, 8GB, 12GB, 16GB, 24GB and 32GB+ are QA cohorts only, not feature gates. Device API, current memory pressure, CPU/ABI, actual camera/codec support and thermal state determine each feature.
+
+### Product order — do not change the sequence
+
+1. **Phase 1 — fix existing mistakes first.** Close known UI, camera geometry, recording/audio, voice-follow, storage/recovery, permission/privacy, lifecycle and responsive-layout defects. Do not start new AI features until regression and POCO M6 device acceptance pass.
+2. **Phase 2 — common features + lightweight smart features.** Finish reliable platform-native functions that work on the widest device range. Add low-cost intelligence only where it has broad support: capability-aware controls, stable speech-follow, text/script helpers, simple automatic camera behavior and deterministic effects. Prefer Android APIs and small CPU-capable models.
+3. **Phase 3 — optional advanced smart/AI features.** Add local LLM assistance, face tracking, segmentation blur, advanced audio and other compute-heavy options only on devices that pass a per-feature benchmark. Download model packs on demand; do not bundle large weights in the base APK.
+4. **Phase 4 — final export (last).** High-quality, compressed and AI-assisted video export follows capture, lifecycle, storage and device-profile stability. Preserve originals until output verification succeeds.
+
+### AI architecture decision
+
+There is no single lightweight model that is best for every task. A general LLM is not a substitute for streaming speech recognition, face landmarks, image segmentation or video codecs. Use one shared **AI Manager / Model Registry** that routes each task to a specialist backend:
+
+- Text/script reasoning: optional local LLM.
+- Live speech-follow: streaming ASR + voice activity detection + script alignment; do not use an LLM in the real-time loop.
+- Face tracking/framing: face detector/landmarker.
+- Background separation: image segmentation mask.
+- TTS: Android TextToSpeech first; check locale and whether the chosen voice requires network.
+- Basic exposure, focus, white balance, timer, zoom and color presets: platform camera controls / deterministic processing, not an LLM.
+
+Every model record must include task, exact model/version, source URL, code license, separate weight license, model-card URL, attribution, file size, quantization, ABI/API requirements, input shape, CPU/GPU/NPU backends, measured peak RAM/latency/thermal cost, SHA-256 and update policy. Never assume the runtime's license also licenses model weights.
+
+### Candidate stack and license review
+
+| Area | Candidate / evidence | License and use decision |
+|---|---|---|
+| General on-device LLM | Google LiteRT-LM Kotlin API; Android/JVM API is marked stable and runtime supports Gemma, Llama, Phi and Qwen families. CPU/GPU paths are documented. | LiteRT-LM runtime Apache-2.0. Model license is separate. Evaluate an Apache-2.0 Qwen3-0.6B quantized artifact first; Qwen3-1.7B is a higher-capability comparison, not a default. Verify a distributable, tested .litertlm artifact and its model card before shipping. Download on demand; model files may be hundreds of MB or more. |
+| LLM weight candidate | Official Qwen3 model cards list 0.6B and 1.7B models under Apache-2.0; Qwen3 family includes multilingual text models. | Open-weight model candidate, not a promise of good Hindi/Hinglish output or acceptable 4GB latency. Benchmark prompt quality, memory, cold start, battery and thermal behavior on POCO M6 and stronger phones. Use only short script tasks, never camera-frame processing. |
+| Vendor on-device GenAI | ML Kit GenAI uses Gemini Nano through Android AICore. Its supported-device list is curated and does not include POCO M6. APIs have additional terms. | Useful optional integration when runtime support is reported by the device; not the universal baseline and not the chosen open-weight fallback. Always detect support and fall back. |
+| Vision runtime | LiteRT CompiledModel; official segmentation sample documents CPU/GPU/NPU inference. LiteRT Android 2.5.0 lists API 24 as minimum. | LiteRT Apache-2.0 runtime. CPU path is mandatory; accelerator is optional and must be tested on each supported backend. Keep core app available below an AI runtime's minimum API, even if AI is disabled. |
+| Face tracking | MediaPipe Face Landmarker Android task; 478 3D landmarks and optional 52 blendshape scores; live-stream mode is asynchronous and drops frames when busy. | MediaPipe repository code Apache-2.0. Verify the exact downloaded task/model bundle's license and model card separately. Phase 3 only; one face, reduced input size/rate, CPU benchmark and graceful disable. |
+| Background blur | MediaPipe Image Segmenter Android task to create category/confidence masks; LiteRT CPU-capable segmentation path. | Code/runtime license does not automatically settle model-file rights. Audit model card and redistribution terms. Phase 3, opt-in, low-resolution mask and temporal smoothing; never block or corrupt recording if inference falls behind. |
+| Live Hindi speech-follow | Prototype Android on-device SpeechRecognizer only after API 31's isOnDeviceRecognitionAvailable check. Offline fallback candidates: Vosk Hindi small model or a sherpa-onnx streaming model. | Android system recognizer is system/vendor supplied; ordinary SpeechRecognizer may stream audio remotely, so never treat it as offline. Vosk API is Apache-2.0; listed Hindi small model is 42MB / Apache-2.0. Vosk's published Hindi benchmark WER is 20.89 (IITM) / 24.72 (MUCS), so real-script accuracy must be tested before selection. sherpa-onnx code is Apache-2.0 and supports Android/offline streaming ASR, VAD, TTS and alignment; each downloaded model needs its own license check. |
+| Recorded-file transcription | OpenAI Whisper multilingual speech-recognition model. | Code and model weights MIT per official repository. Better treated as optional post-recording transcription/translation; its default pipeline processes audio in sliding 30-second windows and is not the first choice for low-latency live-follow on a 4GB handset. |
+| TTS | Android TextToSpeech API. Check isLanguageAvailable and Voice.isNetworkConnectionRequired for the selected voice. | No bundled model required for the baseline; actual voices and offline availability depend on installed TTS engine/data. Do not claim all languages work offline. |
+| Alternative runtimes | ONNX Runtime Mobile; ExecuTorch. | ONNX Runtime MIT; ExecuTorch BSD 3-Clause. Keep as evaluated alternatives, not automatic extra dependencies. ExecuTorch Android Java/Kotlin task APIs are documented as experimental; stable C++ runtime requires more native integration. Avoid shipping multiple overlapping runtimes unless a measured model need justifies the APK/RAM cost. |
+
+### Runtime capability architecture
+
+Create a single native Android capability report and a Dart feature-decision registry. Each feature must pass four independent gates: (a) Android/API and hardware capability, (b) an implemented backend, (c) current runtime budget/stability, and (d) permission/user/privacy state. Return AVAILABLE, UNAVAILABLE or TEMPORARILY_PAUSED with a short reason; never infer support from brand or RAM alone.
+
+Profile at startup and re-check before expensive work / after relevant system callbacks:
+- RAM: ActivityManager.MemoryInfo totalMem, availMem, lowMemory and threshold; app memoryClass/heap; ComponentCallbacks2 trim-memory events. Treat totalMem as kernel-visible RAM. Do not count RAM Plus/storage-backed swap as physical RAM.
+- Platform: SDK/API, supported ABIs, performance class (supplemental only; 0 means not declared), camera/codec framework availability.
+- Camera: enumerate logical/physical camera IDs, lens facing, zoom range/active lens, output sizes and concurrent use-case combinations. Let CameraX negotiate supported resolution; bind all concurrent use cases in one camera lifecycle/session.
+- Video: inspect MediaCodec codec profile, bitrate range and areSizeAndRateSupported(width,height,fps). AE FPS ranges alone do not prove the encoder can sustain a selected resolution/FPS pair.
+- Runtime state: thermal status/listener, low-memory callbacks, available storage and app foreground state. Degrade optional analysis only; do not change quality abruptly or stop an active user recording.
+- Execution: CPU backend always considered first. Test optional GPU/NPU delegate independently; fall back to CPU only when benchmark passes. If CPU cannot meet a feature's safety/performance budget, disable that optional feature instead of silently requiring an accelerator.
+
+Avoid constant memory polling. Use callbacks plus bounded re-checks at startup, feature start, camera switch, model load and export preflight. For real-time vision, use asynchronous processing, reusable buffers and a latest-frame queue/drop-stale policy; never let inference backlog delay camera/recording callbacks. Keep one camera lifecycle owner.
+
+### Phase 1 — known defect closure (no new AI dependencies)
+
+| Task ID | Scope | Acceptance evidence |
+|---|---|---|
+| SR-2026-12-23-BUG-AUDIT-01 | Refresh current Integration source, APK provenance, open reports and all user-reported defects; map each issue to owner/file/test. | Every known defect marked confirmed, disproved or device-only; no duplicate report file. |
+| SR-2026-12-23-CAMERA-GEOMETRY-FIX-01 | Preview FIT/FILL/aspect ratio, rotation, front mirroring, focus-coordinate mapping, landscape recording dimensions and orientation metadata. | Unit/widget tests for geometry plus POCO M6 physical portrait/landscape/rotation test; verify encoded MP4 metadata. |
+| SR-2026-12-23-RECORDER-LIFECYCLE-FIX-01 | Camera/AudioRecord/SpeechRecognizer/MediaCodec/MediaMuxer stop, pause, lens-switch, background/foreground, permission loss, timeout and close races. | Deterministic native tests for success/failure/duplicate callbacks; no main-thread long waits/ANR; files remain playable. |
+| SR-2026-12-23-PHOTO-PIPELINE-FIX-01 | Still-photo capture and photo/video resolution/orientation/EXIF/JPEG validation, only where the implementation exists or is explicitly added as a Phase-2 feature. | Capture/decode tests, EXIF and actual pixel dimensions, no recording conflict, private storage verification. |
+| SR-2026-12-23-VOICE-FOLLOW-FIX-01 | Fix recognition pause/stop/drift, repeated partial results, locale fallback, script matching, mic lifecycle and offline/network behavior. | Hindi, English and code-mixed scripts; no silent network fallback; stable word pointer and permission recovery on POCO M6. |
+| SR-2026-12-23-STORAGE-RECOVERY-FIX-01 | Validate media tracks/duration/decode before cleanup; disk-full/corrupt/truncated/interrupted processing and bounded recovery scan. | Originals retained until verified output; no symlink/path escape; restart and low-storage tests. |
+| SR-2026-12-23-PRIVACY-ADS-FIX-01 | Consent order, ad initialization/request gates, permissions, SDK data disclosures, script/media isolation and network audit. | UMP gating tests, merged-manifest review and network test with dummy content; disclosure matches actual data flow. |
+| SR-2026-12-23-RESPONSIVE-QA-01 | Camera/Home/Reader controls at narrow, short, large text, landscape, gesture navigation and different aspect ratios. | No clipping/overlap/touch conflicts; POCO M6 plus representative small/large Android devices; exact APK hash recorded. |
+| SR-2026-12-23-BASELINE-CI-01 | Full regression after each defect batch. | Flutter format/analyze/tests, native JVM/instrumentation tests, release APK, manifest/dependency audit and exact-head CI all PASS; device QA recorded separately. |
+
+### Phase 2 — broad-support features + lightweight intelligence
+
+| Task ID | Scope / implementation boundary |
+|---|---|
+| SR-2026-12-23-DEVICE-PROFILE-02 | Native capability report + Dart model, feature registry, reasons, dynamic downgrade and policy unit tests. Build this before optional feature backends. |
+| SR-2026-12-23-CAMERA-BASE-02 | Reliable single-camera still/video, flash, front/back, exposure/focus/white balance, zoom, timer, supported resolutions/FPS/bitrate/stabilization; never advertise unproven hardware support. |
+| SR-2026-12-23-VOICE-MATCH-LITE-02 | System on-device recognizer when available; otherwise an explicitly downloaded/installed offline model. Add VAD, Unicode/script normalization, partial-result smoothing and monotonic fuzzy script alignment. Compare Vosk Hindi small vs sherpa-onnx before selecting one. |
+| SR-2026-12-23-SCRIPT-TOOLS-LITE-02 | Rule-based script formatting, text cleanup, line/word counts, reusable scripts and local search without an LLM. |
+| SR-2026-12-23-TTS-BASE-02 | TextToSpeech locale/voice checks, expose offline status, and keep unavailable languages clear. |
+| SR-2026-12-23-EFFECTS-BASE-02 | Deterministic lightweight color presets and camera auto controls; ensure preview and saved media are consistent. No AI claim. |
+
+### Phase 3 — opt-in advanced AI, device-gated
+
+| Task ID | Scope / gate |
+|---|---|
+| SR-2026-12-23-LLM-LOCAL-03 | LiteRT-LM Android Kotlin prototype with quantized Qwen3-0.6B; compare 1.7B on stronger devices. Script rewrite/summary/outline only. Download on demand, show size, verify hash/license, allow delete, offline after download. POCO M6 test must pass memory/latency/thermal/battery gates or feature stays off there. |
+| SR-2026-12-23-FACE-LANDMARK-03 | MediaPipe Face Landmarker for optional framing/face tracking; CPU path, lower input rate/resolution, single face, no blocking. Model license and sustained 4GB behavior required. |
+| SR-2026-12-23-BACKGROUND-SEGMENT-03 | MediaPipe Image Segmenter for optional background mask/blur; test mask edges, hair/lighting, motion, dropped frames, CPU time, memory, battery and heat. Do not promise support until physical tests pass. |
+| SR-2026-12-23-AUDIO-SMART-03 | Optional offline enhancement/VAD/alignment using a licensed sherpa-onnx model; keep live capture stable and allow disabling each effect. |
+| SR-2026-12-23-MODEL-LEGAL-QA-03 | Third-party notice per runtime and per weight file, model cards, attribution, redistribution/commercial-use rights, version/hash, update and removal. No model ships until legal review is complete. |
+
+### Phase 4 — export last
+
+| Task ID | Scope / gate |
+|---|---|
+| SR-2026-12-23-EXPORT-PROFILE-04 | Shared export profiles based on verified encoder capabilities, bitrate, resolution, FPS, storage and thermal budgets. |
+| SR-2026-12-23-EXPORT-RELIABILITY-04 | Background/cancellable processing, progress, disk preflight, crash recovery, original preservation and independent MP4 track/duration/dimension/decode validation. |
+| SR-2026-12-23-EXPORT-AI-04 | Any AI upscale/denoise/compression only after ordinary export passes all supported-device tests. This remains the final feature group. |
+
+### Device test matrix and release gates
+
+- Reference: POCO M6, reported 4GB RAM. Record exact variant/build/API/ABI, RAM, free memory, camera characteristics, codec list and thermal state before interpreting results.
+- Coverage cohorts: low-memory Android, 4GB, 6GB, 8GB, 12/16GB and 24/32GB+ devices; a mix of Qualcomm, MediaTek, Exynos, Tensor, Unisoc and other SoCs; multiple OEM skins and Android API levels. These are sampling strata, not minimum/maximum claims.
+- Record per feature: available/disabled reason, startup and cold-load time, average/peak RAM, CPU %, latency/FPS, dropped frames, audio-follow drift, battery drain, thermal change, storage use and crash/ANR.
+- Test long sessions, camera switching, background/foreground, low storage, low memory, thermal stress, missing model/network, revoked permission and model deletion.
+- Core reading/script/audio/standard camera behavior must remain available when AI is unsupported. Optional features fail closed and explain why.
+- CI PASS is not physical-device PASS. No Phase 2/3 implementation starts until Phase-1 defects and target-device acceptance are closed. No main merge without exact-head CI, review and user's explicit approval.
+
+### Official source register (checked 2026-12-23)
+
+- Android memory / MemoryInfo: https://developer.android.com/reference/android/app/ActivityManager.MemoryInfo
+- Android memory management / trim callbacks: https://developer.android.com/topic/performance/memory
+- Android performance class: https://developer.android.com/reference/android/os/Build.VERSION#MEDIA_PERFORMANCE_CLASS
+- Android thermal status: https://developer.android.com/reference/android/os/PowerManager#getCurrentThermalStatus()
+- CameraX resolution and concurrent use cases: https://developer.android.com/media/camera/camerax/configuration
+- Camera2 logical/physical camera capability: https://developer.android.com/reference/android/hardware/camera2/CameraCharacteristics
+- MediaCodec size/FPS support: https://developer.android.com/reference/android/media/MediaCodecInfo.VideoCapabilities#areSizeAndRateSupported(int,int,double)
+- Android on-device speech support: https://developer.android.com/reference/android/speech/SpeechRecognizer#isOnDeviceRecognitionAvailable(android.content.Context)
+- Android TTS voice/network support: https://developer.android.com/reference/android/speech/tts/Voice#isNetworkConnectionRequired()
+- LiteRT Android API/version and CPU/GPU/NPU: https://developers.google.com/edge/litert/android
+- LiteRT-LM source / Apache-2.0 / Kotlin API: https://github.com/google-ai-edge/LiteRT-LM and https://github.com/google-ai-edge/LiteRT-LM/blob/main/docs/api/kotlin/getting_started.md
+- Qwen3 0.6B / 1.7B model cards: https://huggingface.co/Qwen/Qwen3-0.6B and https://huggingface.co/Qwen/Qwen3-1.7B
+- ML Kit GenAI support and AICore terms: https://developers.google.com/ml-kit/genai
+- MediaPipe Face Landmarker / Image Segmenter: https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker and https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter
+- Vosk Hindi model size/accuracy/license: https://alphacephei.com/vosk/models
+- sherpa-onnx Android/offline tasks and Apache-2.0: https://github.com/k2-fsa/sherpa-onnx
+- Whisper MIT code+weights: https://github.com/openai/whisper
+- ONNX Runtime Mobile / MIT: https://onnxruntime.ai/docs/get-started/with-mobile.html and https://github.com/microsoft/onnxruntime/blob/main/LICENSE
+- ExecuTorch Android and BSD license: https://github.com/pytorch/executorch/blob/main/docs/source/using-executorch-android.md and https://github.com/pytorch/executorch/blob/main/LICENSE
+
+**Status:** research and phased plan documented only. No app source, dependency, model weight, camera behavior, runtime or branch merge changed. Next action after plan review: execute Phase 1 defect tasks only.
