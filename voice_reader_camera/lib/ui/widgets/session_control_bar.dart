@@ -140,7 +140,7 @@ class SessionControlBar extends StatelessWidget {
         backgroundColor: Colors.transparent,
         overlayColor: Colors.white12,
         padding: EdgeInsets.zero,
-        minimumSize: const Size(42, 42),
+        minimumSize: const Size(48, 48),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       );
 
@@ -162,11 +162,11 @@ class SessionControlBar extends StatelessWidget {
         children: [
           if (!isDpadExpanded)
             SizedBox(
-              height: 38,
+              height: 48,
               child: Row(
                 children: [
                   SizedBox(
-                    width: 42,
+                    width: 48,
                     child: IconButton(
                       tooltip: 'Camera Filters',
                       onPressed: onOpenFilters,
@@ -189,7 +189,7 @@ class SessionControlBar extends StatelessWidget {
                               onTap: isRecording ? null : () => onCaptureModeChanged?.call(true),
                               borderRadius: BorderRadius.circular(8),
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 7),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -334,7 +334,7 @@ class SessionControlBar extends StatelessWidget {
                   ),
                 )
               else
-                const SizedBox(width: 42),
+                const SizedBox(width: 48),
               IconButton(
                 tooltip: isPhotoMode ? 'Take photo' : (isRecording ? 'Stop recording' : 'Start recording'),
                 onPressed: !recordButtonEnabled ? null : (isPhotoMode ? (canTakePhoto ? onTakePhoto : null) : onToggleRecord),
