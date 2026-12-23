@@ -2683,15 +2683,36 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     super.dispose();
   }
 
-  Widget _highlightDot({required bool selected}) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      width: selected ? 10 : 8,
-      height: selected ? 10 : 8,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: selected ? Colors.white : Colors.white24,
-        border: Border.all(color: Colors.white, width: 0.8),
+  Widget _highlightDot({
+    required bool selected,
+    required String tooltip,
+    required VoidCallback onTap,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: tooltip,
+        child: InkResponse(
+          onTap: onTap,
+          radius: 18,
+          containedInkWell: true,
+          customBorder: const CircleBorder(),
+          child: Padding(
+            padding: const EdgeInsets.all(7),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              width: selected ? 10 : 8,
+              height: selected ? 10 : 8,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: selected ? Colors.white : Colors.white24,
+                border: Border.all(color: Colors.white, width: 0.8),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -3229,11 +3250,19 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                           _highlightDot(
                                             selected: !_sessionController
                                                 .settings.focusLineMode,
+                                            tooltip: 'Word highlight',
+                                            onTap: () => unawaited(
+                                              _setCameraHighlightMode(false),
+                                            ),
                                           ),
-                                          const SizedBox(width: 9),
+                                          const SizedBox(width: 3),
                                           _highlightDot(
                                             selected: _sessionController
                                                 .settings.focusLineMode,
+                                            tooltip: 'Line highlight',
+                                            onTap: () => unawaited(
+                                              _setCameraHighlightMode(true),
+                                            ),
                                           ),
                                         ],
                                       ),
