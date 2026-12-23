@@ -796,100 +796,100 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
         child: Column(
           children: [
             SizedBox(
-              // Keep the editor and highlight selector reachable on short
-              // phone screens; their area scrolls instead of pushing the
-              // reading viewport and bottom controls off-screen.
+              // Keep the editor scrollable while pinning the highlight selector
+              // at the bottom of this region so both styles stay tappable.
               height: MediaQuery.sizeOf(context).height < 650 ? 205 : 285,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-            Padding(
-              padding: const EdgeInsets.all(12),
               child: Column(
                 children: [
-                  TextField(
-                    readOnly: _voiceRecording || _voiceStarting ||
-                        _voiceMatchStarting || _session.isListening,
-                    controller: _editor,
-                    style: TextStyle(
-                      fontFamily: 'sans-serif',
-                      fontSize: _session.settings.fontSize,
-                      height: _session.settings.lineHeight,
-                      fontWeight: _fontWeightFor(_session.settings.fontWeight),
-                    ),
-                    minLines: 2,
-                    maxLines: 4,
-                    decoration: const InputDecoration(
-                      hintText: 'Paste book text or script',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _voiceRecording || _voiceStarting ||
-                                  _voiceMatchStarting || _session.isListening
-                              ? null
-                              : _pick,
-                          icon: const Icon(Icons.file_open),
-                          label: const Text('Import TXT'),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          children: [
+                            TextField(
+                              readOnly: _voiceRecording || _voiceStarting ||
+                                  _voiceMatchStarting || _session.isListening,
+                              controller: _editor,
+                              style: TextStyle(
+                                fontFamily: 'sans-serif',
+                                fontSize: _session.settings.fontSize,
+                                height: _session.settings.lineHeight,
+                                fontWeight: _fontWeightFor(_session.settings.fontWeight),
+                              ),
+                              minLines: 2,
+                              maxLines: 4,
+                              decoration: const InputDecoration(
+                                hintText: 'Paste book text or script',
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: _voiceRecording || _voiceStarting ||
+                                            _voiceMatchStarting || _session.isListening
+                                        ? null
+                                        : _pick,
+                                    icon: const Icon(Icons.file_open),
+                                    label: const Text('Import TXT'),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: FilledButton.icon(
+                                    onPressed: _voiceRecording || _voiceStarting ||
+                                            _voiceMatchStarting || _session.isListening
+                                        ? null
+                                        : _load,
+                                    icon: const Icon(Icons.menu_book),
+                                    label: const Text('Load to Screen'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton.icon(
+                                onPressed: _editor.text.isEmpty && _session.tokens.isEmpty
+                                    ? null
+                                    : _clearScript,
+                                icon: const Icon(Icons.delete_outline),
+                                label: const Text('Clear script'),
+                              ),
+                            ),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton.icon(
+                                onPressed: _editor.text.trim().isEmpty ||
+                                        _voiceRecording ||
+                                        _voiceStarting ||
+                                        _voiceMatchStarting ||
+                                        _session.isListening
+                                    ? null
+                                    : _formatScriptForSpeaking,
+                                icon: const Icon(Icons.auto_fix_high),
+                                label: const Text('Ag Format'),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: _voiceRecording || _voiceStarting ||
-                                  _voiceMatchStarting || _session.isListening
-                              ? null
-                              : _load,
-                          icon: const Icon(Icons.menu_book),
-                          label: const Text('Load to Screen'),
-                        ),
+                    ),
+                  ),
+                  if (_session.tokens.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                      child: ReadingHighlightStyleSelector(
+                        key: const ValueKey('simple-reading-style-selector'),
+                        selectedStyle: _highlightStyle,
+                        onChanged: (style) =>
+                            unawaited(_selectHighlightStyle(style)),
                       ),
-                    ],
-                  ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: _editor.text.isEmpty && _session.tokens.isEmpty
-                          ? null
-                          : _clearScript,
-                      icon: const Icon(Icons.delete_outline),
-                      label: const Text('Clear script'),
                     ),
-                  ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: _editor.text.trim().isEmpty ||
-                              _voiceRecording ||
-                              _voiceStarting ||
-                              _voiceMatchStarting ||
-                              _session.isListening
-                          ? null
-                          : _formatScriptForSpeaking,
-                      icon: const Icon(Icons.auto_fix_high),
-                      label: const Text('Ag Format'),
-                    ),
-                  ),
                 ],
-              ),
-            ),
-            if (_session.tokens.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
-                child: ReadingHighlightStyleSelector(
-                  key: const ValueKey('simple-reading-style-selector'),
-                  selectedStyle: _highlightStyle,
-                  onChanged: (style) =>
-                      unawaited(_selectHighlightStyle(style)),
-                ),
-              ),
-                  ],
-                ),
               ),
             ),
             Expanded(
