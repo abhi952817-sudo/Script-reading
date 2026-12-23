@@ -67,7 +67,6 @@ void main() {
       (tester) async {
     var dismissCount = 0;
     var selected = 1.0;
-    await tester.view.resetPhysicalSize();
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
