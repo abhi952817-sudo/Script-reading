@@ -223,3 +223,5 @@ The table describes distinct implementations retained in the integration branch;
 - Guarded Camera2 start against deferred cleanup races; Dart retries the transient cleanup-pending response.
 - Zoom dial has a read-only numeric display, not editable text entry.
 - Await exact latest-head CI and device validation before treating this port as complete.
+
+- Further corrections: device-range-aware zoom dial mapping (including low-maximum devices); quality shortcut now opens Camera Settings. Regression coverage added for 1x–4x hardware range.
