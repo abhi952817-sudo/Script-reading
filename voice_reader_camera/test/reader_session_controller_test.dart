@@ -73,6 +73,27 @@ void main() {
     expect(identical(simpleReadingSession, cameraReadingSession), isTrue);
   });
 
+  test('changing highlight style preserves the shared script cursor', () async {
+    final controller = ReaderSessionController(
+      localStorage: FakeLocalAppStorage(),
+    );
+    await controller.initialize();
+    await controller.loadScriptFromText('one two three four');
+    controller.jumpToIndex(2);
+    final scriptBefore = controller.lastScriptText;
+
+    await controller.updateSettings(
+      controller.settings.copyWith(
+        highlightStyle: ReaderHighlightStyle.word,
+      ),
+    );
+
+    expect(controller.settings.highlightStyle, ReaderHighlightStyle.word);
+    expect(controller.currentIndex, 2);
+    expect(controller.lastScriptText, scriptBefore);
+    controller.dispose();
+  });
+
   test('does not notify after the controller is disposed during initialization', () async {
     final storage = DelayedSettingsStorage();
     final controller = ReaderSessionController(localStorage: storage);
