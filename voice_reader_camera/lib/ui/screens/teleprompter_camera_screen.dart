@@ -2819,8 +2819,10 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final compact = constraints.maxHeight < 620;
-                    final compactWidth = constraints.maxWidth < 340;
-                    final topActionSize = compactWidth ? 42.0 : 48.0;
+                    final topActionSize =
+                        CameraToolbarMetrics.actionExtentForWidth(
+                      constraints.maxWidth,
+                    );
                     final busy = _sessionController.isListening ||
                         _timingScrollRunning ||
                         _sessionController.isRecording ||
