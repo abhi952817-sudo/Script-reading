@@ -547,3 +547,11 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 
 - **Follow-up UI port:** adapted the compact Photo/Video camera control bar and expandable D-pad to the target's shared session callbacks; added previous/next word, play/pause and speed controls. Top toolbar now has responsive Flash/Voice Match/recording-timer/quality/Settings actions; quality shortcut hides on narrow widths to prevent overflow.
 - **Additional tests:** compact toolbar + D-pad interactions, responsive action sizing, recording-countdown settings. Latest code checkpoint: `36582d2668089e16027ae41cdd2c22fcef93dccb`; exact-head CI is queued/pending.
+
+### SR-2026-12-23-CAMERA-PORT-01 — Code review follow-up
+- **Found and corrected:** D-pad Play was forcing Line highlight; it now preserves the user's current Word/Line selection while enabling speed scrolling.
+- **Found and corrected:** elapsed recording text was the countdown-settings tap target; a dedicated timer icon now opens Capture Countdown, while elapsed time remains visible.
+- **Found and removed:** unused `onPhotoUnavailable` callback from the camera control widget and its call sites/tests.
+- **Found and guarded:** native abort closes Camera2 asynchronously; a new start could race deferred cleanup. Native start now returns `CAMERA2_CLEANUP_PENDING`, and Dart retries safely for up to 10 seconds.
+- **Documentation correction:** Zoom dial shows a read-only numeric zoom value; it does not provide editable zoom-value text entry.
+- **Validation status:** Run #2320 failed on the now-removed unused Simple Reading flag; current exact-head CI must be checked again. No PASS/APK claim until latest HEAD finishes all jobs.
