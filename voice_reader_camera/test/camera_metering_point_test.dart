@@ -1,4 +1,5 @@
 import 'dart:ui' show Offset, Size;
+import 'package:flutter/services.dart' show DeviceOrientation;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_reader_camera/services/camera_recorder_service.dart';
@@ -27,6 +28,46 @@ void main() {
         ),
         throwsArgumentError,
       );
+    });
+  });
+
+  group('CameraBackgroundView orientation geometry', () {
+    test('uses portrait reciprocal and landscape sensor ratio', () {
+      const sensorRatio = 16 / 9;
+
+      expect(
+        CameraBackgroundView.orientedAspectRatioFor(
+          sensorAspectRatio: sensorRatio,
+          orientation: DeviceOrientation.portraitUp,
+        ),
+        closeTo(9 / 16, 0.0001),
+      );
+      expect(
+        CameraBackgroundView.orientedAspectRatioFor(
+          sensorAspectRatio: sensorRatio,
+          orientation: DeviceOrientation.landscapeLeft,
+        ),
+        closeTo(16 / 9, 0.0001),
+      );
+      expect(
+        CameraBackgroundView.orientedAspectRatioFor(
+          sensorAspectRatio: sensorRatio,
+          orientation: DeviceOrientation.landscapeRight,
+        ),
+        closeTo(16 / 9, 0.0001),
+      );
+    });
+
+    test('uses square fallback for invalid preview ratios', () {
+      for (final ratio in [0.0, -1.0, double.nan, double.infinity]) {
+        expect(
+          CameraBackgroundView.orientedAspectRatioFor(
+            sensorAspectRatio: ratio,
+            orientation: DeviceOrientation.portraitUp,
+          ),
+          1.0,
+        );
+      }
     });
   });
 
