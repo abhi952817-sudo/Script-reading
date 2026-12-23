@@ -661,15 +661,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     if (wasRunning) _scheduleCameraTimingWord();
   }
 
-  Future<void> _adjustScriptFontSize(double delta) async {
-    final settings = _sessionController.settings;
-    final nextSize = (settings.fontSize + delta).clamp(16.0, 42.0).toDouble();
-    if (nextSize == settings.fontSize) return;
-    await _sessionController.updateSettings(
-      settings.copyWith(fontSize: nextSize),
-    );
-  }
-
   void _startTimingScroll() {
     if (!mounted ||
         !_foregroundState.isForeground ||
@@ -1983,18 +1974,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     _sessionController.jumpToIndex(next);
   }
 
-  Future<void> _adjustCameraReadingSpeed(double offset) async {
-    final current = _sessionController.settings;
-    final nextSpeed =
-        (current.autoScrollSpeed + offset).clamp(5.0, 100.0).toDouble();
-    await _sessionController.updateSettings(
-      current.copyWith(
-        autoScrollSpeed: nextSpeed,
-        autoScrollEnabled: true,
-      ),
-    );
-  }
-
   Future<void> _toggleCameraDpadPlayback() async {
     final current = _sessionController.settings;
     if (current.progressionMode != ReaderProgressionMode.speedAutoScroll ||
@@ -3268,8 +3247,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     onToggleTimingScroll: _toggleCameraDpadPlayback,
                     onMovePrevious: () => _moveCameraScriptCursor(-1),
                     onMoveNext: () => _moveCameraScriptCursor(1),
-                    onIncreaseSpeed: () => _adjustCameraReadingSpeed(5),
-                    onDecreaseSpeed: () => _adjustCameraReadingSpeed(-5),
+                    onIncreaseSpeed: () => _adjustAutoScrollSpeed(5),
+                    onDecreaseSpeed: () => _adjustAutoScrollSpeed(-5),
                     isPhotoMode: _photoModeSelected,
                     canTakePhoto: _cameraService.canTakePhoto &&
                         !_isTakingPhoto &&
