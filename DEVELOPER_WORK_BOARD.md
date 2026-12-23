@@ -555,3 +555,5 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Found and guarded:** native abort closes Camera2 asynchronously; a new start could race deferred cleanup. Native start now returns `CAMERA2_CLEANUP_PENDING`, and Dart retries safely for up to 10 seconds.
 - **Documentation correction:** Zoom dial shows a read-only numeric zoom value; it does not provide editable zoom-value text entry.
 - **Validation status:** Run #2320 failed on the now-removed unused Simple Reading flag; current exact-head CI must be checked again. No PASS/APK claim until latest HEAD finishes all jobs.
+
+- **Further review fixes:** zoom dial now maps the entire semicircle to the device's actual min/max zoom (not a fixed 1x–10x range); added a 1x–4x midpoint regression test. HD/FHD/4K shortcut now opens Camera Settings, not the general teleprompter sheet. Consolidated duplicate toolbar metric tests.
