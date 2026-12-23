@@ -26,6 +26,7 @@ import '../../services/speech_recognition_capability_service.dart';
 import '../../services/script_loader_service.dart';
 import '../../services/speech_timing_profile_service.dart';
 import '../widgets/camera_background_view.dart';
+import '../widgets/camera_zoom_dial.dart';
 import '../widgets/camera_filter_quick_sheet.dart';
 import '../widgets/audio_level_meter.dart';
 import '../widgets/scrolling_script_view.dart';
@@ -85,6 +86,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   bool _torchEnabled = false;
   bool _photoModeSelected = false;
   bool _isTakingPhoto = false;
+  bool _isZoomDialOpen = false;
+  Timer? _zoomApplyTimer;
   double _zoomLevel = 1.0;
   double _exposureOffset = 0;
   Offset? _focusIndicator;
@@ -1933,6 +1936,58 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     }
   }
 
+  double get _zoomDialMinimum {
+    final minimum = _liveCamera2Service.isActive
+        ? (_liveCamera2Capabilities?.minimumZoom ?? 1.0)
+        : _cameraService.minimumZoomLevel;
+    return minimum < 1.0 ? 1.0 : minimum;
+  }
+
+  double get _zoomDialMaximum {
+    final maximum = _liveCamera2Service.isActive
+        ? (_liveCamera2Capabilities?.maximumZoom ?? 1.0)
+        : _cameraService.maximumZoomLevel;
+    return maximum > 10.0 ? 10.0 : maximum;
+  }
+
+  void _openZoomDial() {
+    if (_dualCameraPreview != null || _dualCameraService.isActive) {
+      _sessionController.setStatusMessage('Zoom is unavailable while Dual Camera is active.');
+      return;
+    }
+    if (_zoomDialMaximum <= _zoomDialMinimum) {
+      _sessionController.setStatusMessage('Zoom adjustment is not supported by the active camera.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() => _isZoomDialOpen = true);
+  }
+
+  void _onZoomDialChanged(double value) {
+    if (!mounted) return;
+    final bounded = value.clamp(_zoomDialMinimum, _zoomDialMaximum).toDouble();
+    setState(() => _zoomLevel = bounded);
+    _zoomApplyTimer?.cancel();
+    _zoomApplyTimer = Timer(
+      const Duration(milliseconds: 55),
+      () => unawaited(_applyZoomLevel(bounded)),
+    );
+  }
+
+  void _finishZoomDialChange(double value) {
+    _zoomApplyTimer?.cancel();
+    if (!mounted) return;
+    final bounded = value.clamp(_zoomDialMinimum, _zoomDialMaximum).toDouble();
+    unawaited(_applyZoomLevel(bounded));
+  }
+
+  void _closeZoomDial() {
+    if (!_isZoomDialOpen) return;
+    _zoomApplyTimer?.cancel();
+    unawaited(_applyZoomLevel(_zoomLevel));
+    setState(() => _isZoomDialOpen = false);
+  }
+
   Future<void> _applyExposureOffset(double value) async {
     try {
       if (_liveCamera2Service.isActive) {
@@ -2611,6 +2666,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     WidgetsBinding.instance.removeObserver(this);
     _sessionController.removeListener(_handleRemoteCommand);
     _focusIndicatorTimer?.cancel();
+    _zoomApplyTimer?.cancel();
     _recordingCountdown.dispose();
     _timingWordTimer?.cancel();
     _timingWordStopwatch?.stop();
@@ -3030,36 +3086,30 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     ),
                   if (hasZoom)
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.zoom_in,
-                            color: Colors.white,
-                            size: 18,
-                          ),
-                          Expanded(
-                            child: Slider(
-                              value: _zoomLevel.clamp(minimumZoom, maximumZoom).toDouble(),
-                              min: minimumZoom,
-                              max: maximumZoom,
-                              onChanged: (value) =>
-                                  setState(() => _zoomLevel = value),
-                              onChangeEnd: _applyZoomLevel,
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Center(
+                        child: InkWell(
+                          onTap: _openZoomDial,
+                          borderRadius: BorderRadius.circular(18),
+                          child: Container(
+                            constraints: const BoxConstraints(minWidth: 52, minHeight: 30),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.28),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: Colors.white70, width: 0.8),
                             ),
-                          ),
-                          SizedBox(
-                            width: 42,
                             child: Text(
                               '${_zoomLevel.toStringAsFixed(1)}×',
-                              textAlign: TextAlign.end,
+                              textAlign: TextAlign.center,
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 12,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   if (_sessionController.tokens.isNotEmpty)
@@ -3232,6 +3282,20 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                           onChangeEnd: _applyExposureOffset,
                         ),
                       ),
+                    ),
+                  ),
+                ),
+              if (_isZoomDialOpen)
+                Positioned.fill(
+                  child: CameraZoomOverlay(
+                    bottomPadding: MediaQuery.of(context).padding.bottom + 12,
+                    onDismiss: _closeZoomDial,
+                    dial: CameraZoomDial(
+                      value: _zoomLevel,
+                      minimumZoom: _zoomDialMinimum,
+                      supportedMaximumZoom: _zoomDialMaximum,
+                      onChanged: _onZoomDialChanged,
+                      onChangeEnd: _finishZoomDialChange,
                     ),
                   ),
                 ),
