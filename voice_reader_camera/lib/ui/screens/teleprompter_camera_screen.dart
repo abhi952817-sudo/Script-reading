@@ -3316,6 +3316,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                   ),
                   child: LayoutBuilder(
                     builder: (context, constraints) {
+                      final compactWidth = constraints.maxWidth < 340;
                       final actionSize =
                           CameraToolbarMetrics.actionExtentForWidth(constraints.maxWidth);
                       final quality = _sessionController.settings.videoQuality;
@@ -3375,12 +3376,14 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                               height: actionSize,
                               child: Center(
                                 child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: compactWidth ? 2 : 6,
+                                  ),
                                   child: Text(
                                     _isFinalizingRecording ? 'SAVING' : recordingTimeLabel,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: Colors.white,
-                                      fontSize: 16,
+                                      fontSize: compactWidth ? 13 : 16,
                                       fontWeight: FontWeight.w700,
                                       shadows: [Shadow(color: Colors.black87, blurRadius: 6)],
                                     ),
@@ -3390,19 +3393,20 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                             ),
                           ),
                           const Spacer(),
-                          TextButton(
-                            onPressed: _openSettingsSheet,
-                            style: TextButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(horizontal: 4),
-                              minimumSize: Size(actionSize, actionSize),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          if (!compactWidth)
+                            TextButton(
+                              onPressed: _openSettingsSheet,
+                              style: TextButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 4),
+                                minimumSize: Size(actionSize, actionSize),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: Text(
+                                qualityLabel,
+                                style: const TextStyle(fontSize: 12),
+                              ),
                             ),
-                            child: Text(
-                              qualityLabel,
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                          ),
                           IconButton(
                             tooltip: 'Teleprompter Settings',
                             onPressed: _openSettingsSheet,
