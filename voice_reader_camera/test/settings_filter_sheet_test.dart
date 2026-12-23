@@ -238,4 +238,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Camera Quick Settings remain scrollable across compact and landscape viewports', (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const viewports = [
+      (size: Size(240, 420), scale: 1.0),
+      (size: Size(320, 568), scale: 1.3),
+      (size: Size(360, 800), scale: 1.0),
+      (size: Size(800, 480), scale: 1.2),
+    ];
+    for (final viewport in viewports) {
+      tester.view.physicalSize = viewport.size;
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: viewport.size,
+              textScaler: TextScaler.linear(viewport.scale),
+            ),
+            child: Scaffold(
+              body: SettingsFilterSheet(
+                settings: const ReaderSettings(
+                  dualCameraLayout: DualCameraLayoutPreference.pictureInPicture,
+                ),
+                onChanged: (_) {},
+                showReadingSettings: false,
+                showCameraSettings: true,
+                showVoiceSettings: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Camera Quick Settings'), findsOneWidget);
+      expect(find.text('Video quality (Normal Video)'), findsOneWidget);
+      expect(find.text('Encoded video aspect ratio'), findsOneWidget);
+      expect(find.text('Composition'), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: 'viewport=\${viewport.size}, textScale=\${viewport.scale}');
+    }
+  });
+
 }

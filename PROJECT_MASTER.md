@@ -1074,3 +1074,10 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Design: compact Zoom-value pill; upward-opening semicircular 1×–10× dial with 0.1× ticks; surrounding camera controls temporarily hide and return after outside tap/Back. Existing camera zoom service and device bounds remain authoritative.
 - Quick Settings clarification: aspect ratio and Fit/Fill currently configure encoded video export, not still-photo framing or live preview dimensions. Photo-specific framing remains a separate gap.
 - PR #36 is OPEN / READY FOR REVIEW, stacked on PR #35 and not merged. The Android workflow does not trigger for the current stacked base (it targets main/Integration only); retarget after PR #35 merges. Physical-device checks remain pending.
+
+
+## 2026-12-23 — Android Settings and responsive audit
+- Verified 16:9/9:16/1:1 and Fit/Fill are applied to encoded video export (normal, lens-switched and matched-video finalization), not photo framing or live preview.
+- Quick Settings source inventory and capability boundaries are recorded in DEVELOPER_WORK_BOARD.md under SR-2026-12-23-ANDROID-RESPONSIVE-SETTINGS-01.
+- Added viewport test coverage for camera settings at 240×420, 320×568, 360×800 and 800×480 with scaled text. Test execution and handset validation remain pending.
+- Current UI uses SafeArea/scrolling and a height-based compact branch, but all Android devices cannot be certified from source alone. Physical checks for display cutouts, system bars, rotation and varied screen sizes remain release gates.
