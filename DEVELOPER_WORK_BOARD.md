@@ -538,7 +538,7 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 ## SR-2026-12-23-CAMERA-PORT-01 — Selective camera changes from successful APK
 - **Target:** `task/SR-2026-12-16-new-ui-feature-completion`; also verified as repository default branch. `main` remains intact.
 - **Source evidence:** camera branch HEAD `9ee31f19acb54edb591b2b1334a593c9e18499e8`; Run #2314 SUCCESS; APK artifact `17619457479`.
-- **Ported on target:** crop-aware preview geometry/focus mapping; semicircular zoom dial + compact zoom entry; outside-tap/Back dismissal with other controls concealed; focus/zoom regression tests; native bootstrap lazy audio-engine initialization and serialized off-UI-thread cleanup.
+- **Ported on target:** crop-aware preview geometry/focus mapping; semicircular zoom dial with read-only numeric value; outside-tap/Back dismissal with other controls concealed; focus/zoom regression tests; native bootstrap lazy audio-engine initialization and serialized off-UI-thread cleanup.
 - **Already present; not duplicated:** still-photo capture/private Final Library persistence, photo listing, recording countdown, encoded aspect/crop settings and shared reader session.
 - **Not copied:** source `SessionControlBar` replacement (incompatible constructor/interaction contract); source synchronous Camera2 close rewrite (target already has deferred async drain cleanup).
 - **Merge guard:** PR #39 is Draft/Audit Only; GitHub reports dirty/unmergeable (101 commits, 23 files). Never merge it wholesale.
