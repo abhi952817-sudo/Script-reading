@@ -888,6 +888,10 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
                       unawaited(_selectHighlightStyle(style)),
                 ),
               ),
+                  ],
+                ),
+              ),
+            ),
             Expanded(
               child: _session.tokens.isEmpty
                   ? const Center(child: Text('Paste text or open a supported text file to begin'))
