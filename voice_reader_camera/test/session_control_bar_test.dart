@@ -136,4 +136,34 @@ void main() {
     expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Word and Line highlight dots are direct accessible controls',
+      (tester) async {
+    var selectedLineMode = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: WordLineHighlightToggle(
+            lineMode: selectedLineMode,
+            onChanged: (value) => selectedLineMode = value,
+          ),
+        ),
+      ),
+    );
+
+    final wordButton = find.byTooltip('Word highlight');
+    final lineButton = find.byTooltip('Line highlight');
+    expect(wordButton, findsOneWidget);
+    expect(lineButton, findsOneWidget);
+    expect(tester.getSize(wordButton), const Size(48, 48));
+    expect(tester.getSize(lineButton), const Size(48, 48));
+
+    await tester.tap(lineButton);
+    expect(selectedLineMode, isTrue);
+
+    await tester.tap(wordButton);
+    expect(selectedLineMode, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
 }
