@@ -1461,25 +1461,18 @@ class LiveCamera2SegmentEngine(
             try { captureSession?.close() } catch (_: Exception) {}
             captureSession = null
             try { encoder?.signalEndOfInputStream() } catch (_: Exception) {}
-            val threadToJoin = drainThread
-            if (threadToJoin != null && threadToJoin !== Thread.currentThread()) {
-                var interrupted = false
-                try {
-                    threadToJoin.join(ENCODER_STOP_TIMEOUT_MS)
-                    if (threadToJoin.isAlive) {
-                        // Stop polling before waiting again. Never release a codec or
-                        // muxer while its drain worker can still access the resource.
-                        drainRunning.set(false)
-                        while (threadToJoin.isAlive) {
-                            try {
-                                threadToJoin.join()
-                            } catch (_: InterruptedException) {
-                                interrupted = true
-                            }
-                        }
-                    }
-                } catch (_: InterruptedException) {
-                    interrupted = true
+        }
+
+        // The drain worker can still own codec output buffers or write a muxer
+        // sample even if recording has already been marked inactive.
+        val threadToJoin = drainThread
+        if (threadToJoin != null && threadToJoin !== Thread.currentThread()) {
+            var interrupted = false
+            try {
+                threadToJoin.join(ENCODER_STOP_TIMEOUT_MS)
+                if (threadToJoin.isAlive) {
+                    // Stop polling before waiting again. Never release a codec or
+                    // muxer while its drain worker can still access the resource.
                     drainRunning.set(false)
                     while (threadToJoin.isAlive) {
                         try {
@@ -1488,19 +1481,30 @@ class LiveCamera2SegmentEngine(
                             interrupted = true
                         }
                     }
-                } finally {
-                    if (interrupted) Thread.currentThread().interrupt()
                 }
+            } catch (_: InterruptedException) {
+                interrupted = true
+                drainRunning.set(false)
+                while (threadToJoin.isAlive) {
+                    try {
+                        threadToJoin.join()
+                    } catch (_: InterruptedException) {
+                        interrupted = true
+                    }
+                }
+            } finally {
+                if (interrupted) Thread.currentThread().interrupt()
             }
-            try {
-                synchronized(segmentLock) {
-                    val base = basePresentationTimeUs ?: lastPresentationTimeUs
-                    closeCurrentSegment(
-                        (lastPresentationTimeUs - base + FRAME_DURATION_US).coerceAtLeast(1L),
-                    )
-                }
-            } catch (_: Exception) {}
         }
+
+        try {
+            synchronized(segmentLock) {
+                val base = basePresentationTimeUs ?: lastPresentationTimeUs
+                closeCurrentSegment(
+                    (lastPresentationTimeUs - base + FRAME_DURATION_US).coerceAtLeast(1L),
+                )
+            }
+        } catch (_: Exception) {}
         drainRunning.set(false)
         drainThread = null
         releaseResources(deleteUncommitted = false)
