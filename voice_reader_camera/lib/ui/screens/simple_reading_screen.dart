@@ -14,6 +14,7 @@ import '../../services/script_loader_service.dart';
 import '../../services/speech_timing_profile_service.dart';
 import '../widgets/script_format_dialog.dart';
 import '../widgets/scrolling_script_view.dart';
+import '../widgets/reading_highlight_style_selector.dart';
 import '../widgets/settings_filter_sheet.dart';
 
 class SimpleReadingScreen extends StatefulWidget {
@@ -880,82 +881,13 @@ class _SimpleReadingScreenState extends State<SimpleReadingScreen>
             if (_session.tokens.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
-                child: GestureDetector(
+                child: ReadingHighlightStyleSelector(
                   key: const ValueKey('simple-reading-style-selector'),
-                  behavior: HitTestBehavior.opaque,
-                  onHorizontalDragEnd: (details) {
-                    final velocity = details.primaryVelocity ?? 0;
-                    if (velocity < -80) {
-                      unawaited(_selectHighlightStyle(ReaderHighlightStyle.word));
-                    } else if (velocity > 80) {
-                      unawaited(_selectHighlightStyle(ReaderHighlightStyle.line));
-                    }
-                  },
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text(
-                        '← Swipe to Switch →',
-                        style: TextStyle(fontSize: 11, color: Colors.grey),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: () => unawaited(_selectHighlightStyle(ReaderHighlightStyle.line)),
-                              style: ButtonStyle(
-                                backgroundColor: WidgetStatePropertyAll<Color?>(
-                                  _highlightStyle == ReaderHighlightStyle.line
-                                      ? const Color(0x334A3B22)
-                                      : null,
-                                ),
-                                side: WidgetStatePropertyAll<BorderSide>(
-                                  BorderSide(
-                                  color: _highlightStyle ==
-                                          ReaderHighlightStyle.line
-                                      ? const Color(0xFFE8C36E)
-                                      : Theme.of(context).colorScheme.outline,
-                                  ),
-                                ),
-                              ),
-                              key: const ValueKey('simple-reading-style-fade'),
-                              child: const Text('Style 1 · Line'),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: () => unawaited(_selectHighlightStyle(ReaderHighlightStyle.word)),
-                              style: ButtonStyle(
-                                backgroundColor: WidgetStatePropertyAll<Color?>(
-                                  _highlightStyle == ReaderHighlightStyle.word
-                                      ? const Color(0x334A3B22)
-                                      : null,
-                                ),
-                                side: WidgetStatePropertyAll<BorderSide>(
-                                  BorderSide(
-                                  color: _highlightStyle ==
-                                          ReaderHighlightStyle.word
-                                      ? const Color(0xFFE8C36E)
-                                      : Theme.of(context).colorScheme.outline,
-                                  ),
-                                ),
-                              ),
-                              key: const ValueKey('simple-reading-style-word'),
-                              child: const Text('Style 2 · Word'),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                  selectedStyle: _highlightStyle,
+                  onChanged: (style) =>
+                      unawaited(_selectHighlightStyle(style)),
                 ),
               ),
-                  ],
-                ),
-              ),
-            ),
             Expanded(
               child: _session.tokens.isEmpty
                   ? const Center(child: Text('Paste text or open a supported text file to begin'))
