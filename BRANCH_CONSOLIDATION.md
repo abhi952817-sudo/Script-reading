@@ -213,3 +213,5 @@ The table describes distinct implementations retained in the integration branch;
 - Already represented on target: photo capture/library persistence, countdown, aspect/crop settings. Do not duplicate.
 - Rejected as whole-file ports: SessionControlBar (contract mismatch) and synchronous Camera2 close (target's deferred cleanup is safer).
 - PR #39 is audit-only and dirty/unmergeable (101 commits / 23 files). Keep source branch until target exact-head CI and device QA pass; no deletion.
+
+- Follow-up UI adaptation on canonical target: compact Photo/Video toolbar, expandable D-pad, timer/quality shortcuts and responsive touch targets are integrated with the target controller. Source component was adapted, not wholesale merged. Exact-head CI pending.
