@@ -573,3 +573,32 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Further review fixes:** zoom dial now maps the entire semicircle to the device's actual min/max zoom (not a fixed 1x–10x range); added a 1x–4x midpoint regression test. HD/FHD/4K shortcut now opens Camera Settings, not the general teleprompter sheet. Consolidated duplicate toolbar metric tests.
 
 - **Final logic review:** Auto Scroll's shared toggle also forced Line highlight; corrected the underlying toggle so both D-pad and other Play actions preserve the selected Word/Line style. This closes the earlier partial fix.
+
+
+## SR-2026-12-24-CAMERA-PHOTO-23-FILE-REFERENCE
+- **Purpose:** baseline for checking equivalent Camera UI and Photo Capture responsibilities inside the repository default branch. Compare by behavior/responsibility, not filename alone. Do not delete, merge, or replace files during this audit.
+- **Reference:** PRs #35, #36, #38 and #39; 23 unique paths, with roles:
+  1. `DEVELOPER_WORK_BOARD.md` — task/problem/status/evidence tracking.
+  2. `PROJECT_MASTER.md` — project architecture and core facts.
+  3. `voice_reader_camera/lib/services/camera_recorder_service.dart` — camera/photo/video capture and recording control.
+  4. `voice_reader_camera/lib/services/recording_file_store.dart` — local media file persistence.
+  5. `voice_reader_camera/lib/services/recording_library_service.dart` — saved-media indexing/library operations.
+  6. `voice_reader_camera/lib/services/local_app_storage.dart` — local app settings/data persistence.
+  7. `voice_reader_camera/lib/models/reader_settings.dart` — reader settings data model.
+  8. `voice_reader_camera/tool/android/LiveCamera2SegmentEngine.kt` — Android Camera2 segmented recording/lifecycle.
+  9. `voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart` — main Camera Reading screen and controls.
+  10. `voice_reader_camera/lib/ui/screens/saved_recordings_screen.dart` — saved photo/video library UI.
+  11. `voice_reader_camera/lib/ui/widgets/camera_background_view.dart` — camera preview display/geometry.
+  12. `voice_reader_camera/lib/ui/widgets/camera_zoom_dial.dart` — camera zoom dial/control.
+  13. `voice_reader_camera/lib/ui/widgets/session_control_bar.dart` — recording/session controls.
+  14. `voice_reader_camera/lib/ui/widgets/settings_filter_sheet.dart` — camera settings/filter panel.
+  15. `voice_reader_camera/test/recording_file_store_test.dart` — media file persistence tests.
+  16. `voice_reader_camera/test/recording_library_service_test.dart` — saved-media library tests.
+  17. `voice_reader_camera/test/session_control_bar_test.dart` — session control tests.
+  18. `voice_reader_camera/test/camera_zoom_dial_test.dart` — zoom control interaction tests.
+  19. `voice_reader_camera/test/settings_filter_sheet_test.dart` — camera settings/filter tests.
+  20. `voice_reader_camera/test/camera_metering_point_test.dart` — focus/metering point tests.
+  21. `voice_reader_camera/test/local_app_storage_focus_anchor_test.dart` — focus-anchor storage tests.
+  22. `voice_reader_camera/test/reader_settings_test.dart` — reader settings model tests.
+  23. `voice_reader_camera/tool/bootstrap_android.sh` — Android native build/bootstrap tooling.
+- **Audit rule:** in the default branch, classify each reference responsibility as SAME WORK, RELATED WORK, or UNIQUE WORK; list any differently named implementation files and their evidence. Presence of the same filename alone is not proof of equivalent behavior. Record findings here before proposing code changes.
