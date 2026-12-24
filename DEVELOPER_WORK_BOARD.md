@@ -602,3 +602,18 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
   22. `voice_reader_camera/test/reader_settings_test.dart` — reader settings model tests.
   23. `voice_reader_camera/tool/bootstrap_android.sh` — Android native build/bootstrap tooling.
 - **Audit rule:** in the default branch, classify each reference responsibility as SAME WORK, RELATED WORK, or UNIQUE WORK; list any differently named implementation files and their evidence. Presence of the same filename alone is not proof of equivalent behavior. Record findings here before proposing code changes.
+
+
+## SR-2026-12-24-DEFAULT-BRANCH-FUNCTION-MATCH
+- **Checked branch:** repository metadata confirms `task/SR-2026-12-16-new-ui-feature-completion` is both the default branch and active development branch. This audit checks work/responsibility, not branch-to-branch merge status.
+- **Tree result:** all 23 reference paths from SR-2026-12-24-CAMERA-PHOTO-23-FILE-REFERENCE exist in the default branch with the same paths. No missing reference path was found.
+- **Same-work matches:** all 23 roles are represented by their exact same-named files: both Markdown records; the 6 camera/storage/settings/native service/model files; the 6 camera screen/widget files; all 8 named regression-test files; and `tool/bootstrap_android.sh`. No differently named replacement is needed for these 23 baseline responsibilities.
+- **Additional related files found in the default branch (not duplicates by filename or responsibility):**
+  - Camera capture/recording specializations: `lib/services/live_camera2_recording_service.dart`, `dual_camera_recording_service.dart`, `live_matched_recording_service.dart`; these cover Camera2 rolling segments, dual-camera capture and matched recording respectively, alongside the standard `camera_recorder_service.dart`.
+  - Media sharing: `lib/services/recording_share_service.dart` shares an already-saved file; it does not replace file persistence or library indexing.
+  - Camera settings UI: `lib/ui/widgets/camera_filter_quick_sheet.dart` is the quick preset panel and `compact_camera_settings_sheet.dart` is compact camera configuration; `settings_filter_sheet.dart` remains the broader settings/filter sheet. Related UI, distinct scopes.
+  - Additional supporting services include `camera_filter_preset_queue.dart`, `camera_lens_selection.dart`, `recording_countdown_controller.dart`, and `video_filter_export_service.dart`; they handle specific camera pipeline concerns, not duplicate the reference services.
+  - Additional tests include `camera_recorder_service_test.dart`, `live_camera2_recording_service_test.dart`, `dual_camera_recording_service_test.dart`, `live_matched_recording_service_test.dart`, `camera_filter_quick_sheet_test.dart`, and `compact_camera_settings_sheet_test.dart`; these extend coverage for specialized flows.
+  - Native helpers such as `NativeThreadShutdownGuard.kt` and `CameraEffectFactory.kt` support safe shutdown/effects; they do not replace `LiveCamera2SegmentEngine.kt`.
+- **PR #39 guard:** PR #39 is Draft/open and GitHub marks it dirty/unmergeable (101 commits, 23 changed files). Its own audit says the target already had still-photo capture/private Final Library persistence, photo listing, countdown execution, aspect/crop settings and shared session architecture; selected source fixes were adapted directly to the target. Do not merge PR #39 wholesale.
+- **Conclusion:** 23/23 reference responsibilities have same-path files in the default branch. Related supporting files also exist, but the inspected tree and file roles do not establish any confirmed duplicate that should be deleted. No code files were changed or removed in this audit; only this work-board record was updated.
