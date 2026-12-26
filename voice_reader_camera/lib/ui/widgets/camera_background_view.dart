@@ -101,6 +101,8 @@ class CameraBackgroundView extends StatelessWidget {
   static Size coverSizeFor(Size viewportSize, double previewAspectRatio) {
     if (viewportSize.width <= 0 ||
         viewportSize.height <= 0 ||
+        !viewportSize.width.isFinite ||
+        !viewportSize.height.isFinite ||
         !previewAspectRatio.isFinite ||
         previewAspectRatio <= 0) {
       return Size.zero;
@@ -144,6 +146,8 @@ class CameraBackgroundView extends StatelessWidget {
   static Size containSizeFor(Size viewportSize, double previewAspectRatio) {
     if (viewportSize.width <= 0 ||
         viewportSize.height <= 0 ||
+        !viewportSize.width.isFinite ||
+        !viewportSize.height.isFinite ||
         !previewAspectRatio.isFinite ||
         previewAspectRatio <= 0) {
       return Size.zero;
@@ -169,6 +173,7 @@ class CameraBackgroundView extends StatelessWidget {
     required double previewAspectRatio,
     required CameraCropMode cropMode,
   }) {
+    if (!localPosition.dx.isFinite || !localPosition.dy.isFinite) return null;
     final rendered = cropMode == CameraCropMode.fill
         ? coverSizeFor(viewportSize, previewAspectRatio)
         : containSizeFor(viewportSize, previewAspectRatio);
@@ -195,6 +200,7 @@ class CameraBackgroundView extends StatelessWidget {
     required double previewAspectRatio,
     required CameraCropMode cropMode,
   }) {
+    if (!previewPoint.dx.isFinite || !previewPoint.dy.isFinite) return Offset.zero;
     final rendered = cropMode == CameraCropMode.fill
         ? coverSizeFor(viewportSize, previewAspectRatio)
         : containSizeFor(viewportSize, previewAspectRatio);
@@ -313,6 +319,10 @@ class CameraPreviewFrame extends StatelessWidget {
           viewport,
           frameAspectRatio,
         );
+        final safeSourceAspectRatio =
+            sourceAspectRatio.isFinite && sourceAspectRatio > 0
+                ? sourceAspectRatio
+                : 1.0;
         if (frameSize == Size.zero) {
           return const ColoredBox(color: Colors.black);
         }
@@ -322,7 +332,7 @@ class CameraPreviewFrame extends StatelessWidget {
             : CameraBackgroundView.viewportPointForPreviewFocusForCrop(
                 previewPoint: focusIndicator!,
                 viewportSize: frameSize,
-                previewAspectRatio: sourceAspectRatio,
+                previewAspectRatio: safeSourceAspectRatio,
                 cropMode: cropMode,
               );
         final indicatorIsVisible = indicator != null &&
@@ -337,7 +347,7 @@ class CameraPreviewFrame extends StatelessWidget {
                 : BoxFit.contain,
             clipBehavior: Clip.hardEdge,
             child: SizedBox(
-              width: sourceAspectRatio,
+              width: safeSourceAspectRatio,
               height: 1,
               child: child,
             ),
@@ -366,7 +376,7 @@ class CameraPreviewFrame extends StatelessWidget {
                                     CameraBackgroundView.normalizePreviewTapForCrop(
                                   localPosition: details.localPosition,
                                   viewportSize: frameSize,
-                                  previewAspectRatio: sourceAspectRatio,
+                                  previewAspectRatio: safeSourceAspectRatio,
                                   cropMode: cropMode,
                                 );
                                 if (point != null) onTapFocus!(point);
