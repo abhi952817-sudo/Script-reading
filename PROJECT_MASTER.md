@@ -1,3 +1,9 @@
+## Camera Reading responsive UI task — 2026-12-26
+- Task `SR-2026-12-26-CAMERA-RESPONSIVE-UI-01` is active on the default branch. Use the supplied full-screen Camera Reading blueprint as the visual authority; preserve existing handlers/services and the separate aspect-ratio bars.
+- Responsive scope includes width + height classes, portrait/landscape, safe insets/cutouts, font scaling, loader/D-pad states, capture modes and preview/capture ratio. Existing toolbar metrics and SessionControlBar tests are not full-screen responsive acceptance.
+- Baseline finding: the camera body combines a full-screen Stack, a Column with a fixed 76dp top spacer and a separately positioned top toolbar. The preview uses BoxFit.cover over a black backing. Validate the resulting geometry before changing it.
+- Relevant camera branches were compared; they are divergent/behind. Select individual verified behavior only; no whole-screen port. Run #2398 verifies the earlier toolbar-capsule commit only; this task remains unverified and device checks are pending.
+
 ## Current code audit checkpoint — 2026-12-23
 - **Audited app-code HEAD:** `c665923857ee70eed7cf3fcf228b0b36c101e387` on `task/SR-2026-12-16-new-ui-feature-completion`. Existing code fixes: `17b6599` (remove duplicate selector key) and `c665923` (pin Line/Word selector below the editor scroll area).
 - **Verified exact-HEAD checks, Run #2383:** Flutter Analyze + focused UI 35/35 PASS; full Flutter suite 431/431 PASS; native Android JVM policy tests 30/30 PASS. ARM64 release APK build and merged-manifest audit are the remaining CI stage at this checkpoint.
