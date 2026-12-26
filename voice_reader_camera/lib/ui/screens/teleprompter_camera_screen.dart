@@ -2907,15 +2907,21 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                 ),
               LayoutBuilder(
                 builder: (context, constraints) {
+                  final safeInsets = MediaQuery.paddingOf(context);
+                  final availableHeight = (constraints.maxHeight - safeInsets.bottom)
+                      .clamp(0.0, constraints.maxHeight)
+                      .toDouble();
                   final topSpacerHeight =
                       CameraScreenLayoutMetrics.topSpacerForHeight(
-                    constraints.maxHeight,
+                    availableHeight,
                   );
                   final loaderMaxHeight =
                       CameraScreenLayoutMetrics.loaderMaxHeightForHeight(
-                    constraints.maxHeight,
+                    availableHeight,
                   );
-                  return Column(
+                  return SafeArea(
+                    top: false,
+                    child: Column(
                 children: [
                   if (_recordingCountdownValue != null)
                     Padding(
@@ -3301,13 +3307,14 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     onTakePhoto: _takePhoto,
                   ),
                 ],
+                    ),
                   );
                 },
               ),
               Positioned(
-                top: 10,
-                left: 14,
-                right: 14,
+                top: MediaQuery.paddingOf(context).top + 10,
+                left: MediaQuery.paddingOf(context).left + 14,
+                right: MediaQuery.paddingOf(context).right + 14,
                 child: Container(
                   height: 54,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -3431,9 +3438,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
               ),
               if (hasExposure)
                 Positioned(
-                  left: 10,
-                  top: 0,
-                  bottom: 126,
+                  left: MediaQuery.paddingOf(context).left + 10,
+                  top: MediaQuery.paddingOf(context).top,
+                  bottom: MediaQuery.paddingOf(context).bottom + 126,
                   child: Center(
                     child: SizedBox(
                       width: 220,
