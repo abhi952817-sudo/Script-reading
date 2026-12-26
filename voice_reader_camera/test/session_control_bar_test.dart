@@ -163,6 +163,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Saved recordings action is disabled during capture', (
+    tester,
+  ) async {
+    await pumpBar(tester, canPause: true);
+
+    final galleryButton = tester.widget<IconButton>(
+      find.widgetWithIcon(IconButton, Icons.photo_library_outlined),
+    );
+    expect(galleryButton.onPressed, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Pause and Resume are only shown for an active recording', (tester) async {
     await pumpBar(tester, canPause: true);
     expect(find.byIcon(Icons.pause_rounded), findsOneWidget);

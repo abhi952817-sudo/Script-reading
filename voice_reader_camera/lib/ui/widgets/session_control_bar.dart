@@ -350,7 +350,7 @@ class SessionControlBar extends StatelessWidget {
             children: [
               IconButton(
                 tooltip: 'Saved recordings',
-                onPressed: onOpenRecordings,
+                onPressed: isRecording ? null : onOpenRecordings,
                 style: _iconStyle,
                 icon: const Icon(Icons.photo_library_outlined, size: 25),
               ),
