@@ -112,7 +112,7 @@ class SessionControlBar extends StatelessWidget {
     required this.onToggleRecord,
     required this.onTogglePause,
     required this.onOpenRecordings,
-    required this.onOpenQuickControls,
+    required this.onOpenCameraQuickSettings,
     required this.onToggleCameraLens,
     required this.onOpenFilters,
     required this.onToggleDpad,
@@ -137,7 +137,7 @@ class SessionControlBar extends StatelessWidget {
   final VoidCallback onToggleRecord;
   final VoidCallback? onTogglePause;
   final VoidCallback onOpenRecordings;
-  final VoidCallback onOpenQuickControls;
+  final VoidCallback onOpenCameraQuickSettings;
   final VoidCallback onToggleCameraLens;
   final VoidCallback onOpenFilters;
   final VoidCallback onToggleDpad;
@@ -251,7 +251,7 @@ class SessionControlBar extends StatelessWidget {
                     width: 48,
                     child: IconButton(
                       tooltip: 'Camera Quick Settings',
-                      onPressed: onOpenQuickControls,
+                      onPressed: onOpenCameraQuickSettings,
                       style: _iconStyle,
                       icon: const Icon(Icons.more_vert_rounded, size: 22),
                     ),
