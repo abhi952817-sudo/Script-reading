@@ -163,6 +163,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('D-pad toggle is above Photo/Video and remains visible when expanded', (
+    tester,
+  ) async {
+    await pumpBar(tester);
+
+    final openArrow = find.byTooltip('Open D-pad');
+    final photoMode = find.text('PHOTO');
+    expect(openArrow, findsOneWidget);
+    expect(photoMode, findsOneWidget);
+    expect(tester.getTopLeft(openArrow).dy, lessThan(tester.getTopLeft(photoMode).dy));
+
+    await pumpBar(tester, dpad: true);
+    expect(find.byTooltip('Close D-pad'), findsOneWidget);
+    expect(find.text('PHOTO'), findsNothing);
+    expect(find.text('VIDEO'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Saved recordings action is disabled during capture', (
     tester,
   ) async {

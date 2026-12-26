@@ -191,6 +191,23 @@ class SessionControlBar extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          SizedBox(
+            height: 34,
+            child: Center(
+              child: IconButton(
+                tooltip: isDpadExpanded ? 'Close D-pad' : 'Open D-pad',
+                onPressed: onToggleDpad,
+                style: _iconStyle,
+                icon: Icon(
+                  isDpadExpanded
+                      ? Icons.keyboard_arrow_down_rounded
+                      : Icons.keyboard_arrow_up_rounded,
+                  size: 27,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
           if (!isDpadExpanded)
             SizedBox(
               height: 48,
@@ -330,22 +347,6 @@ class SessionControlBar extends StatelessWidget {
                 ],
               ),
             ),
-          SizedBox(
-            height: 34,
-            child: Center(
-              child: IconButton(
-                tooltip: isDpadExpanded ? 'Close D-pad' : 'Open D-pad',
-                onPressed: onToggleDpad,
-                style: _iconStyle,
-                icon: Icon(
-                  isDpadExpanded
-                      ? Icons.keyboard_arrow_down_rounded
-                      : Icons.keyboard_arrow_up_rounded,
-                  size: 27,
-                ),
-              ),
-            ),
-          ),
           const SizedBox(height: 2),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
