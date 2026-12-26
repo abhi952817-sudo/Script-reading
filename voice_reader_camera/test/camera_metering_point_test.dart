@@ -1,5 +1,6 @@
 import 'dart:ui' show Size;
 
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show DeviceOrientation;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -266,6 +267,68 @@ void main() {
         expect(markerPoint.dy, closeTo(0.5, 0.0001));
       }
     });
+    testWidgets('renders the selected frame centered inside the preview', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 800,
+                height: 400,
+                child: CameraPreviewFrame(
+                  child: const ColoredBox(color: Colors.red),
+                  sourceAspectRatio: 16 / 9,
+                  frameAspectRatio: 9 / 16,
+                  cropMode: CameraCropMode.fit,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        tester.getSize(
+          find.byKey(const ValueKey('camera-preview-output-frame')),
+        ),
+        const Size(225, 400),
+      );
+      expect(tester.widget<FittedBox>(find.byType(FittedBox)).fit, BoxFit.contain);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('uses crop fill only inside the selected output frame', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 800,
+              height: 400,
+              child: CameraPreviewFrame(
+                child: const ColoredBox(color: Colors.red),
+                sourceAspectRatio: 16 / 9,
+                frameAspectRatio: 9 / 16,
+                cropMode: CameraCropMode.fill,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        tester.getSize(
+          find.byKey(const ValueKey('camera-preview-output-frame')),
+        ),
+        const Size(225, 400),
+      );
+      expect(tester.widget<FittedBox>(find.byType(FittedBox)).fit, BoxFit.cover);
+      expect(tester.takeException(), isNull);
+    });
+
   });
 
 }
