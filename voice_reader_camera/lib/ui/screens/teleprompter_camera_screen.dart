@@ -30,7 +30,6 @@ import '../widgets/camera_zoom_dial.dart';
 import '../widgets/camera_filter_quick_sheet.dart';
 import '../widgets/audio_level_meter.dart';
 import '../widgets/scrolling_script_view.dart';
-import '../widgets/reading_highlight_style_selector.dart';
 import '../widgets/session_control_bar.dart';
 import '../widgets/compact_camera_settings_sheet.dart';
 import '../widgets/quick_reader_controls_sheet.dart';
