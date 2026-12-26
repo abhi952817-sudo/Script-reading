@@ -115,6 +115,85 @@ class WordLineHighlightToggle extends StatelessWidget {
   }
 }
 
+
+/// Camera middle-row controls shown in the approved full-screen HUD.
+/// Blur and Color Grading remain visible but explicitly unavailable until
+/// their real processing pipelines are implemented.
+class CameraFeatureControls extends StatelessWidget {
+  const CameraFeatureControls({
+    super.key,
+    required this.lineMode,
+    required this.onHighlightModeChanged,
+    required this.onUnavailableFeatureTap,
+  });
+
+  final bool lineMode;
+  final ValueChanged<bool> onHighlightModeChanged;
+  final ValueChanged<String> onUnavailableFeatureTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragEnd: (details) {
+            final velocity = details.primaryVelocity ?? 0;
+            if (velocity > 80 && lineMode == false) {
+              onHighlightModeChanged(true);
+            } else if (velocity < -80 && lineMode == true) {
+              onHighlightModeChanged(false);
+            }
+          },
+          child: WordLineHighlightToggle(
+            lineMode: lineMode,
+            onChanged: onHighlightModeChanged,
+          ),
+        ),
+        Row(
+          children: [
+            IconButton(
+              tooltip: 'Background Blur unavailable',
+              onPressed: () => onUnavailableFeatureTap('Background Blur'),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(width: 42, height: 36),
+              color: Colors.white70,
+              icon: const Icon(Icons.blur_on_rounded, size: 21),
+            ),
+            Expanded(
+              child: Center(
+                child: InkWell(
+                  onTap: () => onUnavailableFeatureTap('Background Blur'),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 6),
+                    child: Text(
+                      'Background Blur',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        shadows: [Shadow(color: Colors.black87, blurRadius: 5)],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Color Grading unavailable',
+              onPressed: () => onUnavailableFeatureTap('Color Grading'),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(width: 42, height: 36),
+              color: Colors.white70,
+              icon: const Icon(Icons.tune_rounded, size: 21),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class SessionControlBar extends StatelessWidget {
   const SessionControlBar({
     super.key,
@@ -191,23 +270,6 @@ class SessionControlBar extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            height: 34,
-            child: Center(
-              child: IconButton(
-                tooltip: isDpadExpanded ? 'Close D-pad' : 'Open D-pad',
-                onPressed: onToggleDpad,
-                style: _iconStyle,
-                icon: Icon(
-                  isDpadExpanded
-                      ? Icons.keyboard_arrow_down_rounded
-                      : Icons.keyboard_arrow_up_rounded,
-                  size: 27,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
           if (!isDpadExpanded)
             SizedBox(
               height: 48,
@@ -347,6 +409,22 @@ class SessionControlBar extends StatelessWidget {
                 ],
               ),
             ),
+          SizedBox(
+            height: 34,
+            child: Center(
+              child: IconButton(
+                tooltip: isDpadExpanded ? 'Close D-pad' : 'Open D-pad',
+                onPressed: onToggleDpad,
+                style: _iconStyle,
+                icon: Icon(
+                  isDpadExpanded
+                      ? Icons.keyboard_arrow_down_rounded
+                      : Icons.keyboard_arrow_up_rounded,
+                  size: 27,
+                ),
+              ),
+            ),
+          ),
           const SizedBox(height: 2),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
