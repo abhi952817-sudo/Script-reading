@@ -496,12 +496,13 @@ class CameraRecorderService {
         return saved.path;
       }
 
-      final outputPath = await _recordingFileStore.createProcessingFilePath(
-        prefix: 'photo_frame',
-        extension: 'jpg',
-      );
-      final output = File(outputPath);
+      File? output;
       try {
+        final outputPath = await _recordingFileStore.createProcessingFilePath(
+          prefix: 'photo_frame',
+          extension: 'jpg',
+        );
+        output = File(outputPath);
         final processedPath = await _videoFilterExportService.applyPhotoFrame(
           inputPath: source.path,
           outputPath: outputPath,
@@ -521,7 +522,7 @@ class CameraRecorderService {
         final saved = await _recordingFileStore.persistPhoto(source);
         return saved.path;
       } finally {
-        await _deleteTemporaryPhoto(output);
+        if (output != null) await _deleteTemporaryPhoto(output);
       }
     });
   }

@@ -136,6 +136,30 @@ void main() {
       expect(service.lastPhotoProcessingWarning, isNull);
     });
 
+    test('saves the original photo if the processing directory cannot be created', () async {
+      final store = _FailingProcessingFileStore(
+        documentsDirectoryProvider: () async => root,
+        timestampProvider: () => 987656,
+      );
+      final service = CameraRecorderService.forTesting(
+        controller: _FakeCameraController('${root.path}/camera-source.jpg'),
+        isRecordingVideo: false,
+        enableAudio: false,
+        recordingFileStore: store,
+      );
+
+      final savedPath = await service.takePhoto(
+        aspectRatio: CameraAspectRatio.square1x1,
+        cropMode: CameraCropMode.fit,
+      );
+
+      expect(await File(savedPath).readAsBytes(), [1, 2, 3, 4]);
+      expect(
+        service.lastPhotoProcessingWarning,
+        contains('original photo was saved instead'),
+      );
+    });
+
     test('saves the original photo with a warning if frame export fails', () async {
       final store = RecordingFileStore(
         documentsDirectoryProvider: () async => root,
@@ -167,6 +191,21 @@ void main() {
     });
   });
 
+}
+
+class _FailingProcessingFileStore extends RecordingFileStore {
+  _FailingProcessingFileStore({
+    required super.documentsDirectoryProvider,
+    required super.timestampProvider,
+  });
+
+  @override
+  Future<String> createProcessingFilePath({
+    required String prefix,
+    required String extension,
+  }) async {
+    throw const FileSystemException('processing directory unavailable');
+  }
 }
 
 class _FakeCameraController extends Fake implements CameraController {
