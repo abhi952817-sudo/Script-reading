@@ -57,6 +57,7 @@ class CompactCameraSettingsSheet extends StatelessWidget {
     required T value,
     required List<DropdownMenuItem<T>> items,
     required ValueChanged<T?> onChangedValue,
+    bool enabled = true,
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
@@ -80,7 +81,7 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                 isDense: true,
                 alignment: Alignment.centerRight,
                 items: items,
-                onChanged: onChangedValue,
+                onChanged: enabled ? onChangedValue : null,
               ),
             ),
           ),
@@ -139,6 +140,7 @@ class CompactCameraSettingsSheet extends StatelessWidget {
             _row<CameraVideoQuality>(
               icon: Icons.high_quality_outlined,
               title: 'Video Quality',
+              enabled: !isRecording,
               value: settings.videoQuality,
               items: CameraVideoQuality.values.map((value) =>
                 DropdownMenuItem(value: value, child: Text(_qualityLabel(value), overflow: TextOverflow.ellipsis)),
@@ -150,6 +152,7 @@ class CompactCameraSettingsSheet extends StatelessWidget {
             _row<CameraFrameRate>(
               icon: Icons.speed,
               title: 'Frame Rate',
+              enabled: !isRecording,
               value: selectedRate,
               items: rates.map((value) =>
                 DropdownMenuItem(value: value, child: Text(_frameRateLabel(value))),
@@ -161,6 +164,7 @@ class CompactCameraSettingsSheet extends StatelessWidget {
             _row<CameraStabilizationMode>(
               icon: Icons.videocam_outlined,
               title: 'Stabilization',
+              enabled: !isRecording,
               value: selectedStabilization,
               items: stabilization.map((value) =>
                 DropdownMenuItem(value: value, child: Text(_stabilizationLabel(value))),
@@ -172,6 +176,7 @@ class CompactCameraSettingsSheet extends StatelessWidget {
             _row<CameraAspectRatio>(
               icon: Icons.aspect_ratio,
               title: 'Aspect Ratio',
+              enabled: !isRecording,
               value: settings.cameraAspectRatio,
               items: CameraAspectRatio.values.map((value) =>
                 DropdownMenuItem(value: value, child: Text(_aspectLabel(value))),
@@ -250,6 +255,7 @@ class CompactCameraSettingsSheet extends StatelessWidget {
                   _row<CameraCropMode>(
                     icon: Icons.crop,
                     title: 'Frame Handling',
+              enabled: !isRecording,
                     value: settings.cameraCropMode,
                     items: const [
                       DropdownMenuItem(value: CameraCropMode.fit, child: Text('Fit')),
