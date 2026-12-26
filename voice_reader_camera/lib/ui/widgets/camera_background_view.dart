@@ -9,6 +9,9 @@ class CameraBackgroundView extends StatelessWidget {
   final CameraFilterPreset filterPreset;
   final ValueChanged<Offset>? onTapFocus;
   final Offset? focusIndicator;
+  final CameraAspectRatio aspectRatio;
+  final CameraCropMode cropMode;
+  final Widget? overlay;
 
   const CameraBackgroundView({
     super.key,
@@ -16,6 +19,9 @@ class CameraBackgroundView extends StatelessWidget {
     required this.filterPreset,
     this.onTapFocus,
     this.focusIndicator,
+    this.aspectRatio = CameraAspectRatio.source,
+    this.cropMode = CameraCropMode.fit,
+    this.overlay,
   });
 
   static ColorFilter? filterForPreset(CameraFilterPreset preset) {
@@ -112,6 +118,95 @@ class CameraBackgroundView extends StatelessWidget {
           );
   }
 
+  /// Fits a selected output frame inside the available preview viewport.
+  /// A null ratio means the full available viewport (Original).
+  @visibleForTesting
+  static Size frameSizeFor(Size viewportSize, double? frameAspectRatio) {
+    if (viewportSize.width <= 0 ||
+        viewportSize.height <= 0 ||
+        !viewportSize.width.isFinite ||
+        !viewportSize.height.isFinite) {
+      return Size.zero;
+    }
+    if (frameAspectRatio == null ||
+        !frameAspectRatio.isFinite ||
+        frameAspectRatio <= 0) {
+      return viewportSize;
+    }
+    final viewportAspectRatio = viewportSize.width / viewportSize.height;
+    return viewportAspectRatio > frameAspectRatio
+        ? Size(viewportSize.height * frameAspectRatio, viewportSize.height)
+        : Size(viewportSize.width, viewportSize.width / frameAspectRatio);
+  }
+
+  /// The natural preview size after applying BoxFit.contain to [viewportSize].
+  @visibleForTesting
+  static Size containSizeFor(Size viewportSize, double previewAspectRatio) {
+    if (viewportSize.width <= 0 ||
+        viewportSize.height <= 0 ||
+        !previewAspectRatio.isFinite ||
+        previewAspectRatio <= 0) {
+      return Size.zero;
+    }
+    final viewportAspectRatio = viewportSize.width / viewportSize.height;
+    return viewportAspectRatio > previewAspectRatio
+        ? Size(
+            viewportSize.height * previewAspectRatio,
+            viewportSize.height,
+          )
+        : Size(
+            viewportSize.width,
+            viewportSize.width / previewAspectRatio,
+          );
+  }
+
+  /// Maps taps through either Fit (letterbox) or Fill (center-crop) preview geometry.
+  /// Taps on the black Fit bars are ignored rather than metered against a false point.
+  @visibleForTesting
+  static Offset? normalizePreviewTapForCrop({
+    required Offset localPosition,
+    required Size viewportSize,
+    required double previewAspectRatio,
+    required CameraCropMode cropMode,
+  }) {
+    final rendered = cropMode == CameraCropMode.fill
+        ? coverSizeFor(viewportSize, previewAspectRatio)
+        : containSizeFor(viewportSize, previewAspectRatio);
+    if (rendered == Size.zero) return null;
+    final left = (viewportSize.width - rendered.width) / 2;
+    final top = (viewportSize.height - rendered.height) / 2;
+    final x = localPosition.dx - left;
+    final y = localPosition.dy - top;
+    if (cropMode == CameraCropMode.fit &&
+        (x < 0 || y < 0 || x > rendered.width || y > rendered.height)) {
+      return null;
+    }
+    return Offset(
+      (x / rendered.width).clamp(0.0, 1.0).toDouble(),
+      (y / rendered.height).clamp(0.0, 1.0).toDouble(),
+    );
+  }
+
+  /// Maps a normalized camera point into the selected frame for the focus marker.
+  @visibleForTesting
+  static Offset viewportPointForPreviewFocusForCrop({
+    required Offset previewPoint,
+    required Size viewportSize,
+    required double previewAspectRatio,
+    required CameraCropMode cropMode,
+  }) {
+    final rendered = cropMode == CameraCropMode.fill
+        ? coverSizeFor(viewportSize, previewAspectRatio)
+        : containSizeFor(viewportSize, previewAspectRatio);
+    if (rendered == Size.zero) return Offset.zero;
+    final left = (viewportSize.width - rendered.width) / 2;
+    final top = (viewportSize.height - rendered.height) / 2;
+    return Offset(
+      (previewPoint.dx * rendered.width + left) / viewportSize.width,
+      (previewPoint.dy * rendered.height + top) / viewportSize.height,
+    );
+  }
+
   /// Converts a tap in the visible, center-cropped viewport into the
   /// normalized coordinates expected by CameraController.setFocusPoint.
   @visibleForTesting
@@ -155,106 +250,173 @@ class CameraBackgroundView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ctrl = controller;
-    if (ctrl == null || !ctrl.value.isInitialized || ctrl.value.previewSize == null) {
+    if (ctrl == null ||
+        !ctrl.value.isInitialized ||
+        ctrl.value.previewSize == null) {
       return const Positioned.fill(
         child: ColoredBox(color: Colors.black),
       );
     }
 
     final previewAspectRatio = displayAspectRatioFor(ctrl);
-
     return Positioned.fill(
-      child: ColoredBox(
-        color: Colors.black,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final viewport = Size(
-              constraints.maxWidth,
-              constraints.maxHeight,
-            );
-            final indicator = focusIndicator == null
-                ? null
-                : viewportPointForPreviewFocus(
-                    previewPoint: focusIndicator!,
-                    viewportSize: viewport,
-                    previewAspectRatio: previewAspectRatio,
-                  );
-            final indicatorIsVisible = indicator != null &&
-                indicator.dx >= 0 &&
-                indicator.dx <= 1 &&
-                indicator.dy >= 0 &&
-                indicator.dy <= 1;
-
-            final preview = applyFilter(
-              FittedBox(
-                fit: BoxFit.cover,
-                clipBehavior: Clip.hardEdge,
-                child: SizedBox(
-                  width: previewAspectRatio,
-                  height: 1,
-                  child: CameraPreview(ctrl),
-                ),
-              ),
-              filterPreset,
-            );
-
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTapDown: onTapFocus == null
-                      ? null
-                      : (details) {
-                          if (viewport.width <= 0 || viewport.height <= 0) {
-                            return;
-                          }
-                          onTapFocus!(
-                            normalizePreviewTap(
-                              localPosition: details.localPosition,
-                              viewportSize: viewport,
-                              previewAspectRatio: previewAspectRatio,
-                            ),
-                          );
-                        },
-                  child: preview,
-                ),
-                if (indicatorIsVisible)
-                  Align(
-                    alignment: Alignment(
-                      indicator.dx * 2 - 1,
-                      indicator.dy * 2 - 1,
-                    ),
-                    child: IgnorePointer(
-                      child: Container(
-                        width: 46,
-                        height: 46,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.amberAccent,
-                            width: 2,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                // Keep teleprompter text readable without darkening the preview.
-                IgnorePointer(
-                  child: ColoredBox(
-                    color: Colors.black.withValues(alpha: 0.20),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
+      child: CameraPreviewFrame(
+        child: CameraPreview(ctrl),
+        sourceAspectRatio: previewAspectRatio,
+        frameAspectRatio: aspectRatio.ratio ?? previewAspectRatio,
+        cropMode: cropMode,
+        filterPreset: filterPreset,
+        onTapFocus: onTapFocus,
+        focusIndicator: focusIndicator,
+        overlay: overlay,
+        dimPreview: true,
       ),
     );
   }
 }
 
-class CameraGridPainter extends CustomPainter {
+/// Shared frame compositor for CameraX, Camera2 Texture and dual-camera previews.
+/// It keeps the output frame ratio stable and maps Fit/Fill taps back to source pixels.
+class CameraPreviewFrame extends StatelessWidget {
+  const CameraPreviewFrame({
+    super.key,
+    required this.child,
+    required this.sourceAspectRatio,
+    required this.frameAspectRatio,
+    required this.cropMode,
+    this.filterPreset = CameraFilterPreset.none,
+    this.onTapFocus,
+    this.focusIndicator,
+    this.overlay,
+    this.dimPreview = false,
+  });
+
+  final Widget child;
+  final double sourceAspectRatio;
+  final double frameAspectRatio;
+  final CameraCropMode cropMode;
+  final CameraFilterPreset filterPreset;
+  final ValueChanged<Offset>? onTapFocus;
+  final Offset? focusIndicator;
+  final Widget? overlay;
+  final bool dimPreview;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final viewport = Size(
+          constraints.maxWidth,
+          constraints.maxHeight,
+        );
+        final frameSize = CameraBackgroundView.frameSizeFor(
+          viewport,
+          frameAspectRatio,
+        );
+        if (frameSize == Size.zero) {
+          return const ColoredBox(color: Colors.black);
+        }
+
+        final indicator = focusIndicator == null
+            ? null
+            : CameraBackgroundView.viewportPointForPreviewFocusForCrop(
+                previewPoint: focusIndicator!,
+                viewportSize: frameSize,
+                previewAspectRatio: sourceAspectRatio,
+                cropMode: cropMode,
+              );
+        final indicatorIsVisible = indicator != null &&
+            indicator.dx >= 0 &&
+            indicator.dx <= 1 &&
+            indicator.dy >= 0 &&
+            indicator.dy <= 1;
+        final preview = CameraBackgroundView.applyFilter(
+          FittedBox(
+            fit: cropMode == CameraCropMode.fill
+                ? BoxFit.cover
+                : BoxFit.contain,
+            clipBehavior: Clip.hardEdge,
+            child: SizedBox(
+              width: sourceAspectRatio,
+              height: 1,
+              child: child,
+            ),
+          ),
+          filterPreset,
+        );
+
+        return ColoredBox(
+          color: Colors.black,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Center(
+                child: SizedBox(
+                  width: frameSize.width,
+                  height: frameSize.height,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTapDown: onTapFocus == null
+                            ? null
+                            : (details) {
+                                final point =
+                                    CameraBackgroundView.normalizePreviewTapForCrop(
+                                  localPosition: details.localPosition,
+                                  viewportSize: frameSize,
+                                  previewAspectRatio: sourceAspectRatio,
+                                  cropMode: cropMode,
+                                );
+                                if (point != null) onTapFocus!(point);
+                              },
+                        child: ColoredBox(
+                          color: Colors.black,
+                          child: preview,
+                        ),
+                      ),
+                      if (dimPreview)
+                        IgnorePointer(
+                          child: ColoredBox(
+                            color: Colors.black.withValues(alpha: 0.20),
+                          ),
+                        ),
+                      if (overlay != null)
+                        IgnorePointer(child: overlay!),
+                      if (indicatorIsVisible)
+                        Align(
+                          alignment: Alignment(
+                            indicator.dx * 2 - 1,
+                            indicator.dy * 2 - 1,
+                          ),
+                          child: IgnorePointer(
+                            child: Container(
+                              width: 46,
+                              height: 46,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.amberAccent,
+                                  width: 2,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class CameraGridPainter extends CustomPainter {class CameraGridPainter extends CustomPainter {
   const CameraGridPainter();
 
   @override
