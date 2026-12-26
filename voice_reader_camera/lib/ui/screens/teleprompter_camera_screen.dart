@@ -2971,7 +2971,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                 margin: const EdgeInsets.symmetric(horizontal: 12),
                                 padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
                                 decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.62),
+                                  color: Colors.black.withValues(alpha: 0.16),
                                   borderRadius: BorderRadius.circular(18),
                                   border: Border.all(
                                     color: Colors.white.withValues(alpha: 0.18),
@@ -2994,7 +2994,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                     ),
                                     Container(
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF151515),
+                                        color: Colors.transparent,
                                         borderRadius: BorderRadius.circular(14),
                                         border: Border.all(
                                           color: Colors.white.withValues(alpha: 0.08),
@@ -3022,8 +3022,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                       ),
                                       cursorColor: Colors.white,
                                       decoration: const InputDecoration(
-                                        hintText: 'Paste or type your script…',
-                                        hintStyle: TextStyle(color: Colors.white70),
                                         border: InputBorder.none,
                                         enabledBorder: InputBorder.none,
                                         focusedBorder: InputBorder.none,
