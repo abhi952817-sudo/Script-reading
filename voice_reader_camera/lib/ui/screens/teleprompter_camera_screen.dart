@@ -3205,23 +3205,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         ),
                       ),
                     ),
-                  if (_sessionController.tokens.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-                      child: CameraFeatureControls(
-                        lineMode: _sessionController.settings.highlightStyle ==
-                            ReaderHighlightStyle.line,
-                        onHighlightModeChanged: (lineMode) => unawaited(
-                          _selectCameraHighlightStyle(
-                            lineMode
-                                ? ReaderHighlightStyle.line
-                                : ReaderHighlightStyle.word,
-                          ),
-                        ),
-                        onUnavailableFeatureTap: (feature) =>
-                            _showCameraFeatureNotice(feature),
-                      ),
-                    ),
                   Expanded(
                     child: ScrollingScriptView(
                       tokens: _sessionController.tokens,
@@ -3240,6 +3223,23 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                               : ScrollingHighlightStyle.standard,
                     ),
                   ),
+                  if (_sessionController.tokens.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                      child: CameraFeatureControls(
+                        lineMode: _sessionController.settings.highlightStyle ==
+                            ReaderHighlightStyle.line,
+                        onHighlightModeChanged: (lineMode) => unawaited(
+                          _selectCameraHighlightStyle(
+                            lineMode
+                                ? ReaderHighlightStyle.line
+                                : ReaderHighlightStyle.word,
+                          ),
+                        ),
+                        onUnavailableFeatureTap: (feature) =>
+                            _showCameraFeatureNotice(feature),
+                      ),
+                    ),
                   AudioLevelMeter(
                     level: _speechSoundLevel,
                     isActive: _sessionController.isListening &&
