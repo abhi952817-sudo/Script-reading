@@ -29,6 +29,27 @@ class VideoFilterExportService {
     return exportedPath!;
   }
 
+  Future<String> applyPhotoFrame({
+    required String inputPath,
+    required String outputPath,
+    required CameraAspectRatio aspectRatio,
+    required CameraCropMode cropMode,
+  }) async {
+    if (aspectRatio == CameraAspectRatio.source) return inputPath;
+    final exportedPath = await _channel.invokeMethod<String>('applyPhotoFrame', {
+      'inputPath': inputPath,
+      'outputPath': outputPath,
+      'aspectRatio': aspectRatio.ratio,
+      'cropMode': cropMode.name,
+    });
+    if (exportedPath != outputPath) {
+      throw StateError(
+        'Native photo-frame export did not confirm the expected output file',
+      );
+    }
+    return exportedPath!;
+  }
+
   Future<String> applyFilter({
     required String inputPath,
     required String outputPath,

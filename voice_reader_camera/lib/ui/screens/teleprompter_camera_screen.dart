@@ -1285,10 +1285,19 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
     setState(() => _isTakingPhoto = true);
     _sessionController.setStatusMessage('Capturing photo…');
     try {
-      final savedPath = await _cameraService.takePhoto();
+      final settings = _sessionController.settings;
+      final savedPath = await _cameraService.takePhoto(
+        aspectRatio: settings.cameraAspectRatio,
+        cropMode: settings.cameraCropMode,
+      );
       if (!mounted) return;
+      final savedMessage =
+          'Photo saved to Saved Recordings: ${savedPath.split(Platform.pathSeparator).last}';
+      final processingWarning = _cameraService.lastPhotoProcessingWarning;
       _sessionController.setStatusMessage(
-        'Photo saved to Saved Recordings: ${savedPath.split(Platform.pathSeparator).last}',
+        processingWarning == null
+            ? savedMessage
+            : '$savedMessage. $processingWarning',
       );
     } catch (error) {
       if (!mounted) return;

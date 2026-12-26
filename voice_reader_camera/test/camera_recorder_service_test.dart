@@ -3,10 +3,16 @@ import 'dart:io';
 import 'package:camera/camera.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:voice_reader_camera/models/reader_settings.dart';
 import 'package:voice_reader_camera/services/camera_recorder_service.dart';
 import 'package:voice_reader_camera/services/recording_file_store.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const photoChannel = MethodChannel('com.voicereader/video_filter');
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
   group('CameraRecorderService segment audio state', () {
     late Directory root;
 
@@ -80,6 +86,87 @@ void main() {
       await service.stopVideoRecording();
     });
   });
+  group('CameraRecorderService photo frame output', () {
+    late Directory root;
+
+    setUp(() async {
+      root = await Directory.systemTemp.createTemp(
+        'camera-photo-frame-test-',
+      );
+    });
+
+    tearDown(() async {
+      messenger.setMockMethodCallHandler(photoChannel, null);
+      if (await root.exists()) await root.delete(recursive: true);
+    });
+
+    test('applies selected aspect ratio before saving the photo', () async {
+      final store = RecordingFileStore(
+        documentsDirectoryProvider: () async => root,
+        timestampProvider: () => 987654,
+      );
+      final service = CameraRecorderService.forTesting(
+        controller: _FakeCameraController('${root.path}/camera-source.jpg'),
+        isRecordingVideo: false,
+        enableAudio: false,
+        recordingFileStore: store,
+      );
+      MethodCall? received;
+      messenger.setMockMethodCallHandler(photoChannel, (call) async {
+        received = call;
+        final arguments = Map<Object?, Object?>.from(call.arguments as Map);
+        final output = File(arguments['outputPath'] as String);
+        await output.writeAsBytes([5, 6, 7, 8]);
+        return output.path;
+      });
+
+      final savedPath = await service.takePhoto(
+        aspectRatio: CameraAspectRatio.portrait9x16,
+        cropMode: CameraCropMode.fill,
+      );
+
+      expect(received?.method, 'applyPhotoFrame');
+      expect(received?.arguments, {
+        'inputPath': '${root.path}/camera-source.jpg',
+        'outputPath': '${root.path}/recordings/.processing/photo_frame_987654.jpg',
+        'aspectRatio': 9 / 16,
+        'cropMode': 'fill',
+      });
+      expect(await File(savedPath).readAsBytes(), [5, 6, 7, 8]);
+      expect(service.lastPhotoProcessingWarning, isNull);
+    });
+
+    test('saves the original photo with a warning if frame export fails', () async {
+      final store = RecordingFileStore(
+        documentsDirectoryProvider: () async => root,
+        timestampProvider: () => 987655,
+      );
+      final service = CameraRecorderService.forTesting(
+        controller: _FakeCameraController('${root.path}/camera-source.jpg'),
+        isRecordingVideo: false,
+        enableAudio: false,
+        recordingFileStore: store,
+      );
+      messenger.setMockMethodCallHandler(photoChannel, (call) async {
+        throw PlatformException(
+          code: 'PHOTO_FRAME_FAILED',
+          message: 'native processing unavailable',
+        );
+      });
+
+      final savedPath = await service.takePhoto(
+        aspectRatio: CameraAspectRatio.square1x1,
+        cropMode: CameraCropMode.fit,
+      );
+
+      expect(await File(savedPath).readAsBytes(), [1, 2, 3, 4]);
+      expect(
+        service.lastPhotoProcessingWarning,
+        contains('original photo was saved instead'),
+      );
+    });
+  });
+
 }
 
 class _FakeCameraController extends Fake implements CameraController {
@@ -89,6 +176,12 @@ class _FakeCameraController extends Fake implements CameraController {
   DeviceOrientation deviceOrientation = DeviceOrientation.portraitUp;
   final List<DeviceOrientation> lockRequests = [];
   int unlockCalls = 0;
+
+  @override
+  Future<XFile> takePicture() async {
+    await File(sourcePath).writeAsBytes([1, 2, 3, 4]);
+    return XFile(sourcePath);
+  }
 
   static const _description = CameraDescription(
     name: 'test-camera',

@@ -93,4 +93,47 @@ void main() {
       throwsA(isA<PlatformException>()),
     );
   });
+  test('sends selected frame ratio and Fit/Fill to still-photo exporter', () async {
+    MethodCall? received;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      received = call;
+      return '/private/photo-frame.jpg';
+    });
+
+    final output = await VideoFilterExportService().applyPhotoFrame(
+      inputPath: '/private/source.jpg',
+      outputPath: '/private/photo-frame.jpg',
+      aspectRatio: CameraAspectRatio.portrait9x16,
+      cropMode: CameraCropMode.fill,
+    );
+
+    expect(output, '/private/photo-frame.jpg');
+    expect(received?.method, 'applyPhotoFrame');
+    expect(received?.arguments, {
+      'inputPath': '/private/source.jpg',
+      'outputPath': '/private/photo-frame.jpg',
+      'aspectRatio': 9 / 16,
+      'cropMode': 'fill',
+    });
+  });
+
+  test('does not process still photos in Original mode', () async {
+    var called = false;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      called = true;
+      return null;
+    });
+
+    final output = await VideoFilterExportService().applyPhotoFrame(
+      inputPath: '/private/source.jpg',
+      outputPath: '/private/unused.jpg',
+      aspectRatio: CameraAspectRatio.source,
+      cropMode: CameraCropMode.fit,
+    );
+
+    expect(output, '/private/source.jpg');
+    expect(called, isFalse);
+  });
+
+
 }

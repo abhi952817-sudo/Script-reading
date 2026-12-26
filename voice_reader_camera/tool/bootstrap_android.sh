@@ -284,7 +284,19 @@ import androidx.media3.transformer.Transformer
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.RectF
+import android.media.ExifInterface
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import java.util.concurrent.ConcurrentHashMap
 
 class MainActivity : FlutterActivity() {
@@ -308,24 +320,42 @@ class MainActivity : FlutterActivity() {
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
-                if (call.method != "applyCaptureProfile") {
-                    result.notImplemented()
-                    return@setMethodCallHandler
+                when (call.method) {
+                    "applyCaptureProfile" -> {
+                        val inputPath = call.argument<String>("inputPath")
+                        val outputPath = call.argument<String>("outputPath")
+                        val preset = call.argument<String>("preset")
+                        val aspectRatio = call.argument<Number>("aspectRatio")?.toFloat()
+                        val cropMode = call.argument<String>("cropMode") ?: "fit"
+                        if (inputPath.isNullOrBlank() || outputPath.isNullOrBlank() ||
+                            preset.isNullOrBlank()
+                        ) {
+                            result.error("INVALID_ARGUMENT", "Input, output and preset are required", null)
+                        } else {
+                            exportCaptureProfile(
+                                inputPath, outputPath, preset, aspectRatio, cropMode, result
+                            )
+                        }
+                    }
+                    "applyPhotoFrame" -> {
+                        val inputPath = call.argument<String>("inputPath")
+                        val outputPath = call.argument<String>("outputPath")
+                        val aspectRatio = call.argument<Number>("aspectRatio")?.toFloat()
+                        val cropMode = call.argument<String>("cropMode") ?: "fit"
+                        if (inputPath.isNullOrBlank() || outputPath.isNullOrBlank() ||
+                            aspectRatio == null || !aspectRatio.isFinite() ||
+                            aspectRatio < 0.25f || aspectRatio > 4f ||
+                            cropMode !in setOf("fit", "fill")
+                        ) {
+                            result.error("INVALID_ARGUMENT", "A valid photo frame and Fit/Fill mode are required", null)
+                        } else {
+                            exportPhotoFrameAsync(
+                                inputPath, outputPath, aspectRatio, cropMode, result
+                            )
+                        }
+                    }
+                    else -> result.notImplemented()
                 }
-
-                val inputPath = call.argument<String>("inputPath")
-                val outputPath = call.argument<String>("outputPath")
-                val preset = call.argument<String>("preset")
-                val aspectRatio = call.argument<Number>("aspectRatio")?.toFloat()
-                val cropMode = call.argument<String>("cropMode") ?: "fit"
-                if (inputPath.isNullOrBlank() || outputPath.isNullOrBlank() ||
-                    preset.isNullOrBlank()
-                ) {
-                    result.error("INVALID_ARGUMENT", "Input, output and preset are required", null)
-                    return@setMethodCallHandler
-                }
-
-                exportCaptureProfile(inputPath, outputPath, preset, aspectRatio, cropMode, result)
             }
     }
 
@@ -429,6 +459,214 @@ class MainActivity : FlutterActivity() {
             result.error("EXPORT_START_FAILED", error.message ?: "Could not start capture-profile export", null)
         }
     }
+
+    private fun exportPhotoFrameAsync(
+        inputPath: String,
+        outputPath: String,
+        aspectRatio: Float,
+        cropMode: String,
+        result: MethodChannel.Result
+    ) {
+        Thread({
+            try {
+                writePhotoFrame(inputPath, outputPath, aspectRatio, cropMode)
+                runOnUiThread { result.success(outputPath) }
+            } catch (failure: OutOfMemoryError) {
+                File(outputPath).delete()
+                runOnUiThread {
+                    result.error(
+                        "PHOTO_FRAME_MEMORY",
+                        "There was not enough memory to prepare this photo frame.",
+                        null
+                    )
+                }
+            } catch (failure: Exception) {
+                File(outputPath).delete()
+                runOnUiThread {
+                    result.error(
+                        "PHOTO_FRAME_FAILED",
+                        failure.message ?: "The selected photo frame could not be exported.",
+                        null
+                    )
+                }
+            }
+        }, "camera-photo-frame").start()
+    }
+
+    private fun writePhotoFrame(
+        inputPath: String,
+        outputPath: String,
+        targetAspectRatio: Float,
+        cropMode: String
+    ) {
+        val input = File(inputPath)
+        val output = File(outputPath)
+        if (!input.isFile || input.length() <= 0L) {
+            throw IOException("The captured source photo is missing or empty.")
+        }
+        if (input.canonicalPath == output.canonicalPath) {
+            throw IOException("Photo frame export must not overwrite the source image.")
+        }
+        val privateRoot = File(applicationInfo.dataDir).canonicalPath + File.separator
+        if (!output.canonicalPath.startsWith(privateRoot)) {
+            throw IOException("Photo frame output must remain in app-private storage.")
+        }
+        if (targetAspectRatio < 0.25f || targetAspectRatio > 4f ||
+            !targetAspectRatio.isFinite() || cropMode !in setOf("fit", "fill")
+        ) {
+            throw IOException("The selected photo frame settings are invalid.")
+        }
+        output.parentFile?.mkdirs()
+        if (output.exists() && !output.delete()) {
+            throw IOException("The temporary photo output could not be prepared.")
+        }
+
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(input.absolutePath, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            throw IOException("The captured image dimensions could not be read.")
+        }
+        val maxPixels = 20_000_000L
+        var sampleSize = 1
+        while ((bounds.outWidth.toLong() / sampleSize) *
+            (bounds.outHeight.toLong() / sampleSize) > maxPixels
+        ) {
+            sampleSize *= 2
+        }
+        val decoded = BitmapFactory.decodeFile(
+            input.absolutePath,
+            BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+        ) ?: throw IOException("The captured JPEG could not be decoded.")
+
+        var oriented: Bitmap? = null
+        var outputBitmap: Bitmap? = null
+        try {
+            oriented = orientPhotoFromExif(input.absolutePath, decoded)
+            val source = oriented
+            val sourceRatio = source.width.toFloat() / source.height.toFloat()
+            if (cropMode == "fit") {
+                val frameWidth: Int
+                val frameHeight: Int
+                if (sourceRatio > targetAspectRatio) {
+                    frameWidth = source.width
+                    frameHeight = (frameWidth / targetAspectRatio)
+                        .roundToInt().coerceAtLeast(source.height)
+                } else {
+                    frameHeight = source.height
+                    frameWidth = (frameHeight * targetAspectRatio)
+                        .roundToInt().coerceAtLeast(source.width)
+                }
+                val scale = minOf(
+                    1.0,
+                    sqrt(maxPixels.toDouble() /
+                        (frameWidth.toDouble() * frameHeight.toDouble()))
+                )
+                val outputWidth = (frameWidth * scale).roundToInt().coerceAtLeast(1)
+                val outputHeight = (frameHeight * scale).roundToInt().coerceAtLeast(1)
+                outputBitmap = Bitmap.createBitmap(
+                    outputWidth,
+                    outputHeight,
+                    Bitmap.Config.ARGB_8888
+                )
+                val canvas = Canvas(outputBitmap!!)
+                canvas.drawColor(Color.BLACK)
+                val contentWidth = if (sourceRatio > targetAspectRatio) {
+                    outputWidth.toFloat()
+                } else {
+                    outputHeight * sourceRatio
+                }
+                val contentHeight = if (sourceRatio > targetAspectRatio) {
+                    outputWidth / sourceRatio
+                } else {
+                    outputHeight.toFloat()
+                }
+                val left = (outputWidth - contentWidth) / 2f
+                val top = (outputHeight - contentHeight) / 2f
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+                canvas.drawBitmap(
+                    source,
+                    null,
+                    RectF(left, top, left + contentWidth, top + contentHeight),
+                    paint
+                )
+            } else {
+                val cropWidth = if (sourceRatio > targetAspectRatio) {
+                    (source.height * targetAspectRatio)
+                        .roundToInt().coerceIn(1, source.width)
+                } else {
+                    source.width
+                }
+                val cropHeight = if (sourceRatio > targetAspectRatio) {
+                    source.height
+                } else {
+                    (source.width / targetAspectRatio)
+                        .roundToInt().coerceIn(1, source.height)
+                }
+                val cropLeft = (source.width - cropWidth) / 2
+                val cropTop = (source.height - cropHeight) / 2
+                outputBitmap = Bitmap.createBitmap(
+                    source, cropLeft, cropTop, cropWidth, cropHeight
+                )
+            }
+
+            FileOutputStream(output).use { stream ->
+                if (!outputBitmap!!.compress(Bitmap.CompressFormat.JPEG, 95, stream)) {
+                    throw IOException("The processed photo could not be written as JPEG.")
+                }
+            }
+            if (!output.isFile || output.length() <= 0L) {
+                throw IOException("The processed photo output is empty.")
+            }
+        } catch (failure: Exception) {
+            output.delete()
+            throw failure
+        } finally {
+            if (outputBitmap != null &&
+                outputBitmap !== oriented &&
+                outputBitmap !== decoded
+            ) {
+                outputBitmap!!.recycle()
+            }
+            if (oriented != null && oriented !== decoded) oriented!!.recycle()
+            decoded.recycle()
+        }
+    }
+
+    private fun orientPhotoFromExif(inputPath: String, source: Bitmap): Bitmap {
+        val orientation = try {
+            ExifInterface(inputPath).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL
+            )
+        } catch (_: Exception) {
+            ExifInterface.ORIENTATION_NORMAL
+        }
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f, 1f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.setRotate(180f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.setScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.setRotate(90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.setRotate(90f)
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.setRotate(-90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.setRotate(270f)
+            else -> return source
+        }
+        return Bitmap.createBitmap(
+            source, 0, 0, source.width, source.height, matrix, true
+        )
+    }
+
+
 
 
 }

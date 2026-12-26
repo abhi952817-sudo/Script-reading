@@ -134,6 +134,7 @@ class CameraRecorderService {
   ];
   String? _lastConfigurationWarning;
   String? lastFilterWarning;
+  String? lastPhotoProcessingWarning;
   final CameraRecordingCapabilityService _recordingCapabilityService =
       CameraRecordingCapabilityService();
   Future<void> _operationQueue = Future<void>.value();
@@ -469,9 +470,13 @@ class CameraRecorderService {
     );
   }
 
-  /// Captures a still image through the already-initialized CameraX controller.
-  /// The resulting JPEG is saved to the same private library used by videos.
-  Future<String> takePhoto() {
+  /// Captures a still image and applies the selected output frame before it
+  /// enters the visible recordings library. If processing fails, preserve the
+  /// original photo and expose a warning instead of silently losing the image.
+  Future<String> takePhoto({
+    CameraAspectRatio aspectRatio = CameraAspectRatio.source,
+    CameraCropMode cropMode = CameraCropMode.fit,
+  }) {
     return _serialize(() async {
       final ctrl = _controller;
       if (ctrl == null || !ctrl.value.isInitialized) {
@@ -483,10 +488,50 @@ class CameraRecorderService {
         throw StateError('Stop video recording before taking a photo.');
       }
 
+      lastPhotoProcessingWarning = null;
       final captured = await ctrl.takePicture();
-      final saved = await _recordingFileStore.persistPhoto(File(captured.path));
-      return saved.path;
+      final source = File(captured.path);
+      if (aspectRatio == CameraAspectRatio.source) {
+        final saved = await _recordingFileStore.persistPhoto(source);
+        return saved.path;
+      }
+
+      final outputPath = await _recordingFileStore.createProcessingFilePath(
+        prefix: 'photo_frame',
+        extension: 'jpg',
+      );
+      final output = File(outputPath);
+      try {
+        final processedPath = await _videoFilterExportService.applyPhotoFrame(
+          inputPath: source.path,
+          outputPath: outputPath,
+          aspectRatio: aspectRatio,
+          cropMode: cropMode,
+        );
+        final processed = File(processedPath);
+        if (!await processed.exists() || await processed.length() <= 0) {
+          throw StateError('Photo frame processing produced no usable JPEG.');
+        }
+        final saved = await _recordingFileStore.persistPhoto(processed);
+        await _deleteTemporaryPhoto(source);
+        return saved.path;
+      } catch (error) {
+        lastPhotoProcessingWarning =
+            'Selected frame could not be applied; the original photo was saved instead: $error';
+        final saved = await _recordingFileStore.persistPhoto(source);
+        return saved.path;
+      } finally {
+        await _deleteTemporaryPhoto(output);
+      }
     });
+  }
+
+  Future<void> _deleteTemporaryPhoto(File file) async {
+    try {
+      if (await file.exists()) await file.delete();
+    } on FileSystemException {
+      // A verified library copy already exists; temporary cleanup is best effort.
+    }
   }
 
   Future<void> startVideoRecording({bool requireAudio = true}) {
