@@ -275,7 +275,7 @@ class CameraBackgroundView extends StatelessWidget {
         onTapFocus: onTapFocus,
         focusIndicator: focusIndicator,
         overlay: overlay,
-        dimPreview: true,
+        dimPreview: false,
       ),
     );
   }
