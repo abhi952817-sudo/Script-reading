@@ -639,3 +639,10 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **During recording:** the settings callback blocks lens and recording-configuration changes; live zoom/exposure/focus and the separate queued filter control remain distinct paths. Therefore Three Dots cannot currently apply all output settings mid-recording.
 - **Distortion report:** preview uses orientation-aware aspect ratio with `BoxFit.cover`, preserving proportions but center-cropping edges. Source code alone cannot prove the reported flattened/stretched saved photo/video; verify a real photo and MP4 dimensions/orientation on device before changing capture geometry.
 - **Verification:** source and widget-test review only. Exact-head Actions run for checkpoint `a44a431f69e8636f7203703ccf6606db2c1e36e3` is pending with no jobs reported yet; no APK/device proof. **Status: PARTIAL.** Next: finish exact-head CI, then reproduce photo/video geometry on device and fix only a confirmed defect.
+
+
+## CAM-UI-2026-12-26-01 — Approved camera glass toolbar
+- **Scope:** match the user-supplied full-screen camera blueprint; remove only the opaque top-toolbar capsule/background. Preserve toolbar icons, order, dimensions, callbacks, Script Loader surface, bottom controls and aspect-ratio letterboxing.
+- **Changed:** `voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart` — top toolbar decoration is transparent; no controls or layout dimensions changed.
+- **Branch / code commit:** `task/SR-2026-12-16-new-ui-feature-completion` / `557f652488788dbfddb3ee8983df9bfbe1398af3`.
+- **Status:** PARTIAL — source edit committed; focused tests, full suite, APK/manifest and device visual check not yet verified. Script Loader dark surface intentionally retained.
