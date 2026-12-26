@@ -2497,6 +2497,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       !_liveCamera2Service.isActive &&
       !_dualCameraService.isActive;
 
+  void _showCameraFeatureNotice(String feature) {
+    _sessionController.setStatusMessage(
+      '$feature is unavailable in this build; its processing pipeline is not implemented.',
+    );
+  }
+
   Future<void> _selectCameraHighlightStyle(ReaderHighlightStyle style) async {
     if (!mounted || style == _sessionController.settings.highlightStyle) return;
     await _sessionController.updateSettings(
@@ -3197,13 +3203,18 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                   if (_sessionController.tokens.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-                      child: Align(
-                        alignment: Alignment.center,
-                        child: ReadingHighlightStyleSelector(
-                          selectedStyle: _sessionController.settings.highlightStyle,
-                          onChanged: (style) =>
-                              unawaited(_selectCameraHighlightStyle(style)),
+                      child: CameraFeatureControls(
+                        lineMode: _sessionController.settings.highlightStyle ==
+                            ReaderHighlightStyle.line,
+                        onHighlightModeChanged: (lineMode) => unawaited(
+                          _selectCameraHighlightStyle(
+                            lineMode
+                                ? ReaderHighlightStyle.line
+                                : ReaderHighlightStyle.word,
+                          ),
                         ),
+                        onUnavailableFeatureTap: (feature) =>
+                            _showCameraFeatureNotice(feature),
                       ),
                     ),
                   Expanded(
