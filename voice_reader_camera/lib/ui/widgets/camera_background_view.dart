@@ -416,7 +416,7 @@ class CameraPreviewFrame extends StatelessWidget {
   }
 }
 
-class CameraGridPainter extends CustomPainter {class CameraGridPainter extends CustomPainter {
+class CameraGridPainter extends CustomPainter {
   const CameraGridPainter();
 
   @override
