@@ -121,6 +121,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Background Blur'));
     expect(find.text('RAW / JPEG'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'Selected frame ratio and Fit/Fill are applied to still photos.',
+      ),
+      findsOneWidget,
+    );
+
     expect(find.text('White Balance'), findsOneWidget);
     expect(find.text('Night Vision'), findsOneWidget);
     expect(find.text('Background Blur'), findsOneWidget);
