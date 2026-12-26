@@ -23,6 +23,7 @@ void main() {
     bool canTakePhoto = false,
     ValueChanged<bool>? onCaptureModeChanged,
     VoidCallback? onTakePhoto,
+    VoidCallback? onOpenCameraQuickSettings,
     VoidCallback? onToggleTimingScroll,
     VoidCallback? onIncreaseSpeed,
     VoidCallback? onDecreaseSpeed,
@@ -50,7 +51,7 @@ void main() {
                 onToggleRecord: () {},
                 onTogglePause: onPause ?? () {},
                 onOpenRecordings: () {},
-                onOpenQuickControls: () {},
+                onOpenCameraQuickSettings: onOpenCameraQuickSettings ?? () {},
                 onToggleCameraLens: () {},
                 onOpenFilters: () {},
                 onToggleDpad: () {},
@@ -143,7 +144,7 @@ void main() {
         onToggleRecord: () {},
         onTogglePause: null,
         onOpenRecordings: () {},
-        onOpenQuickControls: () {},
+        onOpenCameraQuickSettings: onOpenCameraQuickSettings ?? () {},
         onToggleCameraLens: () {},
         onOpenFilters: () {},
         onToggleDpad: () {},
@@ -220,5 +221,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Camera Quick Settings overflow dispatches its dedicated action',
+      (tester) async {
+    var opened = 0;
+    await pumpBar(
+      tester,
+      onOpenCameraQuickSettings: () => opened++,
+    );
+
+    await tester.tap(find.byTooltip('Camera Quick Settings'));
+
+    expect(opened, 1);
+    expect(tester.takeException(), isNull);
+  });
 
 }
