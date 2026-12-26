@@ -162,13 +162,12 @@ void main() {
         ),
         const Size(400, 400),
       );
-      expect(
-        CameraBackgroundView.frameSizeFor(
-          const Size(800, 400),
-          16 / 9,
-        ),
+      final landscapeFrame = CameraBackgroundView.frameSizeFor(
         const Size(800, 400),
+        16 / 9,
       );
+      expect(landscapeFrame.width, closeTo(400 * 16 / 9, 0.001));
+      expect(landscapeFrame.height, 400);
     });
 
     test('Original frame uses the full viewport and invalid sizes are safe', () {
@@ -236,11 +235,14 @@ void main() {
         cropMode: CameraCropMode.fill,
       );
 
-      expect(left!.dx, greaterThan(0));
-      expect(center, const Offset(0.5, 0.5));
-      expect(right!.dx, lessThan(1));
-      expect(left.dx, lessThan(center.dx));
-      expect(right.dx, greaterThan(center.dx));
+      final leftPoint = left!;
+      final centerPoint = center!;
+      final rightPoint = right!;
+      expect(leftPoint.dx, greaterThan(0));
+      expect(centerPoint, const Offset(0.5, 0.5));
+      expect(rightPoint.dx, lessThan(1));
+      expect(leftPoint.dx, lessThan(centerPoint.dx));
+      expect(rightPoint.dx, greaterThan(centerPoint.dx));
     });
 
     test('focus marker maps to the same position for Fit and Fill', () {
