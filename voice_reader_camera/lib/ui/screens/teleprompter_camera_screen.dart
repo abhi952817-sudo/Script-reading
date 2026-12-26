@@ -2812,97 +2812,69 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
             children: [
               if (_dualCameraPreview != null)
                 Positioned.fill(
-                  child: ColoredBox(
-                    color: Colors.black,
-                    child: Center(
-                      child: AspectRatio(
-                        aspectRatio: _dualCameraPreview!.width / _dualCameraPreview!.height,
-                        child: CameraBackgroundView.applyFilter(
-                          Texture(textureId: _dualCameraPreview!.textureId),
-                          _sessionController.settings.filterPreset,
-                        ),
-                      ),
-                    ),
+                  child: CameraPreviewFrame(
+                    child: Texture(textureId: _dualCameraPreview!.textureId),
+                    sourceAspectRatio: _dualCameraPreview!.width /
+                        _dualCameraPreview!.height,
+                    frameAspectRatio:
+                        _sessionController.settings.cameraAspectRatio.ratio ??
+                            (_dualCameraPreview!.width /
+                                _dualCameraPreview!.height),
+                    cropMode: _sessionController.settings.cameraCropMode,
+                    filterPreset: _sessionController.settings.filterPreset,
+                    overlay: _sessionController.settings.cameraGridEnabled
+                        ? CustomPaint(
+                            key: const ValueKey('camera-grid-overlay'),
+                            painter: _CameraGridPainter(),
+                          )
+                        : null,
                   ),
                 )
               else if (_liveCamera2Capabilities != null)
                 Positioned.fill(
-                  child: ColoredBox(
-                    color: Colors.black,
-                    child: Center(
-                      child: RotatedBox(
-                        quarterTurns: switch (_liveCamera2Capabilities!.rotationDegrees) {
-                          90 => 1,
-                          180 => 2,
-                          270 => 3,
-                          _ => 0,
-                        },
-                        child: AspectRatio(
-                          aspectRatio: _liveCamera2Capabilities!.width /
-                              _liveCamera2Capabilities!.height,
-                          child: LayoutBuilder(
-                            builder: (context, constraints) => GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTapDown: (details) {
-                                final width = constraints.maxWidth;
-                                final height = constraints.maxHeight;
-                                if (width <= 0 || height <= 0) return;
-                                _focusCameraAt(Offset(
-                                  (details.localPosition.dx / width).clamp(0.0, 1.0),
-                                  (details.localPosition.dy / height).clamp(0.0, 1.0),
-                                ));
-                              },
-                              child: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  CameraBackgroundView.applyFilter(
-                                    Texture(textureId: _liveCamera2Capabilities!.textureId),
-                                    _sessionController.settings.filterPreset,
-                                  ),
-                                  if (_focusIndicator != null)
-                                    Align(
-                                      alignment: Alignment(
-                                        _focusIndicator!.dx * 2 - 1,
-                                        _focusIndicator!.dy * 2 - 1,
-                                      ),
-                                      child: IgnorePointer(
-                                        child: Container(
-                                          width: 46,
-                                          height: 46,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            border: Border.all(
-                                              color: Colors.amberAccent,
-                                              width: 2,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
+                  child: CameraPreviewFrame(
+                    child: RotatedBox(
+                      quarterTurns:
+                          switch (_liveCamera2Capabilities!.rotationDegrees) {
+                        90 => 1,
+                        180 => 2,
+                        270 => 3,
+                        _ => 0,
+                      },
+                      child: Texture(
+                        textureId: _liveCamera2Capabilities!.textureId,
                       ),
                     ),
+                    sourceAspectRatio: _liveCamera2Capabilities!.aspectRatio,
+                    frameAspectRatio:
+                        _sessionController.settings.cameraAspectRatio.ratio ??
+                            _liveCamera2Capabilities!.aspectRatio,
+                    cropMode: _sessionController.settings.cameraCropMode,
+                    filterPreset: _sessionController.settings.filterPreset,
+                    onTapFocus: _focusCameraAt,
+                    focusIndicator: _focusIndicator,
+                    overlay: _sessionController.settings.cameraGridEnabled
+                        ? CustomPaint(
+                            key: const ValueKey('camera-grid-overlay'),
+                            painter: _CameraGridPainter(),
+                          )
+                        : null,
                   ),
                 )
               else
                 CameraBackgroundView(
                   controller: _cameraService.controller,
                   filterPreset: _sessionController.settings.filterPreset,
+                  aspectRatio: _sessionController.settings.cameraAspectRatio,
+                  cropMode: _sessionController.settings.cameraCropMode,
                   onTapFocus: _focusCameraAt,
                   focusIndicator: _focusIndicator,
-                ),
-              if (_sessionController.settings.cameraGridEnabled)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: CustomPaint(
-                      key: const ValueKey('camera-grid-overlay'),
-                      painter: _CameraGridPainter(),
-                    ),
-                  ),
+                  overlay: _sessionController.settings.cameraGridEnabled
+                      ? CustomPaint(
+                          key: const ValueKey('camera-grid-overlay'),
+                          painter: _CameraGridPainter(),
+                        )
+                      : null,
                 ),
               LayoutBuilder(
                 builder: (context, constraints) {
