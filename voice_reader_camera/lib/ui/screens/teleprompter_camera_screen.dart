@@ -3238,7 +3238,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     onToggleRecord: _toggleRecord,
                     onTogglePause: _toggleRecordingPause,
                     onOpenRecordings: _openRecordings,
-                    onOpenQuickControls: _openQuickControls,
+                    onOpenCameraQuickSettings: () => _openSettingsSheet(cameraSettings: true),
                     onToggleCameraLens: _toggleCameraLens,
                     onOpenFilters: _openFilterQuickSheet,
                     onToggleDpad: () => setState(
