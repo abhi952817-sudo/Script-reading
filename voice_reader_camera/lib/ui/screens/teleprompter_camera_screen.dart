@@ -3322,16 +3322,6 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                       final compactWidth = constraints.maxWidth < 340;
                       final actionSize =
                           CameraToolbarMetrics.actionExtentForWidth(constraints.maxWidth);
-                      final quality = _sessionController.settings.videoQuality;
-                      final qualityLabel = quality == CameraVideoQuality.p480
-                          ? 'SD'
-                          : quality == CameraVideoQuality.p720
-                              ? 'HD'
-                              : quality == CameraVideoQuality.p1080
-                                  ? 'FHD'
-                                  : quality == CameraVideoQuality.p2160
-                                      ? '4K'
-                                      : 'MAX';
                       return Row(
                         children: [
                           IconButton(
@@ -3371,54 +3361,58 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                               size: 22,
                             ),
                           ),
-                          const Spacer(),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                tooltip: 'Capture countdown',
-                                onPressed: _isCaptureActive ? null : _openRecordingTimerSettings,
-                                padding: EdgeInsets.zero,
-                                constraints: BoxConstraints.tightFor(
-                                  width: actionSize,
-                                  height: actionSize,
-                                ),
-                                color: Colors.white,
-                                icon: const Icon(Icons.timer_outlined, size: 21),
-                              ),
-                              Padding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: compactWidth ? 1 : 4,
-                                ),
-                                child: Text(
-                                  _isFinalizingRecording ? 'SAVING' : recordingTimeLabel,
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: compactWidth ? 12 : 15,
-                                    fontWeight: FontWeight.w700,
-                                    shadows: [Shadow(color: Colors.black87, blurRadius: 6)],
+                          Expanded(
+                            child: Center(
+                              child: Tooltip(
+                                message: 'Capture countdown',
+                                child: TextButton(
+                                  onPressed: _isCaptureActive
+                                      ? null
+                                      : _openRecordingTimerSettings,
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                                    minimumSize: Size(48, actionSize),
+                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                  child: Text(
+                                    _isFinalizingRecording
+                                        ? 'SAVING'
+                                        : recordingTimeLabel,
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: compactWidth ? 15 : 18,
+                                      fontWeight: FontWeight.w700,
+                                      shadows: const [
+                                        Shadow(color: Colors.black87, blurRadius: 6),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ],
-                          ),
-                          const Spacer(),
-                          if (!compactWidth)
-                            TextButton(
-                              onPressed: () =>
-                                  _openSettingsSheet(cameraSettings: true),
-                              style: TextButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(horizontal: 4),
-                                minimumSize: Size(actionSize, actionSize),
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                              child: Text(
-                                qualityLabel,
-                                style: const TextStyle(fontSize: 12),
-                              ),
                             ),
-                          IconButton(
+                          ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Tooltip(
+                                message: 'HDR unavailable on the current camera pipeline',
+                                child: Opacity(
+                                  opacity: 0.62,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                                    child: Text(
+                                      'HDR',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: compactWidth ? 11 : 13,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              IconButton(
                             tooltip: 'Teleprompter Settings',
                             onPressed: _openSettingsSheet,
                             padding: EdgeInsets.zero,
