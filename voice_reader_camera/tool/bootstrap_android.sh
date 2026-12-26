@@ -545,7 +545,7 @@ class MainActivity : FlutterActivity() {
         var outputBitmap: Bitmap? = null
         try {
             oriented = orientPhotoFromExif(input.absolutePath, decoded)
-            val source = oriented
+            val source = oriented ?: throw IOException("The captured photo orientation could not be prepared.")
             val sourceRatio = source.width.toFloat() / source.height.toFloat()
             if (cropMode == "fit") {
                 val frameWidth: Int
