@@ -362,6 +362,7 @@ class CameraPreviewFrame extends StatelessWidget {
             children: [
               Center(
                 child: SizedBox(
+                  key: const ValueKey('camera-preview-output-frame'),
                   width: frameSize.width,
                   height: frameSize.height,
                   child: Stack(
