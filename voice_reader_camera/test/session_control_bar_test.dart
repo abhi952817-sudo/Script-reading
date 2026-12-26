@@ -3,6 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:voice_reader_camera/ui/widgets/session_control_bar.dart';
 
 void main() {
+  test('camera spacing and script loader height adapt to available height', () {
+    expect(CameraScreenLayoutMetrics.topSpacerForHeight(400), 38);
+    expect(CameraScreenLayoutMetrics.topSpacerForHeight(1000), 76);
+    expect(CameraScreenLayoutMetrics.loaderMaxHeightForHeight(400), 120);
+    expect(CameraScreenLayoutMetrics.loaderMaxHeightForHeight(1000), 240);
+    expect(CameraScreenLayoutMetrics.loaderMaxHeightForHeight(0), 0);
+  });
+
   test('camera toolbar action targets adapt to compact and regular widths', () {
     expect(CameraToolbarMetrics.actionExtentForWidth(240), 42);
     expect(CameraToolbarMetrics.actionExtentForWidth(320), 42);
