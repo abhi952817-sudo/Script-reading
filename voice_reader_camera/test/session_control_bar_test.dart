@@ -163,7 +163,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('D-pad toggle is above Photo/Video and remains visible when expanded', (
+  testWidgets('D-pad toggle sits below Photo/Video as in the camera blueprint', (
     tester,
   ) async {
     await pumpBar(tester);
@@ -172,12 +172,39 @@ void main() {
     final photoMode = find.text('PHOTO');
     expect(openArrow, findsOneWidget);
     expect(photoMode, findsOneWidget);
-    expect(tester.getTopLeft(openArrow).dy, lessThan(tester.getTopLeft(photoMode).dy));
+    expect(tester.getTopLeft(openArrow).dy, greaterThan(tester.getTopLeft(photoMode).dy));
 
     await pumpBar(tester, dpad: true);
     expect(find.byTooltip('Close D-pad'), findsOneWidget);
     expect(find.text('PHOTO'), findsNothing);
     expect(find.text('VIDEO'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('camera middle controls show the two-dot selector and unavailable effects', (
+    tester,
+  ) async {
+    final unavailable = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CameraFeatureControls(
+            lineMode: false,
+            onHighlightModeChanged: (_) {},
+            onUnavailableFeatureTap: unavailable.add,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byTooltip('Word highlight'), findsOneWidget);
+    expect(find.byTooltip('Line highlight'), findsOneWidget);
+    expect(find.text('Background Blur'), findsOneWidget);
+    expect(find.byTooltip('Background Blur unavailable'), findsOneWidget);
+    expect(find.byTooltip('Color Grading unavailable'), findsOneWidget);
+    await tester.tap(find.byTooltip('Background Blur unavailable'));
+    await tester.tap(find.byTooltip('Color Grading unavailable'));
+    expect(unavailable, ['Background Blur', 'Color Grading']);
     expect(tester.takeException(), isNull);
   });
 
