@@ -165,5 +165,39 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('locks frame ratio and frame handling during recording',
+      (tester) async {
+    var settings = const ReaderSettings();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.dark(),
+        home: Scaffold(
+          body: CompactCameraSettingsSheet(
+            settings: settings,
+            supportedFrameRates: const [24, 30],
+            supportedStabilizationModes: const [
+              CameraStabilizationMode.off,
+              CameraStabilizationMode.level1,
+            ],
+            isRecording: true,
+            onChanged: (updated) => settings = updated,
+          ),
+        ),
+      ),
+    );
+
+    final aspectRatio = tester.widget<DropdownButton<CameraAspectRatio>>(
+      find.byType(DropdownButton<CameraAspectRatio>),
+    );
+    expect(aspectRatio.onChanged, isNull);
+
+    await tester.tap(find.text('More Settings'));
+    await tester.pumpAndSettle();
+    final frameHandling = tester.widget<DropdownButton<CameraCropMode>>(
+      find.byType(DropdownButton<CameraCropMode>),
+    );
+    expect(frameHandling.onChanged, isNull);
+    expect(tester.takeException(), isNull);
+  });
 
 }
