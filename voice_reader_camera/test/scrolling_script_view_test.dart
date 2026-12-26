@@ -31,6 +31,7 @@ void main() {
     double topSafeInset = 0,
     double bottomSafeInset = 0,
     int currentIndex = 3,
+    bool showEmptyPlaceholder = true,
   }) {
     return MaterialApp(
       home: MediaQuery(
@@ -46,6 +47,7 @@ void main() {
             child: ScrollingScriptView(
               tokens: tokens ?? sampleTokens,
               currentIndex: currentIndex,
+              showEmptyPlaceholder: showEmptyPlaceholder,
               settings: ReaderSettings(
                 fontSize: fontSize,
                 lineHeight: lineHeight,
@@ -62,6 +64,47 @@ void main() {
       ),
     );
   }
+
+  testWidgets('can hide the empty-script prompt for the camera overlay', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      buildHarness(
+        tokens: const [],
+        fontSize: 24,
+        systemScale: 1,
+        mode: FocusContentMode.automatic,
+        width: 360,
+        showEmptyPlaceholder: false,
+      ),
+    );
+
+    expect(
+      find.text('Paste script or select a .txt file to begin'),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('keeps the empty-script prompt by default for existing readers', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      buildHarness(
+        tokens: const [],
+        fontSize: 24,
+        systemScale: 1,
+        mode: FocusContentMode.automatic,
+        width: 360,
+      ),
+    );
+
+    expect(
+      find.text('Paste script or select a .txt file to begin'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   for (final mode in FocusContentMode.values) {
     testWidgets('renders $mode at small and large font/system scales', (tester) async {
