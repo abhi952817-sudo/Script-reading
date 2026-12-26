@@ -3290,10 +3290,11 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                 child: Container(
                   height: 54,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.58),
-                    borderRadius: BorderRadius.circular(30),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+                  // Floating controls follow the approved full-screen camera
+                  // reference: keep the controls, spacing and hit targets, but
+                  // remove the dark capsule behind the top toolbar.
+                  decoration: const BoxDecoration(
+                    color: Colors.transparent,
                   ),
                   child: LayoutBuilder(
                     builder: (context, constraints) {
