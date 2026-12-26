@@ -18,6 +18,21 @@ class CameraToolbarMetrics {
   }
 }
 
+/// Height-aware spacing for the full-screen camera workspace.
+class CameraScreenLayoutMetrics {
+  const CameraScreenLayoutMetrics._();
+
+  static double topSpacerForHeight(double availableHeight) {
+    if (!availableHeight.isFinite || availableHeight <= 0) return 16;
+    return (availableHeight * 0.095).clamp(16.0, 76.0).toDouble();
+  }
+
+  static double loaderMaxHeightForHeight(double availableHeight) {
+    if (!availableHeight.isFinite || availableHeight <= 0) return 0;
+    return (availableHeight * 0.30).clamp(0.0, 240.0).toDouble();
+  }
+}
+
 /// Compact Word/Line selector. The visible dots stay small while each tap
 /// target remains 48dp and exposes the selected state to accessibility.
 class WordLineHighlightToggle extends StatelessWidget {
