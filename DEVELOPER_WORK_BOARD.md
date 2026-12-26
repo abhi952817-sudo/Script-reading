@@ -617,3 +617,12 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
   - Native helpers such as `NativeThreadShutdownGuard.kt` and `CameraEffectFactory.kt` support safe shutdown/effects; they do not replace `LiveCamera2SegmentEngine.kt`.
 - **PR #39 guard:** PR #39 is Draft/open and GitHub marks it dirty/unmergeable (101 commits, 23 changed files). Its own audit says the target already had still-photo capture/private Final Library persistence, photo listing, countdown execution, aspect/crop settings and shared session architecture; selected source fixes were adapted directly to the target. Do not merge PR #39 wholesale.
 - **Conclusion:** 23/23 reference responsibilities have same-path files in the default branch. Related supporting files also exist, but the inspected tree and file roles do not establish any confirmed duplicate that should be deleted. No code files were changed or removed in this audit; only this work-board record was updated.
+
+
+## SR-2026-12-26-CAMERA-QUICK-SETTINGS-01 — Three-dots routing
+- **Scope:** fix only the Camera Reading overflow / Three Dots action; Gear and D-pad/filter controls are unchanged.
+- **Root cause:** `SessionControlBar` labelled the overflow action `Camera Quick Settings`, but its callback opened `QuickReaderControlsSheet` (reader settings). The existing `CompactCameraSettingsSheet` is the correct camera configuration UI.
+- **Fix:** renamed the callback contract to `onOpenCameraQuickSettings` and wired it to `_openSettingsSheet(cameraSettings: true)`; reused the existing camera settings sheet and settings persistence path. No new UI/service/file.
+- **Files:** `voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart`, `voice_reader_camera/lib/ui/widgets/session_control_bar.dart`, `voice_reader_camera/test/session_control_bar_test.dart`.
+- **Commits:** test contract `9efb7db85c102952b3c70cc70efde81e6f515430`; callback naming `1059db97451dff69f58bed5c10f235a9315c1c27`; screen wiring `597e858073b3dc4fb92b46fdd979a1d1d0650028`.
+- **Verification:** regression test added for overflow callback dispatch; Flutter test/analyze, exact-head CI, APK and physical-device check not yet verified. **Status: PARTIAL — do not call DONE until verification passes.**
