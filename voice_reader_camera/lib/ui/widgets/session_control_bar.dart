@@ -211,7 +211,9 @@ class SessionControlBar extends StatelessWidget {
                   ),
                   Expanded(
                     child: Center(
-                      child: FittedBox(
+                      child: isRecording
+                          ? const SizedBox.shrink()
+                          : FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,

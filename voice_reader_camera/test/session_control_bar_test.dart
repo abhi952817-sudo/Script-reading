@@ -175,6 +175,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Photo/Video switch disappears while Video remains locked during recording', (
+    tester,
+  ) async {
+    await pumpBar(tester, canPause: true);
+
+    expect(find.text('PHOTO'), findsNothing);
+    expect(find.text('VIDEO'), findsNothing);
+    expect(find.byTooltip('Open D-pad'), findsOneWidget);
+    expect(find.byTooltip('Camera Filters'), findsOneWidget);
+    expect(find.byTooltip('Camera Quick Settings'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Pause and Resume are only shown for an active recording', (tester) async {
     await pumpBar(tester, canPause: true);
     expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
