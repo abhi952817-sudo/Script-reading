@@ -2904,7 +2904,17 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     ),
                   ),
                 ),
-              Column(
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final topSpacerHeight =
+                      CameraScreenLayoutMetrics.topSpacerForHeight(
+                    constraints.maxHeight,
+                  );
+                  final loaderMaxHeight =
+                      CameraScreenLayoutMetrics.loaderMaxHeightForHeight(
+                    constraints.maxHeight,
+                  );
+                  return Column(
                 children: [
                   if (_recordingCountdownValue != null)
                     Padding(
@@ -2916,7 +2926,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         ),
                       ),
                     ),
-                  const SizedBox(height: 76),
+                  SizedBox(height: topSpacerHeight),
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -2957,7 +2967,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         curve: Curves.easeInOut,
                         alignment: Alignment.topCenter,
                         child: _isScriptLoaderExpanded
-                            ? Container(
+                            ? ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxHeight: loaderMaxHeight,
+                                ),
+                                child: SingleChildScrollView(
+                                  child: Container(
                                 margin: const EdgeInsets.symmetric(horizontal: 12),
                                 padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
                                 decoration: BoxDecoration(
@@ -3113,7 +3128,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                   ),
                                   ],
                                 ),
-                              )
+                                  ),
+                                ),
+                              ),
                             : const SizedBox.shrink(),
                       ),
                     ],
@@ -3282,6 +3299,8 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                     onTakePhoto: _takePhoto,
                   ),
                 ],
+                  );
+                },
               ),
               Positioned(
                 top: 10,
