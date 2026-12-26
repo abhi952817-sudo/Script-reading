@@ -3,6 +3,7 @@
 - Responsive scope includes width + height classes, portrait/landscape, safe insets/cutouts, font scaling, loader/D-pad states, capture modes and preview/capture ratio. Existing toolbar metrics and SessionControlBar tests are not full-screen responsive acceptance.
 - Baseline finding: the camera body combines a full-screen Stack, a Column with a fixed 76dp top spacer and a separately positioned top toolbar. The preview uses BoxFit.cover over a black backing. Validate the resulting geometry before changing it.
 - Relevant camera branches were compared; they are divergent/behind. Select individual verified behavior only; no whole-screen port. Run #2398 verifies the earlier toolbar-capsule commit only; this task remains unverified and device checks are pending.
+- A stale camera-correction branch has a height-aware SafeArea/scrollable-loader pattern, but its large screen delta is unsuitable for a whole-file port. Current default has no full TeleprompterCameraScreen widget acceptance test; the existing 240×420 SessionControlBar test is scroll-wrapped and does not verify whole-screen clipping. Build screen-level coverage before layout edits.
 
 ## Current code audit checkpoint — 2026-12-23
 - **Audited app-code HEAD:** `c665923857ee70eed7cf3fcf228b0b36c101e387` on `task/SR-2026-12-16-new-ui-feature-completion`. Existing code fixes: `17b6599` (remove duplicate selector key) and `c665923` (pin Line/Word selector below the editor scroll area).
