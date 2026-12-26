@@ -3,6 +3,7 @@ import 'dart:ui' show Size;
 import 'package:flutter/services.dart' show DeviceOrientation;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:voice_reader_camera/models/reader_settings.dart';
 import 'package:voice_reader_camera/services/camera_recorder_service.dart';
 import 'package:voice_reader_camera/ui/widgets/camera_background_view.dart';
 
@@ -142,6 +143,126 @@ void main() {
 
       expect(markerPoint.dx, closeTo(tap.dx / viewport.width, 0.0001));
       expect(markerPoint.dy, closeTo(tap.dy / viewport.height, 0.0001));
+    });
+  });
+
+  group('CameraBackgroundView selected frame geometry', () {
+    test('centers portrait and square frames inside a landscape viewport', () {
+      expect(
+        CameraBackgroundView.frameSizeFor(
+          const Size(800, 400),
+          9 / 16,
+        ),
+        const Size(225, 400),
+      );
+      expect(
+        CameraBackgroundView.frameSizeFor(
+          const Size(800, 400),
+          1,
+        ),
+        const Size(400, 400),
+      );
+      expect(
+        CameraBackgroundView.frameSizeFor(
+          const Size(800, 400),
+          16 / 9,
+        ),
+        const Size(800, 400),
+      );
+    });
+
+    test('Original frame uses the full viewport and invalid sizes are safe', () {
+      expect(
+        CameraBackgroundView.frameSizeFor(
+          const Size(800, 400),
+          null,
+        ),
+        const Size(800, 400),
+      );
+      expect(
+        CameraBackgroundView.frameSizeFor(
+          const Size(0, 400),
+          9 / 16,
+        ),
+        Size.zero,
+      );
+    });
+
+    test('Fit contains the full source and ignores taps on letterbox bars', () {
+      const frame = Size(90, 160);
+      final contained = CameraBackgroundView.containSizeFor(frame, 16 / 9);
+      expect(contained.width, 90);
+      expect(contained.height, closeTo(50.625, 0.001));
+
+      final center = CameraBackgroundView.normalizePreviewTapForCrop(
+        localPosition: const Offset(45, 80),
+        viewportSize: frame,
+        previewAspectRatio: 16 / 9,
+        cropMode: CameraCropMode.fit,
+      );
+      final letterboxTap = CameraBackgroundView.normalizePreviewTapForCrop(
+        localPosition: const Offset(45, 10),
+        viewportSize: frame,
+        previewAspectRatio: 16 / 9,
+        cropMode: CameraCropMode.fit,
+      );
+
+      expect(center, const Offset(0.5, 0.5));
+      expect(letterboxTap, isNull);
+    });
+
+    test('Fill crops the source symmetrically without distorting coordinates', () {
+      const frame = Size(90, 160);
+      final covered = CameraBackgroundView.coverSizeFor(frame, 16 / 9);
+      expect(covered.width, greaterThan(frame.width));
+      expect(covered.height, frame.height);
+
+      final left = CameraBackgroundView.normalizePreviewTapForCrop(
+        localPosition: const Offset(0, 80),
+        viewportSize: frame,
+        previewAspectRatio: 16 / 9,
+        cropMode: CameraCropMode.fill,
+      );
+      final center = CameraBackgroundView.normalizePreviewTapForCrop(
+        localPosition: const Offset(45, 80),
+        viewportSize: frame,
+        previewAspectRatio: 16 / 9,
+        cropMode: CameraCropMode.fill,
+      );
+      final right = CameraBackgroundView.normalizePreviewTapForCrop(
+        localPosition: const Offset(90, 80),
+        viewportSize: frame,
+        previewAspectRatio: 16 / 9,
+        cropMode: CameraCropMode.fill,
+      );
+
+      expect(left!.dx, greaterThan(0));
+      expect(center, const Offset(0.5, 0.5));
+      expect(right!.dx, lessThan(1));
+      expect(left.dx, lessThan(center.dx));
+      expect(right.dx, greaterThan(center.dx));
+    });
+
+    test('focus marker maps to the same position for Fit and Fill', () {
+      for (final mode in CameraCropMode.values) {
+        const frame = Size(90, 160);
+        const tap = Offset(45, 80);
+        final previewPoint = CameraBackgroundView.normalizePreviewTapForCrop(
+          localPosition: tap,
+          viewportSize: frame,
+          previewAspectRatio: 16 / 9,
+          cropMode: mode,
+        );
+        final markerPoint =
+            CameraBackgroundView.viewportPointForPreviewFocusForCrop(
+          previewPoint: previewPoint!,
+          viewportSize: frame,
+          previewAspectRatio: 16 / 9,
+          cropMode: mode,
+        );
+        expect(markerPoint.dx, closeTo(0.5, 0.0001));
+        expect(markerPoint.dy, closeTo(0.5, 0.0001));
+      }
     });
   });
 
