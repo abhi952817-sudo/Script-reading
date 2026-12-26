@@ -120,6 +120,14 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   bool _resumeTimingOnForeground = false;
   int _lastRemoteCommandRevision = 0;
 
+  bool get _isCaptureActive =>
+      _sessionController.isRecording ||
+      _isStartingRecording ||
+      _isFinalizingRecording ||
+      _liveCamera2Service.isActive ||
+      _dualCameraService.isActive ||
+      _cameraService.isRecordingVideo;
+
   @override
   void initState() {
     super.initState();
@@ -1195,6 +1203,12 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
   }
 
   void _openRecordingTimerSettings() {
+    if (_isCaptureActive) {
+      _sessionController.setStatusMessage(
+        'Stop recording before changing the capture countdown.',
+      );
+      return;
+    }
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
@@ -3220,9 +3234,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                         !_isFinalizingRecording,
                   ),
                   SessionControlBar(
-                    isRecording: _sessionController.isRecording ||
-                        _dualCameraService.isActive ||
-                        _cameraService.isRecordingVideo,
+                    isRecording: _isCaptureActive,
                     recordButtonEnabled: !_isStartingRecording &&
                         !_isFinalizingRecording &&
                         !_isCameraSwitching,
@@ -3356,7 +3368,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                             children: [
                               IconButton(
                                 tooltip: 'Capture countdown',
-                                onPressed: _openRecordingTimerSettings,
+                                onPressed: _isCaptureActive ? null : _openRecordingTimerSettings,
                                 padding: EdgeInsets.zero,
                                 constraints: BoxConstraints.tightFor(
                                   width: actionSize,
