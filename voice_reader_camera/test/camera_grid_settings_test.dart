@@ -37,6 +37,20 @@ void main() {
     );
   });
 
+  test('camera frame ratio and crop mode survive local settings persistence', () async {
+    final storage = LocalAppStorage();
+    await storage.saveSettings(
+      const ReaderSettings(
+        cameraAspectRatio: CameraAspectRatio.portrait9x16,
+        cameraCropMode: CameraCropMode.fill,
+      ),
+    );
+
+    final restored = await storage.loadSettings();
+    expect(restored.cameraAspectRatio, CameraAspectRatio.portrait9x16);
+    expect(restored.cameraCropMode, CameraCropMode.fill);
+  });
+
   testWidgets('camera More Settings exposes a functional 3x3 grid switch',
       (tester) async {
     var settings = const ReaderSettings();
