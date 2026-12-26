@@ -144,7 +144,7 @@ void main() {
         onToggleRecord: () {},
         onTogglePause: null,
         onOpenRecordings: () {},
-        onOpenCameraQuickSettings: onOpenCameraQuickSettings ?? () {},
+        onOpenCameraQuickSettings: () {},
         onToggleCameraLens: () {},
         onOpenFilters: () {},
         onToggleDpad: () {},
