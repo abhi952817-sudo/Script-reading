@@ -1327,3 +1327,8 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Aspect Ratio + Fit/Fill alter encoded video output after recording; still photos remain original JPEG. Zoom is optical/digital magnification, not preview-window resizing. No separate camera preview resize/fullscreen toggle found.
 - Three Dots opens the existing Camera Settings sheet. During active recording, lens/output-recording configuration changes are rejected; zoom/exposure/focus and queued filters are separate live controls.
 - Preview preserves proportions but uses center-crop. Reported photo/video distortion still needs real-device reproduction and output metadata; CI cannot establish camera optics or capture behavior. Exact-head Actions pending; status PARTIAL.
+
+
+## Camera UI checkpoint — 2026-12-26
+- User-approved full-screen blueprint: top toolbar capsule removed by making its background transparent; icon positions, sizes, actions and 54dp toolbar height preserved. Script Loader dark/transparent panel and aspect-ratio letterboxing remain separate and unchanged.
+- Source commit: `557f652488788dbfddb3ee8983df9bfbe1398af3`; task/status and verification gates are in `DEVELOPER_WORK_BOARD.md` under `CAM-UI-2026-12-26-01`.
