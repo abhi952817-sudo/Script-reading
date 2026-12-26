@@ -1310,3 +1310,10 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Camera review follow-up: zoom dial uses the actual supported device range and has a low-maximum hardware regression test; quality shortcut routes to Camera Settings. Native cleanup retry and timer/D-pad corrections are in the canonical branch; CI is still pending.
 
 - Auto Scroll now preserves the selected Word/Line highlight throughout the shared playback path, not just the camera D-pad callback.
+
+
+## 2026-12-26 — Camera Quick Settings routing checkpoint
+- Task `SR-2026-12-26-CAMERA-QUICK-SETTINGS-01`: Three Dots now routes to the existing `CompactCameraSettingsSheet`, not reader-only `QuickReaderControlsSheet`.
+- Reused existing settings implementation; no duplicate UI/service. Gear and D-pad/filter actions were not changed.
+- Source commits: `1059db97451dff69f58bed5c10f235a9315c1c27` (explicit callback contract), `597e858073b3dc4fb92b46fdd979a1d1d0650028` (screen wiring). Regression callback test added in `9efb7db85c102952b3c70cc70efde81e6f515430`.
+- Verification remains pending: Flutter tests/analyze, exact-head CI, APK and device interaction. Task is PARTIAL, not DONE.
