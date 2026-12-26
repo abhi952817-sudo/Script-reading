@@ -1317,3 +1317,5 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Reused existing settings implementation; no duplicate UI/service. Gear and D-pad/filter actions were not changed.
 - Source commits: `1059db97451dff69f58bed5c10f235a9315c1c27` (explicit callback contract), `597e858073b3dc4fb92b46fdd979a1d1d0650028` (screen wiring). Regression callback test added in `9efb7db85c102952b3c70cc70efde81e6f515430`.
 - Verification remains pending: Flutter tests/analyze, exact-head CI, APK and device interaction. Task is PARTIAL, not DONE.
+
+- Verification follow-up for `SR-2026-12-26-CAMERA-QUICK-SETTINGS-01`: Run #2392 failed at analyze due to an out-of-scope callback in the regression test harness; corrected in `b16ebc95d0bfeeda1ed7ac0891ccae3230af1ccd`. No test suite/APK result from that failed run; corrected-head CI and device test remain pending. Source review confirms the camera settings sheet uses the existing `updateSettings` persistence path and guarded camera reconfiguration.
