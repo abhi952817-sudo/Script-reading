@@ -3210,6 +3210,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                       tokens: _sessionController.tokens,
                       currentIndex: _sessionController.currentIndex,
                       settings: _sessionController.settings,
+                      showEmptyPlaceholder: false,
                       onTapWord: _jumpToTimingWord,
                       cameraWordHighlightStyle:
                           _sessionController.settings.highlightStyle ==

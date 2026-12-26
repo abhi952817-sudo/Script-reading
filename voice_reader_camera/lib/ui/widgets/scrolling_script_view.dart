@@ -24,6 +24,9 @@ class ScrollingScriptView extends StatefulWidget {
   /// Uses the gold active-word pill shown on the Camera Reading reference.
   /// Kept opt-in so Simple Reading retains its existing highlight treatment.
   final bool cameraWordHighlightStyle;
+  /// Whether an empty reader displays the default prompt.
+  /// Camera Reading hides it to keep the live preview free of placeholder text.
+  final bool showEmptyPlaceholder;
   /// Optional Simple Reading visual style, rendered by this shared engine.
   final ScrollingHighlightStyle highlightStyle;
 
@@ -34,6 +37,7 @@ class ScrollingScriptView extends StatefulWidget {
     required this.settings,
     this.onTapWord,
     this.cameraWordHighlightStyle = false,
+    this.showEmptyPlaceholder = true,
     this.highlightStyle = ScrollingHighlightStyle.standard,
   });
 
@@ -745,6 +749,7 @@ class _ScrollingScriptViewState extends State<ScrollingScriptView> {
   @override
   Widget build(BuildContext context) {
     if (widget.tokens.isEmpty) {
+      if (!widget.showEmptyPlaceholder) return const SizedBox.shrink();
       return const Center(
         child: Text(
           'Paste script or select a .txt file to begin',
