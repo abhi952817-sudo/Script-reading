@@ -1319,3 +1319,11 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Verification remains pending: Flutter tests/analyze, exact-head CI, APK and device interaction. Task is PARTIAL, not DONE.
 
 - Verification follow-up for `SR-2026-12-26-CAMERA-QUICK-SETTINGS-01`: Run #2392 failed at analyze due to an out-of-scope callback in the regression test harness; corrected in `b16ebc95d0bfeeda1ed7ac0891ccae3230af1ccd`. No test suite/APK result from that failed run; corrected-head CI and device test remain pending. Source review confirms the camera settings sheet uses the existing `updateSettings` persistence path and guarded camera reconfiguration.
+
+
+## 2026-12-26 — Camera 23-file behavior recheck
+- PR #39 is an audit source only; all 23 changed paths exist on the default task branch with target-specific implementations. No wholesale merge or duplicate files.
+- Crop-aware preview/focus geometry, zoom dial, capture/library/countdown and encoded-video aspect/crop paths are already present.
+- Aspect Ratio + Fit/Fill alter encoded video output after recording; still photos remain original JPEG. Zoom is optical/digital magnification, not preview-window resizing. No separate camera preview resize/fullscreen toggle found.
+- Three Dots opens the existing Camera Settings sheet. During active recording, lens/output-recording configuration changes are rejected; zoom/exposure/focus and queued filters are separate live controls.
+- Preview preserves proportions but uses center-crop. Reported photo/video distortion still needs real-device reproduction and output metadata; CI cannot establish camera optics or capture behavior. Exact-head Actions pending; status PARTIAL.
