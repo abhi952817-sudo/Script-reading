@@ -2434,9 +2434,9 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
       );
       return;
     }
-    if (_sessionController.isRecording) {
+    if (_isCaptureActive) {
       _sessionController.setStatusMessage(
-        'Stop recording and wait for the video to save before opening recordings',
+        'Stop recording and wait for the video to save before opening recordings.',
       );
       return;
     }
