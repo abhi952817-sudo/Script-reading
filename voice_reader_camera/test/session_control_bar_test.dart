@@ -235,4 +235,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+
+  group('CameraScreenLayoutMetrics responsive geometry', () {
+    test('keeps the reference top gap on tall screens and reduces it on short screens', () {
+      expect(CameraScreenLayoutMetrics.topSpacerForHeight(800), 76);
+      expect(CameraScreenLayoutMetrics.topSpacerForHeight(600), closeTo(57, 0.01));
+      expect(CameraScreenLayoutMetrics.topSpacerForHeight(320), closeTo(30.4, 0.01));
+      expect(CameraScreenLayoutMetrics.topSpacerForHeight(120), 16);
+      expect(CameraScreenLayoutMetrics.topSpacerForHeight(double.nan), 16);
+    });
+
+    test('caps the expanded loader to a scrollable share of available height', () {
+      expect(CameraScreenLayoutMetrics.loaderMaxHeightForHeight(320), 96);
+      expect(CameraScreenLayoutMetrics.loaderMaxHeightForHeight(600), 180);
+      expect(CameraScreenLayoutMetrics.loaderMaxHeightForHeight(800), 240);
+      expect(CameraScreenLayoutMetrics.loaderMaxHeightForHeight(1200), 240);
+      expect(CameraScreenLayoutMetrics.loaderMaxHeightForHeight(double.nan), 0);
+    });
+  });
+
 }
