@@ -123,7 +123,7 @@ void main() {
     expect(find.text('RAW / JPEG'), findsOneWidget);
     expect(
       find.textContaining(
-        'Selected frame ratio and Fit/Fill are applied to still photos.',
+        'The selected frame ratio and Fit/Fill handling are applied before saving;',
       ),
       findsOneWidget,
     );
