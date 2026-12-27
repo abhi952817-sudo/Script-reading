@@ -721,16 +721,11 @@ if "MatchedRecordingProcessor(applicationContext)" not in content:
         1,
     )
 
-channel_anchor = """                exportCaptureProfile(inputPath, outputPath, preset, aspectRatio, cropMode, result)
-            }
-    }
+channel_anchor = """    }
 
     @OptIn(UnstableApi::class)
-"""
-channel_replacement = """                exportCaptureProfile(inputPath, outputPath, preset, aspectRatio, cropMode, result)
-            }
-
-        MethodChannel(
+    private fun exportCaptureProfile("""
+channel_replacement = """        MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "com.voicereader/matched_recording"
         ).setMethodCallHandler { call, result ->
@@ -973,6 +968,7 @@ channel_replacement = """                exportCaptureProfile(inputPath, outputP
     }
 
     @OptIn(UnstableApi::class)
+    private fun exportCaptureProfile(
 """
 if channel_anchor not in content:
     raise SystemExit("Matched recording bootstrap could not find MainActivity channel insertion point.")
