@@ -3134,7 +3134,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                                 ),
                                   ),
                                 ),
-                              ),
+                              )
                             : const SizedBox.shrink(),
                       ),
                     ],
