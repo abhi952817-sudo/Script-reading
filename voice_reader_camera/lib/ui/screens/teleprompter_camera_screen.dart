@@ -3430,6 +3430,7 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
                             color: Colors.white,
                             icon: const Icon(Icons.settings_outlined, size: 22),
                           ),
+                          ),
                         ],
                       );
                     },
