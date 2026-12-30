@@ -787,6 +787,14 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 
 **Leaf task record format:** `ID | action | existing source/test | G1 official contract | G2 test + code | G3 runtime proof | status`. Add exact function names after re-reading the current HEAD; never infer them from old audit text. Reuse current tests and services. No duplicate screens/services/tests or new report files.
 
+### Execution checkpoint — CAM-A01 (2026-12-30)
+- **G1 PASS:** Flutter's official navigation contract defines a screen as a Route; `Navigator.push(MaterialPageRoute)` adds it to the stack and `pop` returns. Reference: https://docs.flutter.dev/cookbook/navigation/navigation-basics
+- **Source trace:** Home Camera card key `home-card-camera` → `HomeScreen.build` callback `onCamera` → `_openScreen(const TeleprompterCameraScreen())` → `_openScreen(Widget)` uses `Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen))`. App root is `MaterialApp(home: SplashScreen())`; Home is reached through the existing startup flow.
+- **Existing G2 evidence candidate:** `voice_reader_camera/test/home_screen_test.dart`, test `Home Camera, Audio and Library cards open their named screens`; it taps the Camera card, observes a pushed MaterialPageRoute and checks the builder returns exactly one `TeleprompterCameraScreen`. The test has not yet been executed in this checkpoint; exact-HEAD Actions run #2472 is pending with no jobs returned. Do not mark G2 PASS until test output is available.
+- **G3 BLOCKED:** requires tapping Camera Reading in the exact APK on the target phone and confirming the screen opens once without startup crash. No device evidence available in this checkpoint.
+- **Task status:** PARTIAL — G1 PASS; G2 awaiting executed test evidence; G3 awaiting target-phone evidence. Do not start CAM-A02 until G2 and G3 pass.
+- **Branch/HEAD:** `task/SR-2026-12-16-new-ui-feature-completion` / `cd412a5c2def3a48a1a2c169787cc90c1e01f50f` at inspection; repository metadata confirms this is the default branch. `DEVELOPER.md` is absent (404). No source code changed.
+
 ### Part A — Camera entry, permission and controller
 
 - [ ] **CAM-A01 App entry route:** Home Camera action → intended Camera screen. G1 Flutter navigation contract; G2 route/widget test; G3 tap from Home on APK and confirm one Camera screen.
