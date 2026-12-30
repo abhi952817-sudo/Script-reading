@@ -1355,3 +1355,9 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 ## Camera UI checkpoint — 2026-12-26
 - User-approved full-screen blueprint: top toolbar capsule removed by making its background transparent; icon positions, sizes, actions and 54dp toolbar height preserved. Script Loader dark/transparent panel and aspect-ratio letterboxing remain separate and unchanged.
 - Source commit: `557f652488788dbfddb3ee8983df9bfbe1398af3`; task/status and verification gates are in `DEVELOPER_WORK_BOARD.md` under `CAM-UI-2026-12-26-01`.
+
+## SR-2026-12-30 Camera recording guard fix
+- **Branch:** `task/SR-2026-12-16-new-ui-feature-completion`; regression test added first, then service + screen guard fixes.
+- **Changed:** `camera_recorder_service.dart` now throws when the controller is null/uninitialized or a recording is already active; `teleprompter_camera_screen.dart` requires the recording postcondition before setting UI state/timer and routes failure to the existing status handler. `camera_recorder_service_test.dart` adds an uninitialized-controller regression case.
+- **Official behavior reference:** Flutter requires successful `CameraController.initialize()` before preview/capture; CameraX binds Preview/VideoCapture use cases to a lifecycle. See Flutter camera recipe and Android CameraX architecture docs.
+- **Verification:** no local Flutter/Android SDK execution available in this session; regression RED/GREEN, exact-HEAD CI, APK and phone test remain pending. Preview-black issue is separate and unresolved. **Status: PARTIAL.**
