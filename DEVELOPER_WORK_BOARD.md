@@ -677,3 +677,12 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Changed:** `voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart` — top toolbar decoration is transparent; no controls or layout dimensions changed.
 - **Branch / code commit:** `task/SR-2026-12-16-new-ui-feature-completion` / `557f652488788dbfddb3ee8983df9bfbe1398af3`.
 - **Status:** PARTIAL — source edit committed; focused tests, full suite, APK/manifest and device visual check not yet verified. Script Loader dark surface intentionally retained.
+
+## CAM-2026-12-30-VIDEO-START-01 — Normal Video silent-start failure
+- **Root defect:** service silently returned for null/uninitialized controller; screen then had no failure postcondition, so countdown could finish without Recording UI/timer.
+- **Fix:** throw explicit `StateError` for unavailable/already-recording controller; screen now rejects a false recording postcondition and uses existing error + preview-restore path.
+- **Files:** `voice_reader_camera/lib/services/camera_recorder_service.dart`; `voice_reader_camera/lib/ui/screens/teleprompter_camera_screen.dart`; `voice_reader_camera/test/camera_recorder_service_test.dart`.
+- **Test:** added regression for uninitialized controller. Test execution not available locally; exact-HEAD CI still required.
+- **References:** Flutter Camera recipe; Android CameraX architecture / VideoCapture lifecycle docs. Google Camera app source is not public; no claim of inspecting its private code.
+- **Remaining:** investigate black live preview separately; run focused + full Flutter tests, Analyze, Android JVM, ARM64 APK/manifest; user must verify front/rear preview and real video start/stop/save/playback on device.
+- **Status: PARTIAL** — no APK/device proof yet.
