@@ -771,3 +771,132 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Existing implementation to reuse:** teleprompter_camera_screen.dart, camera_recorder_service.dart, camera_background_view.dart, recording_file_store.dart, recording_library_service.dart, saved_recordings_screen.dart, recording_share_service.dart, compact_camera_settings_sheet.dart, session_control_bar.dart. Existing camera, zoom, settings, session, file-store, library and saved-recordings tests must be extended before creating duplicates.
 - **Known comparison gaps:** preview may be black when controller/initialization/previewSize is unavailable; device root cause is unknown. Normal video uninitialized-controller guard + regression test already exist. Aspect/crop and saved-media export require separate proof. Internal app save is not the same as user-visible Download.
 - **Parent status: NOT STARTED (task decomposition only). No code changed by this task.**
+
+
+
+## CAM-3G-2026-12-30-02 — Camera function-by-function three-gate execution map
+
+**Purpose:** Replace broad checklist completion with atomic behavior tasks. Each leaf task is one observable function/action. Every leaf has exactly three mandatory gates. A leaf is NOT complete until all three gates PASS; the next dependent leaf must not start before then. No blanket PASS from source inspection or CI.
+
+**Three gates required for EVERY leaf**
+- **G1 — Official contract + source trace:** cite the relevant official Android/Flutter API documentation; identify the exact existing UI event, callback, service method, state transition, permission, and output. Compare official expected behavior with current source. If official docs do not define the UX, record that as an app-level acceptance rule, not an official claim.
+- **G2 — Isolated implementation + automated proof:** reproduce the behavior in an existing focused test (write failing regression first when a defect exists); make the smallest fix in canonical files; run the focused test and relevant Analyze/lint. PASS requires actual command output. If code already works, add/retain a test that proves it; do not rewrite it.
+- **G3 — Integrated runtime proof:** test the exact built APK on the target Android device and verify the user-visible result and saved artifact where relevant. For non-device behavior, use an explicit integration test. Record device/OS, APK SHA, steps, expected vs actual, and evidence. CI alone cannot pass G3. If no device evidence is available, mark BLOCKED/PARTIAL and stop dependent work.
+
+**Execution lock:** Work strictly in ID order within dependencies. A failed gate returns to that same leaf; do not advance. A leaf can be marked PASS only when G1+G2+G3 pass. A whole feature is PASS only when all its leaves pass. Final integration begins only after all component leaves pass. Do not claim DONE while any leaf is open, blocked, partial, or failed.
+
+**Leaf task record format:** `ID | action | existing source/test | G1 official contract | G2 test + code | G3 runtime proof | status`. Add exact function names after re-reading the current HEAD; never infer them from old audit text. Reuse current tests and services. No duplicate screens/services/tests or new report files.
+
+### Part A — Camera entry, permission and controller
+
+- [ ] **CAM-A01 App entry route:** Home Camera action → intended Camera screen. G1 Flutter navigation contract; G2 route/widget test; G3 tap from Home on APK and confirm one Camera screen.
+- [ ] **CAM-A02 Permission state read:** granted/denied/permanently denied states. G1 Android runtime permission docs; G2 permission-state tests; G3 verify existing granted permission is respected and denied state gives clear recovery.
+- [ ] **CAM-A03 Permission request:** request CAMERA only when needed. G1 Android permission request docs; G2 request/denial tests; G3 fresh-install permission flow.
+- [ ] **CAM-A04 Camera enumeration:** obtain available cameras and valid lens descriptors. G1 Flutter camera API; G2 empty/one/multiple camera tests; G3 enumerate on device.
+- [ ] **CAM-A05 Initial controller creation:** correct selected camera + resolution/audio configuration. G1 CameraX lifecycle/use-case docs and Flutter camera API; G2 controller configuration test; G3 initialize on device without uncaught error.
+- [ ] **CAM-A06 Controller initialize completion:** wait for initialized state before dependent actions. G1 Flutter CameraController docs; G2 async-order regression test; G3 verify first usable state on device.
+- [ ] **CAM-A07 Preview first frame:** render live texture/preview, not black fallback. G1 CameraX Preview docs; G2 widget/controller-state tests; G3 visibly verify live front and rear preview.
+- [ ] **CAM-A08 Preview error state/retry:** expose failure and retry without silent black state. G1 Flutter camera error contract; G2 failure/retry tests; G3 induce/recover from unavailable camera if safely possible.
+- [ ] **CAM-A09 Lens switch:** front ↔ rear and controller replacement. G1 CameraX camera selector docs; G2 switch/state tests; G3 verify both lenses render.
+- [ ] **CAM-A10 Lifecycle resume:** restore controller after app resumes. G1 CameraX lifecycle docs; G2 pause/resume test; G3 background/foreground phone test.
+- [ ] **CAM-A11 Lifecycle dispose:** release resources exactly once and prevent stale callbacks. G1 Flutter lifecycle/dispose docs; G2 dispose/race regression tests; G3 leave/reopen Camera repeatedly.
+- [ ] **CAM-A12 Concurrent actions guard:** prevent capture/switch/dispose overlap. G1 CameraX use-case/lifecycle constraints; G2 deterministic race tests; G3 rapid tap and background/foreground device test.
+
+### Part B — Preview geometry, orientation and responsive layout
+
+- [ ] **CAM-B01 Sensor/display orientation:** map sensor and display rotations correctly. G1 Android CameraX rotation docs; G2 rotation mapping tests; G3 portrait/landscape preview.
+- [ ] **CAM-B02 Preview frame ratio:** derive preview frame without confusing it with encoded output ratio. G1 CameraX PreviewView/rotation docs; G2 geometry tests; G3 compare on-device frame.
+- [ ] **CAM-B03 Fit/crop behavior:** no stretch; verify cover/crop boundaries. G1 Flutter BoxFit + CameraX Preview docs; G2 crop geometry tests; G3 compare frame edges.
+- [ ] **CAM-B04 Output aspect selection:** Original/9:16/16:9/1:1 selection state. G1 Android video/recording output docs; G2 setting tests; G3 record sample and inspect actual dimensions/rotation metadata.
+- [ ] **CAM-B05 Preview/output consistency:** preview framing matches saved photo/video contract. G1 CameraX use-case and MediaStore docs; G2 exporter/metadata tests; G3 compare preview with saved output.
+- [ ] **CAM-B06 Responsive controls:** compact/tall/landscape/cutout/font scaling. G1 Android window insets + Flutter layout docs; G2 screen-size widget matrix; G3 test target phone orientations and system insets.
+- [ ] **CAM-B07 Loader overlay:** open/close, load script and auto-close behavior. G1 Flutter gesture/state docs; G2 loader widget tests; G3 perform load and verify overlay state.
+
+### Part C — Each camera control (one action per leaf)
+
+- [ ] **CAM-C01 Torch toggle:** state reflects supported lens/torch availability. G1 CameraX torch docs; G2 torch capability/state tests; G3 verify rear torch on device; front unsupported state handled.
+- [ ] **CAM-C02 Zoom minimum/maximum:** clamp to device-reported range. G1 CameraX zoom ratio docs; G2 range/clamp tests; G3 verify visible zoom endpoints.
+- [ ] **CAM-C03 Zoom interaction:** slider/dial updates preview. G1 CameraX zoom control docs; G2 interaction tests; G3 verify smooth visible response.
+- [ ] **CAM-C04 Focus point:** tap-to-focus coordinate mapping and focus result. G1 CameraX focus/metering docs; G2 coordinate/state tests; G3 tap near/far subjects and observe.
+- [ ] **CAM-C05 Exposure adjustment:** clamp and apply exposure compensation. G1 CameraX exposure docs; G2 bounds tests; G3 verify visible exposure change.
+- [ ] **CAM-C06 Grid toggle:** overlay appears/disappears without affecting capture. G1 app UI contract + Flutter overlay behavior; G2 grid widget tests; G3 compare preview and saved media.
+- [ ] **CAM-C07 Timer selection:** supported delay selection and state. G1 app timer contract; G2 timer state tests; G3 select each delay and verify displayed selection.
+- [ ] **CAM-C08 Timer countdown:** shutter/record begins only after selected delay; cancellation works. G1 app interaction contract; G2 fake-clock/cancel tests; G3 verify on device.
+- [ ] **CAM-C09 Photo/Video mode switch:** mode and controls update together. G1 CameraX capture use-case docs; G2 mode transition tests; G3 switch repeatedly on device.
+- [ ] **CAM-C10 Video quality selection:** supported quality fallback is explicit. G1 CameraX QualitySelector docs; G2 unsupported-quality tests; G3 inspect resulting recording dimensions.
+- [ ] **CAM-C11 FPS selection:** supported frame-rate behavior and fallback. G1 CameraX video frame-rate docs; G2 capability/fallback tests; G3 inspect sample output metadata.
+- [ ] **CAM-C12 Stabilization selection:** capability-gated state, no false success. G1 CameraX stabilization docs; G2 unsupported/supported tests; G3 verify on supported device or record unsupported.
+- [ ] **CAM-C13 Filter selection:** each existing filter maps to one stable selected state. G1 app filter contract; G2 filter-state tests; G3 compare live preview.
+- [ ] **CAM-C14 Filter rendering:** selected filter is actually rendered and removed on reset. G1 Flutter image/color processing docs used by implementation; G2 render/export tests; G3 verify preview and saved media separately.
+- [ ] **CAM-C15 Filter panel toggle:** existing double-arrow expands/collapses the side panel as specified, not a bottom sheet. G1 approved app interaction contract; G2 control callback/layout tests; G3 verify side placement on phone.
+- [ ] **CAM-C16 Quick Settings menu:** three-dot opens camera quick settings only. G1 app navigation contract; G2 menu action tests; G3 open/close and apply one setting.
+- [ ] **CAM-C17 Teleprompter settings:** Gear opens only scrolling/teleprompter settings. G1 app navigation contract; G2 destination test; G3 verify no camera quick-settings sheet opens.
+- [ ] **CAM-C18 Every visible icon audit:** each visible icon has one documented handler, state effect and user feedback; unavailable controls are explicit. G1 relevant API docs per handler; G2 exhaustive control-map test; G3 tap each control and record result.
+
+### Part D — Photo capture to library and user export
+
+- [ ] **CAM-D01 Shutter eligibility:** shutter enabled only when camera is ready and not conflicting. G1 Flutter CameraController capture contract; G2 eligibility tests; G3 tap during ready/busy states.
+- [ ] **CAM-D02 Native photo capture:** takePicture returns a valid file. G1 Flutter camera takePicture docs; G2 success/error tests; G3 capture on device.
+- [ ] **CAM-D03 Photo validation:** file exists, non-zero, decodable image. G1 Android image/media docs; G2 corrupt/empty/decode tests; G3 open captured original.
+- [ ] **CAM-D04 Photo orientation/dimensions:** metadata and displayed orientation correct. G1 Android ExifInterface docs; G2 EXIF tests; G3 portrait/landscape and front/rear checks.
+- [ ] **CAM-D05 Photo persistence:** copy to app's canonical recording/media location safely. G1 Android app-specific storage docs; G2 copy/atomic-failure tests; G3 restart app and reopen photo.
+- [ ] **CAM-D06 Photo indexing:** library lists only valid saved files, no duplicate rows. G1 app library contract + Android storage docs; G2 index/recovery tests; G3 confirm one item after restart.
+- [ ] **CAM-D07 Photo viewer:** selected item opens correct media and returns safely. G1 Android content URI contract; G2 viewer routing tests; G3 open/back on device.
+- [ ] **CAM-D08 Photo share/export:** share uses a readable content URI and temporary permission. G1 Android Sharesheet/FileProvider docs; G2 URI grant tests; G3 share to a compatible app.
+- [ ] **CAM-D09 Photo download/public save:** explicit user-visible destination and success/failure feedback. G1 Android MediaStore docs; G2 insert/write/rollback tests; G3 verify file in system Gallery.
+- [ ] **CAM-D10 Photo delete:** remove file and index consistently with confirmation. G1 Android storage/delete docs; G2 delete/recovery tests; G3 delete and verify absence after restart.
+
+### Part E — Video recording state machine
+
+- [ ] **CAM-E01 Video mode readiness:** controller/use-cases ready before countdown. G1 CameraX VideoCapture docs; G2 readiness test; G3 enter Video mode on device.
+- [ ] **CAM-E02 Microphone permission:** request/deny/grant handling. G1 Android RECORD_AUDIO docs; G2 permission tests; G3 test granted and denied states.
+- [ ] **CAM-E03 Countdown start:** selected delay begins exactly once. G1 app timer contract; G2 deterministic timer test; G3 verify one countdown.
+- [ ] **CAM-E04 Countdown cancel:** cancel prevents native recording start. G1 app interaction contract; G2 cancellation regression test; G3 cancel on device.
+- [ ] **CAM-E05 Audio-enabled controller setup:** reconfigure only when needed and await completion. G1 Flutter camera recording docs; G2 init ordering tests; G3 verify controller ready before start.
+- [ ] **CAM-E06 Native recording start:** startVideoRecording reaches native active state or returns a surfaced error. G1 Flutter CameraController startVideoRecording docs; G2 null/uninitialized/throw/postcondition tests; G3 start on phone and confirm real recording.
+- [ ] **CAM-E07 Recording state UI:** indicator appears only after native start succeeds. G1 app state contract; G2 state transition tests; G3 verify indicator on device.
+- [ ] **CAM-E08 Recording timer:** duration begins with active recording and stops with it. G1 app timer contract; G2 fake-clock/state tests; G3 compare elapsed time with sample.
+- [ ] **CAM-E09 Video content:** non-empty moving frames are recorded. G1 CameraX Recorder/VideoCapture docs; G2 fake/native integration tests; G3 play sample and verify motion.
+- [ ] **CAM-E10 Audio content:** microphone audio is included when permission granted. G1 CameraX audio-enabled recording docs; G2 audio config/error tests; G3 playback and verify audio.
+- [ ] **CAM-E11 Pause recording:** pause state and output continuity. G1 CameraX Recorder pause docs; G2 pause transition tests; G3 pause/resume sample.
+- [ ] **CAM-E12 Resume recording:** resumes same logical session or explicit supported segment behavior. G1 CameraX Recorder resume docs; G2 resume transition tests; G3 verify sample.
+- [ ] **CAM-E13 Stop request:** stop action accepted once and disables conflicting controls. G1 CameraX stop docs; G2 duplicate-stop tests; G3 tap stop and verify state.
+- [ ] **CAM-E14 Finalization callback:** wait for native finalize success/error before save. G1 CameraX VideoRecordEvent.Finalize docs; G2 finalize event tests; G3 wait for finalized sample.
+- [ ] **CAM-E15 MP4 validation:** verify playable container, duration and tracks, not just non-zero bytes. G1 Android MediaExtractor/MediaMetadataRetriever docs; G2 invalid/truncated/no-track tests; G3 inspect and play output.
+- [ ] **CAM-E16 Private persistence:** move finalized file to canonical app storage and clean temp only after success. G1 Android app-specific storage docs; G2 copy/rollback/cleanup tests; G3 force-close/reopen and play.
+- [ ] **CAM-E17 Library indexing:** index finalized valid video once. G1 app library contract; G2 missing/corrupt/duplicate index tests; G3 verify after process restart.
+- [ ] **CAM-E18 Playback:** correct item opens and plays to completion. G1 Android Media3 docs; G2 playback state/error tests; G3 play on device.
+- [ ] **CAM-E19 User export/download:** explicit export to public media via MediaStore or supported share flow. G1 Android MediaStore + Sharesheet docs; G2 permission/URI/rollback tests; G3 verify outside app in Gallery/files.
+- [ ] **CAM-E20 Delete and cleanup:** remove selected media, index row and orphan temp safely. G1 Android storage docs; G2 delete/failure/recovery tests; G3 restart and verify absence.
+- [ ] **CAM-E21 Interrupted recording recovery:** process death, app background, lens switch and storage-full errors end in a recoverable state. G1 CameraX lifecycle/finalize docs; G2 interruption/error tests; G3 safe device interruption tests and recovery check.
+
+### Part F — App-level integration and release gates
+
+- [ ] **CAM-F01 Photo complete journey:** Camera open → preview → photo → validate → save → library → view.
+- [ ] **CAM-F02 Photo export journey:** saved photo → share → public download → system Gallery → delete.
+- [ ] **CAM-F03 Video complete journey:** Video mode → permission → countdown → record → pause/resume → stop → finalize → validate → private save.
+- [ ] **CAM-F04 Video library journey:** index → playback → share/export/download → system Gallery → delete.
+- [ ] **CAM-F05 Cross-feature regression:** camera controls, script overlay, reader settings and navigation do not break each other.
+- [ ] **CAM-F06 Automated verification:** focused tests, related regressions, full Flutter suite, Analyze, Android JVM tests.
+- [ ] **CAM-F07 Exact-HEAD release verification:** ARM64 APK build, merged manifest audit, artifact SHA-256, install the exact artifact.
+- [ ] **CAM-F08 Official-source review:** every leaf has source URL + relevant API/contract note; no claim exceeds what official docs establish.
+- [ ] **CAM-F09 Final device acceptance:** all Photo/Video journeys and supported controls pass on target phone; attach actual results.
+- [ ] **CAM-F10 Final code review + documentation:** review diffs for regressions/duplication; update this board and PROJECT_MASTER with commit SHA, test output, CI run, APK hash, device/OS and remaining limitations.
+
+### Official reference index (use the exact relevant section for each leaf)
+- Flutter camera API: https://pub.dev/documentation/camera/latest/camera/CameraController-class.html
+- Flutter camera recipe: https://docs.flutter.dev/cookbook/plugins/picture-using-camera
+- CameraX architecture: https://developer.android.com/media/camera/camerax
+- CameraX Preview: https://developer.android.com/media/camera/camerax/preview
+- CameraX image capture: https://developer.android.com/media/camera/camerax/take-photo
+- CameraX video capture: https://developer.android.com/media/camera/camerax/video-capture
+- Android runtime permissions: https://developer.android.com/training/permissions/requesting
+- Android app-specific storage: https://developer.android.com/training/data-storage/app-specific
+- Android shared media / MediaStore: https://developer.android.com/training/data-storage/shared/media
+- Android Sharesheet: https://developer.android.com/training/sharing/send
+- Android FileProvider: https://developer.android.com/reference/androidx/core/content/FileProvider
+- Android MediaExtractor: https://developer.android.com/reference/android/media/MediaExtractor
+- Android MediaMetadataRetriever: https://developer.android.com/reference/android/media/MediaMetadataRetriever
+- Android window insets: https://developer.android.com/develop/ui/views/layout/edge-to-edge
+
+**Initial status:** PLAN RECORDED / IMPLEMENTATION NOT STARTED. All leaves unchecked. Existing historical reports contain stale/conflicting statements about the video controller silent-return guard; re-read current HEAD before any fix. The latest source audit summary says the guard now throws and a service regression test exists, so do not duplicate that fix. The reported black preview and failed video still require target-device evidence. No feature is marked successful by this plan alone.
