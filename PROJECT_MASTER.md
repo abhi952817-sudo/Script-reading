@@ -1382,5 +1382,5 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 ## Camera execution rule — CAM-3G-2026-12-30-02
 - Camera work is decomposed into atomic leaf behaviors in `DEVELOPER_WORK_BOARD.md`; each leaf has three mandatory gates: (G1) official API contract + exact source trace, (G2) focused regression test + minimal implementation, (G3) integrated target-device/runtime proof.
 - No next dependent leaf starts until all three gates PASS. CI does not replace physical-device verification. A feature is complete only after all component leaves and final photo/video journeys pass.
-- Official reference index and 80+? leaf checklist are maintained in the existing work board. No new report file or duplicate camera implementation is authorized.
+- Official reference index and 78 atomic leaf tasks are maintained in the existing work board. No new report file or duplicate camera implementation is authorized.
 - Initial state: plan recorded; no leaf implementation claimed complete. Resume from first unchecked leaf and verify current HEAD/source before changes.
