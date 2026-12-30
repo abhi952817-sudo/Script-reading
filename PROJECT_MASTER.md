@@ -1371,3 +1371,9 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - **Official reference:** Android CameraX recommends a lifecycle-bound Preview use case connected to PreviewView; Flutter camera requires a completed controller initialization and CameraPreview for display. Google Camera's proprietary app source is not publicly available, so its internal code cannot be compared directly. Current custom preview compositor, controller lifecycle and actual preview texture require device-level validation.
 - **Branch comparison:** Camera correction branch is highly divergent (101 ahead / 690 behind at this comparison); no wholesale port is safe. Keep canonical implementation and port only individually verified fixes.
 - **Status: PARTIAL/BLOCKED for final camera acceptance.** No code change in this follow-up because black-preview root cause and nonresponsive size/buttons are not reproducible from source alone. Next: exact-head CI/APK; inspect on-device controller initialized/previewSize/status and CameraX preview surface; verify each control (lens, zoom, exposure, aspect frame, quality/FPS/stabilization, photo, video start/stop/save/playback) on the target phone. Do not mark DONE without that evidence.
+
+
+## Camera end-to-end acceptance map — 2026-12-30
+- Granular parent task CAM-E2E-2026-12-30-01 is in DEVELOPER_WORK_BOARD.md.
+- It covers launch/permissions/lens/init/first preview frame/lifecycle; frame ratio and responsive layout; every visible button; photo capture → validate → persist → index → view → share → delete; video permission → countdown → native start → indicator/timer → pause/resume → stop/finalize → MP4 validation → app save → library → playback → export/download → delete/recovery; tests, exact-SHA CI/APK and phone verification.
+- Every child is independently checkable. Status is task decomposition only; no code change and no child is marked passed. Reuse existing camera, storage, library and test files.
