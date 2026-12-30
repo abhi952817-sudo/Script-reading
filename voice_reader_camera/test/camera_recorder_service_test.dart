@@ -26,6 +26,28 @@ void main() {
       if (await root.exists()) await root.delete(recursive: true);
     });
 
+    test('throws instead of silently skipping when the camera controller is uninitialized', () async {
+      final store = RecordingFileStore(
+        documentsDirectoryProvider: () async => root,
+        timestampProvider: () => 123457,
+      );
+      final service = CameraRecorderService.forTesting(
+        controller: _FakeCameraController(
+          '${root.path}/uninitialized-camera.mp4',
+          initialized: false,
+        ),
+        isRecordingVideo: false,
+        enableAudio: true,
+        recordingFileStore: store,
+      );
+
+      await expectLater(
+        service.startVideoRecording(),
+        throwsA(isA<StateError>()),
+      );
+      expect(service.isRecordingVideo, isFalse);
+    });
+
     test('keeps audio enabled when one segment stops and the next starts', () async {
       final source = File('${root.path}/camera-segment-source.mp4');
       await source.writeAsBytes([1, 2, 3, 4]);
@@ -209,7 +231,9 @@ class _FailingProcessingFileStore extends RecordingFileStore {
 }
 
 class _FakeCameraController extends Fake implements CameraController {
-  _FakeCameraController(this.sourcePath);
+  _FakeCameraController(this.sourcePath, {this.initialized = true});
+
+  final bool initialized;
 
   final String sourcePath;
   DeviceOrientation deviceOrientation = DeviceOrientation.portraitUp;
@@ -231,7 +255,7 @@ class _FakeCameraController extends Fake implements CameraController {
 
   @override
   CameraValue get value => CameraValue.uninitialized(_description).copyWith(
-        isInitialized: true,
+        isInitialized: initialized,
         deviceOrientation: deviceOrientation,
       );
 
