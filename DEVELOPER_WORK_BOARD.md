@@ -696,3 +696,78 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 - **Official reference:** Android CameraX recommends a lifecycle-bound Preview use case connected to PreviewView; Flutter camera requires a completed controller initialization and CameraPreview for display. Google Camera's proprietary app source is not publicly available, so its internal code cannot be compared directly. Current custom preview compositor, controller lifecycle and actual preview texture require device-level validation.
 - **Branch comparison:** Camera correction branch is highly divergent (101 ahead / 690 behind at this comparison); no wholesale port is safe. Keep canonical implementation and port only individually verified fixes.
 - **Status: PARTIAL/BLOCKED for final camera acceptance.** No code change in this follow-up because black-preview root cause and nonresponsive size/buttons are not reproducible from source alone. Next: exact-head CI/APK; inspect on-device controller initialized/previewSize/status and CameraX preview surface; verify each control (lens, zoom, exposure, aspect frame, quality/FPS/stabilization, photo, video start/stop/save/playback) on the target phone. Do not mark DONE without that evidence.
+
+
+## CAM-E2E-2026-12-30-01 — Camera end-to-end micro-task verification
+- **Goal:** verify Camera Reading as one complete user journey, from opening Camera to capture, saving, finding, playing, sharing/exporting and deleting media. Each checkbox is a separate small task; do not mark a parent complete until every child has evidence.
+- **Reference rule:** compare expected behavior to Android CameraX/Camera2 and Flutter camera lifecycle/use-case guidance. Google Camera is proprietary; compare observable behavior, not unavailable private source. Reuse existing implementation.
+- **A. Open + readiness**
+  - [ ] A01 Tap Camera Reading card; verify correct screen and no startup crash.
+  - [ ] A02 Verify camera permission; request only if not granted; test denial/retry/settings-return.
+  - [ ] A03 Enumerate cameras; verify front and rear lens IDs.
+  - [ ] A04 Initialize selected camera; verify controller exists, initialized=true, previewSize non-null.
+  - [ ] A05 Bind/render live Preview; verify first frame arrives, not merely a black widget.
+  - [ ] A06 Repeat camera selection, initialization and first-frame check after front/rear switch.
+  - [ ] A07 Background/resume, lock/unlock and return from Settings; verify lifecycle releases/rebinds preview safely.
+  - [ ] A08 Verify initialization errors/timeouts are visible and Retry recovers.
+- **B. Preview frame + screen geometry**
+  - [ ] B01 Verify preview aspect/orientation and portrait/landscape rotation.
+  - [ ] B02 Verify Fit/Fill/crop without stretching; compare preview and saved output framing.
+  - [ ] B03 Change Original, 9:16, 16:9 and 1:1; verify visible frame changes immediately and stays centered.
+  - [ ] B04 Distinguish preview-frame ratio from capture resolution/quality; record both.
+  - [ ] B05 Test compact/tall/wide screens, insets, cutouts and landscape; no clipped/overlapping/unreachable controls.
+  - [ ] B06 Verify loader expand/collapse and all camera controls remain tappable.
+- **C. Visible button → action → result map**
+  - [ ] C01 Flash/Torch: cycle supported states; verify physical torch and displayed state; explain front-camera limitation.
+  - [ ] C02 Lens: switch front/rear; verify preview, selected icon and capture use same lens.
+  - [ ] C03 Zoom: open dial, change levels, verify live magnification and hardware min/max; dismiss by outside tap/Back.
+  - [ ] C04 Focus/Exposure: tap preview point; verify focus/metering; change exposure and verify brightness.
+  - [ ] C05 Grid: toggle; verify appears/disappears and is not saved into media.
+  - [ ] C06 Timer: select delay; verify countdown/cancel and distinguish it from video-start countdown.
+  - [ ] C07 Photo/Video: switch both ways; verify selected state and correct shutter action.
+  - [ ] C08 Quality/FPS/Stabilization: change separately; verify reconfiguration, selected state and output metadata.
+  - [ ] C09 Filter/effect: test each existing preset; determine preview-only vs baked into saved output.
+  - [ ] C10 Three-dot Camera Settings: each setting opens correct sheet, persists after close/reopen and applies supported changes.
+  - [ ] C11 Gear: opens only Teleprompter/scroll settings, not camera settings.
+  - [ ] C12 Double-arrow: verify documented expand/collapse action; must not unexpectedly open filter bottom sheet.
+  - [ ] C13 Gallery button: opens saved media and returns to camera safely.
+  - [ ] C14 D-pad/scroll: verify play/pause, direction/speed and script cursor separately.
+  - [ ] C15 Every visible icon: map to one handler, enabled/disabled state and visible feedback; mark unsupported controls unavailable, never silently inert.
+- **D. Photo end-to-end**
+  - [ ] D01 Tap Photo shutter; verify one capture request and shutter feedback.
+  - [ ] D02 Verify returned image exists, is non-empty and decodes.
+  - [ ] D03 Verify orientation, dimensions, aspect/crop and selected lens in saved photo.
+  - [ ] D04 Verify persistence in app recording storage and exactly one Final Library entry.
+  - [ ] D05 Open photo in-app; verify full image renders.
+  - [ ] D06 Share/export photo; verify receiving target gets a readable file.
+  - [ ] D07 Delete photo; verify file and library entry removed and list refreshed.
+- **E. Video end-to-end**
+  - [ ] E01 Switch to Video; verify video shutter and settings state.
+  - [ ] E02 Check/request microphone permission; denial must be explained, not silently treated as audio capture.
+  - [ ] E03 Run countdown; verify cancel/back and no premature recording state.
+  - [ ] E04 Initialize audio-enabled camera; verify initialized controller immediately before start.
+  - [ ] E05 Start native VideoCapture; verify service postcondition isRecordingVideo=true.
+  - [ ] E06 Verify recording indicator and elapsed timer start only after native recording starts.
+  - [ ] E07 Verify actual audio/video capture; check microphone signal and advancing duration.
+  - [ ] E08 Verify Pause/Resume if supported; check segment/timestamp continuity.
+  - [ ] E09 Tap Stop; verify native stop completes and returns a real output file.
+  - [ ] E10 Verify finalization/merge/export completes; prevent duplicate stop/finalize races.
+  - [ ] E11 Verify MP4 exists, decodes/plays, has duration, video stream, expected resolution/orientation and audio when permitted.
+  - [ ] E12 Persist MP4 in app-private recordings; verify unique filename and no temp/partial file shown as final.
+  - [ ] E13 Index exactly once in Recording Library; verify metadata, thumbnail/duration and ordering.
+  - [ ] E14 Open/play video in-app; verify playback, seek, pause/resume and return to library.
+  - [ ] E15 Share/export/download to user-accessible destination; verify file appears and opens. Internal app save is not public Download.
+  - [ ] E16 Delete video; verify file, thumbnail, index and temporary segments are cleaned up.
+  - [ ] E17 Force-stop/background/interruption during recording; verify recovery or clear incomplete-file handling.
+- **F. Automated verification + comparison**
+  - [ ] F01 Map every visible control to existing callback/service/native method and matching test; record missing links.
+  - [ ] F02 Add focused widget/service regression tests for untested state transitions before fixes.
+  - [ ] F03 Add full Camera screen responsive tests across portrait/landscape and compact/large constraints.
+  - [ ] F04 Run focused Flutter camera tests, full Flutter suite and Flutter Analyze.
+  - [ ] F05 Run Android native JVM tests, ARM64 release APK build and merged-manifest audit on exact final SHA.
+  - [ ] F06 Review CI logs/artifact; install exact APK on target phone and execute A–E.
+  - [ ] F07 Compare observed behavior with CameraX lifecycle/use-case guidance; record PASS/PARTIAL/FAIL and evidence per child.
+  - [ ] F08 Record exact commit, tests, CI run, APK SHA and device evidence; only then close parent.
+- **Existing implementation to reuse:** teleprompter_camera_screen.dart, camera_recorder_service.dart, camera_background_view.dart, recording_file_store.dart, recording_library_service.dart, saved_recordings_screen.dart, recording_share_service.dart, compact_camera_settings_sheet.dart, session_control_bar.dart. Existing camera, zoom, settings, session, file-store, library and saved-recordings tests must be extended before creating duplicates.
+- **Known comparison gaps:** preview may be black when controller/initialization/previewSize is unavailable; device root cause is unknown. Normal video uninitialized-controller guard + regression test already exist. Aspect/crop and saved-media export require separate proof. Internal app save is not the same as user-visible Download.
+- **Parent status: NOT STARTED (task decomposition only). No code changed by this task.**
