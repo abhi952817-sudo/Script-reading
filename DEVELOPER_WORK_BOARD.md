@@ -787,13 +787,13 @@ Current branch metadata reports `main.protected=false`; repository rulesets quer
 
 **Leaf task record format:** `ID | action | existing source/test | G1 official contract | G2 test + code | G3 runtime proof | status`. Add exact function names after re-reading the current HEAD; never infer them from old audit text. Reuse current tests and services. No duplicate screens/services/tests or new report files.
 
-### Execution checkpoint — CAM-A01 (2026-12-30)
-- **G1 PASS:** Flutter's official navigation contract defines a screen as a Route; `Navigator.push(MaterialPageRoute)` adds it to the stack and `pop` returns. Reference: https://docs.flutter.dev/cookbook/navigation/navigation-basics
-- **Source trace:** Home Camera card key `home-card-camera` → `HomeScreen.build` callback `onCamera` → `_openScreen(const TeleprompterCameraScreen())` → `_openScreen(Widget)` uses `Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen))`. App root is `MaterialApp(home: SplashScreen())`; Home is reached through the existing startup flow.
-- **Existing G2 evidence candidate:** `voice_reader_camera/test/home_screen_test.dart`, test `Home Camera, Audio and Library cards open their named screens`; it taps the Camera card, observes a pushed MaterialPageRoute and checks the builder returns exactly one `TeleprompterCameraScreen`. The test has not yet been executed in this checkpoint; exact-HEAD Actions run #2472 is pending with no jobs returned. Do not mark G2 PASS until test output is available.
-- **G3 BLOCKED:** requires tapping Camera Reading in the exact APK on the target phone and confirming the screen opens once without startup crash. No device evidence available in this checkpoint.
-- **Task status:** PARTIAL — G1 PASS; G2 awaiting executed test evidence; G3 awaiting target-phone evidence. Do not start CAM-A02 until G2 and G3 pass.
-- **Branch/HEAD:** `task/SR-2026-12-16-new-ui-feature-completion` / `cd412a5c2def3a48a1a2c169787cc90c1e01f50f` at inspection; repository metadata confirms this is the default branch. `DEVELOPER.md` is absent (404). No source code changed.
+### Execution checkpoint — CAM-A01 (2026-12-30, refreshed)
+- **G1 PASS:** Flutter navigation contract: https://docs.flutter.dev/cookbook/navigation/navigation-basics
+- **Exact source trace PASS:** `home_screen.dart` SHA `34b9f9a4b159fe35df0725c7a9d2a010b5563093`: Camera card callback `onCamera` → `_openScreen(const TeleprompterCameraScreen())` → `Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen))`.
+- **Existing G2 test:** `home_screen_test.dart` SHA `287c73c9bd17eafe0f0a0a43c2fed96fb1e62d9a`; test `Home Camera, Audio and Library cards open their named screens` taps `home-card-camera` and asserts destination is `TeleprompterCameraScreen`. Exact-HEAD Actions run #2474 (run ID `52665205884`) is pending; jobs not yet available. G2 NOT PASS until successful test output.
+- **G3 BLOCKED:** target phone must open Camera Reading from Home using an APK built from this exact HEAD; no device evidence yet.
+- **Status PARTIAL:** G1 PASS; G2 pending CI; G3 BLOCKED. Stop here; do not start CAM-A02.
+- **Branch/default branch:** `task/SR-2026-12-16-new-ui-feature-completion`; current HEAD `9f970ce3d43136a5019d6503ff5c29503cad89c3`. Root `DEVELOPER.md` is absent (404). No source code changed.
 
 ### Part A — Camera entry, permission and controller
 
