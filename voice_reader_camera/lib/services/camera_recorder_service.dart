@@ -538,7 +538,14 @@ class CameraRecorderService {
   Future<void> startVideoRecording({bool requireAudio = true}) {
     return _serialize(() async {
       final ctrl = _controller;
-      if (ctrl == null || !ctrl.value.isInitialized || _isRecordingVideo) return;
+      if (ctrl == null || !ctrl.value.isInitialized) {
+        throw StateError(
+          'Video recording could not start because the camera controller is not initialized. Return to the live camera preview and try again.',
+        );
+      }
+      if (_isRecordingVideo || ctrl.value.isRecordingVideo) {
+        throw StateError('A video recording is already active.');
+      }
       if (requireAudio && !_enableAudio) {
         throw StateError(
           'Microphone permission and audio-enabled camera initialization are required',
