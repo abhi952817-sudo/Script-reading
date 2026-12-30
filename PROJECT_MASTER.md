@@ -1377,3 +1377,10 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Granular parent task CAM-E2E-2026-12-30-01 is in DEVELOPER_WORK_BOARD.md.
 - It covers launch/permissions/lens/init/first preview frame/lifecycle; frame ratio and responsive layout; every visible button; photo capture → validate → persist → index → view → share → delete; video permission → countdown → native start → indicator/timer → pause/resume → stop/finalize → MP4 validation → app save → library → playback → export/download → delete/recovery; tests, exact-SHA CI/APK and phone verification.
 - Every child is independently checkable. Status is task decomposition only; no code change and no child is marked passed. Reuse existing camera, storage, library and test files.
+
+
+## Camera execution rule — CAM-3G-2026-12-30-02
+- Camera work is decomposed into atomic leaf behaviors in `DEVELOPER_WORK_BOARD.md`; each leaf has three mandatory gates: (G1) official API contract + exact source trace, (G2) focused regression test + minimal implementation, (G3) integrated target-device/runtime proof.
+- No next dependent leaf starts until all three gates PASS. CI does not replace physical-device verification. A feature is complete only after all component leaves and final photo/video journeys pass.
+- Official reference index and 80+? leaf checklist are maintained in the existing work board. No new report file or duplicate camera implementation is authorized.
+- Initial state: plan recorded; no leaf implementation claimed complete. Resume from first unchecked leaf and verify current HEAD/source before changes.
