@@ -1463,10 +1463,16 @@ class _TeleprompterCameraScreenState extends State<TeleprompterCameraScreen>
         _zoomLevel = _cameraService.zoomLevel;
         _exposureOffset = _cameraService.exposureOffset;
         await _cameraService.startVideoRecording();
-        if (_cameraService.isRecordingVideo) {
-          _sessionController.setRecordingState(true, status: 'Recording video + audio…');
-          _beginRecordingDurationLimit();
+        if (!_cameraService.isRecordingVideo) {
+          throw StateError(
+            'The camera did not enter recording state. No video was started; check the camera preview and try again.',
+          );
         }
+        _sessionController.setRecordingState(
+          true,
+          status: 'Recording video + audio…',
+        );
+        _beginRecordingDurationLimit();
       } catch (error) {
         _sessionController.setStatusMessage('Could not start recording: ' + error.toString());
         await _restoreSilentPreview();
