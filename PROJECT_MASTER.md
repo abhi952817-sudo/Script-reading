@@ -1383,4 +1383,5 @@ Latest comparison against Integration: 8 unique-work branches remain and each ha
 - Camera work is decomposed into atomic leaf behaviors in `DEVELOPER_WORK_BOARD.md`; each leaf has three mandatory gates: (G1) official API contract + exact source trace, (G2) focused regression test + minimal implementation, (G3) integrated target-device/runtime proof.
 - No next dependent leaf starts until all three gates PASS. CI does not replace physical-device verification. A feature is complete only after all component leaves and final photo/video journeys pass.
 - Official reference index and 78 atomic leaf tasks are maintained in the existing work board. No new report file or duplicate camera implementation is authorized.
+- CAM-A01 checkpoint: G1 Flutter route contract + Home Camera → `_openScreen` → `MaterialPageRoute` source trace PASS; G2 existing route test awaits exact-head execution; G3 target-phone APK route check BLOCKED. No dependent camera task starts until both remaining gates pass.
 - Initial state: plan recorded; no leaf implementation claimed complete. Resume from first unchecked leaf and verify current HEAD/source before changes.
